@@ -278,3 +278,24 @@ def test_a_beam_names_the_library_s_formulas_and_shows_its_steps():
     assert "moment the support holds the beam with" in text and "**Deflection.**" in text and "x^" in text
     assert SI(steps.values["R_A"], "kN") == pytest.approx(5) and SI(steps.values["M_A"], "kN*m") == pytest.approx(2 + 4)
     assert kj.beams.Beam is Beam and "<table>" in beam._repr_html_()
+
+
+def test_the_shear_and_the_moment_at_an_end_are_those_just_inside_it():
+    beam = simply_supported(m(4)).force(kN(10), x=m(1))
+    assert SI(beam.V(m(0)), "kN") == 7.5 and SI(beam.V(m(4)), "kN") == -2.5
+    assert np.asarray(beam.V(m([0, 1, 4])).to("kN").magnitude) == pytest.approx([7.5, -2.5, -2.5])
+    assert beam.M(m(4)).magnitude == 0
+    # built in at either end, it carries the same moment there
+    left, right = Beam(m(2)).fixed(m(0)).force(kN(3), x=m(2)), Beam(m(2)).fixed(m(2)).force(kN(3), x=m(0))
+    assert SI(left.M(m(0)), "kN*m") == SI(right.M(m(2)), "kN*m") == -6
+    assert SI(left.V(m(0)), "kN") == 3 and SI(right.V(m(2)), "kN") == -3
+    # a couple at the right end is carried there too
+    assert SI(simply_supported(m(4)).moment(Quantity(8, "kN*m"), x=m(4)).M(m(4)), "kN*m") == 8
+
+
+def test_results_don_t_carry_the_rounding_of_the_calculation():
+    beam = simply_supported(m(4), **STIFF).force(kN(10), x=m(2))
+    assert [value.magnitude for value in beam.reactions] == [5, 5]
+    assert beam.slope(m(2)).magnitude == 0 and beam.deflection(m(4)).magnitude == 0
+    bent = simply_supported(m(4)).moment(kN(5)*m(1), x=m(0)).moment(-kN(5)*m(1), x=m(4))      # no shear anywhere
+    assert bent.V_max.magnitude == 0 and [value.magnitude for value in bent.reactions] == [0, 0]

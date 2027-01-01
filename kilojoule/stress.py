@@ -31,6 +31,7 @@ import numpy as np
 
 from . import _mechanics, _tools
 from ._mechanics import q as _q
+from ._mechanics import result as _result
 from .references import _sources
 from .units import Quantity
 
@@ -124,14 +125,14 @@ class State(_mechanics.Tool):
         found.update(sigma_1=s1, sigma_2=s2, sigma_3=s3, tau_abs=(s1 - s3)/2, tresca=s1 - s3, mean=(sx + sy + sz)/3,
                      von_mises=math.sqrt(((s1 - s2)**2 + (s2 - s3)**2 + (s3 - s1)**2)/2),
                      octahedral=math.sqrt((s1 - s2)**2 + (s2 - s3)**2 + (s3 - s1)**2)/3)
-        out = {}
+        out, size = {}, max(abs(part) for part in (sx, sy, txy, sz, tyz, tzx))
         for name, value in found.items():
             if name in ("theta_p", "theta_s"):
-                out[name] = _q(value, "deg")
+                out[name] = _result(value, "deg")
             elif name == "directions":
                 out[name] = Quantity(np.asarray(value, float), "")
             else:
-                out[name] = Quantity(float(value), "Pa").to(self._units)
+                out[name] = _result(value, "Pa", self._units, size)
         return out
 
     def _plane(self, name: str) -> Any:
@@ -208,7 +209,8 @@ class State(_mechanics.Tool):
         def turn(given, angle):
             values = _turn(*(_mechanics.number(given[name], "Pa") for name in ("sigma_x", "sigma_y", "tau_xy")),
                            _mechanics.number(angle, "deg"))
-            return {name: Quantity(value, "Pa").to(self._units) for name, value in zip(("sigma_x", "sigma_y", "tau_xy"), values)}
+            size = max(abs(value) for value in values)
+            return {name: _result(value, "Pa", self._units, size) for name, value in zip(("sigma_x", "sigma_y", "tau_xy"), values)}
 
         new = _tools.propagated(turn, self._given, theta, what="the turned state")
         return State(**new, **({"sigma_z": self._given["sigma_z"]} if "sigma_z" in self._told else {}))
@@ -251,9 +253,10 @@ class State(_mechanics.Tool):
             s1, s3 = (_mechanics.number(solution[name], "Pa") for name in ("sigma_1", "sigma_3"))
             S = {name: _mechanics.number(value, "Pa") for name, value in strength.items()}
             if criterion == "distortion energy":
-                return _q(S["S_y"]/_mechanics.number(solution["von_mises"], "Pa"), "")
+                von_mises = _mechanics.number(solution["von_mises"], "Pa")
+                return _q(S["S_y"]/von_mises if von_mises else math.inf, "")
             if criterion == "maximum shear stress":
-                return _q(S["S_y"]/(s1 - s3), "")
+                return _q(S["S_y"]/(s1 - s3) if s1 > s3 else math.inf, "")
             compressive = S.get("S_uc", S["S_ut"])
             if criterion == "maximum normal stress":
                 return _q(min(S["S_ut"]/s1 if s1 > 0 else math.inf, compressive/-s3 if s3 < 0 else math.inf), "")
@@ -290,8 +293,9 @@ class State(_mechanics.Tool):
         def hooke(given, modulus, ratio):
             sx, sy, txy, sz = (_mechanics.number(given[name], "Pa") for name in ("sigma_x", "sigma_y", "tau_xy", "sigma_z"))
             e, v = _mechanics.number(modulus, "Pa"), _mechanics.number(ratio, "")
-            return {"epsilon_x": _q((sx - v*(sy + sz))/e, ""), "epsilon_y": _q((sy - v*(sx + sz))/e, ""),
-                    "gamma_xy": _q(txy*2*(1 + v)/e, ""), "epsilon_z": _q((sz - v*(sx + sy))/e, "")}
+            size = max(abs(part) for part in (sx, sy, txy, sz))/e
+            return {"epsilon_x": _result((sx - v*(sy + sz))/e, size=size), "epsilon_y": _result((sy - v*(sx + sz))/e, size=size),
+                    "gamma_xy": _result(txy*2*(1 + v)/e, size=size), "epsilon_z": _result((sz - v*(sx + sy))/e, size=size)}
 
         found = _tools.propagated(hooke, self._given, E, nu, what="the strains")
         _tools.used("solids.generalized_hookes_law", "solids.hookes_law_shear", "solids.shear_modulus")
@@ -452,7 +456,7 @@ class Strain(_mechanics.Tool):
                 found = (a, c, 2*b - a - c)
             else:
                 found = (a, (2*b + 2*c - a)/3, 2*(b - c)/math.sqrt(3))
-            return [_q(value, "") for value in found]
+            return [_result(value, size=max(abs(a), abs(b), abs(c))) for value in found]
 
         strain = cls(*_tools.propagated(reduce, readings, what="the rosette"))
         strain._rosette = (rosette, readings)
@@ -462,8 +466,9 @@ class Strain(_mechanics.Tool):
     def _solve(self, given: dict) -> dict:
         ex, ey, gxy = (_mechanics.number(given[name], "") for name in _STRAINS)
         center, radius, angle = _in_plane(ex, ey, gxy/2)
-        return {"epsilon_1": _q(center + radius, ""), "epsilon_2": _q(center - radius, ""), "epsilon_avg": _q(center, ""),
-                "gamma_max": _q(2*radius, ""), "theta_p": _q(angle, "deg")}
+        size = max(abs(ex), abs(ey), abs(gxy))
+        found = {"epsilon_1": center + radius, "epsilon_2": center - radius, "epsilon_avg": center, "gamma_max": 2*radius}
+        return {**{name: _result(value, size=size) for name, value in found.items()}, "theta_p": _result(angle, "deg")}
 
     epsilon_x = property(lambda self: self._given["epsilon_x"], doc="The normal strain along x")
     epsilon_y = property(lambda self: self._given["epsilon_y"], doc="The normal strain along y")
@@ -492,7 +497,8 @@ class Strain(_mechanics.Tool):
         def turn(given, angle):
             ex, ey, gxy = (_mechanics.number(given[name], "") for name in _STRAINS)
             a, b, c = _turn(ex, ey, gxy/2, _mechanics.number(angle, "deg"))
-            return [_q(a, ""), _q(b, ""), _q(2*c, "")]
+            size = max(abs(a), abs(b), abs(c))
+            return [_result(value, size=size) for value in (a, b, 2*c)]
 
         return Strain(*_tools.propagated(turn, self._given, theta, what="the turned strain"))
 
@@ -517,7 +523,8 @@ class Strain(_mechanics.Tool):
             ex, ey, gxy = (_mechanics.number(given[name], "") for name in _STRAINS)
             e, v = _mechanics.number(modulus, "Pa"), _mechanics.number(ratio, "")
             found = (e/(1 - v**2)*(ex + v*ey), e/(1 - v**2)*(ey + v*ex), e/(2*(1 + v))*gxy)
-            return [Quantity(value, "Pa").to(units) for value in found]
+            size = e*max(abs(ex), abs(ey), abs(gxy))
+            return [_result(value, "Pa", units, size) for value in found]
 
         _tools.used("solids.plane_stress_from_strains", "solids.hookes_law_shear", "solids.shear_modulus")
         sigma_x, sigma_y, tau_xy = _tools.propagated(hooke, self._given, E, nu, what="the stresses")

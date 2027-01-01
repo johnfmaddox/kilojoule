@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from . import _mechanics, _tools
+from ._mechanics import settled
 from .references import _sources
 from .units import Quantity
 
@@ -87,10 +88,15 @@ class _Model:
         if len(supports) == 0 or np.linalg.matrix_rank(matrix/scale, tol=1e-10) < n:
             raise ValueError("these supports don't hold the beam still: it needs a built-in end, or two supports or more")
         solution = np.linalg.solve(matrix/scale, np.array(right)/scale[:, 0])
-        self.reactions = solution[:len(supports)]
-        self.fixing = dict(zip([x for kind, x in supports if kind == "fixed"], solution[len(supports):n - 2]))
         self.C1, self.C2 = solution[n - 2], solution[n - 1]
         self.terms = known + [(sign*value, a, m) for (sign, a, m), value in zip(unknown, solution[:n - 2])]
+        #: the size of what is added to get each result
+        self.sizes = {level: sum(abs(c)*self._bracket(L, a, m + level) for c, a, m in self.terms) for level in (-1, 0, 1, 2)}
+        self.sizes[1] += abs(self.C1)
+        self.sizes[2] += abs(self.C1)*L + abs(self.C2)
+        self.reactions = settled(solution[:len(supports)], self.sizes[-1])
+        self.fixing = dict(zip([x for kind, x in supports if kind == "fixed"],
+                               settled(solution[len(supports):n - 2], self.sizes[0])))
         places = sorted({0.0, L, *(x for _k, x in supports), *(x for _F, x in forces), *(x for _M, x in couples),
                          *(p for _w1, _w2, a, b in loads for p in (a, b))})
         self.places = [p for k, p in enumerate(places) if k == 0 or p - places[k - 1] > 1e-12*L]
@@ -110,8 +116,8 @@ class _Model:
         value = np.where(d >= 0, np.maximum(d, 0.0)**power, 0.0)/math.factorial(power)
         return value if np.ndim(x) else float(value)
 
-    def _value(self, x: Any, level: int) -> Any:
-        total = sum(c*self._bracket(x, a, m + level) for c, a, m in self.terms)
+    def _value(self, x: Any, level: int, before: float = math.inf) -> Any:
+        total = sum(c*self._bracket(x, a, m + level) for c, a, m in self.terms if a < before)
         if level == 1:
             total = total + self.C1
         elif level == 2:
@@ -121,8 +127,11 @@ class _Model:
     def value(self, x: Any, level: int) -> Any:
         """A result at x: the shear force, the moment, the slope or the
         deflection (`level` -1, 0, 1 or 2). At a force or a couple, the
-        value just to its right"""
-        found = self._value(x, level)
+        value just to its right, and at the right end, past which there is
+        no beam, the value just to its left"""
+        end = self.L*(1 - 1e-12)
+        found = np.where(np.asarray(x, float) < end, self._value(x, level), self._value(x, level, before=end))
+        found = settled(found if np.ndim(x) else float(found), self.sizes[level])
         return found/self.EI if level >= 1 else found
 
     def largest(self, level: int) -> tuple:
@@ -136,6 +145,8 @@ class _Model:
                 value = float(np.polyval(polynomial, t))
                 if abs(value) > abs(best[1])*(1 + 1e-12):
                     best = (a + (b - a)*t, value)
+        if settled(best[1], self.sizes[level]) == 0:
+            best = (0.0, 0.0)
         return best[0], (best[1]/self.EI if level >= 1 else best[1])
 
     def curve(self, level: int, count: int = 41) -> tuple:
@@ -381,7 +392,7 @@ class Beam(_mechanics.Tool):
             if np.any(at < -1e-12*model.L) or np.any(at > model.L*(1 + 1e-12)):
                 raise ValueError(f"the position must be on the beam, from 0 to {_tools.said(given['L'])}")
             found = model.value(at, level)
-            return Quantity(found if np.ndim(at) else float(found), self._SI[name]).to(self._units[name])
+            return _mechanics.result(found, self._SI[name], self._units[name])
 
         return _tools.propagated(value, self._given, x, what=f"the beam's {name}")
 
@@ -390,7 +401,7 @@ class Beam(_mechanics.Tool):
 
         def find(given):
             x, value = self._model(given).largest(level)
-            return [Quantity(abs(value), self._SI[name]).to(self._units[name]), Quantity(x, "m").to(self._length_units)]
+            return [_mechanics.result(abs(value), self._SI[name], self._units[name]), _mechanics.result(x, "m", self._length_units)]
 
         return _tools.propagated(find, self._given, what=f"the beam's largest {name}")
 
@@ -406,7 +417,7 @@ class Beam(_mechanics.Tool):
         """The force each support puts on the beam, positive upward, in
         the order the supports were added"""
         def find(given):
-            return [Quantity(float(value), "N").to(self._force_units) for value in self._model(given).reactions]
+            return [_mechanics.result(value, "N", self._force_units) for value in self._model(given).reactions]
 
         return tuple(_tools.propagated(find, self._given, what="the beam's reactions"))
 
@@ -439,7 +450,7 @@ class Beam(_mechanics.Tool):
 
         def find(given):
             model = self._model(given)
-            return Quantity(float(model.fixing[_mechanics.number(given[f"support.{k}.x"], "m")]), "N*m").to(self._units["M"])
+            return _mechanics.result(model.fixing[_mechanics.number(given[f"support.{k}.x"], "m")], "N*m", self._units["M"])
 
         return _tools.propagated(find, self._given, what="the fixing moment")
 
@@ -463,7 +474,7 @@ class Beam(_mechanics.Tool):
         :param x: where, from the left end
         :returns: the shear force: the sum of the upward forces on the
             beam to the left of there. At a force, the value just to its
-            right
+            right, and at the right end, just to its left
         """
         return self._at(x, "V")
 
@@ -477,7 +488,8 @@ class Beam(_mechanics.Tool):
 
         :param x: where, from the left end
         :returns: the bending moment, positive where it bends the beam
-            concave upward
+            concave upward. At a couple, the value just to its right, and
+            at the right end, just to its left
         """
         return self._at(x, "M")
 

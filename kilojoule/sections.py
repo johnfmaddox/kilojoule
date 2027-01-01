@@ -287,6 +287,7 @@ class Section(_mechanics.Tool):
             raise ValueError("the holes take away all of the section: its area isn't positive")
         xbar, ybar = first_y/area, first_x/area
         I_x, I_y, I_xy = second_x - area*ybar**2, second_y - area*xbar**2, product - area*xbar*ybar
+        I_xy = _mechanics.settled(I_xy, I_x + I_y + area*(xbar**2 + ybar**2))
         mean, radius = (I_x + I_y)/2, math.hypot((I_x - I_y)/2, I_xy)
         solid = [piece for piece in pieces if piece.sign > 0]
         x_min, x_max = min(p.bounds()[0] for p in solid), max(p.bounds()[1] for p in solid)
@@ -301,9 +302,10 @@ class Section(_mechanics.Tool):
         equal = (low + high)/2
         above_area, above_first = (sum(piece.above(equal)[k] for piece in pieces) for k in (0, 1))
         Z_x = 2*(above_first - above_area*equal) - area*(ybar - equal)
-        return {"A": area, "xbar": xbar, "ybar": ybar, "I_x": I_x, "I_y": I_y, "I_xy": I_xy, "J": I_x + I_y,
+        across, up = max(abs(x_min), abs(x_max)), max(abs(y_min), abs(y_max))
+        return {"A": area, "xbar": _mechanics.settled(xbar, across), "ybar": _mechanics.settled(ybar, up), "I_x": I_x, "I_y": I_y, "I_xy": I_xy, "J": I_x + I_y,
                 "I_1": mean + radius, "I_2": mean - radius,
-                "theta_p": 0.5*math.degrees(math.atan2(-I_xy, (I_x - I_y)/2)) if radius > 1e-12*mean else 0.0,
+                "theta_p": 0.5*math.degrees(math.atan2(0.0 - I_xy, (I_x - I_y)/2)) if radius > 1e-12*mean else 0.0,
                 "c_top": y_max - ybar, "c_bottom": ybar - y_min, "c_left": xbar - x_min, "c_right": x_max - xbar,
                 "width": x_max - x_min, "height": y_max - y_min, "y_bottom": y_min, "x_left": x_min, "y_equal": equal,
                 "Z_x": Z_x}
@@ -315,10 +317,10 @@ class Section(_mechanics.Tool):
         out = {}
         for name, value in found.items():
             if name == "theta_p":
-                out[name] = _mechanics.q(value, "deg")
+                out[name] = _mechanics.result(value, "deg")
             else:
                 power = self._POWERS.get(name, 1)
-                out[name] = Quantity(float(value), f"m^{power}").to(f"{self._units}^{power}" if power > 1 else self._units)
+                out[name] = _mechanics.result(value, f"m^{power}", f"{self._units}^{power}" if power > 1 else self._units)
         return out
 
     def _derived(self, name: str, function: Any) -> Any:

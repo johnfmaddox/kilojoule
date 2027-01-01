@@ -213,3 +213,19 @@ def test_lengths_come_with_their_units_and_their_uncertainty():
     assert abs(float(change))/SI(s.I_x, "mm^4") == pytest.approx(3*abs(float(given))/120, rel=2e-2)      # I goes as h cubed
     assert uncertainty.spread_of(s.S_x) is not None and uncertainty.spread_of(s.Q(mm(0))) is not None
     assert uncertainty.spread_of(s.I_y) is not None                # it goes as h too, to the first power
+
+
+def test_a_symmetric_section_has_zeros_and_not_their_rounding():
+    for s in (sections.channel(mm(80), mm(200), mm(8), mm(12)), sections.triangle(mm(60), mm(90)),
+              sections.I(mm(100), mm(200), mm(6), mm(10)).at(x=mm(300), y=mm(500))):
+        assert s.I_xy.magnitude == 0
+    assert [value.magnitude for value in sections.channel(mm(80), mm(200), mm(8), mm(12)).centroid] == [0, 0]
+    # the axis of the larger second moment of area: across a tall section, up a wide one
+    assert SI(sections.rectangle(mm(20), mm(100)).theta_p, "deg") == 0
+    assert SI(sections.rectangle(mm(100), mm(20)).theta_p, "deg") == pytest.approx(90)
+    assert sections.angle(b=mm(100), h=mm(150), t=mm(10)).I_xy.magnitude == -1968750
+
+
+def test_a_thin_section_keeps_a_small_product_of_inertia():
+    s = sections.rectangle(mm(100), mm(20)) + sections.rectangle(mm(0.01), mm(0.01)).at(x=mm(40), y=mm(8))
+    assert SI(s.I_xy, "mm^4") == pytest.approx(0.01**2*40*8, rel=1e-4)

@@ -256,3 +256,26 @@ def test_a_state_names_the_library_s_formulas_it_rests_on():
     for tool in (plane(), Strain(epsilon_x=500e-6, epsilon_y=-300e-6, gamma_xy=200e-6)):
         assert tool.formulas and all(formula.set == "solids" for formula in tool.formulas)
     assert kj.stress.State is State
+
+
+def test_a_stress_or_strain_that_should_be_zero_is_zero():
+    state = plane()
+    assert state.turned(state.theta_p).tau_xy.magnitude == 0
+    strain = Strain(epsilon_x=500e-6, epsilon_y=-300e-6, gamma_xy=200e-6)
+    assert float(strain.turned(strain.theta_p).gamma_xy) == 0
+    even = State(sigma_x=MPa(50), sigma_y=MPa(50), sigma_z=MPa(50))      # the same push from every side
+    assert even.von_mises.magnitude == 0
+    for criterion in ("distortion energy", "maximum shear stress"):
+        assert math.isinf(SI(even.safety_factor(S_y=MPa(250), criterion=criterion)))
+
+
+@pytest.mark.parametrize("x, y, shear", [(500, -300, 200), (500, -300, -200), (-300, 500, 200), (20, 90, 10), (80, -40, 0)])
+def test_no_two_labels_of_a_circle_overlap(x, y, shear):
+    for drawn in (Strain(x*1e-6, y*1e-6, shear*1e-6), plane(x, y, shear/2)):
+        figure, axes = plt.subplots(figsize=(5, 4.6))
+        drawn.plot(axes)
+        figure.canvas.draw()
+        boxes = [text.get_window_extent() for text in axes.texts if text.get_text()]
+        # X, Y and the two ends of the circle
+        assert not any(a.overlaps(b) for k, a in enumerate(boxes[:4]) for b in boxes[k + 1:4])
+        plt.close(figure)

@@ -58,6 +58,20 @@ def _dot(ax, x, y, text=None, dx=0.0, dy=0.0, **kw):
                     color=figures.INK, ha=kw.get("ha", "center"), va=kw.get("va", "center"), zorder=7)
 
 
+def _ends(ax, center, radius, x, y, shear, large, small):
+    """Mark the faces X and Y on a circle, and the two ends of the circle
+    with the texts `large` and `small`, each where no other label is
+
+    :param shear: the shear at X, positive down the plot; Y has the opposite
+    """
+    for name, at, down in (("X", x, shear), ("Y", y, -shear)):
+        along, below = ((at - center)/radius, down/radius) if radius > 0 else (0.0, -1.0)
+        _dot(ax, at, down, name, 11*along, -11*below)
+    for at, text, side, ha in ((center + radius, large, 1, "left"), (center - radius, small, -1, "right")):
+        near = shear if (x - center)*side >= 0 else -shear               # of the two faces, the one on this side
+        _dot(ax, at, 0, text, 6*side, 11 if 0 < near < 0.6*radius else -11, ha=ha)
+
+
 def _said(symbol, value, digits=4):
     """``$symbol$ = value`` with the value's units, as a label"""
     from . import figures
@@ -185,11 +199,8 @@ def mohr(state: Any, ax: Any = None) -> Any:
         _circle(circle_axes, center, radius, color=blue, lw=figures.LW["data"], zorder=3)
         sx, sy, txy = value(state.sigma_x), value(state.sigma_y), value(state.tau_xy)
         circle_axes.plot([sx, sy], [txy, -txy], color=figures.INK2, lw=figures.LW["thin"], zorder=4)
-        _dot(circle_axes, sx, txy, "X", 9 if sx >= center else -9, 9 if txy >= 0 else -9)
-        _dot(circle_axes, sy, -txy, "Y", 9 if sy > center else -9, 9 if -txy > 0 else -9)
         _dot(circle_axes, center, 0)
-        _dot(circle_axes, large, 0, _said(r"\sigma", state.principal[0]), 6, -11, ha="left")
-        _dot(circle_axes, small, 0, _said(r"\sigma", state.principal[1]), -6, -11, ha="right")
+        _ends(circle_axes, center, radius, sx, sy, txy, *(_said(r"\sigma", one) for one in state.principal))
         if radius > 1e-9*span:
             _dot(circle_axes, center, radius, _said(r"\tau_{max}", state.tau_max), 0, -11)
         extent = max(radius, (s1 - s3)/2)
@@ -202,7 +213,7 @@ def mohr(state: Any, ax: Any = None) -> Any:
     if not state.in_plane or abs(extent - radius) > 1e-9*span:
         _dot(circle_axes, (s1 + s3)/2, (s1 - s3)/2, _said(r"\tau_{abs}", state.tau_abs), 0, -11)
     pad = 0.28*max(extent, 1e-9*max(abs(s1), 1.0)) + 1e-12
-    circle_axes.set_xlim(min(s3, 0) - 2.2*pad, max(s1, 0) + 2.2*pad)            # room for the labels of the two ends
+    circle_axes.set_xlim(min(s3, 0) - 3*pad, max(s1, 0) + 3*pad)            # room for the labels of the two ends
     circle_axes.set_ylim(extent + pad, -(extent + pad))
     circle_axes.set_xlabel(rf"Normal Stress, $\sigma$ ({figures.unit_text(Quantity(1, units).units)})")
     circle_axes.set_ylabel(rf"Shear Stress, $\tau$ ({figures.unit_text(Quantity(1, units).units)})")
@@ -228,15 +239,12 @@ def mohr_strain(strain: Any, ax: Any = None) -> Any:
     ax.axhline(0, color=figures.INK2, lw=figures.LW["thin"], zorder=1)
     _circle(ax, center, radius, color=blue, lw=figures.LW["data"], zorder=3)
     ax.plot([ex, ey], [gxy/2, -gxy/2], color=figures.INK2, lw=figures.LW["thin"], zorder=4)
-    _dot(ax, ex, gxy/2, "X", 9 if ex >= center else -9, 9 if gxy >= 0 else -9)
-    _dot(ax, ey, -gxy/2, "Y", 9 if ey > center else -9, 9 if -gxy > 0 else -9)
     _dot(ax, center, 0)
-    _dot(ax, e1, 0, rf"$\varepsilon_1$ = {e1:.4g}", 6, -11, ha="left")
-    _dot(ax, e2, 0, rf"$\varepsilon_2$ = {e2:.4g}", -6, -11, ha="right")
+    _ends(ax, center, radius, ex, ey, gxy/2, rf"$\varepsilon_1$ = {e1:.4g}", rf"$\varepsilon_2$ = {e2:.4g}")
     if radius > 0:
         _dot(ax, center, radius, rf"$\gamma_{{max}}/2$ = {radius:.4g}", 0, -11)
     pad = 0.28*max(radius, 1e-9) + 1e-12
-    ax.set_xlim(min(e2, 0) - pad, max(e1, 0) + pad)
+    ax.set_xlim(min(e2, 0) - 3*pad, max(e1, 0) + 3*pad)            # room for the labels of the two ends
     ax.set_ylim(radius + pad, -(radius + pad))
     ax.set_xlabel(r"Normal Strain, $\varepsilon$ ($10^{-6}$)")
     ax.set_ylabel(r"Half the Shear Strain, $\gamma/2$ ($10^{-6}$)")

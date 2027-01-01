@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+import numpy as np
+
 from . import _tools
 from .units import Quantity
 
@@ -52,6 +54,30 @@ def number(value: Any, units: str) -> float:
 def q(value: float, units: str) -> Any:
     """A number as a quantity in `units`"""
     return Quantity(float(value), units)
+
+
+def settled(value: Any, size: float) -> Any:
+    """A number, or each of an array, with zero for one that is only the
+    rounding of the larger numbers it is the sum of
+
+    :param value: what the sum came to
+    :param size: the size of what was added: where the sum should be zero,
+        it comes to about 1e-16 of that
+    """
+    found = np.where(np.abs(value) <= 1e-12*abs(size), 0.0, value)
+    return found if np.ndim(value) else float(found)
+
+
+def result(value: Any, units: str = "", to: str | None = None, size: float = 0.0) -> Any:
+    """A calculated number in `units`, or an array of them, as a quantity
+    in the units `to`, without the last digits that only the calculation
+    gives it: 5 kN and not 4.999999999999999 kN
+
+    :param size: the size of what was added to get it (see :func:`settled`)
+    """
+    found = Quantity(settled(value, size), units).to(units if to is None else to)
+    rounded = [float(f"{number:.13g}") for number in np.ravel(found.magnitude)]
+    return Quantity(np.reshape(rounded, np.shape(value)) if np.ndim(value) else rounded[0], found.units)
 
 
 class Tool:
