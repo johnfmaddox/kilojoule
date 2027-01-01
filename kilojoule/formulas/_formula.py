@@ -1694,10 +1694,14 @@ class Formula:
             if moved is None:
                 return value
             slope = moved[0]/step
+        inputs = _uncertainty.spread_of(value)
         parts = [(1.0, spread) for spread in (
-            _uncertainty.spread_of(value),
-            *(_uncertainty.single(cause, slope*fraction) for cause, fraction in applying)) if spread is not None]
-        return _uncertainty.attach(plain, _uncertainty.combined(parts, magnitude.shape or None) if parts else None)
+            inputs, *(_uncertainty.single(cause, slope*fraction) for cause, fraction in applying)) if spread is not None]
+        bends = ()
+        if inputs is not None and target == self._uncertain and _uncertainty.checking():
+            # an input found from this same correlation changes with it: a Reynolds number solved for from a Nusselt number
+            bends = [_uncertainty.covariance(inputs, _uncertainty.single(cause, fraction)) for cause, fraction in applying]
+        return _uncertainty.attach(plain, _uncertainty.combined(parts, magnitude.shape or None, bends) if parts else None)
 
     def _accuracy_of(self, values, options):
         """``(cause, fraction of the output)`` for each part of its own

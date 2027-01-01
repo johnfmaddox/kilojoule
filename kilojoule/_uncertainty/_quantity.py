@@ -1061,7 +1061,8 @@ def _before(value, spread):
 def _bends_of_product(r, a, b, division, mine, theirs):
     """What ``r = a*b`` or ``r = a/b`` adds to the bends of its operands
     (:attr:`~._core.Spread.bend`): half of each second derivative times
-    the variance or the covariance it goes with"""
+    the variance or the covariance it goes with, and for ``a*b`` what the
+    product of the two bends adds"""
     bends = []
     if division:
         if theirs is not None:
@@ -1069,7 +1070,11 @@ def _bends_of_product(r, a, b, division, mine, theirs):
         if mine is not None and theirs is not None:
             bends.append(-np.divide(_over(r, a, np.divide(1.0, b)), b) * _core.covariance(mine, theirs))
     elif mine is not None and theirs is not None:
-        bends.append(_over(_over(r, a, b), b, 1.0) * _core.covariance(mine, theirs))
+        slope = _over(_over(r, a, b), b, 1.0)
+        bends.append(slope * _core.covariance(mine, theirs))
+        if _core._is_bent(mine.bend) and _core._is_bent(theirs.bend):
+            # small, except beside what's left where the other bends cancel: exp(x**2)*erfc(x)
+            bends.append(slope * mine.bend * theirs.bend)
     return [_finite(bend) for bend in bends]
 
 

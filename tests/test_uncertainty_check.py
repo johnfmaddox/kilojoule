@@ -73,6 +73,52 @@ def test_the_shift_is_the_monte_carlo_means(function):
     assert float(_shift(value)) == pytest.approx(mean - float(value.magnitude), rel=0.1)
 
 
+def test_the_shift_of_a_product_whose_changes_nearly_cancel():
+    """exp(x**2) grows as fast as erfc(x) falls: what their product bends by
+    is much less than either does"""
+    from scipy.special import erfc
+
+    def exact(x):
+        return np.exp(x**2)*erfc(x)
+
+    x = Quantity(2.36, "", uncertainty=0.08)
+    size = _core.spread_of(x).size()
+    value = np.exp(x**2)*kj.erfc(x)
+    assert value.magnitude == pytest.approx(exact(2.36))
+    assert _shift(value) == pytest.approx((exact(2.36 + size) + exact(2.36 - size))/2 - exact(2.36), abs=3e-4)
+    assert _core.doubt(_core.spread_of(value)) < 0.1
+
+
+def test_a_solved_equation_with_such_a_product_says_nothing():
+    """The time-dependent conduction into a thick slab, solved for the depth"""
+    source = ("eta = Unknown('', bounds=(0.01, 2))\n"
+              "kj.erfc(eta) - kj.exp(2*eta*beta + beta**2)*kj.erfc(eta + beta) == f")
+    given = {"beta": Quantity(2.3643, "", uncertainty=0.082), "f": Quantity(0.54545, "")}
+    assert not _run(source, given, solve=True)
+    assert given["eta"].magnitude == pytest.approx(0.2366, rel=1e-3)
+
+
+def test_a_correlation_of_an_input_solved_for_from_it_says_nothing():
+    """The Nusselt number is the one it was solved for, whatever the
+    correlation's own uncertainty: its average isn't off"""
+    given = {"Nu": Quantity(100, "")}
+    assert not _run("Re = Unknown('', guess=4e4)\n"
+                    "Nu_2 = kj.formulas.dittus_boelter(Re_D=Re, Pr=Quantity(0.7, '', exact=True), process='heating')\n"
+                    "Nu_2 == Nu", given, solve=True)
+    assert given["Re"].relative_uncertainty == pytest.approx(0.25/0.8, rel=1e-3)
+
+
+@pytest.mark.parametrize("source, lines", [
+    (f"for i in range(2):  #[hide]\n    {POOR}", []),
+    (f"for i in range(2):\n    {POOR}", [2]),
+    (f"if True:  #[hide]\n    {POOR}", []),
+    (f"for i in range(2):\n    a = Quantity(i, 'm')\n    for j in range(2):  #[hide]\n        {POOR}", []),
+    (f"for i in range(2):  #[hide]\n    {POOR}\ng = 2*f", [3]),  # (shown after the loop, so said there)
+])
+def test_a_line_in_a_hidden_loop_says_nothing(source, lines):
+    assert [w.lineno for w in _run(source)] == lines
+
+
 @pytest.mark.parametrize("function", [
     lambda x, y: 3*x - y, lambda x, y: x*y/x, lambda x, y: x*(1/x), lambda x, y: x**3 - x*x*x,
     lambda x, y: np.log(np.exp(x)) - x,

@@ -300,6 +300,7 @@ class Calculations:
         if check_uncertainty is not None and check_uncertainty not in _markers.CHECK_CHOICES:
             raise TypeError(f"check_uncertainty takes 'warn' or 'off', not {check_uncertainty!r}")
         self._doubted = set()  # the lines whose uncertainty was said to be a poor estimate
+        self._unshown = set()  # the lines in a loop or an if that's hidden
         try:
             self._digit_style = None if digit_style is None else _styles.digit_style(digit_style)
             if show is not None:
@@ -1231,7 +1232,7 @@ class Calculations:
         """Say that the result a calculation shows has an uncertainty
         that's a poor estimate, if it is: once for a line, whatever a
         loop's passes give"""
-        if (node.lineno in self._doubted or calculation.error or calculation.unknown
+        if (node.lineno in self._doubted or node.lineno in self._unshown or calculation.error or calculation.unknown
                 or options is not None and options.hide or not _package.shows_uncertainty()
                 or "r" not in (calculation.show or calculation._default_stages())):
             return
@@ -2499,16 +2500,20 @@ class Calculations:
         else:
             passes = self.passes or _package.DEFAULT_PASSES
             while_passes = self.passes or 1
+        hidden = [node] if hide else []
         for inner in ast.walk(node):
             # the loops in its bodies: their own markers' options
             if inner is node or not isinstance(inner, (ast.For, ast.While)):
                 continue
             inner_options = self._display_options.get(_markers.LoopRef(inner.lineno))
+            if inner_options is not None and inner_options.hide:
+                hidden.append(inner)
             if inner_options is not None and (
                     inner_options.box or inner_options.emph or inner_options.show or inner_options.words):
                 self._warn_box_show(inner)
             if inner_options is not None and inner_options.label:
                 self._warn_label(inner.lineno + 1)
+        self._unshown.update(line for loop in hidden for line in range(loop.lineno, loop.end_lineno + 1))
         module, sites = instrument(node, self._body_equations.keys())
         hooks = _Hooks(self, sites, passes, while_passes)
         missing = object()
