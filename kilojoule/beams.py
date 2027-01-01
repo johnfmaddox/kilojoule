@@ -36,7 +36,7 @@ from .units import Quantity
 
 if TYPE_CHECKING:
     from .display._steps import Steps
-    from .sections import Section
+    from . import sections
 
 __all__ = ["Beam", "cantilever", "simply_supported"]
 
@@ -176,7 +176,7 @@ class Beam(_mechanics.Tool):
         which gives the stresses as well
     """
 
-    def __init__(self, L: Any, *, E: Any = None, I: Any = None, section: Section | None = None) -> None:  # noqa: E741
+    def __init__(self, L: Any, *, E: Any = None, I: Any = None, section: sections.Section | None = None) -> None:  # noqa: E741
         self._L = _mechanics.given(L, "m", "the beam's length")
         if not _mechanics.number(self._L, "m") > 0:
             raise ValueError("the beam's length must be positive")
