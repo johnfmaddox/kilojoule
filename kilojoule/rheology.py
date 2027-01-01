@@ -46,7 +46,7 @@ def _q(value: float, units: str) -> Quantity:
 
 
 def _positive(value: Any, units: str, what: str) -> Quantity:
-    found = _tools.quantity(value, units, what)
+    found = _tools.with_units(value, units, what)
     if not _tools.number(found, units) > 0:
         raise ValueError(f"{what} must be positive")
     return found
@@ -61,8 +61,7 @@ class PowerLaw:
     thickens; at 1 it is Newtonian, and `K` is its viscosity.
 
     :param K: the consistency index, in Pa·sⁿ, or in Pa as the shear
-        stress at a shear rate of 1/s, which is the same number (a plain
-        number is taken as that number)
+        stress at a shear rate of 1/s, which is the same number
     :param n: the flow behavior index
     :param rho: the fluid's density
     """
@@ -443,7 +442,7 @@ class PipeFlow:
         self._value("Re")
         if not self.laminar:
             raise ValueError("the velocity across the pipe is known for laminar flow; this flow is turbulent")
-        radius = np.asarray(_tools.quantity(r, "m", "the radius").to("m").magnitude, dtype=float)
+        radius = np.asarray(_tools.with_units(r, "m", "the radius").to("m").magnitude, dtype=float)
         R = _tools.number(self.D, "m")/2
         if np.any(radius < 0) or np.any(radius > R*(1 + 1e-12)):
             raise ValueError(f"the radius is from 0 to the pipe's, {R*1000:.5g} mm")

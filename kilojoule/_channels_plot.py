@@ -179,7 +179,7 @@ def section(channel: Any, y: Any = None, ax: Any = None) -> Any:
     if y is None:
         levels = channel._found()
         y = levels["y_n"] if math.isfinite(_tools.number(levels["y_n"], "m")) else levels["y_c"]
-    depth = _tools.number(_tools.quantity(y, "m", "the depth"), "m")
+    depth = _tools.number(_tools.with_units(y, "m", "the depth"), "m")
     area, perimeter, top, _ = channel.section._at(y)
     if ax is None:
         _, ax = plt.subplots(figsize=(4.6, 3.2))

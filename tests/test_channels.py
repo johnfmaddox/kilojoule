@@ -80,6 +80,13 @@ def test_a_section_s_area_perimeter_and_width():
         Rectangle(b=m(0))
     with pytest.raises(TypeError, match="section"):
         Channel(4, Q=Quantity(1, "m^3/s"), n=0.013)
+    # an input that has units is a quantity: a plain number could be in any
+    with pytest.raises(TypeError, match="given as a quantity"):
+        Rectangle(b=4)
+    with pytest.raises(TypeError, match="given as a quantity"):
+        Channel(Rectangle(b=m(4)), Q=12, n=0.013)
+    with pytest.raises(TypeError, match="given as a quantity"):
+        rectangle().profile(2.5)
 
 
 def test_a_circle_s_first_moment_of_area_is_the_integral_of_its_widths():

@@ -22,7 +22,7 @@ Every relation used is a formula of :mod:`kilojoule.formulas` too, with
 its figure and its source. A solved system names the ones it used
 (``line.formulas``), in a ``%%kilojoule`` cell a line that ends in one
 shows its steps, and a value given with an uncertainty is followed into
-every result.
+every result. An input that has units is given as a quantity.
 """
 
 from __future__ import annotations
@@ -120,7 +120,7 @@ def _q(value: float, units: str) -> Quantity:
 
 
 def _positive(value: Any, units: str, what: str) -> Quantity:
-    found = _tools.quantity(value, units, what)
+    found = _tools.with_units(value, units, what)
     if not _tools.number(found, units) > 0:
         raise ValueError(f"{what} must be positive")
     return found
@@ -149,8 +149,8 @@ class Pipe:
     def __init__(self, L: Any, D: Any, roughness: Any = None, K: Any = 0.0, name: str | None = None) -> None:
         self.L = _positive(L, "m", "a pipe's length")
         self.D = _positive(D, "m", "a pipe's diameter")
-        self.roughness = Quantity(0, "m") if roughness is None else _tools.quantity(roughness, "m", "the roughness")
-        self.K = _tools.quantity(K, "", "the loss coefficient")
+        self.roughness = Quantity(0, "m") if roughness is None else _tools.with_units(roughness, "m", "the roughness")
+        self.K = _tools.with_units(K, "", "the loss coefficient")
         if _tools.number(self.roughness, "m") < 0 or _tools.number(self.K, "") < 0:
             raise ValueError("the roughness and the loss coefficient can't be negative")
         self.name = name
@@ -180,7 +180,7 @@ class Pipe:
             return _q(_loss(*numbers)[0], "m")
 
         _tools.used("fluids.head_loss", "fluids.churchill_friction_factor")
-        values = (_tools.quantity(Q, "m^3/s", "the flow rate"), _positive(rho, "kg/m^3", "the density"),
+        values = (_tools.with_units(Q, "m^3/s", "the flow rate"), _positive(rho, "kg/m^3", "the density"),
                   _positive(mu, "Pa*s", "the viscosity"), self.L, self.D, self.roughness, self.K)
         numbers = [_tools.number(value, units) for value, units in zip(values, ("m^3/s", "kg/m^3", "Pa*s", "m", "m", "m"))]
         reynolds = numbers[1]*abs(numbers[0])/(math.pi*numbers[4]**2/4)*numbers[4]/numbers[2]
@@ -211,8 +211,8 @@ class Pipe:
         given = dict(Q=_positive(Q, "m^3/s", "the flow rate"), h=_positive(head_loss, "m", "the head loss"),
                      L=_positive(L, "m", "the length"), rho=_positive(rho, "kg/m^3", "the density"),
                      mu=_positive(mu, "Pa*s", "the viscosity"),
-                     e=Quantity(0, "m") if roughness is None else _tools.quantity(roughness, "m", "the roughness"),
-                     K=_tools.quantity(K, "", "the loss coefficient"))
+                     e=Quantity(0, "m") if roughness is None else _tools.with_units(roughness, "m", "the roughness"),
+                     K=_tools.with_units(K, "", "the loss coefficient"))
 
         def diameter(given):
             Q, h, L, rho, mu, e, K = (_tools.number(given[name], units) for name, units in (
@@ -341,7 +341,7 @@ class Pump:
             self._given = {"H0": head, "Qmax": flow}
             self._points = None
         else:
-            flows, heads = _tools.quantity(Q, "m^3/s", "the flow rates"), _tools.quantity(H, "m", "the heads")
+            flows, heads = _tools.with_units(Q, "m^3/s", "the flow rates"), _tools.with_units(H, "m", "the heads")
             if np.ndim(flows.magnitude) != 1 or np.shape(flows.magnitude) != np.shape(heads.magnitude) or len(flows.magnitude) < 2:
                 raise ValueError("a pump's curve is two points or more, with a head for each flow rate")
             self._given = {"Q": flows, "H": heads}
@@ -352,7 +352,7 @@ class Pump:
                 continue
             if not hasattr(value, "units") and np.ndim(value):
                 value = Quantity(np.asarray(value, dtype=float), units)
-            value = _tools.quantity(value, units, what)
+            value = _tools.with_units(value, units, what)
             if np.ndim(value.magnitude) and (count is None or len(value.magnitude) != count):
                 raise ValueError(f"{what} is one value, or one for each point of the curve")
             self._given[key] = value
@@ -474,7 +474,7 @@ class Pump:
         :param Q: the volume flow rate, one or an array
         :returns: the head
         """
-        flow = np.asarray(_tools.quantity(Q, "m^3/s", "the flow rate").to("m^3/s").magnitude, dtype=float)
+        flow = np.asarray(_tools.with_units(Q, "m^3/s", "the flow rate").to("m^3/s").magnitude, dtype=float)
         return Quantity(self._curves()[0](flow), "m")
 
     def efficiency(self, Q: Any) -> Quantity:
@@ -486,7 +486,7 @@ class Pump:
         """
         if "eta" not in self._given:
             raise ValueError("this pump was given no efficiency: Pump(..., efficiency=...)")
-        flow = np.asarray(_tools.quantity(Q, "m^3/s", "the flow rate").to("m^3/s").magnitude, dtype=float)
+        flow = np.asarray(_tools.with_units(Q, "m^3/s", "the flow rate").to("m^3/s").magnitude, dtype=float)
         return Quantity(self._curves()[1](flow) + 0*flow, "")
 
     @property
@@ -561,14 +561,14 @@ class System:
         if rho is None or mu is None:
             raise TypeError("give the fluid's density and viscosity, rho= and mu=, or fluid= with T=")
         self.rho, self.mu = _positive(rho, "kg/m^3", "the density"), _positive(mu, "Pa*s", "the viscosity")
-        self.static_head = Quantity(0, "m") if static_head is None else _tools.quantity(static_head, "m", "the static head")
-        self.pressure_rise = Quantity(0, "Pa") if pressure_rise is None else _tools.quantity(pressure_rise, "Pa", "the pressure rise")
+        self.static_head = Quantity(0, "m") if static_head is None else _tools.with_units(static_head, "m", "the static head")
+        self.pressure_rise = Quantity(0, "Pa") if pressure_rise is None else _tools.with_units(pressure_rise, "Pa", "the pressure rise")
         if int(pump_after) != pump_after or not 0 <= pump_after <= len(elements):
             raise ValueError("pump_after counts the elements ahead of the pump: from 0 to all of them")
         self.pump_after = int(pump_after)
-        self.z_pump = None if z_pump is None else _tools.quantity(z_pump, "m", "the pump's height")
+        self.z_pump = None if z_pump is None else _tools.with_units(z_pump, "m", "the pump's height")
         self.p_source = Quantity(1, "atm") if p_source is None else _positive(p_source, "Pa", "the source's pressure")
-        self.p_vapor = None if p_vapor is None else _tools.quantity(p_vapor, "Pa", "the vapor pressure")
+        self.p_vapor = None if p_vapor is None else _tools.with_units(p_vapor, "Pa", "the vapor pressure")
         #: every pipe, in order, with where it is: (pipe, element index, branch index or None)
         self._pipes = []
         for place, element in enumerate(self.elements):
@@ -720,7 +720,7 @@ class System:
             raise TypeError("pump= takes a kj.pipes.Pump")
         self.pump = pump
         asked = {"Q": None if Q is None else _positive(Q, "m^3/s", "the flow rate"),
-                 "head": None if head is None else _tools.quantity(head, "m", "the head")}
+                 "head": None if head is None else _tools.with_units(head, "m", "the head")}
         self._asked = "pump" if pump is not None else "Q" if Q is not None else "head"
         given = self._given(pump, **asked)
         with _untracked():
@@ -842,7 +842,7 @@ class System:
         :param Q: the volume flow rates, an array
         :returns: the head at each
         """
-        flows = np.atleast_1d(np.asarray(_tools.quantity(Q, "m^3/s", "the flow rates").to("m^3/s").magnitude, dtype=float))
+        flows = np.atleast_1d(np.asarray(_tools.with_units(Q, "m^3/s", "the flow rates").to("m^3/s").magnitude, dtype=float))
         loss, rho, _ = self._model(self._given())
         static = _tools.number(self.static_head, "m") + _tools.number(self.pressure_rise, "Pa")/(rho*G)
         return Quantity(np.array([static + loss(float(q))[0] for q in flows]), "m")
@@ -979,7 +979,7 @@ class Network:
         :param at: where to draw it in the plot, ``(x, y)``
         :returns: the network
         """
-        self._add(name, {"head": _tools.quantity(head, "m", "a reservoir's head"), "at": at})
+        self._add(name, {"head": _tools.with_units(head, "m", "a reservoir's head"), "at": at})
         return self
 
     def junction(self, name: str, demand: Any = None, elevation: Any = None, at: tuple | None = None) -> Network:
@@ -992,8 +992,8 @@ class Network:
         :param at: where to draw it in the plot, ``(x, y)``
         :returns: the network
         """
-        self._add(name, {"demand": Quantity(0, "m^3/s") if demand is None else _tools.quantity(demand, "m^3/s", "a demand"),
-                         "elevation": None if elevation is None else _tools.quantity(elevation, "m", "an elevation"), "at": at})
+        self._add(name, {"demand": Quantity(0, "m^3/s") if demand is None else _tools.with_units(demand, "m^3/s", "a demand"),
+                         "elevation": None if elevation is None else _tools.with_units(elevation, "m", "an elevation"), "at": at})
         return self
 
     def _add(self, name, node):
@@ -1253,16 +1253,14 @@ class Bend:
 
     def __init__(self, angle: Any, D_in: Any, Q: Any, rho: Any, p_in: Any, D_out: Any = None, p_out: Any = None,
                  K: Any = 0.0) -> None:
-        given = {"theta": _tools.quantity(angle, "rad", "the angle"), "D_1": _positive(D_in, "m", "the diameter in"),
+        given = {"theta": _tools.with_units(angle, "rad", "the angle"), "D_1": _positive(D_in, "m", "the diameter in"),
                  "Q": _positive(Q, "m^3/s", "the flow rate"), "rho": _positive(rho, "kg/m^3", "the density"),
-                 "p_1": _tools.quantity(p_in, "Pa", "the pressure in"), "K": _tools.quantity(K, "", "the loss coefficient")}
+                 "p_1": _tools.with_units(p_in, "Pa", "the pressure in"), "K": _tools.with_units(K, "", "the loss coefficient")}
         given["D_2"] = given["D_1"] if D_out is None else _positive(D_out, "m", "the diameter out")
         if p_out is not None:
-            given["p_2"] = _tools.quantity(p_out, "Pa", "the pressure out")
+            given["p_2"] = _tools.with_units(p_out, "Pa", "the pressure out")
         if _tools.number(given["K"], "") < 0:
             raise ValueError("the loss coefficient can't be negative")
-        if not hasattr(angle, "units"):
-            raise ValueError("the angle needs its units: Quantity(90, 'deg')")
         self._given = given
         #: whether the pressure where the flow leaves was given, and not found from the energy balance
         self.p_out_given = p_out is not None

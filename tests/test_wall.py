@@ -51,6 +51,11 @@ def test_a_wall_s_scales_are_its_shear_stress_s():
         Wall(tau_w=Quantity(0, "Pa"), **AIR)
     with pytest.raises(ValueError, match="negative"):
         wall.u(Quantity(-1, "mm"))
+    # an input that has units is a quantity: a plain number could be in any
+    with pytest.raises(TypeError, match="given as a quantity"):
+        wall.u(0.002)
+    with pytest.raises(TypeError, match="given as a quantity"):
+        Wall(tau_w=3, **AIR)
 
 
 def test_spalding_s_formula_is_the_sublayer_s_line_and_the_logarithmic_law():

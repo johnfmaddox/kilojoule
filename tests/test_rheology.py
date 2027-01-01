@@ -56,12 +56,17 @@ def test_a_power_law_fluid_s_stress_is_a_power_of_its_shear_rate():
     assert SI(fluid.stress(rate), "Pa") == pytest.approx(2.5*100**0.6)
     assert SI(fluid.apparent_viscosity(rate), "Pa*s") == pytest.approx(2.5*100**-0.4)
     assert SI(fluid.stress(rate), "Pa") == pytest.approx(SI(F.power_law_fluid(K=fluid.K_stress, gamma_dot=rate, n=0.6), "Pa"))
-    # the consistency index is taken in Pa s^n, as a stress at 1/s, or as a plain number: all one fluid
-    for K in (Quantity(2.5, "Pa"), 2.5, Quantity(2.5, "Pa*s**0.6")):
+    # the consistency index is taken in Pa s^n or as a stress at 1/s: one fluid
+    for K in (Quantity(2.5, "Pa"), Quantity(2.5, "Pa*s**0.6")):
         same = PowerLaw(K=K, n=0.6, rho=Quantity(1050, "kg/m^3"))
         assert SI(same.stress(rate), "Pa") == pytest.approx(2.5*100**0.6) and SI(same.K_stress, "Pa") == pytest.approx(2.5)
     with pytest.raises(ValueError, match="positive"):
         PowerLaw(K=Quantity(2.5, "Pa"), n=0, rho=Quantity(1050, "kg/m^3"))
+    # an input that has units is a quantity: a plain number could be in any
+    with pytest.raises(TypeError, match="given as a quantity"):
+        PowerLaw(K=2.5, n=0.6, rho=Quantity(1050, "kg/m^3"))
+    with pytest.raises(TypeError, match="given as a quantity"):
+        PipeFlow(fluid, D=0.05, L=L)
 
 
 def test_a_bingham_plastic_s_stress_is_its_yield_stress_and_a_viscous_part():

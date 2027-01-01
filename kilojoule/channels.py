@@ -49,7 +49,7 @@ def _q(value: float, units: str) -> Quantity:
 
 
 def _positive(value: Any, units: str, what: str) -> Quantity:
-    found = _tools.quantity(value, units, what)
+    found = _tools.with_units(value, units, what)
     if not _tools.number(found, units) > 0:
         raise ValueError(f"{what} must be positive")
     return found
@@ -150,7 +150,7 @@ class Trapezoid(Section):
 
     def __init__(self, b: Any, z: Any) -> None:
         self.b = _positive(b, "m", "the bed's width")
-        self.z = _tools.quantity(z, "", "the side slope")
+        self.z = _tools.with_units(z, "", "the side slope")
         if _tools.number(self.z, "") < 0:
             raise ValueError("the side slope can't be negative")
 
@@ -199,7 +199,7 @@ class Triangle(Section):
     shape = "triangle"
 
     def __init__(self, z: Any) -> None:
-        self.z = _tools.quantity(z, "", "the side slope")
+        self.z = _tools.with_units(z, "", "the side slope")
         if not _tools.number(self.z, "") > 0:
             raise ValueError("the side slope must be positive")
 
@@ -487,7 +487,7 @@ class Profile(_Result):
             channel was given
         :raises ValueError: for a position the profile doesn't reach
         """
-        where = _tools.quantity(x, "m", "the position")
+        where = _tools.with_units(x, "m", "the position")
         place = _tools.number(where, "m")
         end = _tools.number(self._values["length"], "m")
         if not min(0.0, end) - 1e-9*abs(end) <= place <= max(0.0, end) + 1e-9*abs(end):
@@ -551,7 +551,7 @@ class Channel:
         self.section = section
         self.Q = _positive(Q, "m^3/s", "the flow rate")
         self.n = _positive(n, "", "Manning's n")
-        self.slope = _tools.quantity(slope, "", "the slope")
+        self.slope = _tools.with_units(slope, "", "the slope")
         self._depths = None
 
     # ------------------------------------------------------------- numbers
@@ -757,7 +757,7 @@ class Channel:
         if to is not None and length is not None:
             raise TypeError("give the depth to follow the profile to, to=, or how far to follow it, length=, not both")
         end = None if to is None else _positive(to, "m", "the depth to reach")
-        far = None if length is None else _tools.quantity(length, "m", "the length")
+        far = None if length is None else _tools.with_units(length, "m", "the length")
         y_n, y_c = (_tools.number(self._found()[name], "m") for name in ("y_n", "y_c"))
         S = _tools.number(self.slope, "")
         y_0 = _tools.number(start, "m")

@@ -309,7 +309,12 @@ def _liquid(typed):
 
     density = _quantity(typed["rho"], "density", "kg/m^3")
     if typed["model"] == "power law":
-        fluid = rheology.PowerLaw(K=_number(typed["K"], "K"), n=_number(typed["n"], "n"), rho=density)
+        index = _number(typed["n"], "n")
+        if not index > 0:
+            raise ValueError("n: the flow behavior index must be positive")
+        from .units import Quantity
+
+        fluid = rheology.PowerLaw(K=Quantity(_number(typed["K"], "K"), f"Pa*s**{index!r}"), n=index, rho=density)
     else:
         fluid = rheology.Bingham(tau_y=_quantity(typed["tau_y"], "yield stress", "Pa"),
                                  mu_p=_quantity(typed["mu_p"], "plastic viscosity", "Pa*s"), rho=density)

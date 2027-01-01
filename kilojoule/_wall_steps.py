@@ -49,7 +49,7 @@ def wall_steps(wall: Wall, y: Any = None) -> Steps:
               'that resolves the wall has its first cell center at about 1:"', "y_1 = delta_nu.to('mm')",
               "y_5 = (5*delta_nu).to('mm')", "y_30 = (30*delta_nu).to('mm')"]
     if y is not None:
-        distance = _tools.quantity(y, "m", "the distance")
+        distance = _tools.with_units(y, "m", "the distance")
         given["y"] = distance
         layer = wall.layer(distance)
         lines += ['"**The velocity at a distance.** The distance in wall units:"',

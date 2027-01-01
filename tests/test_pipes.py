@@ -74,6 +74,13 @@ def test_a_pipe_s_head_loss_is_the_library_s():
         Pipe(L=Quantity(0, "m"), D=Quantity(10, "cm"))
     with pytest.raises(ValueError, match="units"):
         Pipe(L=Quantity(3, "kg"), D=Quantity(10, "cm"))
+    # an input that has units is a quantity: a plain number could be in any
+    with pytest.raises(TypeError, match="given as a quantity"):
+        Pipe(L=120, D=Quantity(10, "cm"))
+    with pytest.raises(TypeError, match="given as a quantity"):
+        System(steel(), rho=998, mu=MU)
+    with pytest.raises(TypeError, match="given as a quantity"):
+        Pump(shutoff_head=40, max_flow=Quantity(35, "L/s"))
 
 
 def test_a_pipe_is_sized_for_a_flow_and_a_head_loss():
@@ -358,7 +365,7 @@ def test_a_nozzle_and_a_return_bend_are_bends_too():
     steps = back.steps()
     assert "less the bend's loss" in steps.markdown() and SI(steps.values["p_2"], "Pa") == pytest.approx(p_2, rel=1e-9)
     closed(back.plot())
-    with pytest.raises(ValueError, match="needs its units"):
+    with pytest.raises(TypeError, match="given as a quantity"):
         Bend(angle=90, D_in=Quantity(10, "cm"), Q=Quantity(20, "L/s"), rho=RHO, p_in=Quantity(120, "kPa"))
 
 

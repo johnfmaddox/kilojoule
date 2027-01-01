@@ -50,7 +50,7 @@ def _q(value: Any, units: str) -> Quantity:
 
 
 def _positive(value: Any, units: str, what: str) -> Quantity:
-    found = _tools.quantity(value, units, what)
+    found = _tools.with_units(value, units, what)
     if not _tools.number(found, units) > 0:
         raise ValueError(f"{what} must be positive")
     return found
@@ -211,7 +211,7 @@ class Wall:
         :param y: the distance from the wall, one or an array
         :returns: y⁺ there
         """
-        distance = _tools.quantity(y, "m", "the distance")
+        distance = _tools.with_units(y, "m", "the distance")
 
         def wall_units(given):
             return _q(np.asarray(given["y"].to("m").magnitude, dtype=float)/self._scales(given)[1], "")
@@ -250,7 +250,7 @@ class Wall:
         :param y: the distance from the wall, one or an array
         :returns: the velocity there
         """
-        distance = _tools.quantity(y, "m", "the distance")
+        distance = _tools.with_units(y, "m", "the distance")
         if np.any(np.asarray(distance.magnitude) < 0):
             raise ValueError("the distance from the wall can't be negative")
 
@@ -426,7 +426,7 @@ class PipeProfile:
         """
         if law not in ("wall", "power"):
             raise ValueError("law is 'wall' or 'power'")
-        radius = _tools.quantity(r, "m", "the radius")
+        radius = _tools.with_units(r, "m", "the radius")
         R = _tools.number(self.D, "m")/2
         numbers = np.asarray(radius.to("m").magnitude, dtype=float)
         if np.any(numbers < 0) or np.any(numbers > R*(1 + 1e-12)):

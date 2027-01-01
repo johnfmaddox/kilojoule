@@ -30,7 +30,7 @@ def law(wall: Any, y: Any = None, ax: Any = None) -> Any:
     ax = _axes(ax, 5.6, 4.0, grid=True)
     line = figures.INK if styles.no_color else figures.SERIES[0]
     other = figures.INK2
-    marks = [] if y is None else np.atleast_1d(np.asarray(_tools.quantity(y, "m", "the distance").to("m").magnitude, dtype=float))
+    marks = [] if y is None else np.atleast_1d(np.asarray(_tools.with_units(y, "m", "the distance").to("m").magnitude, dtype=float))
     length = _tools.number(wall.viscous_length, "m")
     far = max([1000.0, *(3*mark/length for mark in marks)])
     u_plus = np.linspace(0, math.log(far)/KAPPA + B + 1, 600)
