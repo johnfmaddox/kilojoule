@@ -239,7 +239,7 @@ canal
 > \end{aligned}
 > $$
 >
-> where $\dot{V}_ {c}$ is the volume flow rate, $A_{c}$ is the cross-sectional area of the flow at the critical depth, $B_{c}$ is the width of the water surface at the critical depth, and $g = 9.80665 m/s²$ (its default). It is where the specific energy is least for the flow rate, and where a small wave can just hold its place against the flow. In a rectangular channel it gives the critical depth in closed form; in any other the area and the surface's width change with the depth, and the critical depth is found numerically.
+> where $\dot{V}_ {c}$ is the volume flow rate, $A_{c}$ is the cross-sectional area of the flow at the critical depth, $B_{c}$ is the width of the water surface at the critical depth, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). It is where the specific energy is least for the flow rate, and where a small wave can just hold its place against the flow. In a rectangular channel it gives the critical depth in closed form; in any other the area and the surface's width change with the depth, and the critical depth is found numerically.
 >
 > The normal depth is above the critical depth, so uniform flow is subcritical: the slope is mild.
 >
@@ -344,7 +344,7 @@ canal.at(Quantity(1.6, 'm'))
 > \end{aligned}
 > $$
 >
-> where $V$ is the velocity, $y_{h}$ is the characteristic length, and $g = 9.80665 m/s²$ (its default). In an open channel, with the depth as the length: below 1 the flow is subcritical (tranquil), and waves can travel upstream; above 1 it is supercritical (rapid). Ship models are run at the ship's Froude number.
+> where $V$ is the velocity, $y_{h}$ is the characteristic length, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). In an open channel, with the depth as the length: below 1 the flow is subcritical (tranquil), and waves can travel upstream; above 1 it is supercritical (rapid). Ship models are run at the ship's Froude number.
 >
 > It is below 1: the flow is subcritical. The specific energy is the head above the bed, and the friction slope is the slope a uniform flow at this depth would need:
 >
@@ -358,7 +358,7 @@ canal.at(Quantity(1.6, 'm'))
 > \end{aligned}
 > $$
 >
-> where $E_{s}$ is the specific energy, $\dot{V}$ is the volume flow rate, and $g = 9.80665 m/s²$ (its default). Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
+> where $E_{s}$ is the specific energy, $\dot{V}$ is the volume flow rate, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
 >
 > Friction slope (Manning) (Chow, 1959):<sup>†</sup>
 >
@@ -487,7 +487,7 @@ jump
 > \end{aligned}
 > $$
 >
-> where $V_{1}$ is the velocity, $y_{h1}$ is the characteristic length, and $g = 9.80665 m/s²$ (its default). In an open channel, with the depth as the length: below 1 the flow is subcritical (tranquil), and waves can travel upstream; above 1 it is supercritical (rapid). Ship models are run at the ship's Froude number.
+> where $V_{1}$ is the velocity, $y_{h1}$ is the characteristic length, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). In an open channel, with the depth as the length: below 1 the flow is subcritical (tranquil), and waves can travel upstream; above 1 it is supercritical (rapid). Ship models are run at the ship's Froude number.
 >
 > In a rectangular channel the momentum balance has a closed form for the depth after the jump:
 >
@@ -529,7 +529,7 @@ jump
 > \end{aligned}
 > $$
 >
-> where $\dot{W}$ is the power to the pump's shaft, $\rho$ is the density of the fluid, $\dot{V}$ is the volume flow rate, $h_{L}$ is the head supplied by the pump, and $\eta = 1$ and $g = 9.80665 m/s²$ (their defaults). $\rho\thinspace g\thinspace\dot{V}\thinspace h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
+> where $\dot{W}$ is the power to the pump's shaft, $\rho$ is the density of the fluid, $\dot{V}$ is the volume flow rate, $h_{L}$ is the head supplied by the pump, and $\eta = 1$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). $\rho\thinspace g\thinspace\dot{V}\thinspace h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
 <!-- kj:end -->
 
 ## Water surface profiles
@@ -666,7 +666,7 @@ backwater
 > \end{aligned}
 > $$
 >
-> where $E_{1}$ is the specific energy, $\dot{V}$ is the volume flow rate, and $g = 9.80665 m/s²$ (its default). Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
+> where $E_{1}$ is the specific energy, $\dot{V}$ is the volume flow rate, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
 >
 > Friction slope (Manning) (Chow, 1959):<sup>†</sup>
 >
@@ -726,7 +726,7 @@ backwater
 > \end{aligned}
 > $$
 >
-> where $E_{2}$ is the specific energy and $g = 9.80665 m/s²$ (its default). Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
+> where $E_{2}$ is the specific energy and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
 >
 > Friction slope (Manning) (Chow, 1959):<sup>†</sup>
 >

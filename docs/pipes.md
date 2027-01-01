@@ -289,7 +289,7 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> Friction factor for all regimes (Churchill) (Churchill, 1977b):<sup>†</sup>
+> Friction factor for all regimes (Churchill, 1977b):<sup>†</sup>
 >
 > $$
 > \begin{aligned}
@@ -311,7 +311,7 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> where $h_{1}$ is the head loss, $L_{1}$ is the length of the pipe, $D_{1}$ is the pipe diameter, $K_{1}$ is the sum of the fittings' loss coefficients, $V_{1}$ is the mean velocity in the pipe, and $g = 9.80665 m/s²$ (its default). A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
+> where $h_{1}$ is the head loss, $L_{1}$ is the length of the pipe, $D_{1}$ is the pipe diameter, $K_{1}$ is the sum of the fittings' loss coefficients, $V_{1}$ is the mean velocity in the pipe, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
 >
 > $$
 > \begin{aligned}
@@ -329,7 +329,7 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> Friction factor for all regimes (Churchill) (Churchill, 1977b):<sup>†</sup>
+> Friction factor for all regimes (Churchill, 1977b):<sup>†</sup>
 >
 > $$
 > \begin{aligned}
@@ -351,7 +351,7 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> where $h_{2}$ is the head loss, $L_{2}$ is the length of the pipe, $D_{2}$ is the pipe diameter, $K_{2}$ is the sum of the fittings' loss coefficients, $V_{2}$ is the mean velocity in the pipe, and $g = 9.80665 m/s²$ (its default). A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
+> where $h_{2}$ is the head loss, $L_{2}$ is the length of the pipe, $D_{2}$ is the pipe diameter, $K_{2}$ is the sum of the fittings' loss coefficients, $V_{2}$ is the mean velocity in the pipe, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
 >
 > Pipes in series add their head losses:
 >
@@ -383,7 +383,7 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> where $h_{\mathrm{sys}}$ is the system head; $z_{2}$ is the height of the surface it is delivered to; $\rho$ is the density of the fluid; $h_{L}$ is the head lost in the pipes and fittings; and $z_{1} = 0 m$, $p_{1} = 101325 Pa$, $p_{2} = 101325 Pa$ and $g = 9.80665 m/s²$ (their defaults). It is the mechanical energy balance between two free surfaces, where the velocities are small. Plotted against the flow rate it is the system curve: it starts at the static head and rises nearly as the flow rate squared, as the head lost does.
+> where $h_{\mathrm{sys}}$ is the system head; $z_{2}$ is the height of the surface it is delivered to; $\rho$ is the density of the fluid; $h_{L}$ is the head lost in the pipes and fittings; and $z_{1} = 0\ \mathrm{m}$, $p_{1} = 101325\ \mathrm{Pa}$, $p_{2} = 101325\ \mathrm{Pa}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). It is the mechanical energy balance between two free surfaces, where the velocities are small. Plotted against the flow rate it is the system curve: it starts at the static head and rises nearly as the flow rate squared, as the head lost does.
 >
 > The pump's head at that flow rate is the same. It is from the parabola fitted by least squares through the points of its curve:
 >
@@ -403,7 +403,7 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> where $\dot{W}$ is the power to the pump's shaft, $\dot{V}$ is the volume flow rate, $h_{\mathrm{sys}}$ is the head supplied by the pump, $\eta$ is the efficiency of the pump, and $g = 9.80665 m/s²$ (its default). $\rho\thinspace g\thinspace\dot{V}\thinspace h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
+> where $\dot{W}$ is the power to the pump's shaft, $\dot{V}$ is the volume flow rate, $h_{\mathrm{sys}}$ is the head supplied by the pump, $\eta$ is the efficiency of the pump, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). $\rho\thinspace g\thinspace\dot{V}\thinspace h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
 >
 > **The suction head.** At the pump's inlet the head above the liquid's vapor pressure is what the source's pressure gives, less the pump's height above the source and the head lost on the way to it:
 >
@@ -423,7 +423,7 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> where $\mathrm{NPSH}$ is the net positive suction head available, $p_{\mathrm{source}}$ is the absolute pressure on the surface of the liquid drawn from, $p_{v}$ is the vapor pressure of the liquid, $z_{\mathrm{pump}}$ is the height of the pump's inlet above that surface, $h_{\mathrm{suction}}$ is the head lost in the suction line, and $g = 9.80665 m/s²$ (its default). It is the definition of the suction head with the energy balance from the source's surface to the pump's inlet. A pump above the liquid has a positive height and loses by it; one below gains. It must exceed the suction head the pump requires, or the liquid boils at the inlet.
+> where $\mathrm{NPSH}$ is the net positive suction head available, $p_{\mathrm{source}}$ is the absolute pressure on the surface of the liquid drawn from, $p_{v}$ is the vapor pressure of the liquid, $z_{\mathrm{pump}}$ is the height of the pump's inlet above that surface, $h_{\mathrm{suction}}$ is the head lost in the suction line, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). It is the definition of the suction head with the energy balance from the source's surface to the pump's inlet. A pump above the liquid has a positive height and loses by it; one below gains. It must exceed the suction head the pump requires, or the liquid boils at the inlet.
 >
 > The pump requires 3.0454 m at that flow rate, which is less than the head available, so the liquid doesn't boil at the inlet.
 >
@@ -536,7 +536,7 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 >
 > where $h_L$ is the head loss, $f$ is the Darcy friction factor, $L$ is the length of the pipe, $D$ is the pipe diameter, $\Sigma K_L$ is the sum of the fittings' loss coefficients, $V$ is the mean velocity in the pipe, and $g$ is the gravitational acceleration. A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
 >
-> Friction factor for all regimes (Churchill) (Churchill, 1977b):<sup>†</sup>
+> Friction factor for all regimes (Churchill, 1977b):<sup>†</sup>
 >
 > $$
 > \begin{aligned}
@@ -556,7 +556,7 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 > \end{aligned}
 > $$
 >
-> Pipe diameter for a flow rate and head loss (Swamee–Jain) (Swamee and Jain, 1976):<sup>‡</sup>
+> Pipe diameter for a flow rate and head loss (Swamee and Jain, 1976):<sup>‡</sup>
 >
 > $$
 > \begin{aligned}
@@ -566,7 +566,7 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 > \end{aligned}
 > $$
 >
-> where $D_{\mathrm{estimate}}$ is the pipe diameter, $\epsilon$ is the roughness height, $L$ is the length of the pipe, $\dot{V}$ is the volume flow rate, $h_{L}$ is the head loss, $\nu$ is the kinematic viscosity, and $g = 9.80665 m/s²$ (its default). For turbulent flow, at Reynolds numbers from 5000 to 3e8, and a pipe without fittings. It is a fit to the Colebrook equation, within 3 % of its diameter over that range.
+> where $D_{\mathrm{estimate}}$ is the pipe diameter, $\epsilon$ is the roughness height, $L$ is the length of the pipe, $\dot{V}$ is the volume flow rate, $h_{L}$ is the head loss, $\nu$ is the kinematic viscosity, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). For turbulent flow, at Reynolds numbers from 5000 to 3e8, and a pipe without fittings. It is a fit to the Colebrook equation, within 3 % of its diameter over that range.
 >
 > The diameter itself was found by Brent's method, so that the head loss is the one given:
 >
@@ -592,7 +592,7 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 > \end{aligned}
 > $$
 >
-> Friction factor for all regimes (Churchill) (Churchill, 1977b):<sup>†</sup>
+> Friction factor for all regimes (Churchill, 1977b):<sup>†</sup>
 >
 > $$
 > \begin{aligned}
@@ -614,7 +614,7 @@ kj.pipes.Pipe.sized(Q=Quantity(18, 'L/s'), head_loss=Quantity(5, 'm'), L=Quantit
 > \end{aligned}
 > $$
 >
-> where $h_{\mathrm{check}}$ is the head loss, $D$ is the pipe diameter, $K_{\mathrm{sum}}$ is the sum of the fittings' loss coefficients, $V$ is the mean velocity in the pipe, and $g = 9.80665 m/s²$ (its default). A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
+> where $h_{\mathrm{check}}$ is the head loss, $D$ is the pipe diameter, $K_{\mathrm{sum}}$ is the sum of the fittings' loss coefficients, $V$ is the mean velocity in the pipe, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
 >
 > <hr width="25%" align="left">
 >

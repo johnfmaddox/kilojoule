@@ -1212,7 +1212,7 @@ cooler.solve(UA=UA, KA=KA)
 > \end{aligned}
 > $$
 >
-> Water film on horizontal tubes, heat transfer coefficient (Mizushina) (Mizushina et al., 1967; Erens and Dreyer, 1989, Eq. 29):<sup>†</sup>
+> Water film on horizontal tubes, heat transfer coefficient (Mizushina et al., 1967; Erens and Dreyer, 1989, Eq. 29):<sup>†</sup>
 >
 > $$
 > \begin{aligned}
@@ -1234,7 +1234,7 @@ cooler.solve(UA=UA, KA=KA)
 > \end{aligned}
 > $$
 >
-> where $U$ is the overall heat transfer coefficient, $d_{i}$ is the tube inner diameter, $h_{i}$ is the inner surface convection coefficient, $k_{t}$ is the tube wall thermal conductivity, $h_{w}$ is the outer surface convection coefficient, and ${{R}'}'_ {f,i} = 0 K⋅m²/W$ and ${{R}'}'_ {f,o} = 0 K⋅m²/W$ (their defaults). From $1/\mathrm{UA} = 1/(h_{i}\thinspace A_{i}) + R''_ {f,i}/A_{i} + \ln(D_{o}/D_{i})/(2\thinspace\pi\thinspace k\thinspace L) + R''_ {f,o}/A_{o} + 1/(h_{o}\thinspace A_{o})$, divided by $A_{o} = \pi\thinspace D_{o}\thinspace L$ or $A_{i} = \pi\thinspace D_{i}\thinspace L$, so the length cancels. $U_{o}\thinspace A_{o} = U_{i}\thinspace A_{i}$.
+> where $U$ is the overall heat transfer coefficient, $d_{i}$ is the tube inner diameter, $h_{i}$ is the inner surface convection coefficient, $k_{t}$ is the tube wall thermal conductivity, $h_{w}$ is the outer surface convection coefficient, and ${{R}'}'_ {f,i} = 0\ \mathrm{K \cdot m^{2}/W}$ and ${{R}'}'_ {f,o} = 0\ \mathrm{K \cdot m^{2}/W}$ (their defaults). From $1/\mathrm{UA} = 1/(h_{i}\thinspace A_{i}) + R''_ {f,i}/A_{i} + \ln(D_{o}/D_{i})/(2\thinspace\pi\thinspace k\thinspace L) + R''_ {f,o}/A_{o} + 1/(h_{o}\thinspace A_{o})$, divided by $A_{o} = \pi\thinspace D_{o}\thinspace L$ or $A_{i} = \pi\thinspace D_{i}\thinspace L$, so the length cancels. $U_{o}\thinspace A_{o} = U_{i}\thinspace A_{i}$.
 >
 > $$
 > \begin{aligned}
@@ -1260,7 +1260,7 @@ cooler.solve(UA=UA, KA=KA)
 > \end{aligned}
 > $$
 >
-> Wetted tube bank, mass transfer to air (Mizushina) (Mizushina et al., 1967; Erens and Dreyer, 1989, Eqs. 25 to 27):<sup>‡</sup>
+> Wetted tube bank, mass transfer to air (Mizushina et al., 1967; Erens and Dreyer, 1989, Eqs. 25 to 27):<sup>‡</sup>
 >
 > $$
 > \begin{aligned}

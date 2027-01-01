@@ -75,7 +75,7 @@ Specific energy in a channel of any section:
     &= \left(1.6{\color{gray}{28}}\,{\color{gray}{{\scriptstyle \pm\,0.054}}}\right)\ \mathrm{m} \notag
 \end{align}
 
-where $E_{1}$ is the specific energy, $\dot{V}$ is the volume flow rate, and $g = 9.80665 m/s²$ (its default). Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
+where $E_{1}$ is the specific energy, $\dot{V}$ is the volume flow rate, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
 
 Friction slope (Manning) (Chow, 1959):<sup data-kilojoule-note="1">†</sup>
 
@@ -125,7 +125,7 @@ Specific energy in a channel of any section:
     &= 1.5692\ \mathrm{m} \notag
 \end{align}
 
-where $E_{2}$ is the specific energy and $g = 9.80665 m/s²$ (its default). Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
+where $E_{2}$ is the specific energy and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
 
 Friction slope (Manning) (Chow, 1959):<sup data-kilojoule-note="1">†</sup>
 

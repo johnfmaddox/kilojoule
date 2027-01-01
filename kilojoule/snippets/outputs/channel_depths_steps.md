@@ -114,7 +114,7 @@ Critical flow in a channel of any section:
     &= 11.0\ \frac{\mathrm{m}^{3}}{\mathrm{s}} \notag
 \end{align}
 
-where $\dot{V}_{c}$ is the volume flow rate, $A_{c}$ is the cross-sectional area of the flow at the critical depth, $B_{c}$ is the width of the water surface at the critical depth, and $g = 9.80665 m/s²$ (its default). It is where the specific energy is least for the flow rate, and where a small wave can just hold its place against the flow. In a rectangular channel it gives the critical depth in closed form; in any other the area and the surface's width change with the depth, and the critical depth is found numerically.
+where $\dot{V}_{c}$ is the volume flow rate, $A_{c}$ is the cross-sectional area of the flow at the critical depth, $B_{c}$ is the width of the water surface at the critical depth, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). It is where the specific energy is least for the flow rate, and where a small wave can just hold its place against the flow. In a rectangular channel it gives the critical depth in closed form; in any other the area and the surface's width change with the depth, and the critical depth is found numerically.
 
 The normal depth is above the critical depth, so uniform flow is subcritical: the slope is mild.
 

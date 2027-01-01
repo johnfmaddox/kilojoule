@@ -697,6 +697,40 @@ class Shown:
         return f"{self.lead}:{mark}", self.after
 
 
+def _without_author(name, cited):
+    """A formula's name without the authors it ends in, ``Flow boiling in
+    a tube (Chen)``, when one of its sources, as `cited`, is theirs: the
+    source after it says who, so the name needn't. The ending is left
+    where it names someone the source doesn't, ``(Lienhard and Dhir)``
+    before ``Lienhard, 1987``, or isn't a list of authors at all,
+    ``(Stefan tube)``."""
+    ending = re.search(r"\s*\(([^()]+)\)$", name)
+    if ending is None:
+        return name
+    words = _NAME_WORD_RE.findall(ending.group(1))
+    surnames = [word for word in words if word[0].isupper()]
+    if not surnames or any(word.rstrip(".") not in ("and", "et", "al") for word in words if not word[0].isupper()):
+        return name
+    for source in cited:
+        authors = _NAME_WORD_RE.findall(source.split(",")[0])
+        others = "al." in authors or "al" in authors
+        if authors and authors[0] == surnames[0] and (others or all(s in authors for s in surnames)):
+            return name[:ending.start()]
+    return name
+
+
+#: a word of a list of authors: a surname, which can have a hyphen, or "and", "et", "al."
+_NAME_WORD_RE = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*\.?")
+
+
+def _value_latex(value):
+    """A value for math: ``0.193``, or with its units upright,
+    ``9.80665\\ \\mathrm{m/s^{2}}``"""
+    if _is_quantity(value) and not value.dimensionless:
+        return f"{_format_value(value.magnitude)}\\ {_texts.units_latex(f'{value.units:~C}')}"
+    return _format_value(value)
+
+
 def _and(items):
     """``a``, ``a and b``, ``a, b and c``: a few short things in a row"""
     items = list(items)
@@ -2530,7 +2564,8 @@ class Formula:
         """
         name = lead = self._text_markdown(self.name)
         if self.citations:
-            lead += f" ({_texts.escaped('; '.join(c.parenthetical for c in self.citations))})"
+            cited = [c.parenthetical for c in self.citations]
+            lead = _without_author(name, cited) + f" ({_texts.escaped('; '.join(cited))})"
         if defined is None:
             defined = self._own_variables(case)
         # a symbol the formula says nothing of has nothing to say here, and a name that says what
@@ -2598,7 +2633,7 @@ class Formula:
         r"""A case's own equation (unless not `equation`) and coefficients
         as math: ``["$C = 0.193$", "$m = 0.618$"]``"""
         latex = self._latex_names()
-        values = [f"${_render_latex(k, latex)} = {_format_value(v)}$" for k, v in case.params.items()]
+        values = [f"${_render_latex(k, latex)} = {_value_latex(v)}$" for k, v in case.params.items()]
         if case.sides and equation:
             values.insert(0, "$" + " = ".join(_render_latex(side, latex) for side in case.sides) + "$")
         return values
@@ -2668,7 +2703,7 @@ class Formula:
         if not names:
             return ""
         latex = self._latex_names()
-        shown = _and(f"${_render_latex(n, latex)} = {_format_value(self.defaults[n])}$" for n in names)
+        shown = _and(f"${_render_latex(n, latex)} = {_value_latex(self.defaults[n])}$" for n in names)
         return f"{shown} ({'its default' if len(names) == 1 else 'their defaults'})"
 
     def markdown(self) -> str:

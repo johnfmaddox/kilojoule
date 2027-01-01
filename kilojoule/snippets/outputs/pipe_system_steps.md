@@ -59,7 +59,7 @@ At that flow rate, pipe by pipe:
     &= \left(2{\color{gray}{.96}}\,{\color{gray}{{\scriptstyle \pm\,0.17}}}\,{\color{#CC5F14}{{\scriptstyle \pm\,0.078_{\mathrm{corr}}}}}\right)\times 10^{5} \notag
 \end{align}
 
-Friction factor for all regimes (Churchill) (Churchill, 1977b):<sup data-kilojoule-note="1">†</sup>
+Friction factor for all regimes (Churchill, 1977b):<sup data-kilojoule-note="1">†</sup>
 
 \begin{align}
   f_{1} &=   8  \cdot  {\left({\left(\frac{ 8 }{ Re_{1} }\right)}^{12} + {\left({\left( 2.457  \cdot  \mathrm{ ln }\left( \frac{ 1 }{ {\left(\frac{ 7 }{ Re_{1} }\right)}^{0.9} +  0.27  \cdot  \frac{ \epsilon_{1} }{ D_{1} }  } \right) \right)}^{16} + {\left(\frac{ 37530 }{ Re_{1} }\right)}^{16}\right)}^{-1.5}\right)}^{\frac{ 1 }{ 12 }}  \\
@@ -77,7 +77,7 @@ Head loss of a pipe with fittings:
     &= \left(11{\color{#CC5F14}{.7}}{\color{gray}{29}}\,{\color{gray}{{\scriptstyle \pm\,0.027}}}\,{\color{#CC5F14}{{\scriptstyle \pm\,0.86_{\mathrm{corr}}}}}\right)\ \mathrm{m} \notag
 \end{align}
 
-where $h_{1}$ is the head loss, $L_{1}$ is the length of the pipe, $D_{1}$ is the pipe diameter, $K_{1}$ is the sum of the fittings' loss coefficients, $V_{1}$ is the mean velocity in the pipe, and $g = 9.80665 m/s²$ (its default). A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\,g\,h_L$.
+where $h_{1}$ is the head loss, $L_{1}$ is the length of the pipe, $D_{1}$ is the pipe diameter, $K_{1}$ is the sum of the fittings' loss coefficients, $V_{1}$ is the mean velocity in the pipe, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\,g\,h_L$.
 
 \begin{align}
   h_{L} &=  h_{1}  = \left(11{\color{#CC5F14}{.7}}{\color{gray}{29}}\,{\color{gray}{{\scriptstyle \pm\,0.027}}}\,{\color{#CC5F14}{{\scriptstyle \pm\,0.86_{\mathrm{corr}}}}}\right)\ \mathrm{m} 
@@ -91,7 +91,7 @@ System head of a pipe line:
     &= \left(23{\color{#CC5F14}{.7}}{\color{gray}{29}}\,{\color{gray}{{\scriptstyle \pm\,0.027}}}\,{\color{#CC5F14}{{\scriptstyle \pm\,0.86_{\mathrm{corr}}}}}\right)\ \mathrm{m} \notag
 \end{align}
 
-where $h_{\mathrm{sys}}$ is the system head; $z_{2}$ is the height of the surface it is delivered to; $\rho$ is the density of the fluid; $h_{L}$ is the head lost in the pipes and fittings; and $z_{1} = 0 m$, $p_{1} = 101325 Pa$, $p_{2} = 101325 Pa$ and $g = 9.80665 m/s²$ (their defaults). It is the mechanical energy balance between two free surfaces, where the velocities are small. Plotted against the flow rate it is the system curve: it starts at the static head and rises nearly as the flow rate squared, as the head lost does.
+where $h_{\mathrm{sys}}$ is the system head; $z_{2}$ is the height of the surface it is delivered to; $\rho$ is the density of the fluid; $h_{L}$ is the head lost in the pipes and fittings; and $z_{1} = 0\ \mathrm{m}$, $p_{1} = 101325\ \mathrm{Pa}$, $p_{2} = 101325\ \mathrm{Pa}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). It is the mechanical energy balance between two free surfaces, where the velocities are small. Plotted against the flow rate it is the system curve: it starts at the static head and rises nearly as the flow rate squared, as the head lost does.
 
 The pump's head at that flow rate is the same. It is from the parabola fitted by least squares through the points of its curve:
 
@@ -109,7 +109,7 @@ Pump power from its head:
     &= \left(6.97{\color{#CC5F14}{0}}{\color{gray}{32}}\,{\color{gray}{{\scriptstyle \pm\,0.00018}}}\,{\color{#CC5F14}{{\scriptstyle \pm\,0.0081_{\mathrm{corr}}}}}\right)\ \mathrm{kW} \notag
 \end{align}
 
-where $\dot{W}$ is the power to the pump's shaft, $\dot{V}$ is the volume flow rate, $h_{\mathrm{sys}}$ is the head supplied by the pump, $\eta$ is the efficiency of the pump, and $g = 9.80665 m/s²$ (its default). $\rho\,g\,\dot{V}\,h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
+where $\dot{W}$ is the power to the pump's shaft, $\dot{V}$ is the volume flow rate, $h_{\mathrm{sys}}$ is the head supplied by the pump, $\eta$ is the efficiency of the pump, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). $\rho\,g\,\dot{V}\,h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
 
 <hr data-kilojoule-notes width="25%" align="left">
 

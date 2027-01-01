@@ -294,7 +294,7 @@ def test_a_calculation_with_a_default_symbol(notebook):
         y_2 = line(a=Quantity(2, 'm/s'), x=Quantity(3, 's'), b=Quantity(2, 'm'))
         """, notebook)
     first, second = output.split("y_{2}")
-    assert r"1\ \mathrm{m}" in first and "$b = 1 m$ (its default)" in first
+    assert r"1\ \mathrm{m}" in first and r"$b = 1\ \mathrm{m}$ (its default)" in first  # its units upright
     assert "its default" not in second
     assert notebook["y_1"] == Quantity(7, "m") and notebook["y_2"] == Quantity(8, "m")
     output = _cell("f_lam = kj.formulas.moody_friction_factor(Re_D=1000, Re_cr=3000)\n", notebook)
@@ -1147,6 +1147,25 @@ def test_a_line_that_shows_no_symbols_names_only_its_result(notebook):
 def test_the_result_is_named_through_a_unit_conversion(notebook):
     output = _cell(f"V = kj.formulas.pumping_power.solved_for('Vdot')({POWER}).to('L/s')\n", notebook)
     assert "where $V$ is the volume flow rate" in output
+
+
+def test_a_name_that_ends_in_its_author_says_the_author_once():
+    assert formulas.get("chen_flow_boiling")._shown().lead == "Flow boiling in a tube (Chen, 1966)"
+    assert formulas.get("pipe_flow_rate_swamee_jain")._shown().lead == (
+        "Flow rate of a pipe at a head loss (Swamee and Jain, 1976)")
+    assert formulas.get("ribbed_tube_friction")._shown().lead == "Ribbed tube, friction factor (Webb et al., 1971)"
+    # the ending stays where the source is someone else's, names fewer people, or isn't who wrote it
+    for name, lead in (("shah_flow_boiling", "Flow boiling in a tube (Shah) (Kim and Mudawar, 2014"),
+                       ("critical_heat_flux_body", "Critical heat flux on a finite body (Lienhard and Dhir) (Lienhard, 1987"),
+                       ("stefan_tube_evaporation", "Evaporation in a column (Stefan tube) (Bird et al., 2002")):
+        assert formulas.get(name)._shown().lead.startswith(lead)
+    # its footnote says the whole name
+    assert formulas.get("chen_flow_boiling")._shown().name == "Flow boiling in a tube (Chen)"
+
+
+def test_a_default_with_units_has_them_upright(notebook):
+    output = _cell("p = kj.formulas.hydrostatic_pressure(rho=Quantity(998., 'kg/m^3'), h=Quantity(2., 'm'))\n", notebook)
+    assert r"$p_0 = 101325\ \mathrm{Pa}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults)" in output
 
 
 def test_a_case_chosen_by_a_value_is_named(notebook):
