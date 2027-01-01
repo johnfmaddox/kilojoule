@@ -195,7 +195,7 @@ v["B"] == v["A"] + kj.cross(kj.vector([0, 0, omega_AB]), r["B", "A"])
 > $$
 <!-- kj:end -->
 
-- **An undefined name takes its units from how it starts:** `v_0` is in m/s, `alpha_2` in rad/s², and `x`, `y_B`, `z_B` and `r_B` are lengths, since `x` is a coordinate here and not a quality. A name that starts like another preset's column takes no units from it, so declare them: `h_max = Unknown("m")`.
+- **An undefined name takes its units from how it starts:** `v_0` is in m/s, `alpha_2` in rad/s², and `x`, `y_B` and `z_B` are lengths, since `x` is a coordinate here and not a quality. So are names that start with `h`, `d`, `L`, `R` and `rho`: a height, a diameter, a length, a radius and a radius of curvature. Any other name has no units until you declare them: `k_s = Unknown("N/m")`.
 - **An unknown length may be negative**, as a coordinate can be (`solver.positive_lengths` is off). Elsewhere [a length is positive](solver.md#more-than-one-solution) unless you declare it otherwise.
 - **A vector is written with unit vectors**, $\left( 0.3\thinspace\mathbf{i} - 0.4\thinspace\mathbf{j} \right)\ \mathrm{m}$ ([Unit vectors](matrices.md#unit-vectors)).
 - **An angle is kept in radians**, and an angular speed in rad/s, whatever they were typed in. `theta.set_units("deg")` shows the column in degrees.

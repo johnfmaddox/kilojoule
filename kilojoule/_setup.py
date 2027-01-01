@@ -321,8 +321,11 @@ PRESETS = {
             "solver.positive_lengths": False},
         description="dynamics: the motion of particles, bodies and machines",
         differences=True,
-        # coordinates: x isn't a quality here, nor y a mole fraction
-        names={"x": "length", "y": "length", "z": "length"},
+        names={
+            # coordinates: x isn't a quality here, nor y a mole fraction
+            "x": "length", "y": "length", "z": "length",
+            # a height, a diameter, a length, a radius and a radius of curvature
+            "h": "length", "d": "length", "L": "length", "R": "length", "rho": "length"},
         relative=True,
         # x, y, h, m, k, rho and T are a notebook's own: a coordinate, a height, a radius of curvature
         own_names=True),

@@ -136,19 +136,29 @@ def test_another_presets_names_are_the_notebooks_own(notebook):
         assert name not in notebook, name
     assert notebook["v"].full_name == "velocity" and notebook["Delta_s"].full_name == "Delta_position"
     assert kj.x.full_name == "quality"  # kj.x is still kiloJoule's name for the column
-    # a name that starts like one of them takes no units from it: h_max is no enthalpy
-    assert unknowns.units_from_name("h_max") == (None, None) and unknowns.units_from_name("T_1") == (None, None)
-    assert unknowns.units_from_name("x_B")[0] == "m" and unknowns.units_from_name("v_0")[0] == "m/s"
+    # a name that starts like one of them takes no units from it: T_1 is the notebook's own
+    assert unknowns.units_from_name("T_1") == (None, None) and unknowns.units_from_name("m_A") == (None, None)
+    assert unknowns.units_from_name("v_0")[0] == "m/s"
     output = _shown(notebook, (
-        'x == Quantity(3, "m/s")*Quantity(2, "s")\n'
-        'h_max = Unknown("m")\nh_max == x/2\n'
-        'rho = Unknown("m")\nrho*Quantity(2, "1/s") == Quantity(8, "m/s")\n'
+        'x == Quantity(3, "m/s")*Quantity(2, "s")\nh_max == x/2\nrho*Quantity(2, "1/s") == Quantity(8, "m/s")\n'
         'Quantity(5, "m/s")*sin(phi) == Quantity(2, "m/s")\n'), solve=True)
     assert "Not solved" not in output and "Not used" not in output
     assert notebook["x"].to("m").magnitude == pytest.approx(6.0)
     assert notebook["h_max"].to("m").magnitude == pytest.approx(3.0)
     assert notebook["rho"].to("m").magnitude == pytest.approx(4.0)
     assert np.sin(float(getattr(notebook["phi"], "magnitude", notebook["phi"]))) == pytest.approx(0.4)
+
+
+@pytest.mark.parametrize("system, length", [("SI", "m"), ("USCS", "ft")])
+def test_the_names_that_are_lengths(notebook, system, length):
+    _setup_in(notebook, "dynamics", units=system)
+    for name in ("x", "x_B", "y_A", "z", "h", "h_max", "d_2", "L", "L_AB", "R", "R_o", "rho", "rho_1"):
+        assert unknowns.units_from_name(name)[0] == length, name
+    for name in ("L_ratio", "k", "T_1"):
+        assert unknowns.units_from_name(name) == (None, None), name
+    _setup_in(notebook, "thermo")
+    assert unknowns.units_from_name("L") == (None, None)
+    assert unknowns.units_from_name("h_1")[0] != length and unknowns.units_from_name("rho_1")[0] != length
 
 
 def test_the_names_come_back_with_another_preset(notebook):

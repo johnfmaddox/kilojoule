@@ -658,7 +658,9 @@ def units_from_name(name: str) -> tuple[str | None, str | None]:
 
     kinds = _setup.name_kinds()
     for base in bases:
-        if base in kinds:  # a coordinate, under a preset that has them
+        if base in kinds:  # a coordinate or a length, under a preset that has them
+            if other_quantity(name[len(base):]) is not None:
+                return None, None  # L_ratio is no length
             return _setup.kind_units(kinds[base]), None
         # by a column's key, its full name or its symbol in the nomenclature
         column = shown.get(processes.dict.key(base)) if processes is not None else None
