@@ -2,7 +2,7 @@
 
 kiloJoule gives the properties heat-transfer problems need from public sources, and names the source of every value:
 
-- **Fluids**: `kilojoule.realfluid` evaluates CoolProp's equations of state for about 120 fluids (air, water, nitrogen, refrigerants, …). It also opens liquids CoolProp doesn't have: ethylene glycol, glycerin, mercury and two engine oils. Where CoolProp has no viscosity or conductivity model for a gas, such as carbon monoxide, NASA's fits for the dilute gas fill in.
+- **Fluids**: `kilojoule.realfluid` evaluates CoolProp's equations of state for 137 fluids (air, water, nitrogen, refrigerants, …). It also opens liquids CoolProp doesn't have: ethylene glycol, glycerin, mercury and two engine oils. Where CoolProp has no viscosity or conductivity model for a gas, such as carbon monoxide, NASA's fits for the dilute gas fill in.
 - **Solids**: `kilojoule.solid` gives thermal conductivity, specific heat, density and thermal diffusivity of 158 materials: pure metals, engineering alloys (carbon, low-alloy and stainless steels, irons, aluminum, nickel, titanium and copper alloys), ceramics, graphite, ice, glasses, polymers, G-10CR, woods, and insulation and building materials. For 18 of them it also gives the emissivity of an ideal surface, and `solid.Surface` gives the emissivity and solar absorptivity of 62 real ones (paints, coatings, finished and oxidized metals).
 - **Diffusion of gases**: `kilojoule.diffusion` gives the diffusion coefficient of 64 pairs of gases, water vapor in air among them, for mass-transfer problems.
 

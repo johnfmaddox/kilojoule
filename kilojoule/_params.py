@@ -8,7 +8,7 @@
 
         from kilojoule import params
 
-        params["display.significant_figures"]          # 5
+        params["display.significant_figures"]          # 'auto'
         params["display.significant_figures"] = 4      # for this session
         with params.context(display={"significant_figures": 3}):
             ...                                        # for one block

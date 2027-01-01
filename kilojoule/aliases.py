@@ -241,7 +241,9 @@ def set(**shortcuts: str | None) -> None:  # noqa: A001 -- aliases.set(...) read
 
     ``kj.aliases.set(conductivity="electrical_conductivity")`` makes
     ``conductivity`` the electrical conductivity, and
-    ``kj.aliases.set(k=None)`` removes the shortcut ``k``. A shortcut
+    ``kj.aliases.set(conductivity=None)`` removes the shortcut
+    ``conductivity``. A property's symbol, such as ``k``, isn't a
+    shortcut, and stays. A shortcut
     can't be a full name, a fixed short name or the name of another
     attribute of a property object. :func:`reset` puts kiloJoule's own
     shortcuts back.

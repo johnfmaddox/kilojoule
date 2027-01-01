@@ -13,8 +13,9 @@ from .common import (
     input_units_from_type,
     invert_dict,
     predefined_unit_types,
+    OutOfRangeWarning,
 )
-from .units import ureg, Quantity, units_text
+from .units import ureg, Quantity, units_text, substance_subscripts_text
 from ._lazy import pyplot as plt, call_after_import
 from . import _error_bars
 from ._uncertainty import _digits
@@ -27,6 +28,7 @@ import base64
 import io
 import html as _html
 import logging
+import warnings
 from typing import TYPE_CHECKING, Any, Iterable, Mapping, Sequence
 
 if TYPE_CHECKING:
@@ -150,6 +152,21 @@ def _without_uncertainty(method):
     @functools.wraps(method)
     def wrapper(*args, **kwargs):
         with untracked():
+            return method(*args, **kwargs)
+
+    return wrapper
+
+
+def _without_range_warnings(method):
+    """`method`, run with no :class:`~kilojoule.common.OutOfRangeWarning`:
+    a line runs to the edge of the axes, which can be past the end of the
+    fluid's data, and each of its points there would warn"""
+    import functools
+
+    @functools.wraps(method)
+    def wrapper(*args, **kwargs):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", OutOfRangeWarning)
             return method(*args, **kwargs)
 
     return wrapper
@@ -282,6 +299,15 @@ class PropertyPlot:
         self.p_triple = self.props.p_triple
         self.T_critical = self.props.T_critical
         self.p_critical = self.props.p_critical
+
+    def _real_fluid_only(self, what):
+        """Raise ``ValueError`` for `what` ("critical point") on the diagram
+        of a fluid that has none: an ideal gas, or humid air"""
+        if not hasattr(self, "T_triple"):
+            raise ValueError(
+                f"this diagram of {self.fluid} has no {what}: only a real fluid's diagram, from "
+                f"kj.realfluid.Properties(), does (an ideal gas doesn't change phase)"
+            )
 
     def _merge_line2D_list(self, line_list):
         """Concatenate a list of `Line2D` objects' data into the first one
@@ -651,20 +677,22 @@ class PropertyPlot:
             Ts = water.Ts_diagram()
             Ts.plot_states(kj.states[1:2])   # states 1 to 2, each labeled with its name
 
-        :param key: the states, as the states table gives them: a list of
-            them, or a range
+        :param key: the states, as the states table gives them:
+            ``kj.states[1:2]``, or a list of them. ``slice(1, 2)`` is
+            read as ``kj.states[1:2]``
         :param *args: passed on to :meth:`plot_state` for each state
         :param **kwargs: passed on to :meth:`plot_state` for each state
         """
         if isinstance(key, slice):
-            for i in self.props[key]:
-                self.plot_state(i, *args, **kwargs)
-        else:
-            for i in key:
-                self.plot_state(i, *args, **kwargs)
+            import kilojoule
+
+            key = kilojoule.states[key]  # the notebook's states table
+        for i in key:
+            self.plot_state(i, *args, **kwargs)
 
     @verbose_logging
     @_without_uncertainty
+    @_without_range_warnings
     def plot_iso_line(
         self,
         iso_symb: str | None = None,
@@ -1304,7 +1332,9 @@ class PropertyPlot:
         :param n_points: how many points each line is drawn through
         :param verbose: ``True`` shows debugging messages
         :param **kwargs: passed on to :meth:`plot_iso_line`
+        :raises ValueError: on the diagram of an ideal gas, which has none
         """
+        self._real_fluid_only("saturation lines")
         if self.y_symb in ["p", "P"]:
             # saturated liquid p y-axis
             self.plot_iso_line(
@@ -1315,6 +1345,7 @@ class PropertyPlot:
                 color=color,
                 linewidth=linewidth,
                 verbose=verbose,
+                **kwargs,
             )
             # saturated vapor p y-axis
             self.plot_iso_line(
@@ -1325,6 +1356,7 @@ class PropertyPlot:
                 color=color,
                 linewidth=linewidth,
                 verbose=verbose,
+                **kwargs,
             )
         elif self.y_symb == "T":
             # saturated liquid for T y-axis
@@ -1336,6 +1368,7 @@ class PropertyPlot:
                 color=color,
                 linewidth=linewidth,
                 verbose=verbose,
+                **kwargs,
             )
             # saturated vapor for T y-axis
             self.plot_iso_line(
@@ -1346,6 +1379,7 @@ class PropertyPlot:
                 color=color,
                 linewidth=linewidth,
                 verbose=verbose,
+                **kwargs,
             )
         else:
             # saturated liquid for y-axis not T or p
@@ -1358,6 +1392,7 @@ class PropertyPlot:
                 color=color,
                 linewidth=linewidth,
                 verbose=verbose,
+                **kwargs,
             )
             # saturated vapor for y-axis not T or p
             self.plot_iso_line(
@@ -1369,6 +1404,7 @@ class PropertyPlot:
                 color=color,
                 linewidth=linewidth,
                 verbose=verbose,
+                **kwargs,
             )
         # Set x-axis to log scale if it is specific volume
         if self.x_symb in ["V", "v"]:
@@ -1426,16 +1462,16 @@ class PropertyPlot:
         :param ycoor: y data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
         :param arrow: add a direction arrow via :meth:`add_arrow` (Default value = False)
         :param arrowprops: extra kwargs passed to :meth:`add_arrow` (Default value = {})
-        :param label: text to label the line with; defaults to `"$<iso_value>$"` (Default value = None)
+        :param label: text to label the line with; defaults to the value with its units, "1 MPa" (Default value = None)
         :param labelprops: extra kwargs passed to :meth:`label_line` (Default value = {})
         :param **kwargs: passed through to the underlying plotting call
         :returns: the constant-property line, one `Line2D`
         """
         if label is None:
-            try:
-                label = f"${iso_value}$"
-            except Exception as e:
-                label = f"${iso_value:~L}$"
+            # the value as it was given, with its units upright: 1 MPa
+            label = f"{iso_value}"
+            if isinstance(iso_value, Quantity):
+                label = substance_subscripts_text(_digits.quantity_text(iso_value, 6)).replace("-", "−")
         kwargs = dict(linestyle=linestyle, linewidth=linewidth, color=color, **kwargs)
         orig_xlim = self.ax.get_xlim()
         orig_ylim = self.ax.get_ylim()
@@ -1497,7 +1533,7 @@ class PropertyPlot:
                 if len(isoline) == 0:
                     isoline.append(
                         self.plot_iso_line(
-                            iso_symb, iso_value, x_range[xmin, xmax], **kwargs
+                            iso_symb, iso_value, x_range=[xmin, xmax], **kwargs
                         )[0]
                     )
             except Exception as e:
@@ -1517,6 +1553,27 @@ class PropertyPlot:
                         y_range=[Quantity(i, self.y_units) for i in orig_ylim],
                         **kwargs,
                     )
+            if not any(len(piece.get_xdata()) for piece in isoline):
+                # the fluid has no lookup by this pair of properties (CoolProp
+                # takes no T with h), so the sweep across x found no point:
+                # sweep across y
+                for piece in isoline:
+                    piece.remove()
+                y_ranges = [[ymin, ymax]]
+                try:
+                    y_f, y_g = (
+                        getattr(self.props, self.y_symb)(**{iso_symb: iso_value}, x=quality).to(self.y_units).magnitude
+                        for quality in (0, 1)
+                    )
+                    if ymin.magnitude < y_f < ymax.magnitude and abs(y_g - y_f) <= 1e-6 * abs(y_f):
+                        # y is the same through the phase change (an isotherm
+                        # against pressure), where T and p fix no state: a
+                        # piece on either side, each just clear of saturation
+                        y_ranges = [[ymin, Quantity(y_f * (1 - 1e-5), self.y_units)],
+                                    [Quantity(y_f * (1 + 1e-5), self.y_units), ymax]]
+                except Exception as e:
+                    logger.debug("%s; no phase change along the %s line", e, iso_symb)
+                isoline = [self.plot_iso_line(iso_symb, iso_value, y_range=r, **kwargs)[0] for r in y_ranges]
         # one line from the pieces on either side of a phase change, joined
         # once: joining them again would run the line back to where they start
         pieces, isoline = isoline, self._merge_line2D_list(isoline)
@@ -1643,7 +1700,9 @@ class PropertyPlot:
         :param label_loc: which side of the point the label goes, as a
             compass direction: ``"east"``, ``"north west"``
         :param **kwargs: passed on to :meth:`plot_point`
+        :raises ValueError: on the diagram of an ideal gas, which has none
         """
+        self._real_fluid_only("triple point")
         if self.x_symb == "T":
             x = self.T_triple
         elif self.x_symb == "p":
@@ -1670,7 +1729,9 @@ class PropertyPlot:
         :param label_loc: which side of the point the label goes, as a
             compass direction: ``"east"``, ``"north west"``
         :param **kwargs: passed on to :meth:`plot_point`
+        :raises ValueError: on the diagram of an ideal gas, which has none
         """
+        self._real_fluid_only("critical point")
         if self.x_symb == "T":
             x = self.T_critical
         elif self.x_symb == "p":

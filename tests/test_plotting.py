@@ -291,3 +291,128 @@ def test_trimming_keeps_a_line_that_leaves_the_limits_and_comes_back(air):
     (line,) = ts.ax.plot([0, 1, 2, 3, 4, 5, 6], [9, 1, 5, 5, 5, 1, 9])
     ts._trim_line2D_data(line, [0, 6, 0, 2], extend=False)
     assert list(line.get_xdata()) == [1, 2, 3, 4, 5]
+
+
+@pytest.fixture(autouse=True)
+def figures_closed():
+    """Each test's figures are closed after it, so they don't add up."""
+    yield
+    import matplotlib.pyplot as plt
+
+    plt.close("all")
+
+
+@pytest.fixture(scope="module")
+def water():
+    from kilojoule.realfluid import Properties as RealFluid
+
+    return RealFluid("Water", unit_system="kSI_C")
+
+
+def test_plot_states_takes_a_slice_of_the_states_table(air):
+    """``slice(1, 2)`` marks the states ``kj.states[1:2]`` gives."""
+    import kilojoule as kj
+    from kilojoule.units import Quantity
+
+    try:
+        for state, (T, s) in {"slice 1": (300, 1.0), "slice 2": (400, 2.0)}.items():
+            kj.states[state, "T"], kj.states[state, "s"] = Quantity(T, "K"), Quantity(s, "kJ/kg/K")
+        ts = air.property_diagram(x="s", y="T")
+        ts.plot_states(slice("slice 1", "slice 2"))
+        assert [text.get_text() for text in ts.ax.texts] == ["slice 1", "slice 2"]
+    finally:
+        for state in ("slice 1", "slice 2"):
+            del kj.states[state]
+
+
+@pytest.mark.parametrize("diagram", ["Ts_diagram", "pv_diagram", "Tv_diagram", "hs_diagram", "ph_diagram", "pT_diagram"])
+def test_saturation_false_leaves_out_the_dome(water, diagram):
+    assert len(getattr(water, diagram)(saturation=False).ax.lines) == 0
+    assert len(getattr(water, diagram)().ax.lines) == 2
+
+
+def test_an_isotherm_on_a_ph_diagram_is_swept_across_pressure(water):
+    """No state is looked up by T and h, so the line is found from T and p:
+    superheated vapor below the saturation pressure, level through the
+    dome, and compressed liquid above."""
+    import numpy as np
+    from kilojoule.units import Quantity
+
+    T = Quantity(200, "degC")
+    ph = water.ph_diagram()
+    h, p = ph.plot_isotherm(T).get_xydata().T
+    assert len(h) > 100
+    p_sat, h_f, h_g = (float(value.magnitude) for value in (water.p(T=T, x=0), water.h(T=T, x=0), water.h(T=T, x=1)))
+    vapor, liquid = np.flatnonzero(p < p_sat)[-1], np.flatnonzero(p > p_sat)[0]
+    assert liquid == vapor + 1
+    assert (h[vapor], p[vapor]) == pytest.approx((h_g, p_sat), rel=1e-3)
+    assert (h[liquid], p[liquid]) == pytest.approx((h_f, p_sat), rel=1e-3)
+
+
+@pytest.mark.parametrize("diagram, method, value", [
+    ("pv_diagram", "plot_isotherm", (200, "degC")),
+    ("Ts_diagram", "plot_isochor", (0.1, "m^3/kg")),
+    ("Tv_diagram", "plot_isobar", (1, "MPa")),
+])
+def test_a_line_past_the_end_of_the_data_does_not_warn(water, diagram, method, value):
+    """A line is swept to the edge of the axes, past the fluid's highest
+    pressure or temperature; a lookup of the user's own there still warns."""
+    import warnings
+
+    from kilojoule.common import OutOfRangeWarning
+    from kilojoule.units import Quantity
+
+    plot = getattr(water, diagram)()
+    with warnings.catch_warnings(record=True) as found:
+        warnings.simplefilter("always")
+        getattr(plot, method)(Quantity(*value))
+    assert not [w for w in found if issubclass(w.category, OutOfRangeWarning)]
+    with pytest.warns(OutOfRangeWarning):
+        water.h(T=Quantity(2500, "K"), p=Quantity(1, "MPa"))
+
+
+def test_plot_saturation_lines_passes_its_keywords_on(water):
+    ts = water.property_diagram(x="s", y="T", saturation=False)
+    ts.plot_saturation_lines(linestyle=":")
+    assert [line.get_linestyle() for line in ts.ax.lines] == [":", ":"]
+
+
+@pytest.mark.parametrize("method, value, label", [
+    ("plot_isobar", (1, "MPa"), "1 MPa"),
+    ("plot_isochor", (0.1, "m^3/kg"), "0.1 m³/kg"),
+    ("plot_isotherm", (-12, "degC"), "−12 °C"),
+])
+def test_the_default_label_of_a_line_is_its_value_with_upright_units(water, method, value, label):
+    """Not math, which sets the unit in italics with no space before it,
+    and not with the uncertainty a value written with a decimal point has."""
+    from kilojoule.units import Quantity
+
+    ts = water.Ts_diagram()
+    ts.ax.set_ylim(-50, 400)  # in °C, as the fluid's unit system has it
+    getattr(ts, method)(Quantity(*value))
+    assert [text.get_text() for text in ts.ax.texts] == [label]
+
+
+@pytest.mark.parametrize("method, what", [
+    ("plot_critical_point", "critical point"),
+    ("plot_triple_point", "triple point"),
+    ("plot_saturation_lines", "saturation lines"),
+])
+def test_an_ideal_gas_diagram_says_it_has_no_phase_change(air, method, what):
+    with pytest.raises(ValueError, match=f"has no {what}: only a real fluid's diagram"):
+        getattr(air.Ts_diagram(), method)()
+
+
+def test_a_line_with_no_phase_change_inside_reversed_limits_is_swept_once(water, caplog):
+    """With the x axis reversed no piece of the line lies on either side
+    of the dome, and the line is swept across the whole axis."""
+    import logging
+
+    from kilojoule.units import Quantity
+
+    ts = water.Ts_diagram()
+    ts.ax.invert_xaxis()
+    with caplog.at_level(logging.DEBUG, logger="kilojoule.plotting"):
+        line = ts.plot_isobar(Quantity(1, "MPa"), label=False, preserve_limits=False)
+    assert len(line.get_xdata()) > 90  # of 100: the few left of the liquid's lowest entropy have no state
+    assert "plotting across the x-axis instead" not in caplog.text

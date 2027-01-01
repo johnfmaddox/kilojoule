@@ -50,3 +50,14 @@ def test_the_unit_system_says_what_a_number_is():
     kelvins, pounds = (kj.realfluid.Properties("Water", unit_system=name) for name in ("SI_K", "USCS_F"))
     same(kelvins.h(T=360, p=2e5), WATER.h(T=Q(360, "K"), p=Q(2e5, "Pa")))
     same(pounds.s(h=100, p=30), WATER.s(h=Q(100, "Btu/lb"), p=Q(30, "psi")))
+
+
+@pytest.mark.parametrize("given, got", [
+    (dict(T=Q(20, "degC")), "got only T"),
+    (dict(temperature=Q(20, "degC")), "got only T"),
+    (dict(), "got none"),
+    (dict(T=Q(20, "degC"), p=Q(200, "kPa"), x=0), "got T, p, x"),
+], ids=["one", "one by its full name", "none", "three"])
+def test_a_real_fluids_lookup_says_a_state_needs_two_properties(given, got):
+    with pytest.raises(TypeError, match=f"water: a state needs two properties, such as T and p, or T and x; {got}$"):
+        WATER.h(**given)

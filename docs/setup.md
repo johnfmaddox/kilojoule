@@ -308,7 +308,7 @@ display(Markdown("\n".join(_rows)))
 | `styles.mark_resolved` | whether a value that was found is marked where styles.solved or styles.optimized gives it no style: a check under what the solver found, a filled diamond under what the optimizer picked | `False` |
 <!-- kj:end -->
 
-Three more sections take entries of your own: `names` (a name's symbol), `abbreviations` (the letter a substance's units show, `kg_w` for water) and `matplotlib`.
+Four more sections take entries of your own: `names` (a name's symbol), `nomenclature` (the symbol a full name is shown and written as), `abbreviations` (the letter a substance's units show, `kg_w` for water) and `matplotlib`.
 
 ## From here
 

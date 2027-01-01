@@ -34,7 +34,7 @@ import re
 import warnings
 from typing import TYPE_CHECKING, Any
 
-from .units import Quantity, SubstanceUnits, ureg
+from .units import STATE_INPUTS, Quantity, SubstanceUnits, ureg
 from .common import (
     invert_dict,
     CP_symbUpper_to_units,
@@ -750,6 +750,11 @@ class Properties(PropertyNames, SubstanceUnits):
         """
         # a list of quantities is an array of them
         kwargs = {key: _broadcast.as_array(value) for key, value in kwargs.items()}
+        given = sorted(key for key, value in kwargs.items() if key in STATE_INPUTS and value is not None)
+        if len(given) != 2:
+            raise TypeError(
+                f"{self._sources_subject()}: a state needs two properties, such as T and p, or T and x; "
+                f"got {'only ' if len(given) == 1 else ''}{', '.join(given) or 'none'}")
         self._check_inputs(kwargs)
         shift = self._shift
         if shift:  # CoolProp's own h, u and s, from the convention's
@@ -1439,10 +1444,8 @@ class Properties(PropertyNames, SubstanceUnits):
         :param **kwargs: passed through to :meth:`property_diagram`
         :returns: the `PropertyPlot`
         """
-        if self._coolprop == "Air":
-            saturation = saturation or False
-        else:
-            saturation = saturation or True
+        if saturation is None:
+            saturation = self._coolprop != "Air"
         unit_system = unit_system or self.unit_system
         return self.property_diagram(
             x="s", y="T", unit_system=unit_system, saturation=saturation, **kwargs
@@ -1459,12 +1462,12 @@ class Properties(PropertyNames, SubstanceUnits):
         :param **kwargs: passed through to :meth:`property_diagram`
         :returns: the `PropertyPlot`
         """
+        if saturation is None:
+            saturation = self._coolprop != "Air"
         if self._coolprop == "Air":
-            saturation = saturation or False
             log_x = log_x or False
             log_y = log_y or False
         else:
-            saturation = True
             log_x = log_x or True
             log_y = log_y or True
         unit_system = unit_system or self.unit_system
@@ -1486,10 +1489,8 @@ class Properties(PropertyNames, SubstanceUnits):
         :param **kwargs: passed through to :meth:`property_diagram`
         :returns: the `PropertyPlot`
         """
-        if self._coolprop == "Air":
-            saturation = saturation or False
-        else:
-            saturation = saturation or True
+        if saturation is None:
+            saturation = self._coolprop != "Air"
         unit_system = unit_system or self.unit_system
         return self.property_diagram(
             x="v", y="T", unit_system=unit_system, saturation=saturation, **kwargs
@@ -1503,10 +1504,8 @@ class Properties(PropertyNames, SubstanceUnits):
         :param **kwargs: passed through to :meth:`property_diagram`
         :returns: the `PropertyPlot`
         """
-        if self._coolprop == "Air":
-            saturation = saturation or False
-        else:
-            saturation = saturation or True
+        if saturation is None:
+            saturation = self._coolprop != "Air"
         unit_system = unit_system or self.unit_system
         return self.property_diagram(
             x="s", y="h", unit_system=unit_system, saturation=saturation, **kwargs
@@ -1520,10 +1519,8 @@ class Properties(PropertyNames, SubstanceUnits):
         :param **kwargs: passed through to :meth:`property_diagram`
         :returns: the `PropertyPlot`
         """
-        if self._coolprop == "Air":
-            saturation = saturation or False
-        else:
-            saturation = saturation or True
+        if saturation is None:
+            saturation = self._coolprop != "Air"
         unit_system = unit_system or self.unit_system
         return self.property_diagram(
             x="h", y="p", unit_system=unit_system, saturation=saturation, **kwargs
@@ -1537,10 +1534,8 @@ class Properties(PropertyNames, SubstanceUnits):
         :param **kwargs: passed through to :meth:`property_diagram`
         :returns: the `PropertyPlot`
         """
-        if self._coolprop == "Air":
-            saturation = saturation or False
-        else:
-            saturation = saturation or True
+        if saturation is None:
+            saturation = self._coolprop != "Air"
         unit_system = unit_system or self.unit_system
         return self.property_diagram(
             x="T", y="p", unit_system=unit_system, saturation=saturation, **kwargs

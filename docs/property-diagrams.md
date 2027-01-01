@@ -170,7 +170,7 @@ A diagram is a Matplotlib figure, and the rest of Matplotlib works on it.
 
 | Call | What it does |
 | --- | --- |
-| `Ts.xlim(0, 9)`, `Ts.ylim(0, 500)` | the range of an axis, in the axis's units |
+| `Ts.ax.set_xlim(0, 9)`, `Ts.ax.set_ylim(0, 500)` | the range of an axis, in the axis's units; `Ts.xlim` and `Ts.ylim` read it |
 | `Ts.text(x, y, "boiler")`, `Ts.annotate(...)` | text on the diagram |
 | `Ts.plot(xs, ys)` | a line of your own |
 | `Ts.ax`, `Ts.fig` | the Matplotlib axes and figure, for anything else |
