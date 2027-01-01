@@ -677,7 +677,9 @@ class Renderer:
         finally:
             self.roles = roles
         found = indices.parts(node)
-        species = self._species(node.value, found)
+        # v['B', 'A'], B as seen from A: a point may have a substance's name, 'C' or 'He'
+        seen_from = len(found) == 2 and getattr(self._value_of(node.value), "relative", False)
+        species = None if seen_from else self._species(node.value, found)
         self._not_known += 1
         try:
             if len(found) == 2 and self._process_column(node.value) is not None:
@@ -691,8 +693,8 @@ class Renderer:
                     # p_i[2, 'CO2'], a partial pressure: p_{CO2,2}
                     symbol = display.name_to_latex(node.value.id[:-2])
                     base = Rendered(symbol, symbol)
-            elif len(found) == 2 and getattr(self._value_of(node.value), "relative", False):
-                # v['B', 'A']: B as seen from A, v_{B/A}
+            elif seen_from:
+                # v_{B/A}
                 subscript = "/".join(self._index_latex(index) for index in found)
             elif display.index_start and _matrix.is_array(self._value_of(node.value)):
                 # A[0, 1] shown as A_{1,2}

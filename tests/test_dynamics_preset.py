@@ -181,6 +181,16 @@ def test_one_point_seen_from_another_comes_from_the_two(notebook):
     assert "{r}_{ B/A }" in output and "Unknowns" not in output
 
 
+def test_a_point_named_as_a_substance_is_still_a_point(notebook):
+    # 'C' is carbon where a second index is a species: here it is the car the rain is seen from
+    _setup_in(notebook, "dynamics")
+    output = _shown(notebook, (
+        'v["C"] = kj.vector([20, 0], "m/s")\nv["R"] = kj.vector([0, -8], "m/s")\n'
+        'v_rain = kj.norm(v["R", "C"])\n'))
+    assert "{v}_{ R/C }" in output and "C},R" not in output
+    assert notebook["v_rain"].to("m/s").magnitude == pytest.approx(21.5407, abs=1e-3)
+
+
 def test_one_point_seen_from_another_can_be_given(notebook):
     _setup_in(notebook, "dynamics")
     output = _shown(notebook, (
