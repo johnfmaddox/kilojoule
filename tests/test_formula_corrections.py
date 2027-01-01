@@ -260,6 +260,27 @@ def test_a_temperature_plus_part_of_a_difference_stays_in_degC(cell):
     assert "323.15" not in text
 
 
+def test_a_temperature_plus_a_heat_rate_over_a_conductance_stays_in_degC(cell):
+    text, names = cell("""\
+        T_inf = Quantity(-5, "degC")
+        q_dot = Quantity(600, "W/m^3")
+        L = Quantity(300, "mm")
+        T_s = kj.formulas.generation_surface_temperature(T_inf=T_inf, q_dot=q_dot, L=L, h=Quantity(5, "W/m^2/K"), geometry="plane wall").to("degC")
+        T_max = kj.formulas.plane_wall_generation_temperature(q_dot=q_dot, L=L, k=Quantity(1.4, "W/m/K"), T_s=T_s, x=Quantity(0, "m")).to("degC")
+    """)
+    assert "-5degC+" in plain(text) and "+31.0degC" in plain(text)
+    assert "268.15" not in text and "304.15" not in text
+    assert number(names["T_s"], "degC") == pytest.approx(31)
+
+
+def test_a_temperature_less_the_freezing_point_is_absolute(cell):
+    text, _ = cell("""\
+        T = Quantity(30, "degC")
+        h = kj.formulas.moist_air_enthalpy(T=T, omega=0.01)
+    """)
+    assert "303.15K-273.15K" in plain(text)
+
+
 def test_terms_that_share_a_conversion_factor_keep_it_outside(cell):
     text, names = cell("""\
         L_eff = kj.formulas.heat_pipe_effective_length(L_e=Quantity(100, "mm"), L_a=Quantity(200, "mm"), L_c=Quantity(100, "mm"))
@@ -303,6 +324,64 @@ def _causes(value):
     from kilojoule._uncertainty import _core
 
     return [str(cause) for cause, _ in _core._by_cause(_core.tracked_in(value))]
+
+
+def _solution(cell, name, source):
+    """The rows of `name`'s solution, written out: with symbols, with
+    values, and its value"""
+    text, _ = cell(source, solve=True)
+    found = text.index(f"\\begin{{align}}\n  {name} &= ", text.index("**Solved**"))
+    rows = text[found:text.index("\\end{align}", found)].split("\n")[1:-1]
+    return [row.split("&=", 1)[1].replace("\\mathrm{{}^{\\circ}C}", "degC").replace("\\mathrm{K}", "K") for row in rows]
+
+
+_AIR = """\
+    T_inf = Quantity(25, "degC")
+    T_w = Quantity(80, "degC")
+    A_s = Quantity(2, "m^2")
+    """
+
+
+def test_a_solved_formula_keeps_its_steps(cell):
+    symbols, values, value = _solution(cell, "T_{s}", _AIR + """
+    T_s = Unknown("degC")
+    q = kj.formulas.newton_cooling(h=Quantity(20, "W/m^2/K"), A_s=A_s, T_s=T_s, T_inf=T_inf)
+    q == Quantity(500, "W")
+    """)
+    assert symbols.rstrip("\\ ").endswith("+ T_{\\infty}")
+    assert "+ 25\\ degC" in values and "298.15" not in values  # only added: as it's typed
+    assert "37.5\\ degC" in value
+
+
+def test_a_solved_formula_has_absolute_temperatures_where_it_multiplies_them(cell):
+    symbols, values, value = _solution(cell, "T_{H}", """\
+    T_L = Quantity(25, "degC")
+    T_H = Unknown("degC")
+    eta = kj.formulas.carnot_efficiency(T_L=T_L, T_H=T_H)
+    eta == 0.5
+    """)
+    assert "\\frac{T_{L}}{1 - \\eta}" in symbols
+    assert "298.15\\ K" in values and "degC" not in values
+    assert "323.15\\ degC" in value
+
+
+def test_every_temperature_of_a_solution_is_absolute_when_one_is(cell):
+    _, values, *_ = _solution(cell, "q", _AIR + """
+    T_s = Unknown("degC")
+    q = kj.formulas.newton_cooling(h=Quantity(20, "W/m^2/K"), A_s=A_s, T_s=T_s, T_inf=T_inf)
+    q == Quantity(10, "W/m^2/K")*A_s*(T_w - T_s)
+    """)
+    assert "298.15\\ K" in values and "353.15\\ K" in values and "degC" not in values  # T_w is in the cell's own equation
+
+
+def test_a_solutions_temperatures_are_all_in_one_unit(cell):
+    _, values, _ = _solution(cell, "h", _AIR + """
+    h = Unknown("W/m^2/K")
+    q = kj.formulas.newton_cooling(h=h, A_s=Quantity(1, "m^2"), T_s=T_w, T_inf=T_inf)
+    q == Quantity(500, "W")
+    """)
+    temperatures = re.findall(r"([\d.]+)\\ (degC|K)(?![\w^])", values)
+    assert len({unit for _, unit in temperatures}) == 1  # never one in °C and one in K
 
 
 def test_a_rearranged_formula_takes_out_what_its_terms_share():

@@ -21,7 +21,7 @@ from dataclasses import dataclass, replace
 from collections.abc import Iterator
 from typing import TYPE_CHECKING
 
-from .formulas import ARGUMENT, AVERAGED, absolute_argument
+from .formulas import ARGUMENT, AS_TYPED, absolute_argument
 from .parse import get_node_source
 from ..units import is_absolute_temperature, is_temperature_difference, known_temperature
 from . import calculus, indices, labels, nabla, unknowns
@@ -467,7 +467,7 @@ class Renderer:
             return "??"
         if unknowns.is_unknown(outcome.value):
             return unknowns.value_latex(outcome.value, display.significant_figures)
-        if not shown and hasattr(node, ARGUMENT) and not hasattr(node, AVERAGED):
+        if not shown and hasattr(node, ARGUMENT) and not hasattr(node, AS_TYPED):
             # a formula takes a temperature typed in °C as the absolute one: T_L/T_H is 298 K/773 K, not 25 °C/500 °C
             outcome = replace(outcome, value=absolute_argument(node, outcome.value))
         try:

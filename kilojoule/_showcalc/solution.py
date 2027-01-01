@@ -32,6 +32,7 @@ from collections.abc import Callable
 from typing import Any, TYPE_CHECKING
 
 from .. import _complex
+from ..units import is_absolute_temperature, is_offset_temperature
 
 if TYPE_CHECKING:
     from .solver import Block, Variable
@@ -117,6 +118,8 @@ class _Writer:
         self.unknowns = {str(v.name): sympy.Symbol(f"kjunknown{i}", **{"complex" if v.complex else "real": True})
                          for i, v in enumerate(variables)}
         self.known = {}    # symbol -> (latex, value)
+        #: the symbol of each temperature in °C or °F that a formula takes as an absolute one -> in "K" or "degR"
+        self.absolute = {}
         self.written = set()  # the symbols of values written in the equations: 100*kJ/kg
         self._named = {}   # name -> symbol
         self._functions = _functions()
@@ -204,6 +207,38 @@ class _Writer:
         self.written.add(symbol)
         return symbol
 
+    def _converted(self, node):
+        """The name or table entry `node` converts to an absolute
+        temperature, ``T_L`` of ``T_L.to('K')``, as a formula takes one in
+        °C, or ``None``"""
+        match node:
+            case ast.Call(func=ast.Attribute(value=ast.Name() | ast.Subscript() as name, attr="to"),
+                          args=[ast.Constant(value="K" | "degR")], keywords=[]):
+                known = isinstance(name, ast.Name) or self._entry(name) is not None
+                return name if known else None
+        return None
+
+    def values_in(self, expression) -> dict:
+        """The value to show for each symbol of `expression`. With a
+        temperature in °C that a formula takes as an absolute one, all of
+        them are in °C where they're only added and subtracted,
+        ``T_inf + q/(h A)``, and absolute where one is multiplied, divided
+        or raised to a power, or met by one in K."""
+        import sympy
+
+        values = {symbol: value for symbol, (_, value) in self.known.items()}
+        units = {self.absolute[symbol] for symbol in expression.free_symbols if symbol in self.absolute}
+        if not units:
+            return values
+        typed = [symbol for symbol in expression.free_symbols if is_offset_temperature(values[symbol])]
+        parts = list(sympy.preorder_traversal(expression))
+        terms = [term for part in parts if part.is_Add for term in part.args]
+        added = all(parts.count(s) == terms.count(s) + terms.count(-s) for s in typed)
+        if added and not any(is_absolute_temperature(values[symbol]) for symbol in expression.free_symbols):
+            return values
+        absolute = "degR" if units == {"degR"} else "K"
+        return {**values, **{symbol: values[symbol].to(absolute) for symbol in typed}}
+
     def expression(self, node, name_latex, numeric_to_string):
         """`node` as a sympy expression"""
         import sympy
@@ -245,6 +280,15 @@ class _Writer:
                     case ast.Pow():
                         return left**right
                 raise NotWritten("an operator that isn't arithmetic")
+            converted = self._converted(node)
+            if converted is not None:
+                name = converted.id if isinstance(converted, ast.Name) else self._entry(converted)
+                if name in self.unknowns:
+                    return self.unknowns[name]
+                symbol = self._symbol(name, name_latex(name), self._evaluate(converted))
+                if is_offset_temperature(self.known[symbol][1]):
+                    self.absolute[symbol] = node.args[0].value
+                return symbol
             if not self._has_unknown(node):
                 return self._atom(node, numeric_to_string)  # a known call or attribute: its value
             if isinstance(node, ast.Call) and not node.keywords and len(node.args) == 1:
@@ -416,7 +460,7 @@ def written(block: Block, variables: list[Variable | None], namespace: dict[str,
         # a value under an exponent, or below zero, in parentheses
         bases = {p.base for p in expression.atoms(sympy.Pow) if p.base.is_Symbol and not _root(p.exp)}
         shown = {}
-        for known, (_, value) in writer.known.items():
+        for known, value in writer.values_in(expression).items():
             with as_operand():  # a value substituted: with its ± only where those have theirs
                 text = numeric_to_string(value).strip()
             negative = not _complex.is_complex(values[known]) and values[known] < 0

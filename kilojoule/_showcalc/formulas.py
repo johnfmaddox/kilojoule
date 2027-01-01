@@ -74,9 +74,9 @@ UNITS = "kilojoule_units"
 #: the attribute of a name in a formula's equation written out, a node, that stands for an argument: the
 #: unit, ``"K"`` or ``"degR"``, the formula takes a temperature typed in °C or °F in
 ARGUMENT = "kilojoule_argument"
-#: the attribute of such a name that's one of the terms of an average, ``(T_s + T_inf)/2``: a temperature in
-#: °C reads right there as it is
-AVERAGED = "kilojoule_averaged"
+#: the attribute of such a name where a temperature in °C reads right as it's typed: a term of an average,
+#: ``(T_s + T_inf)/2``, or of a sum whose other terms have no temperature, ``T_inf + q/h``
+AS_TYPED = "kilojoule_as_typed"
 
 _UNDECIDED = object()
 _MISSING = object()
@@ -176,20 +176,10 @@ class _Calculated(ast.NodeTransformer):
 
 class _ForSolver(_Calculated):
     """Writes it for the solver: every argument in °C or °F as an absolute
-    temperature, and the whole in the units of what it gives"""
+    temperature"""
 
     def visit_BinOp(self, part):
         return self.generic_visit(part)
-
-    def visit(self, part):
-        units, factor = getattr(part, UNITS, None), getattr(part, FACTOR, None)
-        part = super().visit(part)
-        if units is None:
-            return part
-        part = self._in(part, units)
-        if factor is not None:
-            setattr(part, FACTOR, factor)
-        return part
 
 
 def calculated(node: ast.expr, namespace: dict[str, Any]) -> ast.expr:
@@ -238,7 +228,38 @@ def _mark_averages(tree):
             terms = _terms(node.left)
             if len(terms) == node.right.value and all(hasattr(t, ARGUMENT) for t in terms):
                 for term in terms:
-                    setattr(term, AVERAGED, True)
+                    setattr(term, AS_TYPED, True)
+
+
+def _mark_sums(tree, value_of):
+    """Mark the arguments in `tree` that are in a sum whose other terms have
+    no temperature, ``T_inf + q/h``: those terms are a difference, so a
+    temperature in °C reads right there as it is
+
+    :param value_of: gives a name's value
+    """
+    from ..units import is_absolute_temperature, is_offset_temperature
+
+    def is_sum(node):
+        return isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add | ast.Sub)
+
+    def terms(node):
+        """The terms of a sum with their signs"""
+        if not is_sum(node):
+            return [(1, node)]
+        sign = -1 if isinstance(node.op, ast.Sub) else 1
+        return [*terms(node.left), *((sign*s, term) for s, term in terms(node.right))]
+
+    def has_temperature(term):
+        values = [value_of(part) for part in ast.walk(term) if isinstance(part, ast.Name | ast.Subscript | ast.Attribute)]
+        return any(is_offset_temperature(v) or is_absolute_temperature(v) for v in values)
+
+    inside = {id(part) for node in ast.walk(tree) if is_sum(node) for part in (node.left, node.right)}
+    for node in ast.walk(tree):
+        if is_sum(node) and id(node) not in inside:
+            found = [(sign, term) for sign, term in terms(node) if has_temperature(term)]
+            if len(found) == 1 and found[0][0] == 1 and hasattr(found[0][1], ARGUMENT):
+                setattr(found[0][1], AS_TYPED, True)
 
 
 def _value(node, namespace):
@@ -558,6 +579,8 @@ class Expansion:
         tree = Names().visit(tree)
         _mark_typed(tree, typed, absolute)
         _mark_averages(tree)
+        _mark_sums(tree, lambda part: self.bindings[part.id] if getattr(part, "id", None) in self.bindings
+                   else _value(part, self.namespace))
         return tree
 
     def _absolute_units(self, given):
