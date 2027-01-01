@@ -1064,7 +1064,7 @@ class QuantityTable:
 
         failed = {}
         if given:
-            head = (f"\n\nFixing state ${state}$ as {fluid} at "
+            head = (f"Fixing state ${state}$ as {fluid} at "
                     + ", ".join(f"{entry(key)[:-1]}={numeric_to_string(val)}$"
                                 for key, val in given.items())
                     + "\n")

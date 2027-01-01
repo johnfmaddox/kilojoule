@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import functools
 from math import e
 
 import numpy as np
@@ -92,10 +93,20 @@ def cot(angle: Quantity | float) -> Quantity | float:
 def _carried(function):
     """`function`, which takes its argument as a plain number, giving a
     result with the uncertainty the argument gives it, by sequential
-    perturbation"""
+    perturbation: a dimensionless quantity for a quantity, as ``sqrt``
+    and ``exp`` give, and a plain number or array for one"""
     from ._uncertainty._core import propagate
 
-    return propagate(function, elementwise=True)
+    carried = propagate(function, elementwise=True)
+
+    @functools.wraps(function)
+    def wrapper(*args, **kwargs):
+        result = carried(*args, **kwargs)
+        if not hasattr(result, "magnitude") and any(hasattr(a, "magnitude") for a in (*args, *kwargs.values())):
+            return Quantity(result, "")  # an exact quantity's, which nothing was propagated for
+        return result
+
+    return wrapper
 
 
 def _dimensionless(x):
@@ -107,7 +118,7 @@ def _dimensionless(x):
 
 
 @_carried
-def I_0(x: Quantity | float | np.ndarray) -> float | np.ndarray:
+def I_0(x: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """Modified Bessel function of the first kind, order 0
 
     It gives the temperature across a thin disk that's heated at its rim
@@ -126,7 +137,7 @@ def I_0(x: Quantity | float | np.ndarray) -> float | np.ndarray:
 
 
 @_carried
-def I_1(x: Quantity | float | np.ndarray) -> float | np.ndarray:
+def I_1(x: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """Modified Bessel function of the first kind, order 1
 
     It gives the heat that flows into a thin disk heated at its rim and
@@ -145,7 +156,7 @@ def I_1(x: Quantity | float | np.ndarray) -> float | np.ndarray:
 
 
 @_carried
-def I_2(x: Quantity | float | np.ndarray) -> float | np.ndarray:
+def I_2(x: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """Modified Bessel function of the first kind, order 2
 
     It's in the efficiency of a pin fin that tapers to a point::
@@ -163,7 +174,7 @@ def I_2(x: Quantity | float | np.ndarray) -> float | np.ndarray:
 
 
 @_carried
-def K_0(x: Quantity | float | np.ndarray) -> float | np.ndarray:
+def K_0(x: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """Modified Bessel function of the second kind, order 0
 
     It gives the temperature in a large thin plate around a hot tube that
@@ -184,7 +195,7 @@ def K_0(x: Quantity | float | np.ndarray) -> float | np.ndarray:
 
 
 @_carried
-def K_1(x: Quantity | float | np.ndarray) -> float | np.ndarray:
+def K_1(x: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """Modified Bessel function of the second kind, order 1
 
     It gives the heat that flows from a hot tube into a large thin plate
@@ -205,7 +216,7 @@ def K_1(x: Quantity | float | np.ndarray) -> float | np.ndarray:
 
 
 @_carried
-def J_0(x: Quantity | float | np.ndarray) -> float | np.ndarray:
+def J_0(x: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """Bessel function of the first kind, order 0
 
     It gives the temperature across a long cylinder as it cools in a
@@ -225,7 +236,7 @@ def J_0(x: Quantity | float | np.ndarray) -> float | np.ndarray:
 
 
 @_carried
-def J_1(x: Quantity | float | np.ndarray) -> float | np.ndarray:
+def J_1(x: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """Bessel function of the first kind, order 1
 
     It gives the heat a long cylinder has lost as it cools in a fluid, as
@@ -243,7 +254,7 @@ def J_1(x: Quantity | float | np.ndarray) -> float | np.ndarray:
 
 
 @_carried
-def Y_0(x: Quantity | float | np.ndarray) -> float | np.ndarray:
+def Y_0(x: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """Bessel function of the second kind, order 0
 
     It goes to minus infinity at 0, so it's in the temperature across the
@@ -264,7 +275,7 @@ def Y_0(x: Quantity | float | np.ndarray) -> float | np.ndarray:
 
 
 @_carried
-def Y_1(x: Quantity | float | np.ndarray) -> float | np.ndarray:
+def Y_1(x: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """Bessel function of the second kind, order 1
 
     It's in the slope of a temperature across the wall of a hollow
@@ -284,7 +295,7 @@ def Y_1(x: Quantity | float | np.ndarray) -> float | np.ndarray:
 
 
 @_carried
-def erf(x: Quantity | float | np.ndarray) -> float | np.ndarray:
+def erf(x: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """The error function
 
     It gives the temperature in a thick solid after its surface is
@@ -309,7 +320,7 @@ def erf(x: Quantity | float | np.ndarray) -> float | np.ndarray:
 
 
 @_carried
-def erfc(x: Quantity | float | np.ndarray) -> float | np.ndarray:
+def erfc(x: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """The complementary error function, 1 - erf(x)
 
     The temperature 20 mm inside a thick steel plate at 20 °C, 30 s after
@@ -330,7 +341,7 @@ def erfc(x: Quantity | float | np.ndarray) -> float | np.ndarray:
 
 
 @_carried
-def erfinv(y: Quantity | float | np.ndarray) -> float | np.ndarray:
+def erfinv(y: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """The inverse error function: the x for which erf(x) = y
 
     How deep soil at 20 °C has frozen 60 days after its surface drops to
@@ -350,7 +361,7 @@ def erfinv(y: Quantity | float | np.ndarray) -> float | np.ndarray:
 
 
 @_carried
-def ierfc(x: Quantity | float | np.ndarray) -> float | np.ndarray:
+def ierfc(x: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """The integral of the complementary error function from x to
     infinity, exp(-x²)/√π - x erfc(x)
 
@@ -374,7 +385,7 @@ def ierfc(x: Quantity | float | np.ndarray) -> float | np.ndarray:
 
 
 @_carried
-def Gamma(x: Quantity | float | np.ndarray) -> float | np.ndarray:
+def Gamma(x: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """The gamma function, Γ(x), which is (x - 1)! for a whole number x
 
     It's written with a capital: ``gamma`` is the ratio of specific
@@ -393,7 +404,7 @@ def Gamma(x: Quantity | float | np.ndarray) -> float | np.ndarray:
 
 
 @_carried
-def exp1(x: Quantity | float | np.ndarray) -> float | np.ndarray:
+def exp1(x: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """The exponential integral E₁(x), the integral of exp(-t)/t from x
     to infinity
 
@@ -421,7 +432,7 @@ _C_2 = 14387.768775
 
 
 @_carried
-def blackbody_fraction(lambda_T: Quantity | float | np.ndarray) -> float | np.ndarray:
+def blackbody_fraction(lambda_T: Quantity | float | np.ndarray) -> Quantity | float | np.ndarray:
     """The fraction of a blackbody's emission at wavelengths shorter than
     λ, F(0→λ)
 

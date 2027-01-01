@@ -20,6 +20,7 @@ from ._states import PATH, QuantityTable, _SEPARATOR
 from . import pd
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from ..reactions import Reaction
     from ..substances import Substance
     from ._columns import SubstanceColumn
@@ -196,8 +197,8 @@ class ProcessColumn(Column):
         :returns: the processes' names
         """
         if len(states) < 2:
-            raise TypeError(f"net() takes a cycle's states, in order: "
-                            f"{self.property_symbol}.net(1, 2, 3, 4)")
+            raise TypeError(f"A cycle goes through two states or more, in order, as in {self.property_symbol}.net(1, 2, 3, 4)"
+                            f" or {self.property_symbol}.cycle(1, 2, 3, 4); got {', '.join(map(str, states)) or 'none'}")
         ids = [str(state) for state in states]
         return [process_id(pair) for pair in zip(ids, ids[1:] + ids[:1])]
 
@@ -1028,6 +1029,28 @@ class ProcessTable(QuantityTable):
         if streams is None or len(streams[0]) != 1 or len(streams[1]) != 1:
             return None
         return streams[0][0], streams[1][0]
+
+    @property
+    def columns(self) -> Mapping[str, Column]:
+        """The columns the table shows, in order, by name:
+        ``kj.processes.columns["q"]`` is the q column, and ``for name in
+        kj.processes.columns`` gives their names
+
+        A ``Delta_`` column is one of them once the states table has the
+        values for it::
+
+            h[1] = Quantity(300, "kJ/kg")
+            h[2] = Quantity(520, "kJ/kg")
+            w[1, 2] = Quantity(-220, "kJ/kg")     # the table has the process from 1 to 2
+            "Delta_h" in kj.processes.columns     # True
+            kj.processes.columns["Delta_h"][1, 2]   # 220 kJ/kg
+
+        :returns: the shown columns, by name
+        """
+        self.refresh()
+        return super().columns
+
+    properties = columns
 
     @property
     def rows(self) -> list[str]:

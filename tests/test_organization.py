@@ -195,6 +195,12 @@ def test_fix_says_which_properties_it_used_and_which_it_could_not_find():
     assert "Not found: ${ p }_{ 2 }$" in report and "(not enough known properties: T)" in report
 
 
+def test_a_fix_report_starts_the_same_way_with_properties_given():
+    t, water = _water_table()
+    report = t.fix(2, water, p=Quantity(2, "MPa"), T=Quantity(300, "degC"))
+    assert report.startswith("Fixing state $2$ as water at ${ p }_{ 2 }=")
+
+
 def test_fix_recomputes_what_a_state_already_has():
     t, water = _water_table()
     t[1, "h"] = Quantity(999, "kJ/kg")

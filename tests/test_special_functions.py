@@ -52,6 +52,30 @@ def test_a_dimensionless_quantity_or_an_array_works_as_an_argument():
                                [1 / math.sqrt(math.pi), _math.ierfc(0.5)])
 
 
+@pytest.mark.parametrize("name", [*SPECIAL, "blackbody_fraction"])
+def test_a_quantity_gives_a_quantity_and_a_number_gives_a_number(name):
+    import inspect
+
+    function = getattr(_math, name)
+    # 0.5, or 3000 μm·K, as a number and as an exact quantity
+    x, exact, units = (3000, Quantity(3, "mm*K"), "micrometer*K") if name == "blackbody_fraction" else (
+        0.5, Quantity(1, "cm") / Quantity(2, "cm"), "")
+    number, of_exact = function(x), function(exact)
+    assert not hasattr(number, "units") and not hasattr(function(np.array([x, x])), "units")
+    assert of_exact.dimensionless and of_exact.is_exact
+    assert of_exact.magnitude == pytest.approx(number, rel=1e-12)
+    several = function(Quantity(np.array([x, x]), units))
+    assert several.dimensionless and several.magnitude == pytest.approx([number, number], rel=1e-12)
+    assert inspect.signature(function).return_annotation == "Quantity | float | np.ndarray"
+
+
+def test_units_that_cancel_are_converted_before_the_function_is_evaluated():
+    m, r_o = Quantity(20, "1/m"), Quantity(50, "mm")
+    assert str((m * r_o).units) != "dimensionless"  # 1000 mm/m, which is 1
+    assert _math.I_0(m * r_o).magnitude == pytest.approx(1.2660658777520084)
+    assert (2 * _math.I_1(m * r_o) / (m * r_o * _math.I_0(m * r_o))).to("").magnitude == pytest.approx(0.8927799)
+
+
 def test_an_argument_with_dimensions_is_an_error():
     import pint
 

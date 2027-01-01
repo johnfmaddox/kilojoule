@@ -604,7 +604,8 @@ def units_from_name(name: str) -> tuple[str | None, str | None]:
     columns = getattr(kilojoule, "states", None)
     columns = columns.dict if columns is not None else {}
     processes = getattr(kilojoule, "processes", None)
-    shown = {} if processes is None else {name: processes.dict[name] for name in processes.columns}
+    # the names as they stand: reading ``columns`` works the differences out again, once for each name looked up
+    shown = {} if processes is None else {name: processes.dict[name] for name in processes._shown}
     parts = name.split("_")
     bases = ["_".join(parts[:n]) for n in range(len(parts), 0, -1)]
     if (stripped := re.sub(r"\d+$", "", parts[0])) and stripped != parts[0]:
@@ -982,7 +983,7 @@ class Registry:
         if auto.created and table.dict.get(auto.name) is auto.column:
             del table.dict[auto.name]
             table._removed.discard(auto.name)
-        if auto.name in table.columns and (auto.created or not auto.column.dict):
+        if table.dict.key(auto.name) in table._shown and (auto.created or not auto.column.dict):
             table._shown.remove(auto.name)
 
 

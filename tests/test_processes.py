@@ -214,6 +214,14 @@ def test_net_needs_a_cycle():
         processes.columns["q"].net(1)
 
 
+def test_cycle_names_itself_when_it_needs_more_states():
+    _, processes = table()
+    with pytest.raises(TypeError, match=r"^A cycle goes through two states or more.*q.cycle\(1, 2, 3, 4\); got 1$"):
+        processes.columns["q"].cycle(1)
+    with pytest.raises(TypeError, match="got none$"):
+        processes.columns["q"].cycle()
+
+
 # ------------------------------------------------------------- display
 
 
@@ -533,6 +541,12 @@ def test_differences_are_filled_in_for_the_tables_processes(air_states):
     assert not any(c.startswith(("Delta_x", "Delta_phase")) for c in columns)
     assert list(kilojoule.Delta_h.states) == ["1-2", "2-3"]
     assert kilojoule.processes[1, 2]["Delta_h"] == h[2] - h[1]
+
+
+def test_the_columns_are_read_with_the_differences_filled_in(air_states):
+    kilojoule.w[1, 2] = kilojoule.h[1] - kilojoule.h[2]
+    assert "Delta_h" in kilojoule.processes.columns  # with nothing else having read the table first
+    assert "Delta_h" in kilojoule.processes.properties
 
 
 def test_a_difference_follows_its_states(air_states):
