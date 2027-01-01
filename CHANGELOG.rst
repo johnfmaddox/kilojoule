@@ -128,7 +128,7 @@ hand or in results:
 
 **Formulas and properties**
 
-- A library of 717 formulas in heat transfer, fluid mechanics,
+- A library of 730 formulas in heat transfer, fluid mechanics,
   thermodynamics and mass transfer, each with its source and range, most
   with a figure (``kj.formulas``, docs/formulas.md).
 - The formulas' docs teach as well as list. Each topic's page opens with
@@ -505,6 +505,14 @@ makes them with ``--write`` (docs/migrating.md).
   profile's by the direct step method, as a table), and follows
   uncertainty. Eleven formulas go with them, six snippets, and two
   entries in the extensions' Plots view.
+- ``kj.pipes.Bend`` has the force of a flow on a bend, a reducer or a
+  nozzle, by the momentum balance, drawn on the bend. ``kj.rheology`` has
+  liquids that aren't Newtonian (docs/rheology.md): a ``PowerLaw`` fluid
+  and a ``Bingham`` plastic, and a ``PipeFlow`` of either at a flow rate
+  or at a pressure drop, laminar by its exact solution and, for a
+  power-law fluid, turbulent by Dodge and Metzner's equation, with the
+  velocity across the pipe. Thirteen formulas go with them, five
+  snippets, and two entries in the extensions' Plots view.
 - Fourteen snippets for fluid flow, in a category of their own
   (``kj.snippets``, and the extensions' Snippets views): a flow field, a
   stream function with its steps, a streamline, potential flows added

@@ -15,7 +15,8 @@ the pump's power and its margin against cavitation::
 A :class:`Network` is pipes that meet at junctions, with reservoirs that
 hold a head and junctions that take a flow, solved for the flow in every
 pipe. :meth:`Pipe.sized` finds the diameter that carries a flow at a head
-loss.
+loss, and a :class:`Bend` has the force the flow puts on a bend, a
+reducer or a nozzle.
 
 Every relation used is a formula of :mod:`kilojoule.formulas` too, with
 its figure and its source. A solved system names the ones it used
@@ -42,7 +43,7 @@ if TYPE_CHECKING:
     from .display._steps import Steps
     from .formulas import Formula
 
-__all__ = ["Network", "Parallel", "Pipe", "Pump", "System"]
+__all__ = ["Bend", "Network", "Parallel", "Pipe", "Pump", "System"]
 
 #: standard gravity, m/s²
 G = 9.80665
@@ -1215,3 +1216,157 @@ class Network:
     def __repr__(self):
         solved = "solved" if self._solution is not None else "not solved"
         return f"Network({len(self._nodes)} places, {len(self._links)} pipes, {solved})"
+
+
+# ---------------------------------------------------------------------- bend
+
+
+class Bend:
+    """A bend, a reducer or a nozzle in a pipe, and the force the flow
+    puts on it::
+
+        bend = kj.pipes.Bend(angle=Quantity(90, "deg"), D_in=Quantity(30, "cm"), D_out=Quantity(20, "cm"),
+                             Q=Quantity(0.2, "m^3/s"), rho=rho, p_in=Quantity(150, "kPa"))
+        bend.force, bend.direction, bend.F_x, bend.F_y
+        bend.plot()
+
+    The flow comes in along x and leaves turned through `angle`,
+    counterclockwise, in a horizontal plane, so that weight has no part.
+    The force follows from the momentum balance on the fluid in the
+    bend: the pressure forces on its two ends and the momentum the flow
+    brings in and carries out. Pressures are gage pressures, since the
+    atmosphere presses on the outside of the bend all around.
+
+    :param angle: the angle the flow is turned through; 0 for a reducer
+        or a nozzle, 180 degrees for a return bend
+    :param D_in: the diameter the flow comes in by
+    :param Q: the volume flow rate
+    :param rho: the fluid's density
+    :param p_in: the gage pressure where the flow comes in
+    :param D_out: the diameter it leaves by (default: the same)
+    :param p_out: the gage pressure where it leaves; 0 for a nozzle that
+        discharges to the atmosphere (default: from the energy balance
+        between the two ends, with the loss `K`)
+    :param K: the bend's loss coefficient, on the velocity head where the
+        flow leaves (default: no loss)
+    """
+
+    def __init__(self, angle: Any, D_in: Any, Q: Any, rho: Any, p_in: Any, D_out: Any = None, p_out: Any = None,
+                 K: Any = 0.0) -> None:
+        given = {"theta": _tools.quantity(angle, "rad", "the angle"), "D_1": _positive(D_in, "m", "the diameter in"),
+                 "Q": _positive(Q, "m^3/s", "the flow rate"), "rho": _positive(rho, "kg/m^3", "the density"),
+                 "p_1": _tools.quantity(p_in, "Pa", "the pressure in"), "K": _tools.quantity(K, "", "the loss coefficient")}
+        given["D_2"] = given["D_1"] if D_out is None else _positive(D_out, "m", "the diameter out")
+        if p_out is not None:
+            given["p_2"] = _tools.quantity(p_out, "Pa", "the pressure out")
+        if _tools.number(given["K"], "") < 0:
+            raise ValueError("the loss coefficient can't be negative")
+        if not hasattr(angle, "units"):
+            raise ValueError("the angle needs its units: Quantity(90, 'deg')")
+        self._given = given
+        #: whether the pressure where the flow leaves was given, and not found from the energy balance
+        self.p_out_given = p_out is not None
+        self._solution = _tools.propagated(self._solve, given, what="the force on the bend")
+        names = ["fluids.pipe_bend_force_x", "fluids.pipe_bend_force_y"] + ([] if self.p_out_given else ["fluids.bernoulli"])
+        self._formulas = _tools.used(*names)
+
+    @staticmethod
+    def _solve(given: dict) -> dict:
+        theta, D_1, D_2, Q, rho, p_1, K = (_tools.number(given[name], units) for name, units in (
+            ("theta", "rad"), ("D_1", "m"), ("D_2", "m"), ("Q", "m^3/s"), ("rho", "kg/m^3"), ("p_1", "Pa"), ("K", "")))
+        A_1, A_2 = math.pi*D_1**2/4, math.pi*D_2**2/4
+        V_1, V_2 = Q/A_1, Q/A_2
+        p_2 = _tools.number(given["p_2"], "Pa") if "p_2" in given else p_1 + rho*(V_1**2 - V_2**2)/2 - K*rho*V_2**2/2
+        out = p_2*A_2 + rho*Q*V_2
+        F_x = p_1*A_1 + rho*Q*V_1 - out*math.cos(theta)
+        F_y = -out*math.sin(theta)
+        # a component that is only rounding, such as the sine of a half turn, is none
+        scale = abs(p_1*A_1) + abs(out) + rho*Q*(V_1 + V_2)
+        F_x, F_y = (0.0 if abs(part) < 1e-12*scale else part for part in (F_x, F_y))
+        return {"V_in": _q(V_1, "m/s"), "V_out": _q(V_2, "m/s"), "p_out": _q(p_2/1000, "kPa"), "F_x": _q(F_x/1000, "kN"),
+                "F_y": _q(F_y/1000, "kN"), "force": _q(math.hypot(F_x, F_y)/1000, "kN"),
+                "direction": _q(math.degrees(math.atan2(F_y, F_x)), "deg")}
+
+    @property
+    def V_in(self) -> Quantity:
+        """The mean velocity where the flow comes in"""
+        return self._solution["V_in"]
+
+    @property
+    def V_out(self) -> Quantity:
+        """The mean velocity where the flow leaves"""
+        return self._solution["V_out"]
+
+    @property
+    def p_out(self) -> Quantity:
+        """The gage pressure where the flow leaves"""
+        return self._solution["p_out"]
+
+    @property
+    def F_x(self) -> Quantity:
+        """The force of the fluid on the bend along x, the way the flow
+        comes in"""
+        return self._solution["F_x"]
+
+    @property
+    def F_y(self) -> Quantity:
+        """The force of the fluid on the bend along y, a quarter turn
+        counterclockwise from x"""
+        return self._solution["F_y"]
+
+    @property
+    def force(self) -> Quantity:
+        """The size of the force of the fluid on the bend; its supports,
+        or the bolts of its flanges, hold it with the opposite force"""
+        return self._solution["force"]
+
+    @property
+    def direction(self) -> Quantity:
+        """The direction of that force, counterclockwise from x"""
+        return self._solution["direction"]
+
+    @property
+    def formulas(self) -> list[Formula]:
+        """The formulas of :mod:`kilojoule.formulas` that the force
+        rests on, each with its source"""
+        return list(self._formulas)
+
+    def plot(self, ax: Any = None) -> Any:
+        """Draw the bend with the flow through it and the force on it
+
+        :param ax: Matplotlib axes to draw on (default: a new figure)
+        :returns: the Matplotlib axes
+        """
+        from ._pipes_plot import bend
+
+        return bend(self, ax)
+
+    def steps(self) -> Steps:
+        """How the force is worked out, as the lines of a
+        ``%%kilojoule`` cell
+
+        :returns: the steps; ``.source`` has the lines, to copy
+        """
+        from ._pipes_steps import bend_steps
+
+        return bend_steps(self)
+
+    def _kj_steps_(self, stages):
+        return self.steps()._kj_steps_(stages)
+
+    def _rows(self):
+        return [(label, _tools.said(self._solution[name])) for name, label in (
+            ("V_in", "velocity in"), ("V_out", "velocity out"), ("p_out", "pressure out"), ("F_x", "force along x"),
+            ("F_y", "force along y"), ("force", "force on the bend"), ("direction", "its direction, from x"))]
+
+    def table(self) -> str:
+        """The results, as text to print"""
+        return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
+
+    def _repr_html_(self):
+        rows = "".join(f"<tr><td>{name}</td><td>{value}</td></tr>" for name, value in self._rows())
+        return f"<table><caption>{self!r}</caption><tbody>{rows}</tbody></table>"
+
+    def __repr__(self):
+        angle = _tools.number(self._given["theta"], "deg")
+        return f"Bend({angle:.4g} deg, {_tools.said(self._given['D_1'])} to {_tools.said(self._given['D_2'])})"

@@ -1,0 +1,37 @@
+schema = 1
+name = "Turbulent friction factor of a power-law fluid (Dodge and Metzner)"
+aliases = ["Dodge-Metzner equation", "non-Newtonian turbulent friction", "power-law turbulent pipe flow"]
+kind = "correlation"
+description = "Fanning friction factor of a power-law fluid in turbulent flow in a smooth round pipe, from the generalized Reynolds number"
+equation = "1/sqrt(f_F) = 4/n**0.75*log10(Re_MR*f_F**(1 - n/2)) - 0.4/n**1.2"
+output = "f_F"
+note = "It extends von Karman's equation for a Newtonian fluid, which it is at n = 1. The Fanning friction factor is a quarter of the Darcy one. It was fitted to polymeric gels and suspensions of solids in smooth tubes, and isn't for fluids that stretch elastically, which lose less pressure than it says."
+instructions = "`kj.rheology.PipeFlow(fluid, D, L).solve(Q=...)` uses it where the generalized Reynolds number is above 2100, and gives the Darcy friction factor."
+references = [{ key = "DodgeMetzner1959" }]
+see_also = ["metzner_reed_reynolds_number", "power_law_fluid", "darcy_weisbach", "moody_friction_factor"]
+
+[applies_to]
+flow = ["internal"]
+regime = ["turbulent"]
+geometry = ["circular tube"]
+
+[symbols]
+f_F = { quantity = "Fanning friction factor, a quarter of the Darcy one", latex = 'f_F', positive = true }
+n = { quantity = "flow behavior index", positive = true }
+Re_MR = { quantity = "generalized Reynolds number", latex = '\mathrm{Re}_{MR}', positive = true }
+
+[[uncertainty]]
+mean = 1.9
+source = "DodgeMetzner1959"
+where = "abstract"
+note = "Of the authors' own turbulent data for non-Newtonian systems"
+
+[[examples]]
+given = { n = 0.6, Re_MR = 20000 }
+expect = { f_F = 0.00452361 }
+
+[[figures]]
+file = "figures/flow_curves.svg"
+symbols = ["n"]
+caption = "Shear stress against shear rate: a Newtonian fluid, a shear-thinning and a shear-thickening power-law fluid, and a Bingham plastic with its yield stress"
+credit = "Drawn for kiloJoule, MIT license"

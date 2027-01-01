@@ -6,7 +6,7 @@ updated: 2026-12-31
 
 # Pipe systems
 
-`kj.pipes` has the tools for liquid in pipes: the head a line of pipes takes, the flow a head drives through it, where a pump runs on it, a pipe sized for a flow, and a network of pipes that meet at junctions.
+`kj.pipes` has the tools for liquid in pipes: the head a line of pipes takes, the flow a head drives through it, where a pump runs on it, a pipe sized for a flow, a network of pipes that meet at junctions, and the force of the flow on a bend.
 
 <!-- kj:setup
 import numpy as np
@@ -681,9 +681,148 @@ p_C = net.pressures['C']
 
 The unknowns are the heads at the junctions. With a head at each of its ends a pipe carries one flow, and the heads are changed together, by Newton's method, until the flows balance at every junction. `net.unbalanced` is what is left, as a part of the largest demand. A line that ends in the network shows this with the flows found and a check of one pipe. The Hardy Cross method, which does the same by hand a loop at a time, is in the formula library as `hardy_cross_correction`.
 
+## A bend
+
+![The fluid in a bend as a control volume: the pressure on its two ends, the momentum the flow brings in and carries out, and the force on the bend](../kilojoule/formulas/fluids/figures/pipe_bend_forces.svg)
+
+A `Bend` is a bend, a reducer or a nozzle, and has the force the flow puts on it. The flow comes in along x and leaves turned through `angle`, counterclockwise, in a horizontal plane. The force is the momentum balance on the fluid inside: the pressure on its two ends, and the momentum the flow brings in and carries out. Pressures are gage pressures.
+
+```python
+bend = kj.pipes.Bend(angle=Quantity(90, 'deg'), D_in=Quantity(30, 'cm'), D_out=Quantity(20, 'cm'),
+                     Q=Quantity(0.2, 'm^3/s'), rho=rho, p_in=Quantity(150, 'kPa'))
+bend.plot();
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> ![What the cell draws](_static/guides/pipes-14.png)
+<!-- kj:end -->
+
+Results: `F_x` and `F_y` (the force of the fluid on the bend, along the way the flow comes in and a quarter turn counterclockwise from it), `force`, `direction`, `V_in`, `V_out` and `p_out`. The bend's supports, or the bolts of its flanges, hold it with the opposite force.
+
+The pressure where the flow leaves is from the energy balance between the two ends, less a loss where `K=` gives the bend a loss coefficient. Give `p_out=` in its place where it is known: `Quantity(0, 'kPa')` for a nozzle that discharges to the atmosphere, which is a bend of no angle.
+
+A line that ends in the bend shows its steps:
+
+```python
+%%kilojoule
+bend
+```
+
+<!-- kj:output -->
+> [!example] Output
+>
+> **The force on a bend.** The fluid in the bend is the control volume. Its ends are pressed on by the fluid outside them, and the flow brings momentum in by one end and carries it out by the other. The force the bend's wall puts on the fluid makes up the balance, and the fluid pushes back on the bend with the opposite force:
+>
+> Force on a pipe bend, along the inlet:
+>
+> $$
+> \begin{aligned}
+>   F_x &=   p_1  \cdot  A_1  +   \rho  \cdot  \dot{V}   \cdot  V_1  -  \left(  p_2  \cdot  A_2  +   \rho  \cdot  \dot{V}   \cdot  V_2  \right)  \cdot  \mathrm{ cos }\left( \theta \right)  
+> \end{aligned}
+> $$
+>
+> where $F_x$ is the force of the fluid on the bend, along the direction the flow comes in by; $p_1$ is the gage pressure where the flow comes in; $A_1$ is the area where the flow comes in; $\rho$ is the density of the fluid; $\dot{V}$ is the volume flow rate; $V_1$ is the mean velocity where the flow comes in; $p_2$ is the gage pressure where the flow leaves; $A_2$ is the area where the flow leaves; $V_2$ is the mean velocity where the flow leaves; and $\theta$ is the angle the flow is turned through. Pressures are gage pressures, since the atmosphere presses on the outside of the bend all around. The bend lies in a horizontal plane, so that weight has no part. Its supports, or the bolts of its flanges, hold it with the opposite force. A nozzle or a reducer is a bend that turns the flow through no angle.
+>
+> Force on a pipe bend, across the inlet:
+>
+> $$
+> \begin{aligned}
+>   F_y &=  -\left(  p_2  \cdot  A_2  +   \rho  \cdot  \dot{V}   \cdot  V_2  \right)  \cdot  \mathrm{ sin }\left( \theta \right) 
+> \end{aligned}
+> $$
+>
+> where $F_y$ is the force of the fluid on the bend, at right angles to the direction the flow comes in by, toward the side it turns to; $p_2$ is the gage pressure where the flow leaves; $A_2$ is the area where the flow leaves; $\rho$ is the density of the fluid; $\dot{V}$ is the volume flow rate; $V_2$ is the mean velocity where the flow leaves; and $\theta$ is the angle the flow is turned through. It is positive toward the side the flow is turned to, and comes out negative: the fluid pushes the bend away from the turn. Pressures are gage pressures, and the bend lies in a horizontal plane.
+>
+> The velocities, from the flow rate and the two areas:
+>
+> $$
+> \begin{aligned}
+>   A_{1} &=  \frac{  \pi  \cdot  {D_{1}}^{2}  }{ 4 } \\
+>     &= \frac{   3.1416   \cdot  {\left(30\ \mathrm{cm} \right)}^{2}  }{ 4 } \cdot \left( \frac{ 1\ \mathrm{m}^{2} }{ 10000\ \mathrm{cm}^{2} } \right) \\
+>     &= 0.070686\ \mathrm{m}^{2}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   A_{2} &=  \frac{  \pi  \cdot  {D_{2}}^{2}  }{ 4 } \\
+>     &= \frac{   3.1416   \cdot  {\left(20\ \mathrm{cm} \right)}^{2}  }{ 4 } \cdot \left( \frac{ 1\ \mathrm{m}^{2} }{ 10000\ \mathrm{cm}^{2} } \right) \\
+>     &= 0.031416\ \mathrm{m}^{2}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   V_{1} &=  \frac{ \dot{V} }{ A_{1} } \\
+>     &= \frac{ 0.2\ \frac{\mathrm{m}^{3}}{\mathrm{s}} }{ 0.070686\ \mathrm{m}^{2} } \\
+>     &= \left(2{\color{gray}{.83}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.80}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
+> \end{aligned}
+> $$
+>
+> $$
+> \begin{aligned}
+>   V_{2} &=  \frac{ \dot{V} }{ A_{2} } \\
+>     &= \frac{ 0.2\ \frac{\mathrm{m}^{3}}{\mathrm{s}} }{ 0.031416\ \mathrm{m}^{2} } \\
+>     &= \left({\color{gray}{6.4}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 1.8}}}\right)\ \frac{\mathrm{m}}{\mathrm{s}}
+> \end{aligned}
+> $$
+>
+> The pressure where the flow leaves, from the energy balance between the two ends at one height:
+>
+> Bernoulli's equation:
+>
+> $$
+> \begin{aligned}
+>   p_{2} &=  p_{1} + \frac{  \rho  \cdot  \left(  {V_{1}}^{2} - {V_{2}}^{2}  \right)  }{ 2 } +   \rho  \cdot  g   \cdot  \left(  z_{1} - z_{2}  \right) \\
+>     &= 150\ \mathrm{kPa} + \frac{  998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  \left(  {\left(2{\color{gray}{.83}}\ \frac{\mathrm{m}}{\mathrm{s}} \right)}^{2} - {\left({\color{gray}{6.4}}\ \frac{\mathrm{m}}{\mathrm{s}} \right)}^{2}  \right)  }{ 2 } +   998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  9.8067\ \frac{\mathrm{m}}{\mathrm{s}^{2}}   \cdot  \left(  0\ \mathrm{m} - 0\ \mathrm{m}  \right) \\
+>     &= \left(13{\color{gray}{3.8}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 9.2}}}\right)\ \mathrm{kPa}
+> \end{aligned}
+> $$
+>
+> where $p_{2}$ is the pressure at point 2; $p_{1}$ is the pressure at point 1; $\rho$ is the density of the fluid; $V_{1}$ is the speed at point 1; $V_{2}$ is the speed at point 2; and $z_1 = 0 m$, $z_2 = 0 m$ and $g = 9.80665 m/s²$ (their defaults). $p + \rho\thinspace V^{2}/2 + \rho\thinspace g\thinspace z$ stays the same along a streamline: where the flow speeds up or climbs, its pressure falls. It leaves out friction, so it suits short, smooth stretches of flow (nozzles, contractions, the flow around a body outside its boundary layer), not long pipes.
+>
+> The force of the fluid on the bend:
+>
+> Force on a pipe bend, along the inlet:
+>
+> $$
+> \begin{aligned}
+>   F_{x} &=    p_{1}  \cdot  A_{1}  +   \rho  \cdot  \dot{V}   \cdot  V_{1}  -  \left(  p_{2}  \cdot  A_{2}  +   \rho  \cdot  \dot{V}   \cdot  V_{2}  \right)  \cdot  \mathrm{ cos }\left( \theta \right) \\
+>     &=  150\ \mathrm{kPa}  \cdot  0.070686\ \mathrm{m}^{2} \cdot \left( \frac{ 1\ \mathrm{kN} }{ 1\ \mathrm{kPa} \cdot \mathrm{m}^{2} } \right) + 998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  0.2\ \frac{\mathrm{m}^{3}}{\mathrm{s}}   \cdot  2{\color{gray}{.83}}\ \frac{\mathrm{m}}{\mathrm{s}} \cdot \left( \frac{ 1\ \mathrm{kN} }{ 1000\ \mathrm{kg} \cdot \mathrm{m}/\mathrm{s}^{2} } \right) -  \left(  13{\color{gray}{3.8}}\ \mathrm{kPa}  \cdot  0.031416\ \mathrm{m}^{2}  +   998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  0.2\ \frac{\mathrm{m}^{3}}{\mathrm{s}}   \cdot  {\color{gray}{6.4}}\ \frac{\mathrm{m}}{\mathrm{s}}  \right)  \cdot  \mathrm{ cos }\left( 90\ \mathrm{deg} \right) \\
+>     &= \left(11{\color{gray}{.17}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.32}}}\right)\ \mathrm{kN}
+> \end{aligned}
+> $$
+>
+> where $F_{x}$ is the force of the fluid on the bend, along the direction the flow comes in by; $p_{1}$ is the gage pressure where the flow comes in; $A_{1}$ is the area where the flow comes in; $\dot{V}$ is the volume flow rate; $V_{1}$ is the mean velocity where the flow comes in; $p_{2}$ is the gage pressure where the flow leaves; $A_{2}$ is the area where the flow leaves; $V_{2}$ is the mean velocity where the flow leaves; and $\theta$ is the angle the flow is turned through. Pressures are gage pressures, since the atmosphere presses on the outside of the bend all around. The bend lies in a horizontal plane, so that weight has no part. Its supports, or the bolts of its flanges, hold it with the opposite force. A nozzle or a reducer is a bend that turns the flow through no angle.
+>
+> Force on a pipe bend, across the inlet:
+>
+> $$
+> \begin{aligned}
+>   F_{y} &=   -\left(  p_{2}  \cdot  A_{2}  +   \rho  \cdot  \dot{V}   \cdot  V_{2}  \right)  \cdot  \mathrm{ sin }\left( \theta \right) \\
+>     &=  -\left(  13{\color{gray}{3.8}}\ \mathrm{kPa}  \cdot  0.031416\ \mathrm{m}^{2}  +   998.20{\color{gray}{72}}\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}}  \cdot  0.2\ \frac{\mathrm{m}^{3}}{\mathrm{s}}   \cdot  {\color{gray}{6.4}}\ \frac{\mathrm{m}}{\mathrm{s}}  \right)  \cdot  \mathrm{ sin }\left( 90\ \mathrm{deg} \right) \\
+>     &= \left(-5{\color{gray}{.47}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.43}}}\right)\ \mathrm{kN}
+> \end{aligned}
+> $$
+>
+> where $F_{y}$ is the force of the fluid on the bend, at right angles to the direction the flow comes in by, toward the side it turns to. It is positive toward the side the flow is turned to, and comes out negative: the fluid pushes the bend away from the turn. Pressures are gage pressures, and the bend lies in a horizontal plane.
+>
+> $$
+> \begin{aligned}
+>   F &=  {\left({F_{x}}^{2} + {F_{y}}^{2}\right)}^{0.5} \\
+>     &= {\left({\left(11{\color{gray}{.17}}\ \mathrm{kN} \right)}^{2} + {\left(-5{\color{gray}{.47}}\ \mathrm{kN} \right)}^{2}\right)}^{0.5} \\
+>     &= \left(12{\color{gray}{.44}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.48}}}\right)\ \mathrm{kN}
+> \end{aligned}
+> $$
+>
+> The supports of the bend, or the bolts of its flanges, hold it with the opposite force.
+<!-- kj:end -->
+
 ## Not here yet
 
 - Pumps, valves and tanks that fill inside a network. A network's pipes are driven by its reservoirs' heads.
 - Flow that changes with time: a tank that drains through a line, and water hammer, which has a formula (`water_hammer`).
 - A gas whose density changes along the pipe: see [a duct with friction](compressible.md#a-duct-with-friction).
-- Liquids that aren't Newtonian.
+- A liquid that isn't Newtonian in a pipe system. [`kj.rheology`](rheology.md) has one in a single pipe.

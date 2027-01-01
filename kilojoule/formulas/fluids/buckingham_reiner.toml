@@ -1,0 +1,36 @@
+schema = 1
+name = "Buckingham-Reiner equation"
+aliases = ["Bingham plastic pipe flow", "laminar flow of a yield stress fluid", "plug flow"]
+kind = "law"
+description = "Flow rate of a Bingham plastic in fully developed laminar flow in a round pipe, from the pressure drop"
+equation = "Vdot = pi*D**4*Delta_p/(128*mu_p*L)*(1 - 4/3*(tau_y/tau_w) + 1/3*(tau_y/tau_w)**4)"
+output = "Vdot"
+note = "The factor in front is the Hagen-Poiseuille flow rate of a Newtonian fluid with the plastic viscosity, and the rest is what the plug takes from it. The shear stress at the wall is D Delta_p/(4 L); where it doesn't pass the yield stress there is no flow."
+instructions = "`kj.rheology.PipeFlow(fluid, D, L).solve(pressure_drop=...)` gives the flow rate, and `.solve(Q=...)` solves it for the pressure drop."
+assumptions = ["fully developed laminar flow", "no slip at the wall"]
+references = [{ key = "Buckingham1921" }]
+see_also = ["bingham_plastic", "bingham_plug_radius", "hedstrom_number", "hagen_poiseuille"]
+
+[applies_to]
+flow = ["internal"]
+regime = ["laminar"]
+geometry = ["circular tube"]
+
+[symbols]
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+D = { quantity = "pipe diameter", units = "m", positive = true }
+Delta_p = { quantity = "pressure drop", units = "Pa", latex = '\Delta p', positive = true }
+mu_p = { quantity = "plastic viscosity", units = "Pa*s", latex = '\mu_p', positive = true }
+L = { quantity = "length of the pipe", units = "m", positive = true }
+tau_y = { quantity = "yield stress", units = "Pa", latex = '\tau_y' }
+tau_w = { quantity = "shear stress at the wall", units = "Pa", latex = '\tau_w', positive = true }
+
+[[examples]]
+given = { D = "5 cm", Delta_p = "30 kPa", mu_p = "0.02 Pa*s", L = "20 m", tau_y = "8 Pa", tau_w = "18.75 Pa" }
+expect = { Vdot = 0.00508696 }
+
+[[figures]]
+file = "figures/non_newtonian_profiles.svg"
+symbols = ["D", "tau_y"]
+caption = "Velocity across a pipe in laminar flow at one flow rate: a Newtonian fluid's parabola, a shear-thinning fluid's flatter profile, and a Bingham plastic's plug"
+credit = "Drawn for kiloJoule, MIT license"

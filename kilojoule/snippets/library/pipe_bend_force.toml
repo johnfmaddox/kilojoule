@@ -1,0 +1,16 @@
+name = "Force on a pipe bend"
+category = "Fluid flow"
+order = 30
+description = "The force a flow puts on a bend, a reducer or a nozzle, drawn on it: the momentum balance on the fluid inside. `p_out=Quantity(0, 'kPa')` with an angle of 0 is a nozzle that discharges to the atmosphere, and `K=` gives the bend a loss."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+rho = Quantity(998, 'kg/m^3')
+'''
+code = '''
+bend = kj.pipes.Bend(angle=Quantity(${1:90}, '${2:deg}'), D_in=Quantity(${3:30}, '${4:cm}'), D_out=Quantity(${5:20}, '${4:cm}'),
+                     Q=Quantity(${6:0.2}, '${7:m^3/s}'), rho=${8:rho}, p_in=Quantity(${9:150}, '${10:kPa}'))
+bend.plot()
+plt.show()
+bend   # its results as a table; each is also a value: bend.force, bend.direction, bend.F_x, bend.F_y$0
+'''

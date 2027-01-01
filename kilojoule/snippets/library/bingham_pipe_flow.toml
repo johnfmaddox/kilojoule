@@ -1,0 +1,14 @@
+name = "Bingham plastic in a pipe"
+category = "Fluid flow"
+order = 34
+description = "The flow of a plastic that is sheared only above a yield stress, with the plug that moves as a solid around the pipe's axis. A pressure drop too small to move it, or a flow past its laminar limit, is refused with the reason."
+imports = ["matplotlib"]
+preset = "fluids"
+code = '''
+mud = kj.rheology.Bingham(tau_y=Quantity(${1:8}, '${2:Pa}'), mu_p=Quantity(${3:20}, '${4:mPa*s}'), rho=Quantity(${5:1200}, '${6:kg/m^3}'))
+flow = kj.rheology.PipeFlow(${7:mud}, D=Quantity(${8:5}, '${9:cm}'), L=Quantity(${10:20}, '${11:m}'))
+flow.solve(pressure_drop=Quantity(${12:20}, '${13:kPa}'))
+flow.plot()
+plt.show()
+flow   # its results as a table; each is also a value: flow.Q, flow.plug_radius, flow.critical_reynolds$0
+'''

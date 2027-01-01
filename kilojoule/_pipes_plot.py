@@ -1,6 +1,7 @@
 """The pictures of :mod:`kilojoule.pipes`'s tools: a system's curve with
 a pump's and the point where they meet, the energy and hydraulic grade
-lines along a line of pipes, and a network with the flow in each pipe
+lines along a line of pipes, a network with the flow in each pipe, and a
+bend with the force the flow puts on it
 
 A value with an uncertainty is drawn with it: the operating point has
 error bars.
@@ -250,5 +251,83 @@ def network(net: Any, ax: Any = None) -> Any:
     ax.set_xlim(min(reach_x) - 0.08*span, max(reach_x) + 0.08*span)
     ax.set_ylim(min(reach_y) - 0.06*span, max(reach_y) + 0.06*span)
     ax.set_title("Flow in each pipe, and the head at each place", fontsize=figures.FONT["small"], loc="left")
+    _sources.record_software("Matplotlib", "plots")
+    return ax
+
+
+def bend(tool: Any, ax: Any = None) -> Any:
+    """A bend with the flow through it and the force of the fluid on it
+
+    :param tool: the :class:`kilojoule.pipes.Bend`
+    :param ax: Matplotlib axes to draw on (default: a new figure)
+    :returns: the Matplotlib axes
+    """
+    import matplotlib.pyplot as plt
+
+    from . import figures
+    from .references import _sources
+
+    if ax is None:
+        _, ax = plt.subplots(figsize=(5.2, 4.2))
+    ax.set_aspect("equal")
+    ax.axis("off")
+    flow_color = figures.INK if styles.no_color else figures.ROLE["flow"]
+    theta = _tools.number(tool._given["theta"], "rad")
+    D_1, D_2 = (_tools.number(tool._given[name], "m") for name in ("D_1", "D_2"))
+    # drawn to a fixed size: the wider end 1 wide, the other in proportion
+    wide = max(D_1, D_2)
+    w_1, w_2 = 0.9*D_1/wide, 0.9*D_2/wide
+    reach, radius = 1.5, 1.3
+    way_out = np.array([math.cos(theta), math.sin(theta)])
+    side = np.array([-math.sin(theta), math.cos(theta)])
+    # the centerline: in along x to the origin, around an arc, and out along the turned direction
+    if abs(theta) > 1e-6:
+        center = np.array([0.0, math.copysign(radius, theta)])
+        start = -math.pi/2 if theta > 0 else math.pi/2
+        angles = start + np.linspace(0, theta, 40)
+        arc = center + radius*np.column_stack([np.cos(angles), np.sin(angles)])
+    else:
+        arc = np.column_stack([np.linspace(0, radius, 40), np.zeros(40)])
+    end = arc[-1]
+    middle = np.vstack([[-reach, 0.0], arc, end + reach*way_out])
+    tangent = np.gradient(middle, axis=0)
+    tangent /= np.hypot(tangent[:, 0], tangent[:, 1])[:, None]
+    normal = np.column_stack([-tangent[:, 1], tangent[:, 0]])
+    along = np.linspace(0, 1, len(middle))
+    half = (w_1 + (w_2 - w_1)*np.clip((along - along[1])/(along[-2] - along[1]), 0, 1))/2
+    upper, lower = middle + half[:, None]*normal, middle - half[:, None]*normal
+    outline = np.vstack([upper, lower[::-1]])
+    ax.fill(outline[:, 0], outline[:, 1], color=figures.FLUID["neutral"], lw=0, zorder=1)
+    for wall in (upper, lower):
+        ax.plot(wall[:, 0], wall[:, 1], color=figures.INK, lw=figures.LW["outline"], zorder=3)
+    arrow = dict(arrowstyle="-|>", color=flow_color, lw=figures.LW["flow"], shrinkA=0, shrinkB=0)
+    ax.annotate("", (-reach + 0.9, 0), (-reach + 0.15, 0), arrowprops=arrow, zorder=4)
+    tip = end + (reach - 0.15)*way_out
+    ax.annotate("", tuple(tip), tuple(tip - 0.75*way_out), arrowprops=arrow, zorder=4)
+    ax.annotate(f"in: {_tools.said(tool.V_in)}\n{_tools.said(tool._given['p_1'], 'kPa')}", (-reach, -w_1/2), xytext=(0, -6),
+                textcoords="offset points", ha="left", va="top", fontsize=figures.FONT["small"], color=figures.INK2)
+    label_at = end + reach*way_out + (w_2/2 + 0.12)*(side if side[1] >= 0 else -side)
+    ax.annotate(f"out: {_tools.said(tool.V_out)}\n{_tools.said(tool.p_out)}", tuple(label_at), ha="center", va="bottom",
+                fontsize=figures.FONT["small"], color=figures.INK2)
+    # the force of the fluid on the bend, from the middle of the turn
+    F_x, F_y = _tools.number(tool.F_x, "kN"), _tools.number(tool.F_y, "kN")
+    size = math.hypot(F_x, F_y)
+    origin = arc[len(arc)//2]
+    if size > 0:
+        head = origin + 1.25*np.array([F_x, F_y])/size
+        ax.annotate("", tuple(head), tuple(origin), arrowprops=dict(arrowstyle="-|>", color=figures.INK, lw=1.8, shrinkA=0,
+                                                                   shrinkB=0), zorder=6)
+        uncertain = _half(tool.force)
+        said = f"{size:.4g}" + (f" ± {uncertain:.2g}" if uncertain else "") + " kN"
+        ax.annotate(f"force on the bend\n{said}", tuple(head), xytext=(6*np.sign(F_x or 1), 6*np.sign(F_y or -1)),
+                    textcoords="offset points", ha="left" if F_x >= 0 else "right", va="bottom" if F_y > 0 else "top",
+                    fontsize=figures.FONT["small"], color=figures.INK, zorder=7)
+        points = np.vstack([outline, head])
+    else:
+        points = outline
+    ax.plot([origin[0]], [origin[1]], marker="o", ms=3.5, color=figures.INK, zorder=6)
+    low, high = points.min(axis=0), points.max(axis=0)
+    ax.set_xlim(low[0] - 0.9, high[0] + 0.9)
+    ax.set_ylim(low[1] - 0.7, high[1] + 0.7)
     _sources.record_software("Matplotlib", "plots")
     return ax

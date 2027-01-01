@@ -109,6 +109,7 @@ The velocity field of a flow in a plane, the potential flows that add up to the 
 | `kj.pipes.Pump` | a pump by its curve: `.head()`, `.efficiency()`, `.at_speed()`, `.in_series()`, `.in_parallel()` | [A pump](../pipes.md#a-pump) |
 | `kj.pipes.System` | a line of pipes solved at a flow rate, at a head, or with a pump: `.Q`, `.head`, `.power`, `.NPSH_available`, `.cavitates`, `.plot()`, `.plot_grade_lines()` | [A line of pipes](../pipes.md#a-line-of-pipes) |
 | `kj.pipes.Network` | pipes that meet at junctions: `.reservoir()`, `.junction()`, `.pipe()`, `.solve()`, `.flows`, `.heads`, `.plot()` | [A network](../pipes.md#a-network) |
+| `kj.pipes.Bend` | the force of the flow on a bend, a reducer or a nozzle: `.F_x`, `.F_y`, `.force`, `.direction`, `.p_out`, `.plot()` | [A bend](../pipes.md#a-bend) |
 
 ```{eval-rst}
 .. autoclass:: kilojoule.pipes.Pipe
@@ -124,6 +125,9 @@ The velocity field of a flow in a plane, the potential flows that add up to the 
 
 .. autoclass:: kilojoule.pipes.Network
    :members: reservoir, junction, pipe, solve, flows, heads, head_losses, velocities, pressures, unbalanced, formulas, plot, steps, table
+
+.. autoclass:: kilojoule.pipes.Bend
+   :members: V_in, V_out, p_out, F_x, F_y, force, direction, formulas, plot, steps, table
 ```
 
 ## Open channels
@@ -161,4 +165,25 @@ The velocity field of a flow in a plane, the potential flows that add up to the 
 
 .. autoclass:: kilojoule.channels.Profile
    :members: at, plot, steps, formulas, table
+```
+
+## Liquids that aren't Newtonian
+
+[Liquids that aren't Newtonian](../rheology.md) is the guide.
+
+| Name | What it does | Guide |
+| --- | --- | --- |
+| `kj.rheology.PowerLaw` | a fluid whose shear stress is a power of the shear rate: `.stress()`, `.apparent_viscosity()` | [The two fluids](../rheology.md#the-two-fluids) |
+| `kj.rheology.Bingham` | a plastic that flows above a yield stress: `.stress()`, `.apparent_viscosity()` | [The two fluids](../rheology.md#the-two-fluids) |
+| `kj.rheology.PipeFlow` | either one in a pipe, at a flow rate or at a pressure drop: `.pressure_drop`, `.Q`, `.Re`, `.f`, `.regime`, `.velocity()`, `.plug_radius`, `.plot()` | [Flow in a pipe](../rheology.md#flow-in-a-pipe) |
+
+```{eval-rst}
+.. autoclass:: kilojoule.rheology.PowerLaw
+   :members: stress, apparent_viscosity
+
+.. autoclass:: kilojoule.rheology.Bingham
+   :members: stress, apparent_viscosity
+
+.. autoclass:: kilojoule.rheology.PipeFlow
+   :members: solve, Q, V, pressure_drop, head_loss, wall_shear_stress, wall_shear_rate, Re, f, regime, plug_radius, plug_velocity, hedstrom_number, critical_reynolds, formulas, velocity, plot, steps, table
 ```

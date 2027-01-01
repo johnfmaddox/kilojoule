@@ -14,7 +14,7 @@ from . import _tools
 
 if TYPE_CHECKING:
     from .display._steps import Steps
-    from .pipes import Network, System
+    from .pipes import Bend, Network, System
 
 
 def _pipe_lines(k: int, flow: str) -> list[str]:
@@ -178,3 +178,36 @@ def network_steps(net: Network) -> Steps:
               f"Delta_H = abs(H_{_word(start)} - H_{_word(end)})"]
     return Steps("\n".join(lines), given)
 
+
+def bend_steps(bend: Bend) -> Steps:
+    """The steps of the force on a bend
+
+    :param bend: the bend
+    :returns: the steps
+    """
+    from .display._steps import Steps
+
+    given = {**{name: bend._given[name] for name in ("theta", "D_1", "D_2", "rho", "p_1", "K")}, "Vdot": bend._given["Q"],
+             "pi": math.pi}
+    lines = ['"**The force on a bend.** The fluid in the bend is the control volume. Its ends are pressed on by the '
+             'fluid outside them, and the flow brings momentum in by one end and carries it out by the other. The force '
+             'the bend\'s wall puts on the fluid makes up the balance, and the fluid pushes back on the bend with the '
+             'opposite force:"', "#= formulas.pipe_bend_force_x", "#= formulas.pipe_bend_force_y",
+             '"The velocities, from the flow rate and the two areas:"', "A_1 = (pi*D_1**2/4).to('m^2')",
+             "A_2 = (pi*D_2**2/4).to('m^2')", "V_1 = (Vdot/A_1).to('m/s')", "V_2 = (Vdot/A_2).to('m/s')"]
+    if bend.p_out_given:
+        given["p_2"] = bend._given["p_2"]
+        lines.append('"The pressure where the flow leaves is given."')
+    else:
+        lines += ['"The pressure where the flow leaves, from the energy balance between the two ends at one height'
+                  + (", less the bend\'s loss" if _tools.number(bend._given["K"], "") else "") + ':"',
+                  "p_2 = (kj.formulas.bernoulli(p_1=p_1, rho=rho, V_1=V_1, V_2=V_2) - K*rho*V_2**2/2).to('kPa')"
+                  if _tools.number(bend._given["K"], "") else
+                  "p_2 = kj.formulas.bernoulli(p_1=p_1, rho=rho, V_1=V_1, V_2=V_2).to('kPa')"]
+    lines += ['"The force of the fluid on the bend:"',
+              "F_x = kj.formulas.pipe_bend_force_x(p_1=p_1, A_1=A_1, rho=rho, Vdot=Vdot, V_1=V_1, p_2=p_2, A_2=A_2, V_2=V_2, "
+              "theta=theta).to('kN')",
+              "F_y = kj.formulas.pipe_bend_force_y(rho=rho, Vdot=Vdot, p_2=p_2, A_2=A_2, V_2=V_2, theta=theta).to('kN')",
+              "F = (F_x**2 + F_y**2)**0.5",
+              '"The supports of the bend, or the bolts of its flanges, hold it with the opposite force."']
+    return Steps("\n".join(lines), given)

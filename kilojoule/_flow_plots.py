@@ -2,12 +2,14 @@
 (:mod:`kilojoule._plot_finder` lists them with the others): a flow field
 from its two velocity components, a nozzle at a back pressure, the curve
 of deflection against shock angle, a duct's Fanno or Rayleigh line, a
-pump on a pipe line (its curve over the line's, and the grade lines), and
-an open channel's water surface and its specific energy. Each is drawn
-in the view from what's typed there, by the tool of
-:mod:`kilojoule.flow`, :mod:`kilojoule.compressible`,
-:mod:`kilojoule.pipes` or :mod:`kilojoule.channels` whose plot it is, and
-written into a notebook as the lines that make that tool and draw it.
+pump on a pipe line (its curve over the line's, and the grade lines), an
+open channel's water surface and its specific energy, the force on a
+pipe bend, and the velocity across a pipe of a liquid that isn't
+Newtonian. Each is drawn in the view from what's typed there, by the
+tool of :mod:`kilojoule.flow`, :mod:`kilojoule.compressible`,
+:mod:`kilojoule.pipes`, :mod:`kilojoule.channels` or
+:mod:`kilojoule.rheology` whose plot it is, and written into a notebook
+as the lines that make that tool and draw it.
 
 A flow field's components are typed as numbers: expressions of x and y,
 the numbers of the two coordinates in their units, that give the numbers
@@ -116,6 +118,28 @@ PLOTS = {
                            ("y", "depth", "0.4 m", "The depth to mark on the curve, with its units"),
                            ("pair", "paired with", "alternate depth", "The other depth to mark: the one with the same "
                             "specific energy, or the one after a hydraulic jump", ("alternate depth", "hydraulic jump")))),
+    "bend_force": ("Force on a pipe bend", "A bend, a reducer or a nozzle with the force the flow puts on it, by the "
+                   "momentum balance on the fluid inside. An angle of 0 is a reducer or a nozzle.", (
+                       ("angle", "angle", "90 deg", "The angle the flow is turned through, with its units"),
+                       ("D_in", "diameter in", "30 cm", "The diameter the flow comes in by, with its units"),
+                       ("D_out", "diameter out", "20 cm", "The diameter it leaves by, with its units"),
+                       ("Q", "flow rate", "0.2 m^3/s", "The volume flow rate, with its units"),
+                       ("rho", "density", "998 kg/m^3", "The fluid's density, with its units"),
+                       ("p_in", "pressure in", "150 kPa", "The gage pressure where the flow comes in"),
+                       ("p_out", "pressure out", "", "The gage pressure where it leaves, such as 0 kPa for a nozzle into "
+                        "the atmosphere; blank to find it from the energy balance"),
+                       ("K", "loss coefficient", "0", "The bend's loss coefficient, on the velocity head where the flow leaves"))),
+    "pipe_profile": ("Velocity of a non-Newtonian liquid in a pipe", "The velocity across a pipe of a power-law fluid or a "
+                     "Bingham plastic in laminar flow, beside a Newtonian fluid's parabola at the same flow rate.", (
+                         ("model", "fluid", "power law", "The model of the fluid", ("power law", "Bingham plastic")),
+                         ("K", "K", "2.5", "A power-law fluid's consistency index, the number in Pa s^n"),
+                         ("n", "n", "0.6", "A power-law fluid's flow behavior index; below 1 it thins as it is sheared"),
+                         ("tau_y", "yield stress", "8 Pa", "A Bingham plastic's yield stress, with its units"),
+                         ("mu_p", "plastic viscosity", "20 mPa*s", "A Bingham plastic's plastic viscosity, with its units"),
+                         ("rho", "density", "1050 kg/m^3", "The fluid's density, with its units"),
+                         ("D", "pipe diameter", "5 cm", "The pipe's inner diameter, with its units"),
+                         ("L", "pipe length", "20 m", "The length the pressure drop is over, with its units"),
+                         ("Q", "flow rate", "1 L/s", "The volume flow rate, with its units"))),
     "grade_lines": ("Grade lines of a pipe line", "The energy and hydraulic grade lines along a pipe line with a pump at "
                     "its start: the head the liquid has at each place, and that head less its velocity head.", _LINE),
 }
@@ -123,6 +147,8 @@ PLOTS = {
 _PIPES = ("pump_system", "grade_lines")
 #: the plots of an open channel
 _CHANNELS = ("water_profile", "channel_energy")
+#: the plots of one tool each, made and drawn alike
+_ONE_TOOL = ("bend_force", "pipe_profile")
 
 
 # ------------------------------------------------------------- what's typed
@@ -166,6 +192,8 @@ def _quantity(text, what, like):
 
     number, units = _valued(text, what)
     try:
+        if not units and like in ("deg", "rad"):
+            raise ValueError("an angle with no units would be read as radians")
         value = Quantity(float(number), units)
         value.to(like)
     except Exception:
@@ -243,6 +271,35 @@ def _surface(id, typed):
     if typed["pair"] == "hydraulic jump":
         return channel, channel.jump(depth)
     return channel, [depth, channel.alternate_depth(depth)]
+
+
+def _bend(typed):
+    """The pipe bend typed"""
+    from . import pipes
+
+    return pipes.Bend(angle=_quantity(typed["angle"], "angle", "deg"), D_in=_quantity(typed["D_in"], "diameter in", "m"),
+                      D_out=_quantity(typed["D_out"], "diameter out", "m"), Q=_quantity(typed["Q"], "flow rate", "m^3/s"),
+                      rho=_quantity(typed["rho"], "density", "kg/m^3"), p_in=_quantity(typed["p_in"], "pressure in", "kPa"),
+                      p_out=_quantity(typed["p_out"], "pressure out", "kPa") if typed["p_out"].strip() else None,
+                      K=_number(typed["K"], "loss coefficient"))
+
+
+def _liquid(typed):
+    """The pipe flow of the liquid typed, solved at its flow rate"""
+    from . import rheology
+
+    density = _quantity(typed["rho"], "density", "kg/m^3")
+    if typed["model"] == "power law":
+        fluid = rheology.PowerLaw(K=_number(typed["K"], "K"), n=_number(typed["n"], "n"), rho=density)
+    else:
+        fluid = rheology.Bingham(tau_y=_quantity(typed["tau_y"], "yield stress", "Pa"),
+                                 mu_p=_quantity(typed["mu_p"], "plastic viscosity", "Pa*s"), rho=density)
+    flow = rheology.PipeFlow(fluid, D=_quantity(typed["D"], "pipe diameter", "m"), L=_quantity(typed["L"], "pipe length", "m"))
+    flow.solve(Q=_quantity(typed["Q"], "flow rate", "m^3/s"))
+    if not flow.laminar:
+        raise ValueError(f"The flow is turbulent, at a generalized Reynolds number of {float(flow.Re.magnitude):.4g}: the "
+                         "velocity across the pipe is known for laminar flow. Try a lower flow rate.")
+    return flow
 
 
 def _written(text, what):
@@ -398,6 +455,19 @@ def figure(id: str, typed: dict[str, str], Figure: Any, size: tuple) -> tuple[An
             said = [] if field.is_incompressible else ["Its velocity has a divergence, so it has no stream function."]
             said.append("It has no vorticity." if field.is_irrotational else "It has vorticity.")
             return made, " ".join(said)
+        if id == "bend_force":
+            bend = _bend(typed)
+            made = Figure(figsize=size)
+            bend.plot(ax=made.add_subplot(1, 1, 1))
+            return made, (f"The fluid pushes on the bend with {_said(bend.force)}, at {_said(bend.direction)} from the way "
+                          f"it comes in; it leaves at {_said(bend.p_out)}.")
+        if id == "pipe_profile":
+            flow = _liquid(typed)
+            made = Figure(figsize=size)
+            flow.plot(ax=_styled(made.add_subplot(1, 1, 1)))
+            plug = f", with a plug of radius {_said(flow.plug_radius)}" if typed["model"] != "power law" else ""
+            return made, (f"Laminar, at a Reynolds number of {float(flow.Re.magnitude):.4g}: a pressure drop of "
+                          f"{_said(flow.pressure_drop)}{plug}.")
         if id in _CHANNELS:
             channel, found = _surface(id, typed)
             made = Figure(figsize=size)
@@ -480,6 +550,27 @@ def code(id: str, typed: dict[str, str], kj: str = "kj", cells: Collection[str] 
                   f"u = Quantity({u}, '{typed['velocity']}')", f"v = Quantity({v}, '{typed['velocity']}')",
                   f"flow = {kj}.flow.Field({kj}.vector([u, v]), {kj}.Cartesian(x, y))",
                   f"flow.plot(x=({_plain(x[0])}, {_plain(x[1])}), y=({_plain(y[0])}, {_plain(y[1])}){more})"]
+        return escape("\n".join(lines)) + "$0"
+    if id == "bend_force":
+        _bend(typed)  # (what's typed is checked as it's drawn)
+        more = "".join([f", p_out={_written(typed['p_out'], 'pressure out')}" if typed["p_out"].strip() else "",
+                        f", K={typed['K'].strip()}" if _number(typed["K"], "loss coefficient") else ""])
+        lines += [f"bend = {kj}.pipes.Bend(angle={_written(typed['angle'], 'angle')}, D_in={_written(typed['D_in'], 'diameter in')}, "
+                  f"D_out={_written(typed['D_out'], 'diameter out')},",
+                  f"    Q={_written(typed['Q'], 'flow rate')}, rho={_written(typed['rho'], 'density')}, "
+                  f"p_in={_written(typed['p_in'], 'pressure in')}{more})", "bend.plot()"]
+        return escape("\n".join(lines)) + "$0"
+    if id == "pipe_profile":
+        _liquid(typed)
+        density = _written(typed["rho"], "density")
+        if typed["model"] == "power law":
+            index = typed["n"].strip()
+            lines.append(f'fluid = {kj}.rheology.PowerLaw(K=Quantity({typed["K"].strip()}, "Pa*s**{index}"), n={index}, rho={density})')
+        else:
+            lines.append(f"fluid = {kj}.rheology.Bingham(tau_y={_written(typed['tau_y'], 'yield stress')}, "
+                         f"mu_p={_written(typed['mu_p'], 'plastic viscosity')}, rho={density})")
+        lines += [f"flow = {kj}.rheology.PipeFlow(fluid, D={_written(typed['D'], 'pipe diameter')}, "
+                  f"L={_written(typed['L'], 'pipe length')})", f"flow.solve(Q={_written(typed['Q'], 'flow rate')})", "flow.plot()"]
         return escape("\n".join(lines)) + "$0"
     if id in _CHANNELS:
         _surface(id, typed)  # (what's typed is checked as it's drawn)

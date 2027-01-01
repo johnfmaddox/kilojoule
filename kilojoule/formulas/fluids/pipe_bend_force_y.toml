@@ -1,0 +1,32 @@
+schema = 1
+name = "Force on a pipe bend, across the inlet"
+aliases = ["bend force", "elbow force", "anchor block", "thrust block"]
+kind = "law"
+description = "Force of the flowing fluid on a bend at right angles to the direction the flow comes in by: the momentum balance on the fluid inside it"
+equation = "F_y = -(p_2*A_2 + rho*Vdot*V_2)*sin(theta)"
+output = "F_y"
+note = "It is positive toward the side the flow is turned to, and comes out negative: the fluid pushes the bend away from the turn. Pressures are gage pressures, and the bend lies in a horizontal plane."
+instructions = "`kj.pipes.Bend(angle, D_in, Q, rho, p_in, D_out)` works both components out, with the size and direction of the force."
+see_also = ["pipe_bend_force_x", "control_volume_force", "jet_force_on_vane"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+F_y = { quantity = "force of the fluid on the bend, at right angles to the direction the flow comes in by, toward the side it turns to", units = "N", latex = 'F_y' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+p_2 = { quantity = "gage pressure where the flow leaves", units = "Pa", latex = 'p_2', default = "0 Pa" }
+A_2 = { quantity = "area where the flow leaves", units = "m^2", latex = 'A_2', positive = true }
+V_2 = { quantity = "mean velocity where the flow leaves", units = "m/s", latex = 'V_2' }
+theta = { quantity = "angle the flow is turned through", units = "deg", latex = '\theta', default = "90 deg" }
+
+[[examples]]
+given = { rho = "998 kg/m^3", Vdot = "0.2 m^3/s", p_2 = "131.7 kPa", A_2 = "0.0314159 m^2", V_2 = "6.366198 m/s" }
+expect = { F_y = -5408.17 }
+
+[[figures]]
+file = "figures/pipe_bend_forces.svg"
+symbols = ["F_y", "p_2", "A_2", "V_2", "theta"]
+caption = "The fluid in a bend as a control volume: the pressure on its two ends, the momentum the flow brings in and carries out, and the force on the bend"
+credit = "Drawn for kiloJoule, MIT license"

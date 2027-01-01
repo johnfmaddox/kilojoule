@@ -1,0 +1,35 @@
+schema = 1
+name = "Force on a pipe bend, along the inlet"
+aliases = ["bend force", "elbow force", "reducer force", "nozzle force", "anchor block", "thrust block", "flange bolts"]
+kind = "law"
+description = "Force of the flowing fluid on a bend, a reducer or a nozzle, in the direction the flow comes in by: the momentum balance on the fluid inside it"
+equation = "F_x = p_1*A_1 + rho*Vdot*V_1 - (p_2*A_2 + rho*Vdot*V_2)*cos(theta)"
+output = "F_x"
+note = "Pressures are gage pressures, since the atmosphere presses on the outside of the bend all around. The bend lies in a horizontal plane, so that weight has no part. Its supports, or the bolts of its flanges, hold it with the opposite force. A nozzle or a reducer is a bend that turns the flow through no angle."
+instructions = "`kj.pipes.Bend(angle, D_in, Q, rho, p_in, D_out)` works it out with the pressure where the flow leaves, and draws the bend with the force."
+see_also = ["pipe_bend_force_y", "control_volume_force", "jet_force_on_vane", "bernoulli"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+F_x = { quantity = "force of the fluid on the bend, along the direction the flow comes in by", units = "N", latex = 'F_x' }
+p_1 = { quantity = "gage pressure where the flow comes in", units = "Pa", latex = 'p_1' }
+A_1 = { quantity = "area where the flow comes in", units = "m^2", latex = 'A_1', positive = true }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+V_1 = { quantity = "mean velocity where the flow comes in", units = "m/s", latex = 'V_1' }
+p_2 = { quantity = "gage pressure where the flow leaves", units = "Pa", latex = 'p_2', default = "0 Pa" }
+A_2 = { quantity = "area where the flow leaves", units = "m^2", latex = 'A_2', positive = true }
+V_2 = { quantity = "mean velocity where the flow leaves", units = "m/s", latex = 'V_2' }
+theta = { quantity = "angle the flow is turned through", units = "deg", latex = '\theta', default = "90 deg" }
+
+[[examples]]
+given = { p_1 = "150 kPa", A_1 = "0.0706858 m^2", rho = "998 kg/m^3", Vdot = "0.2 m^3/s", V_1 = "2.829421 m/s", p_2 = "131.7 kPa", A_2 = "0.0314159 m^2", V_2 = "6.366198 m/s" }
+expect = { F_x = 11167.6 }
+
+[[figures]]
+file = "figures/pipe_bend_forces.svg"
+symbols = ["F_x", "p_1", "A_1", "V_1", "p_2", "A_2", "V_2", "theta"]
+caption = "The fluid in a bend as a control volume: the pressure on its two ends, the momentum the flow brings in and carries out, and the force on the bend"
+credit = "Drawn for kiloJoule, MIT license"

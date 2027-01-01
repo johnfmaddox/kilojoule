@@ -1,0 +1,30 @@
+schema = 1
+name = "Reynolds number of a Bingham plastic's laminar pipe flow"
+aliases = ["Bingham Reynolds number", "critical Reynolds number of a Bingham plastic"]
+kind = "law"
+description = "Reynolds number, on the plastic viscosity, of a Bingham plastic's laminar pipe flow at a ratio of its yield stress to the wall's shear stress"
+equation = "Re_B = He*(1 - 4*x/3 + x**4/3)/(8*x)"
+output = "Re_B"
+note = "It is the Buckingham-Reiner equation written with the Hedstrom number. At the ratio of Hanks's criterion it is the Reynolds number above which the flow is no longer laminar."
+instructions = "x is the yield stress over the wall's shear stress; at the laminar limit it is from `bingham_critical_yield_ratio`."
+see_also = ["bingham_critical_yield_ratio", "buckingham_reiner", "hedstrom_number"]
+
+[applies_to]
+flow = ["internal"]
+regime = ["laminar"]
+geometry = ["circular tube"]
+
+[symbols]
+Re_B = { quantity = "Reynolds number on the plastic viscosity", latex = '\mathrm{Re}_B' }
+He = { quantity = "Hedstrom number", latex = '\mathrm{He}', positive = true }
+x = { quantity = "yield stress over the wall's shear stress", positive = true }
+
+[[examples]]
+given = { He = 60000, x = 0.485736 }
+expect = { Re_B = 5727 }
+
+[[figures]]
+file = "figures/non_newtonian_profiles.svg"
+symbols = ["x"]
+caption = "Velocity across a pipe in laminar flow at one flow rate: a Newtonian fluid's parabola, a shear-thinning fluid's flatter profile, and a Bingham plastic's plug"
+credit = "Drawn for kiloJoule, MIT license"

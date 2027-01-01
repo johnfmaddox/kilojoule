@@ -1,0 +1,13 @@
+name = "Force on a pipe bend, with its steps"
+category = "Fluid flow"
+order = 31
+description = "How the force on a bend is worked out, step by step: the velocities, the pressure where the flow leaves, and the momentum balance along and across the way the flow comes in."
+preset = "fluids"
+before = '''
+rho = Quantity(998, 'kg/m^3')
+'''
+code = '''
+%%kilojoule
+kj.pipes.Bend(angle=Quantity(${1:90}, '${2:deg}'), D_in=Quantity(${3:30}, '${4:cm}'), D_out=Quantity(${5:20}, '${4:cm}'),
+                     Q=Quantity(${6:0.2}, '${7:m^3/s}'), rho=${8:rho}, p_in=Quantity(${9:150}, '${10:kPa}'))$0
+'''

@@ -397,6 +397,7 @@ Flow fields and potential flow <flow>
 Compressible flow <compressible>
 Pipe systems <pipes>
 Open channels <channels>
+Liquids that aren't Newtonian <rheology>
 Sources <sources>
 How uncertainty is calculated <uncertainty-theory>
 Uncertainty data <uncertainty-data>

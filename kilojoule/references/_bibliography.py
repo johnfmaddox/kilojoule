@@ -1702,6 +1702,29 @@ REFERENCES = (
         doi="10.1029/2010GL045777", access="free to read (AGU)",
         note="the solar constant, 1360.8 W/m^2",
     ),
+    # ---- liquids that aren't Newtonian (kilojoule.formulas, fluids)
+    Reference(
+        key="MetznerReed1955", authors=("A. B. Metzner", "J. C. Reed"), year=1955,
+        title="Flow of Non-Newtonian Fluids: Correlation of the Laminar, Transition, and Turbulent-Flow Regions",
+        publication="AIChE J.", volume="1", pages="434-440", doi="10.1002/aic.690010409", access=_PAYWALLED,
+    ),
+    Reference(
+        key="DodgeMetzner1959", authors=("D. W. Dodge", "A. B. Metzner"), year=1959,
+        title="Turbulent Flow of Non-Newtonian Systems",
+        publication="AIChE J.", volume="5", pages="189-204", doi="10.1002/aic.690050214", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Buckingham1921", authors=("E. Buckingham",), year=1921,
+        title="On Plastic Flow Through Capillary Tubes",
+        publication="Proc. Am. Soc. Test. Mater.", volume="21", pages="1154-1156",
+        url="https://search.worldcat.org/search?q=Proceedings+American+Society+for+Testing+Materials+1921",
+        access="print journal (libraries)",
+    ),
+    Reference(
+        key="Hanks1963", authors=("R. W. Hanks",), year=1963,
+        title="The Laminar-Turbulent Transition for Fluids with a Yield Stress",
+        publication="AIChE J.", volume="9", pages="306-309", doi="10.1002/aic.690090307", access=_PAYWALLED,
+    ),
     # ---- pipe networks (kilojoule.formulas, fluids)
     Reference(
         key="Cross1936", authors=("H. Cross",), year=1936,

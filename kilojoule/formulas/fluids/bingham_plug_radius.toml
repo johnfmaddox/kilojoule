@@ -1,0 +1,31 @@
+schema = 1
+name = "Plug radius of a Bingham plastic in a pipe"
+aliases = ["unsheared core", "plug flow"]
+kind = "law"
+description = "Radius of the core of a Bingham plastic's pipe flow that moves as a solid: where the shear stress is the yield stress"
+equation = "r_p = 2*tau_y*L/Delta_p"
+output = "r_p"
+note = "The shear stress in a pipe is in proportion to the radius, whatever the fluid, so it is below the yield stress inside this radius. A plug as wide as the pipe means no flow."
+instructions = "`kj.rheology.PipeFlow(fluid, D, L).solve(Q=...).plug_radius` gives it, and `.plot()` draws the plug."
+see_also = ["bingham_plastic", "buckingham_reiner"]
+
+[applies_to]
+flow = ["internal"]
+regime = ["laminar"]
+geometry = ["circular tube"]
+
+[symbols]
+r_p = { quantity = "radius of the plug", units = "m", latex = 'r_p' }
+tau_y = { quantity = "yield stress", units = "Pa", latex = '\tau_y' }
+L = { quantity = "length of the pipe", units = "m", positive = true }
+Delta_p = { quantity = "pressure drop", units = "Pa", latex = '\Delta p', positive = true }
+
+[[examples]]
+given = { tau_y = "8 Pa", L = "20 m", Delta_p = "30 kPa" }
+expect = { r_p = 0.0106667 }
+
+[[figures]]
+file = "figures/non_newtonian_profiles.svg"
+symbols = ["r_p"]
+caption = "Velocity across a pipe in laminar flow at one flow rate: a Newtonian fluid's parabola, a shear-thinning fluid's flatter profile, and a Bingham plastic's plug"
+credit = "Drawn for kiloJoule, MIT license"

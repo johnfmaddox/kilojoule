@@ -26,7 +26,7 @@ from kilojoule import Quantity  # noqa: E402
 from kilojoule import _error_bars  # noqa: E402
 from kilojoule import formulas as F  # noqa: E402
 from kilojoule._uncertainty import _core as uncertainty  # noqa: E402
-from kilojoule.pipes import Network, Parallel, Pipe, Pump, System  # noqa: E402
+from kilojoule.pipes import Bend, Network, Parallel, Pipe, Pump, System  # noqa: E402
 
 RHO, MU = Quantity(998, "kg/m^3"), Quantity(1002e-6, "Pa*s")
 g = 9.80665
@@ -308,6 +308,58 @@ def test_a_network_says_what_it_is_missing():
         net.solve()
     with pytest.raises(AttributeError, match="solve the network first"):
         net.flows
+
+
+# --------------------------------------------------------------------- a bend
+
+def test_the_force_on_a_bend_is_the_momentum_balance_s():
+    bend = Bend(angle=Quantity(90, "deg"), D_in=Quantity(30, "cm"), D_out=Quantity(20, "cm"), Q=Quantity(200, "L/s"), rho=RHO,
+                p_in=Quantity(150, "kPa"))
+    A_1, A_2 = math.pi*0.3**2/4, math.pi*0.2**2/4
+    V_1, V_2 = 0.2/A_1, 0.2/A_2
+    p_2 = 150e3 + 998*(V_1**2 - V_2**2)/2
+    assert SI(bend.V_in, "m/s") == pytest.approx(V_1) and SI(bend.V_out, "m/s") == pytest.approx(V_2)
+    assert SI(bend.p_out, "Pa") == pytest.approx(p_2)
+    assert SI(bend.p_out, "Pa") == pytest.approx(SI(F.bernoulli(p_1=Quantity(150, "kPa"), rho=RHO, V_1=bend.V_in, V_2=bend.V_out), "Pa"))
+    assert SI(bend.F_x, "N") == pytest.approx(150e3*A_1 + 998*0.2*V_1) and SI(bend.F_y, "N") == pytest.approx(-(p_2*A_2 + 998*0.2*V_2))
+    assert SI(bend.force, "N") == pytest.approx(math.hypot(SI(bend.F_x, "N"), SI(bend.F_y, "N")))
+    assert SI(bend.direction, "deg") == pytest.approx(math.degrees(math.atan2(SI(bend.F_y, "N"), SI(bend.F_x, "N"))))
+    # the library's entries give the same
+    given = dict(rho=RHO, Vdot=Quantity(200, "L/s"), p_2=bend.p_out, A_2=Quantity(A_2, "m^2"), V_2=bend.V_out, theta=Quantity(90, "deg"))
+    assert SI(F.pipe_bend_force_y(**given), "N") == pytest.approx(SI(bend.F_y, "N"), rel=1e-9)
+    assert SI(F.pipe_bend_force_x(p_1=Quantity(150, "kPa"), A_1=Quantity(A_1, "m^2"), V_1=bend.V_in, **given), "N") == pytest.approx(
+        SI(bend.F_x, "N"), rel=1e-9)
+    steps = bend.steps()
+    assert "control volume" in steps.markdown() and SI(steps.values["F"], "N") == pytest.approx(SI(bend.force, "N"), rel=1e-9)
+    closed(bend.plot())
+    assert {formula.id.split(".")[-1] for formula in bend.formulas} == {"pipe_bend_force_x", "pipe_bend_force_y", "bernoulli"}
+    assert "force on the bend" in bend.table()
+
+
+def test_a_nozzle_and_a_return_bend_are_bends_too():
+    # a nozzle that discharges to the atmosphere pulls on its flange with the pressure force less the momentum it adds
+    nozzle = Bend(angle=Quantity(0, "deg"), D_in=Quantity(10, "cm"), D_out=Quantity(4, "cm"), Q=Quantity(20, "L/s"), rho=RHO,
+                  p_in=Quantity(120, "kPa"), p_out=Quantity(0, "kPa"))
+    A_1 = math.pi*0.1**2/4
+    V_1, V_2 = 0.02/A_1, 0.02/(math.pi*0.04**2/4)
+    assert SI(nozzle.F_x, "N") == pytest.approx(120e3*A_1 - 998*0.02*(V_2 - V_1)) and SI(nozzle.F_y, "N") == 0
+    assert SI(nozzle.direction, "deg") == 0 and nozzle.p_out_given
+    assert {formula.id.split(".")[-1] for formula in nozzle.formulas} == {"pipe_bend_force_x", "pipe_bend_force_y"}
+    steps = nozzle.steps()
+    assert "is given" in steps.markdown() and SI(steps.values["F_x"], "N") == pytest.approx(SI(nozzle.F_x, "N"), rel=1e-9)
+    closed(nozzle.plot())
+    # a half turn doubles back: both ends push the same way, and a loss lowers the pressure where the flow leaves
+    back = Bend(angle=Quantity(180, "deg"), D_in=Quantity(10, "cm"), Q=Quantity(20, "L/s"), rho=RHO,
+                p_in=Quantity(120.0, "kPa", uncertainty=5), K=0.4)
+    p_2 = 120e3 - 0.4*998*V_1**2/2
+    assert SI(back.p_out, "Pa") == pytest.approx(p_2)
+    assert SI(back.F_x, "N") == pytest.approx((120e3 + p_2)*A_1 + 2*998*0.02*V_1) and SI(back.F_y, "N") == 0
+    assert uncertainty.spread_of(back.force) is not None and uncertainty.spread_of(back.V_in) is None
+    steps = back.steps()
+    assert "less the bend's loss" in steps.markdown() and SI(steps.values["p_2"], "Pa") == pytest.approx(p_2, rel=1e-9)
+    closed(back.plot())
+    with pytest.raises(ValueError, match="needs its units"):
+        Bend(angle=90, D_in=Quantity(10, "cm"), Q=Quantity(20, "L/s"), rho=RHO, p_in=Quantity(120, "kPa"))
 
 
 # ------------------------------------------------- uncertainty, steps, plots

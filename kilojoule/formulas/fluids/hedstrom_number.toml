@@ -1,0 +1,31 @@
+schema = 1
+name = "Hedstrom number"
+aliases = ["Bingham plastic pipe flow", "yield number"]
+kind = "definition"
+description = "Yield stress of a Bingham plastic against its viscous stresses in a pipe, as a dimensionless group that holds no velocity"
+equation = "He = rho*D**2*tau_y/mu_p**2"
+output = "He"
+note = "With the Reynolds number on the plastic viscosity it fixes a Bingham plastic's friction factor. A large value means a wide plug, and a flow that stays laminar to a higher Reynolds number than a Newtonian fluid's."
+instructions = "`kj.rheology.PipeFlow(fluid, D, L).solve(Q=...).hedstrom_number` gives it."
+see_also = ["bingham_plastic", "buckingham_reiner", "reynolds_number"]
+
+[applies_to]
+flow = ["internal"]
+geometry = ["circular tube"]
+
+[symbols]
+He = { quantity = "Hedstrom number", latex = '\mathrm{He}' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+D = { quantity = "pipe diameter", units = "m", positive = true }
+tau_y = { quantity = "yield stress", units = "Pa", latex = '\tau_y' }
+mu_p = { quantity = "plastic viscosity", units = "Pa*s", latex = '\mu_p', positive = true }
+
+[[examples]]
+given = { rho = "1200 kg/m^3", D = "5 cm", tau_y = "8 Pa", mu_p = "0.02 Pa*s" }
+expect = { He = 60000 }
+
+[[figures]]
+file = "figures/flow_curves.svg"
+symbols = ["tau_y"]
+caption = "Shear stress against shear rate: a Newtonian fluid, a shear-thinning and a shear-thickening power-law fluid, and a Bingham plastic with its yield stress"
+credit = "Drawn for kiloJoule, MIT license"

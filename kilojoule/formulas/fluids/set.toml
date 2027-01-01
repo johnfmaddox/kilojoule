@@ -46,7 +46,7 @@ description = "A uniform stream, sources, vortices and doublets, and the flows t
 [[pages]]
 name = "pipe-flow"
 title = "Flow in pipes and ducts"
-description = "Friction factors, laminar flows, entry lengths, fittings, head loss and the energy balance of a pipe system."
+description = "Friction factors, laminar flows, entry lengths, fittings, head loss and the energy balance of a pipe system, pipes in series, in parallel and in networks, the force on a bend, and liquids that aren't Newtonian."
 
 [[pages]]
 name = "pumps-meters"

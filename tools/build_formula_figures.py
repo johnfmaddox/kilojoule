@@ -1465,6 +1465,87 @@ def pipe_network(ax):
     note(ax, (5.5, 5.25), r"at each junction $\Sigma\dot{V}_{in} = \Sigma\dot{V}_{out} + \dot{V}_{demand}$")
 
 
+@figure("fluids", 10.8, 6.2)
+def pipe_bend_forces(ax):
+    """The fluid in a bend as a control volume: the pressure on its two ends, the momentum the flow brings in and carries out, and the force on the bend"""
+    # a reducing bend that turns the flow a quarter turn, from along x to along y
+    cx, cy, r_out, r_in, x0 = 5.6, 4.3, 2.6, 1.3, 2.6
+    quarter = np.linspace(-math.pi/2, 0, 40)
+    outer = [(x0, cy - r_out), *zip(cx + r_out*np.cos(quarter), cy + r_out*np.sin(quarter)), (cx + r_out, 5.6)]
+    taper = r_in + 0.45*(3*np.linspace(0, 1, 40)**2 - 2*np.linspace(0, 1, 40)**3)
+    inner = [(x0, cy - r_in), *zip(cx + taper*np.cos(quarter), cy + taper*np.sin(quarter)), (cx + r_in + 0.45, 5.6)]
+    poly(ax, [*outer, *inner[::-1]], fc=fs.FLUID["neutral"])
+    line(ax, *outer, lw=2.2)
+    line(ax, *inner, lw=2.2)
+    # the control volume's two ends
+    dash(ax, (x0, cy - r_out - 0.25), (x0, cy - r_in + 0.25))
+    dash(ax, (cx + r_in + 0.2, 5.6), (cx + r_out + 0.25, 5.6))
+    fs.marker(ax, (x0, cy - r_out - 0.55), "1", r=0.2)
+    fs.marker(ax, (cx + r_out + 0.6, 5.6), "2", r=0.2)
+    y_in, x_out = cy - (r_out + r_in)/2, cx + (r_out + r_in + 0.45)/2
+    flow(ax, (x0 - 1.1, y_in), (x0 - 0.1, y_in))
+    sym(ax, (x0 - 0.15, y_in + 0.34), r"\rho\dot{V}V_1 + p_1A_1", size="small", ha="right")
+    flow(ax, (x_out, 5.7), (x_out, 6.1))
+    sym(ax, (x_out + 0.2, 5.95), r"\rho\dot{V}V_2", size="small", ha="left")
+    vector(ax, (x_out - 0.45, 6.1), (x_out - 0.45, 5.65))
+    sym(ax, (x_out - 0.62, 5.95), "p_2A_2", size="small", ha="right")
+    # the force of the fluid on the bend, at the outside of the turn
+    origin = (cx + r_out*math.cos(-math.pi/4), cy + r_out*math.sin(-math.pi/4))
+    vector(ax, origin, (origin[0] + 1.5, origin[1]), lw=1.6)
+    vector(ax, origin, (origin[0], origin[1] - 1.1), lw=1.6)
+    sym(ax, (origin[0] + 1.75, origin[1]), "F_x", ha="left")
+    sym(ax, (origin[0], origin[1] - 1.35), "F_y")
+    thin(ax, (cx - 0.3, cy), (cx + 0.9, cy))
+    thin(ax, (cx, cy - 0.3), (cx, cy + 0.9))
+    arc(ax, (cx, cy), 0.6, 0, 90)
+    sym(ax, (cx + 0.62, cy + 0.62), r"\theta", size="small")
+    note(ax, (5.4, 0.3), "the force of the fluid on the bend; its supports hold it with the opposite")
+
+
+@plot("fluids", 4.0, 3.0)
+def flow_curves(ax):
+    """Shear stress against shear rate: a Newtonian fluid, a shear-thinning and a shear-thickening power-law fluid, and a Bingham plastic with its yield stress"""
+    rate = np.linspace(0, 1, 120)
+    curves = ((rate, "Newtonian", fs.INK, "-", (0.98, 0.98, "left")),
+              (0.95*rate**0.45, "shear thinning, $n < 1$", fs.SERIES[0], "-", (0.05, 0.8, "left")),
+              (0.9*rate**1.9, "shear thickening, $n > 1$", fs.SERIES[1], "-", (0.56, 0.2, "left")),
+              (0.32 + 0.5*rate, "Bingham plastic", fs.SERIES[2], "-", (1.02, 0.77, "left")))
+    for stress, name, color, style, (x, y, ha) in curves:
+        ax.plot(rate, stress, color=color, lw=fs.LW["data"], ls=style)
+        ax.text(x, y, name, fontsize=fs.FONT["small"], color=color, ha=ha, va="bottom")
+    ax.plot([0], [0.32], "o", color=fs.SERIES[2], ms=3.5)
+    ax.text(-0.03, 0.32, r"$\tau_y$", fontsize=fs.FONT["small"], color=fs.SERIES[2], ha="right", va="center")
+    _bare(ax, r"shear rate, $\dot{\gamma}$", r"shear stress, $\tau$")
+    ax.set_xlim(0, 1.45)
+    ax.set_ylim(0, 1.15)
+
+
+@plot("fluids", 4.0, 3.0)
+def non_newtonian_profiles(ax):
+    """Velocity across a pipe in laminar flow at one flow rate: a Newtonian fluid's parabola, a shear-thinning fluid's flatter profile, and a Bingham plastic's plug"""
+    r = np.linspace(-1, 1, 201)
+    away = np.abs(r)
+    n = 0.35
+    thinning = (3*n + 1)/(n + 1)*(1 - away**((n + 1)/n))
+    xi = 0.45                                                   # the plug's radius over the pipe's
+    outside = np.maximum(away, xi)
+    plastic = (1 - outside**2)/2 - xi*(1 - outside)
+    plastic /= 2*np.trapezoid(plastic[100:]*away[100:], away[100:])     # to the same mean velocity, 1
+    for u, name, color, at in ((2*(1 - r**2), "Newtonian", fs.INK, (1.72, 0.42)), (thinning, "shear thinning", fs.SERIES[0], (1.0, -0.86)),
+                               (plastic, "Bingham plastic", fs.SERIES[2], (0.5, 0.0))):
+        ax.plot(u, r, color=color, lw=fs.LW["data"])
+        ax.text(at[0], at[1], name, fontsize=fs.FONT["small"], color=color, ha="left" if name != "Bingham plastic" else "center",
+                va="center")
+    for edge in (xi, -xi):
+        ax.plot([0, plastic.max()], [edge, edge], color=fs.INK2, lw=fs.LW["thin"], ls=(0, (1, 2)))
+    ax.text(plastic.max() + 0.05, xi + 0.07, "plug", fontsize=fs.FONT["small"], color=fs.INK2, ha="left")
+    for wall in (1, -1):
+        ax.plot([0, 2.6], [wall, wall], color=fs.INK, lw=fs.LW["outline"])
+    _bare(ax, "velocity over its mean, $u/V$", "across the pipe, $r/R$")
+    ax.set_xlim(0, 2.6)
+    ax.set_ylim(-1.05, 1.05)
+
+
 # ================================================================== thermo
 
 def _bare(ax, xlabel, ylabel):

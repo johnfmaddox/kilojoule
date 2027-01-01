@@ -3229,7 +3229,7 @@ Seen at: <https://iifiir.org/en/fridoc/a-generalized-model-for-viscosity-and-the
 
 ## Correlations
 
-What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 215, 64 have a published figure, for 106 none was found, and 45 add none.
+What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 216, 65 have a published figure, for 106 none was found, and 45 add none.
 
 **Used** is the interval that holds about 95 % of the data, worked out from what's **stated** ([how](uncertainty-theory.md#correlations)). **Source** is where the figure was read, which is often a textbook or a review and not the paper the correlation comes from.
 
@@ -3306,6 +3306,7 @@ What a [correlation](uncertainty.md#correlations) of the formula library adds to
 | Temperature difference at the minimum heat flux (`heat_transfer.minimum_film_boiling_temperature_difference`) | all of it | ±10 % | within 10 % | Berenson (1960), p. 49 | For n-pentane and carbon tetrachloride at 1 atm |
 | Thermal contact conductance of rough surfaces (`heat_transfer.contact_conductance`) | all of it | ±31 % | standard deviation 16 % | Milanez et al. (2003), Fig. 1 | For stainless steel in vacuum, with the microhardness estimated rather than measured |
 | Tube flow, fully developed, Sherwood number (`mass_transfer.tube_flow_sherwood`) | `Re_D >= 1e4` | ±25 % | within 25 % | Lienhard V and Lienhard IV (2024), p. 369 | Stated for heat transfer, of the same form |
+| Turbulent friction factor of a power-law fluid (Dodge and Metzner) (`fluids.dodge_metzner_friction_factor`) | all of it | ±4.7 % | mean absolute deviation 1.9 % | Dodge and Metzner (1959), abstract | Of the authors' own turbulent data for non-Newtonian systems |
 | Two-phase friction multiplier (Friedel) (`fluids.friedel_multiplier`) | all of it | ±30 % | within 30 % | Lienhard V and Lienhard IV (2024), p. 520 | The best to expect of two-phase friction correlations. In channels under 6.2 mm its mean absolute deviation is 182 % (Kim and Mudawar 2012): use theirs there |
 | Two-phase frictional pressure gradient (Müller-Steinhagen and Heck) (`fluids.muller_steinhagen_heck`) | all of it | ±30 % | within 30 % | Lienhard V and Lienhard IV (2024), p. 520 | The best to expect of two-phase friction correlations; in channels under 6.2 mm its mean absolute deviation is 30 % (Kim and Mudawar 2012) |
 

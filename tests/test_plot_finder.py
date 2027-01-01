@@ -135,7 +135,7 @@ def test_a_curves_code_runs_and_draws_what_the_view_drew():
 # -------------------------------------------------------------- fluid flow
 
 FLOW = ("flow_field", "nozzle", "oblique_chart", "fanno_line", "rayleigh_line", "pump_system", "grade_lines", "water_profile",
-        "channel_energy")
+        "channel_energy", "bend_force", "pipe_profile")
 
 
 @pytest.mark.parametrize("id", FLOW)
@@ -155,10 +155,35 @@ def test_a_fluid_flow_plot_is_drawn_and_its_code_draws_the_same_tool(id):
     for figure in set(plt.get_fignums()) - set(before):
         plt.close(figure)
     tool = made[{"flow_field": "flow", "nozzle": "nozzle", "oblique_chart": "shock", "fanno_line": "pipe", "rayleigh_line": "duct",
-                 "pump_system": "line", "grade_lines": "line", "water_profile": "profile", "channel_energy": "canal"}[id]]
+                 "pump_system": "line", "grade_lines": "line", "water_profile": "profile", "channel_energy": "canal",
+                 "bend_force": "bend", "pipe_profile": "flow"}[id]]
     assert type(tool).__name__ == {"flow_field": "Field", "nozzle": "Nozzle", "oblique_chart": "ObliqueShock", "fanno_line": "Fanno",
                                    "rayleigh_line": "Rayleigh", "pump_system": "System", "grade_lines": "System",
-                                   "water_profile": "Profile", "channel_energy": "Channel"}[id]
+                                   "water_profile": "Profile", "channel_energy": "Channel", "bend_force": "Bend",
+                                   "pipe_profile": "PipeFlow"}[id]
+
+
+def test_a_bend_and_a_liquid_that_isn_t_newtonian_are_drawn_from_what_s_typed():
+    bend, profile = plots.get("bend_force"), plots.get("pipe_profile")
+    assert plots.draw(bend)["message"] == ("The fluid pushes on the bend with 12.437 kN, at -26.109 deg from the way it comes in; "
+                                           "it leaves at 133.77 kPa.")
+    nozzle = {"angle": "0 deg", "D_in": "10 cm", "D_out": "4 cm", "Q": "20 L/s", "p_in": "120 kPa", "p_out": "0 kPa"}
+    assert "0.67563 kN, at 0 deg" in plots.draw(bend, nozzle)["message"]
+    code = text_of(plots.code(bend, {**nozzle, "K": "0.1"}, "kilo"))
+    assert code.startswith('bend = kilo.pipes.Bend(angle=Quantity(0, "deg"), D_in=Quantity(10, "cm"), D_out=Quantity(4, "cm"),')
+    assert code.endswith('p_in=Quantity(120, "kPa"), p_out=Quantity(0, "kPa"), K=0.1)\nbend.plot()')
+    assert "p_out" not in text_of(plots.code(bend)) and ", K=" not in text_of(plots.code(bend))
+    assert plots.draw(profile)["message"].startswith("Laminar, at a Reynolds number of 56.68: a pressure drop of 61.5")
+    plastic = plots.draw(profile, {"model": "Bingham plastic", "rho": "1200 kg/m^3"})
+    assert picture(plastic) and "with a plug of radius" in plastic["message"]
+    assert text_of(plots.code(profile)).startswith('fluid = kj.rheology.PowerLaw(K=Quantity(2.5, "Pa*s**0.6"), n=0.6, rho=Quantity(1050, "kg/m^3"))')
+    assert "kj.rheology.Bingham(tau_y=Quantity(8, \"Pa\"), mu_p=Quantity(20, \"mPa*s\")" in text_of(plots.code(profile, {"model": "Bingham plastic"}))
+    for plot, typed, why in ((bend, {"angle": "90"}, "isn't in units such as deg"), (profile, {"Q": "30 L/s"}, "The flow is turbulent"),
+                             (profile, {"model": "Bingham plastic", "Q": "10 L/s"}, "isn't laminar"), (profile, {"n": "0"}, "must be positive")):
+        told = plots.draw(plot, typed)
+        assert told["picture"] == "" and why in told["message"], told
+        with pytest.raises(ValueError, match=why):
+            plots.code(plot, typed)
 
 
 def test_an_open_channel_is_drawn_from_its_section_and_its_flow():
@@ -241,7 +266,7 @@ def test_the_compressible_plots_take_a_gas_by_name_or_by_its_ratio_of_specific_h
     assert text_of(plots.code(plots.get("fanno_line"), None, "kilo")).startswith('air = kilo.idealgas.Properties("air")\npipe = ')
     assert "A shock stands 0.55074 m from the inlet." in plots.draw(plots.get("fanno_line"), {"Ma": "3", "L": "2 m"})["message"]
     assert "strong=True" in text_of(plots.code(plots.get("oblique_chart"), {"shock": "strong"}))
-    for id, typed, why in (("oblique_chart", {"theta": "30 deg"}, "stands off the body"), ("nozzle", {"gas": "unobtainium"}, "no ideal gas named"),
+    for id, typed, why in (("oblique_chart", {"theta": "30 deg"}, "stands off the body"), ("oblique_chart", {"theta": "10"}, "isn't in units such as deg"), ("nozzle", {"gas": "unobtainium"}, "no ideal gas named"),
                            ("nozzle", {"p_0": "500"}, "isn't in units such as kPa"), ("rayleigh_line", {"q": "9000 kJ/kg"}, "more heat than"),
                            ("fanno_line", {"gas": "0.9"}, "above 1")):
         told = plots.draw(plots.get(id), typed)
