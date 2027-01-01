@@ -796,7 +796,7 @@ cliff
 > \end{aligned}
 > $$
 >
-> where $R$ is the horizontal position at time $t$, $v_{0}$ is the launch speed, $\theta$ is the launch angle above the horizontal, $t_{f}$ is the time since launch, and $x_{0} = 0 m$ (its default). Nothing pushes a projectile sideways, so its horizontal velocity stays what it was at launch.
+> where $R$ is the horizontal position at time $t$, $v_{0}$ is the launch speed, $\theta$ is the launch angle above the horizontal, $t_{f}$ is the time since launch, and $x_{0} = 0\ \mathrm{m}$ (its default). Nothing pushes a projectile sideways, so its horizontal velocity stays what it was at launch.
 >
 > Its vertical velocity is zero at the peak, which is above the launch by
 >
@@ -848,7 +848,7 @@ cliff
 > \end{aligned}
 > $$
 >
-> where $v_{f}$ is the speed, $v_{x}$ is $x$ component of the velocity, $v_{\mathrm{yf}}$ is $y$ component of the velocity, and $v_{z} = 0 m/s$ (its default). The same relation gives the size of any vector from its components, an acceleration's among them.
+> where $v_{f}$ is the speed, $v_{x}$ is $x$ component of the velocity, $v_{\mathrm{yf}}$ is $y$ component of the velocity, and $v_{z} = 0\ \mathrm{m/s}$ (its default). The same relation gives the size of any vector from its components, an acceleration's among them.
 >
 > Direction of the velocity:
 >

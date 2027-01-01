@@ -101,7 +101,7 @@ t_f = kj.formulas.projectile_time_of_flight(v_0=v_0, theta=theta_0)
 > \end{aligned}
 > $$
 >
-> where $y_{\mathrm{wall}}$ is the height at the distance $x$, $\theta_{0}$ is the launch angle above the horizontal, $v_{0}$ is the launch speed, and $y_{0} = 0 m$ and $g = 9.80665 m/s²$ (their defaults). The path is a parabola. Solved for the launch angle that passes through a given point it has two roots, a low path and a high one, or none if the point is out of reach.
+> where $y_{\mathrm{wall}}$ is the height at the distance $x$, $\theta_{0}$ is the launch angle above the horizontal, $v_{0}$ is the launch speed, and $y_{0} = 0\ \mathrm{m}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). The path is a parabola. Solved for the launch angle that passes through a given point it has two roots, a low path and a high one, or none if the point is out of reach.
 >
 > Projectile: range over level ground:
 >
@@ -113,7 +113,7 @@ t_f = kj.formulas.projectile_time_of_flight(v_0=v_0, theta=theta_0)
 > \end{aligned}
 > $$
 >
-> where $R$ is the range and $g = 9.80665 m/s²$ (its default). The range is greatest at 45 degrees, and the same for two angles equally above and below it. For a landing higher or lower than the launch, use the path's equation.
+> where $R$ is the range and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). The range is greatest at 45 degrees, and the same for two angles equally above and below it. For a landing higher or lower than the launch, use the path's equation.
 >
 > Projectile: height of the peak:
 >
@@ -125,7 +125,7 @@ t_f = kj.formulas.projectile_time_of_flight(v_0=v_0, theta=theta_0)
 > \end{aligned}
 > $$
 >
-> where $h$ is the height of the peak above the launch point and $g = 9.80665 m/s²$ (its default). At the peak the vertical velocity is zero, and the speed is the launch speed times the cosine of the launch angle.
+> where $h$ is the height of the peak above the launch point and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). At the peak the vertical velocity is zero, and the speed is the launch speed times the cosine of the launch angle.
 >
 > Projectile: time of flight over level ground:
 >
@@ -137,7 +137,7 @@ t_f = kj.formulas.projectile_time_of_flight(v_0=v_0, theta=theta_0)
 > \end{aligned}
 > $$
 >
-> where $t_{f}$ is the time of flight and $g = 9.80665 m/s²$ (its default). It reaches its peak at half this time.
+> where $t_{f}$ is the time of flight and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). It reaches its peak at half this time.
 <!-- kj:end -->
 
 The ball passes the wall 4.8 m above the ground, well clear, reaches 6.7 m and comes down 38 m away after 2.3 s. A second angle sends the ball to the same place at the same speed. The tool finds it from the speed and the range, with `path="high"` for the higher of the two:
