@@ -211,7 +211,7 @@ The solved function is used like any other: evaluated at a time, differentiated 
 
 ### Formulas with their ranges and sources
 
-`kj.formulas` has more than 500 formulas: the laws, definitions and correlations of heat transfer, fluid flow, thermodynamics and mass transfer. Search by words, and narrow the list by what applies:
+`kj.formulas` has more than 800 formulas: the laws, definitions and correlations of heat transfer, fluid flow, solid mechanics, thermodynamics and mass transfer. Search by words, and narrow the list by what applies:
 
 ```{literalinclude} front/formulas.py
 :language: python
@@ -400,6 +400,9 @@ Open channels <channels>
 Liquids that aren't Newtonian <rheology>
 The velocity near a wall <wall>
 Dimensional analysis <dimensional>
+Stress and strain at a point <stress>
+Properties of sections <sections>
+Beams <beams>
 Sources <sources>
 How uncertainty is calculated <uncertainty-theory>
 Uncertainty data <uncertainty-data>

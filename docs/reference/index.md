@@ -30,6 +30,7 @@ from kilojoule.symbols import *
 | [Formulas and sources](formulas.md) | `kj.formulas`, `kj.Formula`, `kj.Sources`, references |
 | [Conduction, radiation and heat exchangers](models.md) | `kj.conduction.Grid`, `kj.radiation.Enclosure`, view factors, `kj.exchangers.HeatExchanger`, `kj.devices.Compressor` |
 | [Flow fields, compressible flow, pipes and channels](fluids.md) | `kj.flow.Field`, `kj.flow.source`, `kj.flow.Cylinder`, `kj.flow.Panels`, `kj.compressible.Nozzle`, `kj.compressible.ObliqueShock`, `kj.pipes.System`, `kj.pipes.Pump`, `kj.pipes.Network`, `kj.channels.Channel`, `kj.rheology.PipeFlow`, `kj.wall.Wall`, `kj.dimensional.pi_groups` |
+| [Stress, sections and beams](solids.md) | `kj.stress`, `kj.sections`, `kj.beams`: `kj.stress.State`, `kj.sections.tee`, `kj.beams.Beam` |
 | [Figures, parts and snippets](figures.md) | `kj.figures`, `kj.gallery`, `kj.snippets` |
 | [Exporting, homework and teaching](teaching.md) | `export_html`, `export_pdf`, answer checks, and the tools a course is built with |
 
@@ -55,6 +56,7 @@ Matrices, index notation and vector calculus <matrices>
 Formulas and sources <formulas>
 Conduction, radiation and heat exchangers <models>
 Flow fields, compressible flow, pipes and channels <fluids>
+Stress, sections and beams <solids>
 Figures, parts and snippets <figures>
 Exporting, homework and teaching <teaching>
 ```

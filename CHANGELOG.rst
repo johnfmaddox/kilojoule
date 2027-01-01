@@ -128,9 +128,9 @@ hand or in results:
 
 **Formulas and properties**
 
-- A library of 740 formulas in heat transfer, fluid mechanics,
-  thermodynamics and mass transfer, each with its source and range, most
-  with a figure (``kj.formulas``, docs/formulas.md).
+- A library of 889 formulas in heat transfer, fluid mechanics, solid
+  mechanics, thermodynamics and mass transfer, each with its source and
+  range, most with a figure (``kj.formulas``, docs/formulas.md).
 - The formulas' docs teach as well as list. Each topic's page opens with
   an introduction to its physics, a table that leads to the right formula
   and a worked example, and each concept the formulas share (the Reynolds
@@ -541,6 +541,28 @@ makes them with ``--write`` (docs/migrating.md).
   finds the rest of its row, and the code for the notebook. The Plots view
   draws a flow field from its velocity components, a nozzle at a back
   pressure, the oblique shock chart, and a duct's Fanno or Rayleigh line.
+- A set of 149 formulas for solid mechanics (``kj.formulas.solids``),
+  each with a figure: stress and strain, bars, shafts and beams, the
+  deflection of beams, properties of sections, stress at a point, failure
+  criteria, pressure vessels, columns, energy methods, fatigue, stress
+  concentration and fracture, contact, springs and plates.
+- ``kj.stress.State`` is the stress at a point, in a plane or in three
+  dimensions: its principal stresses and their directions, the largest
+  shear stress, the stresses on a turned element, the von Mises and
+  Tresca stresses and the factor of safety by a failure criterion, with
+  Mohr's circle drawn. ``kj.stress.Strain`` does the same for strains,
+  from three values or a strain rosette's readings (docs/stress.md).
+- ``kj.sections`` finds the area, the centroid, the second moments of
+  area, the section moduli, the plastic modulus and the first moment of
+  area of a section made of rectangles, circles, triangles, polygons and
+  the rolled shapes, added and taken away (docs/sections.md).
+- ``kj.beams.Beam`` is a beam on any supports under any forces,
+  distributed loads and couples: its reactions, its shear force and
+  bending moment diagrams, its slope and deflection, and with a section
+  its stresses, for beams that statics alone can't solve too
+  (docs/beams.md). Each of these shows its steps in a ``%%kilojoule``
+  cell and follows the uncertainty of what it is given into every
+  result.
 - The fluids formulas have two more pages, flow fields and potential
   flow, and more of compressible flow: the shock's angle from the
   deflection in closed form, the largest deflection, cones, and Fanno and
