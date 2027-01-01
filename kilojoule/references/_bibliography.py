@@ -158,6 +158,22 @@ REFERENCES = (
         access=_PUBLIC,
     ),
     Reference(
+        key="Senalik2021", authors=("C. A. Senalik", "B. Farber"), year=2021,
+        title="Mechanical Properties of Wood",
+        publication="Ch. 5 of Wood Handbook: Wood as an Engineering Material, U.S. Forest "
+                    "Service, Forest Products Laboratory, Madison, WI",
+        volume="FPL-GTR-282", url="https://research.fs.usda.gov/treesearch/62244",
+        label="Wood Handbook", access=_PUBLIC,
+    ),
+    Reference(
+        key="Luecke2005", authors=("W. E. Luecke", "J. D. McColskey", "C. N. McCowan",
+                                   "S. W. Banovic"), year=2005,
+        title="Mechanical Properties of Structural Steels",
+        publication="National Institute of Standards and Technology, Gaithersburg, MD",
+        volume="NIST NCSTAR 1-3D", doi="10.6028/NIST.NCSTAR.1-3D", label="NIST NCSTAR 1-3D",
+        access=_PUBLIC,
+    ),
+    Reference(
         key="Gross1985", authors=("D. Gross",), year=1985,
         title="Data Sources for Parameters Used in Predictive Modeling of Fire Growth and "
               "Smoke Spread",

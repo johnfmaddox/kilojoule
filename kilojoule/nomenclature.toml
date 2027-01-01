@@ -46,6 +46,16 @@ total_hemispherical_emissivity = "epsilon"
 total_normal_emissivity = "epsilon_n"
 solar_absorptivity = "alpha_s"
 
+# ---- a solid's stiffness and strength
+modulus_of_elasticity = "E"
+shear_modulus = "G"
+poisson_ratio = "nu"  # for a fluid nu is the kinematic viscosity
+yield_strength = "S_y"
+ultimate_strength = "S_ut"
+shear_strength = "S_us"
+modulus_of_rupture = "S_r"
+compressive_strength = "S_uc"
+
 # ---- constants of a substance
 molar_mass = "M"
 specific_gas_constant = "R"

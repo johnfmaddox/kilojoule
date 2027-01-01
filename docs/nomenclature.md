@@ -156,6 +156,14 @@ Markdown("\n".join(_rows))
 | `total_hemispherical_emissivity` | `epsilon` | $\epsilon$ |
 | `total_normal_emissivity` | `epsilon_n` | $\epsilon_{n}$ |
 | `solar_absorptivity` | `alpha_s` | $\alpha_{s}$ |
+| `modulus_of_elasticity` | `E` | $E$ |
+| `shear_modulus` | `G` | $G$ |
+| `poisson_ratio` | `nu` | $\nu$ |
+| `yield_strength` | `S_y` | $S_{y}$ |
+| `ultimate_strength` | `S_ut` | $S_{\mathrm{ut}}$ |
+| `shear_strength` | `S_us` | $S_{\mathrm{us}}$ |
+| `modulus_of_rupture` | `S_r` | $S_{r}$ |
+| `compressive_strength` | `S_uc` | $S_{\mathrm{uc}}$ |
 | `molar_mass` | `M` | $M$ |
 | `specific_gas_constant` | `R` | $R$ |
 | `critical_temperature` | `T_cr` | $T_{\mathrm{cr}}$ |

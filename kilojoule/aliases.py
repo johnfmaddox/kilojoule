@@ -89,6 +89,15 @@ _NAMES = {
     "total_hemispherical_emissivity": ("total hemispherical emissivity", ()),
     "total_normal_emissivity": ("total normal emissivity", ()),
     "solar_absorptivity": ("solar absorptivity", ("alpha_s",)),
+    # a solid's stiffness and strength
+    "modulus_of_elasticity": ("modulus of elasticity (Young's modulus)", ("E",)),
+    "shear_modulus": ("shear modulus", ("G",)),
+    "poisson_ratio": ("Poisson's ratio", ()),
+    "yield_strength": ("yield strength in tension", ("S_y",)),
+    "ultimate_strength": ("ultimate strength in tension", ("S_ut",)),
+    "shear_strength": ("ultimate strength in shear", ("S_us",)),
+    "modulus_of_rupture": ("modulus of rupture in bending", ("S_r",)),
+    "compressive_strength": ("strength in compression", ("S_uc",)),
     # constants of a substance
     "molar_mass": ("molar mass", ("M", "mm", "mw")),
     "specific_gas_constant": ("specific gas constant", ("R",)),

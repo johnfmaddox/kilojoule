@@ -1,7 +1,7 @@
 """
     solid
     ~~~~~
-    Thermal properties of solids, from public data: thermal conductivity,
+    Properties of solids, from public data: thermal conductivity,
     specific heat, density, thermal diffusivity and emissivity of pure
     metals, engineering alloys, ceramics, glasses, polymers, composites,
     woods, and building and insulation materials; and the emissivity and
@@ -19,6 +19,9 @@
         cu.rho()       # density near 25 degC
         cu.alpha(T)    # thermal diffusivity, k/(rho c_p)
         cu.emissivity(T)  # total hemispherical emissivity, ideal surface
+        steel = solid.Properties("alloy steel 4130")
+        steel.E()      # modulus of elasticity, at room temperature
+        steel.S_y()    # yield strength, a minimum for design
         solid.materials()
         solid.materials("alloy")
         solid.Properties("corkboard").k(T)  # insulation, near room temperature
@@ -73,6 +76,12 @@
       conductivity from a composition kiloJoule assumes for the grade.
       Wrought iron, gray cast iron and a high-carbon steel: Shelton's
       measurements (NBS, 1934) from 100 degC to 500 degC.
+    - Stiffness and strength at room temperature: MIL-HDBK-5J's design
+      tables for alloys and beryllium, one product form of each, with
+      minimum strengths; NIST NCSTAR 1-3D for the elastic constants of
+      carbon steel and A36's minimum yield strength; and the Wood
+      Handbook's averages for clear wood at 12 % moisture. ``.source``
+      says which form and which kind of value.
     - Graphite (ATJ and pyrolytic): NSRDS-NBS 16 and NASA's specific heat.
       Ice: the fits of CRREL Report 81-10 (Yen, 1981). Silicon's
       conductivity is Ames Laboratory's (IS-835, 1963), from 615 K to
@@ -278,15 +287,27 @@ class _Temperature:
 
 
 class Properties(_Temperature, PropertyNames):
-    """The thermal properties of a solid material::
+    """The properties of a solid material::
 
         copper = kj.solid.Properties("copper")
         k_1 = copper.k(T_1)
+
+        steel = kj.solid.Properties("alloy steel 4130")
+        E_steel = steel.E()
+        S_y = steel.S_y()
 
     Each property is a method named in full (``thermal_conductivity``,
     ``isobaric_specific_heat``, ``density``, ``thermal_diffusivity``),
     with short names for it (``k``, ``c_p``, ``rho``, ``alpha``). Each
     takes the temperature, by itself or as ``T=``.
+
+    The stiffness and the strengths (``modulus_of_elasticity``,
+    ``shear_modulus``, ``poisson_ratio``, ``yield_strength``,
+    ``ultimate_strength``, ``shear_strength`` and, for wood,
+    ``modulus_of_rupture`` and ``compressive_strength``; ``E``, ``G``,
+    ``nu``, ``S_y``, ``S_ut``, ``S_us``, ``S_r`` and ``S_uc``) are for
+    room temperature and take nothing. A metal's strengths are minimums
+    for design, lower than the typical values many textbooks give.
 
     :param material: a name from :func:`materials`; another name for one,
         such as ``"alumina"``; or a symbol or formula, such as ``"Cu"``
@@ -321,7 +342,8 @@ class Properties(_Temperature, PropertyNames):
         which source
 
         :returns: a correlation for each property there is, by ``"k"``,
-            ``"c_p"``, ``"rho"`` and ``"emissivity"``
+            ``"c_p"``, ``"rho"``, ``"emissivity"``, ``"elastic"`` (E, G and
+            Poisson's ratio) and ``"strength"``
         """
         r = self._record
         found = {}
@@ -336,7 +358,19 @@ class Properties(_Temperature, PropertyNames):
         if "emissivity" in r:
             found["emissivity"] = _correlation("total hemispherical emissivity",
                                                r["emissivity"])
+        m = self._mechanical_record
+        if m:
+            where = f"{m['where']}, for {m['product']}"
+            found["elastic"] = Correlation("elastic constants", _ref(m["source"]), where,
+                                           note="at room temperature")
+            if any(key.startswith("S_") for key in m):
+                found["strength"] = Correlation("strengths", _ref(m["source"]), where,
+                                                note=f"at room temperature; {m['meaning']}")
         return found
+
+    @property
+    def _mechanical_record(self):
+        return _data("mechanical")["materials"].get(self.name, {})
 
     @property
     def references(self) -> list[Reference]:
@@ -351,7 +385,11 @@ class Properties(_Temperature, PropertyNames):
     _NEEDS = {"thermal_conductivity": ("k",), "isobaric_specific_heat": ("c_p",),
               "density": ("rho",), "specific_volume": ("rho",),
               "total_hemispherical_emissivity": ("emissivity",),
-              "thermal_diffusivity": ("k", "c_p", "rho")}
+              "thermal_diffusivity": ("k", "c_p", "rho"),
+              "modulus_of_elasticity": ("elastic",), "shear_modulus": ("elastic",),
+              "poisson_ratio": ("elastic",), "yield_strength": ("strength",),
+              "ultimate_strength": ("strength",), "shear_strength": ("strength",),
+              "modulus_of_rupture": ("strength",), "compressive_strength": ("strength",)}
 
     def _sources_for(self, name):
         """The correlations behind property `name`, for ``kj.Sources()``"""
@@ -359,7 +397,8 @@ class Properties(_Temperature, PropertyNames):
         return [(found[key].reference, key) for key in self._NEEDS.get(name, ()) if key in found]
 
     def _sources_software(self, name):
-        return () if self._NEEDS.get(name) == ("rho",) else ("NumPy",)  # a density is one number
+        # a density, a modulus or a strength is one number
+        return () if self._NEEDS.get(name) in (("rho",), ("elastic",), ("strength",)) else ("NumPy",)
 
     @property
     def source(self) -> str:
@@ -370,6 +409,9 @@ class Properties(_Temperature, PropertyNames):
         for prop in ("k", "c_p", "rho", "emissivity"):
             text = found[prop].citation if prop in found else "no public source in kiloJoule yet"
             lines.append(f"{prop}: {text}")
+        for prop, label in (("elastic", "E, G, nu"), ("strength", "strengths")):
+            if prop in found:
+                lines.append(f"{label}: {found[prop].citation}")
         if "note" in self._record:
             lines.append(self._record["note"])
         return "\n".join(lines)
@@ -500,6 +542,112 @@ class Properties(_Temperature, PropertyNames):
         rho = self.density()
         units = "m^2/s" if self._units("density") == "kg/m^3" else "ft^2/hr"
         return (k / (rho * cp)).to(units)
+
+    def _mechanical(self, prop, key):
+        """A modulus or a strength, in MPa or GPa, or ksi"""
+        record = self._mechanical_record
+        if key not in record:
+            self._missing(prop)
+        english = self.unit_system.startswith("USCS")
+        units = "ksi" if english else "GPa" if key in ("E", "G") else "MPa"
+        return Quantity(record[key], "MPa").to(units)
+
+    def modulus_of_elasticity(self) -> Quantity:
+        """The modulus of elasticity (Young's modulus) in tension at room
+        temperature; also ``E``
+
+        For wood it is along the grain, from a bending test.
+
+        :returns: the modulus of elasticity
+        :raises MissingPropertyError: for a material with no public value
+            in kiloJoule yet
+        """
+        return self._mechanical("modulus of elasticity", "E")
+
+    def shear_modulus(self) -> Quantity:
+        """The shear modulus at room temperature; also ``G``
+
+        :returns: the shear modulus
+        :raises MissingPropertyError: for a material with no public value
+            in kiloJoule yet
+        """
+        return self._mechanical("shear modulus", "G")
+
+    def yield_strength(self) -> Quantity:
+        """The yield strength in tension at room temperature; also ``S_y``
+
+        It is a minimum for design, for the product form ``source`` names.
+        Typical values, which many textbooks give, are higher.
+
+        :returns: the yield strength
+        :raises MissingPropertyError: for a material with no public value
+            in kiloJoule yet
+        """
+        return self._mechanical("yield strength", "S_y")
+
+    def ultimate_strength(self) -> Quantity:
+        """The ultimate strength in tension at room temperature; also
+        ``S_ut``
+
+        It is a minimum for design, for the product form ``source`` names.
+        Typical values, which many textbooks give, are higher.
+
+        :returns: the ultimate strength
+        :raises MissingPropertyError: for a material with no public value
+            in kiloJoule yet
+        """
+        return self._mechanical("ultimate strength", "S_ut")
+
+    def shear_strength(self) -> Quantity:
+        """The ultimate strength in shear at room temperature; also
+        ``S_us``
+
+        For a metal it is a minimum for design. For wood it is along the
+        grain, an average of clear specimens.
+
+        :returns: the shear strength
+        :raises MissingPropertyError: for a material with no public value
+            in kiloJoule yet
+        """
+        return self._mechanical("shear strength", "S_us")
+
+    def modulus_of_rupture(self) -> Quantity:
+        """The modulus of rupture of a wood, its largest bending stress at
+        failure; also ``S_r``
+
+        It is an average of small clear specimens at 12 % moisture. Lumber
+        with knots is weaker.
+
+        :returns: the modulus of rupture
+        :raises MissingPropertyError: for a material with no public value
+            in kiloJoule yet
+        """
+        return self._mechanical("modulus of rupture", "S_r")
+
+    def compressive_strength(self) -> Quantity:
+        """The strength of a wood in compression along the grain; also
+        ``S_uc``
+
+        It is an average of small clear specimens at 12 % moisture. Lumber
+        with knots is weaker.
+
+        :returns: the compressive strength
+        :raises MissingPropertyError: for a material with no public value
+            in kiloJoule yet
+        """
+        return self._mechanical("compressive strength", "S_c")
+
+    def poisson_ratio(self) -> Quantity:
+        """Poisson's ratio at room temperature; also ``nu``
+
+        :returns: Poisson's ratio, a number with no units
+        :raises MissingPropertyError: for a material with no public value
+            in kiloJoule yet
+        """
+        record = self._mechanical_record
+        if "nu" not in record:
+            self._missing("Poisson's ratio")
+        return Quantity(record["nu"], "dimensionless")
 
 
 class Surface(_Temperature, PropertyNames):

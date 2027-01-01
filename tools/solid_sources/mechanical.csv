@@ -1,0 +1,50 @@
+material,source,where,product,basis,E,G,nu,S_y,S_ut,S_us,S_r,S_c
+# metals: E and G in 1000 ksi and strengths in ksi; where the table gives both directions the lower of L and LT
+aluminum 2219-T852,MILHDBK5J,"Table 3.2.8.0(c), p. 3-171","hand forging, 2 to 4 in. thick",S,10.2,3.9,0.33,49,62,36,,
+aluminum 6061-T6,MILHDBK5J,"Table 3.6.2.0(b1), p. 3-264","sheet, 0.010 to 0.249 in. thick",A,9.9,3.8,0.33,35,42,27,,
+aluminum 7075-T6,MILHDBK5J,"Table 3.7.6.0(b1), p. 3-371","sheet, 0.040 to 0.125 in. thick",A,10.3,3.9,0.33,68,78,47,,
+aluminum 2024-T3,MILHDBK5J,"Table 3.2.3.0(b1), p. 3-71","sheet, 0.010 to 0.128 in. thick",A,10.5,4.0,0.33,42,63,39,,
+aluminum 5052,MILHDBK5J,"Table 3.5.1.0(b1), p. 3-220","annealed (O temper) sheet and plate",S,10.1,3.85,0.33,9.5,25,16,,
+aluminum 5083,MILHDBK5J,"Table 3.5.2.0(b), p. 3-232","annealed (O temper) sheet and plate, 0.051 to 1.5 in. thick",A,10.2,3.85,0.33,18,40,25,,
+magnesium AZ31B,MILHDBK5J,"Table 4.2.1.0(b), p. 4-7","annealed (O temper) sheet, 0.061 to 0.249 in. thick",S,6.5,2.4,0.35,15,32,17,,
+alloy steel 4130,MILHDBK5J,"Table 2.3.1.0(c1), p. 2-17","normalized and tempered sheet, strip, plate and tubing up to 0.188 in. thick",S,29.0,11.0,0.32,75,95,57,,
+alloy steel 4340,MILHDBK5J,"Table 2.3.1.0(f1), p. 2-22","bar, forging and tubing, quenched and tempered to 260 ksi",S,29.0,11.0,0.32,217,260,156,,
+stainless steel 17-4PH,MILHDBK5J,"Table 2.6.9.0(e), p. 2-199","bar in condition H900, under 8 in.",A,28.5,11.2,0.27,170,190,123,,
+stainless steel 301,MILHDBK5J,"Table 2.7.1.0(b), p. 2-223","annealed sheet and strip, up to 0.187 in. thick",S,29.0,11.2,0.27,26,73,50,,
+stainless steel 304,MILHDBK5J,"Table 2.7.1.0(b) and its note b, p. 2-223","annealed sheet and strip, up to 0.187 in. thick",S,29.0,11.2,0.27,26,73,50,,
+stainless steel 316,MILHDBK5J,"Table 2.7.1.0(b) and its note c, p. 2-223","annealed sheet and strip, up to 0.187 in. thick",S,29.0,11.2,0.27,26,73,50,,
+Ti-5Al-2.5Sn,MILHDBK5J,"Table 5.3.1.0(b), p. 5-17","annealed sheet, 0.080 to 0.187 in. thick",A,15.5,,,113,120,75,,
+Ti-6Al-4V,MILHDBK5J,"Table 5.4.1.0(b), p. 5-53","annealed sheet, up to 0.1875 in. thick",A,16.0,6.2,0.31,126,134,87,,
+Ti-15V-3Cr-3Sn-3Al,MILHDBK5J,"Table 5.5.2.0(b), p. 5-136","sheet up to 0.125 in. thick, solution treated and aged at 1000 degF",S,15.2,,,140,145,92,,
+Hastelloy X,MILHDBK5J,"Table 6.3.1.0(b), p. 6-22","annealed sheet, 0.020 to 0.100 in. thick",A,29.8,11.3,0.32,44,102,,,
+Inconel 600,MILHDBK5J,"Table 6.3.2.0(b), p. 6-28","annealed sheet, strip and plate, 0.020 to 2 in. thick",S,30.0,11.0,0.29,35,80,51,,
+Inconel 625,MILHDBK5J,"Table 6.3.3.0(b), p. 6-35","annealed sheet, up to 0.062 in. thick",A,29.8,11.8,0.28,56,119,79,,
+Inconel 718,MILHDBK5J,"Table 6.3.5.0(c), p. 6-53","bar, 0.25 to 1 in., solution treated and aged",S,29.4,11.4,0.29,150,185,111,,
+Inconel X-750,MILHDBK5J,"Table 6.3.6.0(b), p. 6-78","annealed and aged sheet, 0.010 to 0.187 in. thick",S,30.6,11.8,0.30,105,165,107,,
+beryllium,MILHDBK5J,"Table 7.2.1.0(b), p. 7-4","hot-pressed bar, rod, tubing and machined shapes",S,42,20,0.10,35,47,,,
+manganese bronze,MILHDBK5J,"Table 7.3.1.0(c), p. 7-10","sand and centrifugal castings, as cast",S,15.0,,,25,65,,,
+beryllium copper,MILHDBK5J,"Table 7.3.2.0(d), p. 7-15","rod and bar in condition TF00, up to 1.5 in.",S,18.5,7.3,0.27,140,165,,,
+# structural carbon steels: E and G in GPa from Eqs. (2-2) and (2-3) at 20 degC; the yield strength in ksi is the minimum ASTM A36 specifies
+carbon steel A36,Luecke2005,"Eqs. (2-2) to (2-4), pp. 11-12, and p. 37","structural plate and shapes",specified,205.1,79.6,0.288,36,,,,
+carbon steel 1010,Luecke2005,"Eqs. (2-2) to (2-4), pp. 11-12","structural carbon steel",elastic,205.1,79.6,0.288,,,,,
+carbon steel 1020,Luecke2005,"Eqs. (2-2) to (2-4), pp. 11-12","structural carbon steel",elastic,205.1,79.6,0.288,,,,,
+# woods at 12 % moisture: E in MPa and strengths in kPa; averages of tests on small clear specimens
+red oak,Senalik2021,"Table 5-3a, p. 5-5",northern red oak,average,12500,,,,,12300,99000,46600
+white oak,Senalik2021,"Table 5-3a, p. 5-6",white oak,average,12300,,,,,13800,105000,51300
+sugar maple,Senalik2021,"Table 5-3a, p. 5-5",sugar maple,average,12600,,,,,16100,109000,54000
+red maple,Senalik2021,"Table 5-3a, p. 5-5",red maple,average,11300,,,,,12800,92000,45100
+yellow birch,Senalik2021,"Table 5-3a, p. 5-4",yellow birch,average,13900,,,,,13000,114000,56300
+American beech,Senalik2021,"Table 5-3a, p. 5-4",American beech,average,11900,,,,,13900,103000,50300
+white ash,Senalik2021,"Table 5-3a, p. 5-4",white ash,average,12000,,,,,13200,106000,51100
+shagbark hickory,Senalik2021,"Table 5-3a, p. 5-5",shagbark hickory,average,14900,,,,,16800,139000,63500
+black cherry,Senalik2021,"Table 5-3a, p. 5-4",black cherry,average,10300,,,,,11700,85000,49000
+yellow poplar,Senalik2021,"Table 5-3a, p. 5-6",yellow-poplar,average,10900,,,,,8200,70000,38200
+Douglas fir,Senalik2021,"Table 5-3a, p. 5-7","Douglas-fir, coast type",average,13400,,,,,7800,85000,49900
+southern pine,Senalik2021,"Table 5-3a, p. 5-7",loblolly pine,average,12300,,,,,9600,88000,49200
+ponderosa pine,Senalik2021,"Table 5-3a, p. 5-8",ponderosa pine,average,8900,,,,,7800,65000,36700
+Sitka spruce,Senalik2021,"Table 5-3a, p. 5-8",Sitka spruce,average,10800,,,,,7900,70000,38700
+white spruce,Senalik2021,"Table 5-3a, p. 5-8",white spruce,average,9600,,,,,6700,65000,35700
+balsam fir,Senalik2021,"Table 5-3a, p. 5-7",balsam fir,average,10000,,,,,6500,63000,36400
+western hemlock,Senalik2021,"Table 5-3a, p. 5-7",western hemlock,average,11300,,,,,8600,78000,49000
+western redcedar,Senalik2021,"Table 5-3a, p. 5-7",western redcedar,average,7700,,,,,6800,51700,31400
+redwood,Senalik2021,"Table 5-3a, p. 5-8","redwood, old growth",average,9200,,,,,6500,69000,42400

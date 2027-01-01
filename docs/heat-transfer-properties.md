@@ -169,6 +169,30 @@ A grade of carbon steel is a range of compositions, and its conductivity varies 
 - The equation leaves out carbon, so it overstates k for high-carbon steel. `"high-carbon steel"` is one specimen measured by NBS (0.83% C), as are wrought iron and gray cast iron, from 100 °C to 500 °C only.
 - Specific heat is NIST's equation for iron and low-alloy steels, up to 650 °C, for the carbon steels, 4130, 4340 and wrought iron.
 
+### Stiffness and strength
+
+Twenty-seven metals and alloys and nineteen woods also have a modulus of elasticity and strengths, at room temperature:
+
+```python
+steel = kj.solid.Properties("alloy steel 4130")
+steel.E()       # modulus of elasticity
+steel.G()       # shear modulus
+steel.nu()      # Poisson's ratio
+steel.S_y()     # yield strength
+steel.S_ut()    # ultimate strength
+steel.S_us()    # ultimate strength in shear
+```
+
+These methods take no temperature. Strength falls as a metal gets hot, and the values don't apply there.
+
+**A metal's strengths are minimums for design**, from MIL-HDBK-5J: nearly all of the material is stronger. Many textbooks give typical values, which are higher, so an answer worked with one differs from an answer worked with the other. The yield strength of 6061-T6 is 241 MPa (35 ksi) here, and about 275 MPa as a typical value.
+
+**A strength belongs to a product form and a heat treatment**, and `steel.source` says which. Aluminum 5052 and 5083 and magnesium AZ31B are annealed, their weakest condition. Alloy steel 4130 is normalized, and 4340 is quenched and tempered to 260 ksi. The values for stainless steel 304 and 316 are the annealed ones. Structural steel A36 has its specified minimum yield strength and no ultimate strength yet.
+
+**Woods** have `E()`, the modulus of rupture `S_r()` (the largest bending stress at failure), the strength in compression along the grain `S_uc()` and the strength in shear along the grain `S_us()`, from the Wood Handbook. They are averages of small clear specimens at 12 % moisture, not minimums. Lumber has knots and is weaker: design values for it come from a building code.
+
+A material without a public source for a property raises an error that says so.
+
 ### Real surfaces
 
 `kj.solid.Surface` opens a surface by name, and `kj.solid.surfaces()` lists them, or one group: `"paint"`, `"coating"`, `"metal"`, `"oxidized metal"`, `"building"`.
