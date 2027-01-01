@@ -1,8 +1,8 @@
 """What the solid mechanics tools share: the values they are given, which
 must come with their units, and the ways a solved tool is shown
 
-:mod:`kilojoule.stress`, :mod:`kilojoule.sections` and
-:mod:`kilojoule.beams` are built on these.
+:mod:`kilojoule.stress`, :mod:`kilojoule.sections`,
+:mod:`kilojoule.beams` and :mod:`kilojoule.columns` are built on these.
 """
 
 from __future__ import annotations

@@ -1,9 +1,9 @@
 ---
-title: Stress, sections and beams
+title: Stress, sections, beams and columns
 updated: 2026-12-31
 ---
 
-# Stress, sections and beams
+# Stress, sections, beams and columns
 
 The tools of solid mechanics: the stress and the strain at a point, the properties of a section, and a beam on any supports under any loads. The relations they use are the formulas of the [solid mechanics set](../formulas/solids.md).
 
@@ -78,4 +78,17 @@ The tools of solid mechanics: the stress and the strain at a point, the properti
 .. autofunction:: kilojoule.beams.cantilever
 
 .. autofunction:: kilojoule.beams.simply_supported
+```
+
+## Columns
+
+[Columns](../columns.md) is the guide, and lists every result a column gives. `kj.columns` loads on first use.
+
+| Name | What it does | Guide |
+| --- | --- | --- |
+| `kj.columns.Column` | a column with any ends, long or short: `.P_cr`, `.sigma_cr`, `.slenderness`, `.kind`, `.allowable_load()`, `.safety_factor()`, `.stress()`, `.yield_load()`, `.plot()`, `.steps()` | [Making a column](../columns.md#making-a-column) |
+
+```{eval-rst}
+.. autoclass:: kilojoule.columns.Column
+   :members: axis, kind, transition_slenderness, P_y, allowable_load, safety_factor, stress, yield_load, plot, steps, formulas, table
 ```

@@ -101,7 +101,7 @@ kilojoule_terms_not = {
 }
 # "Specific energy" is the open-channel one only on the channels' pages, and
 # three words of solid mechanics are everyday words anywhere else
-_SOLIDS = ["stress", "sections", "beams", "reference/solids"]
+_SOLIDS = ["stress", "sections", "beams", "columns", "reference/solids"]
 kilojoule_terms_only = {"specific energy": ["channels", "reference/fluids"],
                         "compatibility": _SOLIDS, "superposition": _SOLIDS, "crack": _SOLIDS}
 

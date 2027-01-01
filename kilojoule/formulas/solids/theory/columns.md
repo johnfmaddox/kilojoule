@@ -185,6 +185,7 @@ The slenderness ratio is 154, above the transition value of 126, so the column i
 
 ## Where to go from here
 
+- A column worked from its section and its ends, with its place on the curve drawn: the [`kj.columns`](../../../../docs/columns.md) tool.
 - The radius of gyration and the smallest second moment of area of a section: [Properties of sections](sections.md).
 - The bending that the secant formula adds to the compression: [Bending and shear in beams](bending.md).
 - Short members in compression, where $P/A$ is enough: [Axial loading](axial.md).

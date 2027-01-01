@@ -26,6 +26,7 @@ This page says which tool answers which question. Each tool has a guide with wor
 | What are the largest stresses at a point, and how near is the material to yielding? | `kj.stress` | [Stress and strain at a point](stress.md) | [Stress transformation](formulas/solids-transformation.md) |
 | What does a beam's or a shaft's cross section contribute to its strength and stiffness? | `kj.sections` | [Properties of sections](sections.md) | [Sections](formulas/solids-sections.md) |
 | What are a beam's reactions, its shear force and bending moment, and how far does it deflect? | `kj.beams` | [Beams](beams.md) | [Bending](formulas/solids-bending.md), [Deflection](formulas/solids-deflection.md) |
+| What load makes a column buckle, and how much may it carry? | `kj.columns` | [Columns](columns.md) | [Columns and buckling](formulas/solids-columns.md) |
 
 [Dimensional analysis](dimensional.md), which finds the dimensionless groups of any problem's variables, is with the mathematics, since it belongs to no one subject.
 

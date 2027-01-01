@@ -352,6 +352,7 @@ The velocity near a wall <wall>
 Stress and strain at a point <stress>
 Properties of sections <sections>
 Beams <beams>
+Columns <columns>
 ```
 
 ```{toctree}

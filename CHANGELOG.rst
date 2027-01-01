@@ -576,7 +576,11 @@ makes them with ``--write`` (docs/migrating.md).
   distributed loads and couples: its reactions, its shear force and
   bending moment diagrams, its slope and deflection, and with a section
   its stresses, for beams that statics alone can't solve too
-  (docs/beams.md). Each of these shows its steps in a ``%%kilojoule``
+  (docs/beams.md).
+- ``kj.columns.Column`` is a column with any ends, loaded on its axis or
+  off it: how slender it is, whether Euler's or Johnson's formula holds,
+  its critical load and the load it may carry, with its place on the
+  curve drawn (docs/columns.md). Each of these shows its steps in a ``%%kilojoule``
   cell and follows the uncertainty of what it is given into every
   result.
 - The fluids formulas have two more pages, flow fields and potential

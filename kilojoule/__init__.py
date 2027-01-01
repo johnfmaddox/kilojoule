@@ -220,10 +220,11 @@ _MODULES = frozenset({
 # Names that load on first use, and the module each one loads:
 # kj.reactions and kj.equilibrium, kj.conduction, kj.radiation,
 # kj.exchangers, kj.devices, kj.flow, kj.compressible, kj.pipes, kj.channels,
-# kj.rheology, kj.wall, kj.dimensional, kj.stress, kj.sections and kj.beams
-# bring in scipy, kj.figures matplotlib, kj.problems the banks
+# kj.rheology, kj.wall, kj.dimensional, kj.stress, kj.sections, kj.beams and
+# kj.columns bring in scipy, kj.figures matplotlib, kj.problems the banks
 _ON_FIRST_USE = {
     "beams": "kilojoule.beams",
+    "columns": "kilojoule.columns",
     "compressible": "kilojoule.compressible",
     "conduction": "kilojoule.conduction",
     "devices": "kilojoule.devices",

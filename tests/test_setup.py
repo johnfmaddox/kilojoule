@@ -96,7 +96,7 @@ KJ_MODULES = {
     "aliases", "constants", "diffusion", "formulas", "gallery", "humidair", "idealgas",
     "nomenclature", "realfluid", "snippets", "solid",
     "channels", "compressible", "conduction", "devices", "dimensional", "exchangers", "figures", "flow", "pipes", "problems", "radiation", "reactions", "rheology", "wall",
-    "beams", "sections", "stress",
+    "beams", "columns", "sections", "stress",
 }
 
 
