@@ -3,7 +3,7 @@ title: Mass flow rate and mean velocity
 summary: The mass flow rate is the mass of fluid that passes a cross section each second, and the volume flow rate is the volume. The mean velocity is the volume flow rate divided by the area of the section.
 group: Fluid flow
 symbol: mdot
-terms: [mass flow rate, volume flow rate, volumetric flow rate, mean velocity, average velocity, mass flux, mass velocity]
+terms: [mass flow rate, volume flow rate, volumetric flow rate, mean velocity, mass flux, mass velocity]
 builds_on: [conservation-of-mass]
 ---
 

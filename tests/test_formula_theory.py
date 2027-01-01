@@ -236,6 +236,15 @@ def test_the_longest_term_a_plural_and_a_hyphen_are_matched():
     assert linker.link("an unboundary layering") == "an unboundary layering"  # whole words only
 
 
+def test_a_persons_law_is_not_the_law_of_that_name():
+    law = _theory.Concept("second-law", title="The second law of thermodynamics", summary="What gives a process its direction",
+                          terms=("second law", "Newton's law of viscosity"))
+    linker = _theory.Linker([law], lambda concept: "second-law.md")
+    assert "](" not in linker.link("It follows from Newton's second law.")
+    assert "[second law](second-law.md" in linker.link("It breaks the second law.")
+    assert "[Newton's law of viscosity](" in linker.link("It follows Newton's law of viscosity.")
+
+
 def test_math_code_and_links_are_left_as_they_are():
     linker = _linker()
     for text in ("$\\delta$ is the `boundary layer` thickness", "see [the boundary layer](x.md) here",

@@ -343,6 +343,10 @@ def plain(text: str) -> str:
     return re.sub(r"\s+", " ", text.replace('"', "'").replace("|", "/").replace("*", "").replace("`", "")).strip()
 
 
+#: a person's name before a word, as in "Newton's second law"
+_SOMEONES = re.compile(r"[A-Z]\w+['’]s[ ]$")
+
+
 class Linker:
     """Puts links to concepts into Markdown, where it names them
 
@@ -404,6 +408,8 @@ class Linker:
 
     def _found(self, match, seen, every, used):
         text = match.group()
+        if text.lower().endswith("law") and _SOMEONES.search(match.string, 0, match.start()):
+            return text  # Newton's second law isn't the second law of thermodynamics
         concept = self._by_term.get(_loose(text))
         for ending in ("es", "s"):  # a plural the term itself doesn't end in
             if concept is None and text.lower().endswith(ending):
