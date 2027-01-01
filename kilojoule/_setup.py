@@ -285,6 +285,7 @@ class Preset:
     differences: bool = False  # fill in the processes table's Delta_ columns
     names: dict = field(default_factory=dict)  # undefined names that start like no column: start -> kind
     relative: bool = False  # a second index is the point the first is seen from, v['B', 'A'], not a species
+    own_names: bool = False  # a notebook has its columns' names alone: another preset's x, h or rho is free
 
 
 _ABSOLUTE = {"SI": "K", "kSI": "K", "USCS": "degR"}
@@ -322,7 +323,9 @@ PRESETS = {
         differences=True,
         # coordinates: x isn't a quality here, nor y a mole fraction
         names={"x": "length", "y": "length", "z": "length"},
-        relative=True),
+        relative=True,
+        # x, y, h, m, k, rho and T are a notebook's own: a coordinate, a height, a radius of curvature
+        own_names=True),
 }
 
 #: Every column a preset uses, and its kind in the first preset that has it.
@@ -613,13 +616,17 @@ def bind_names(namespace: dict[str, Any] | None = None) -> tuple[list, list]:
 
     from . import organization
 
-    bindings = {}
+    # left_out: under a preset that keeps to its own names, the names of the columns it doesn't show
+    bindings, left_out = {}, set()
     for table in tables:
         names = _table_names(table)
         table.dict.names = names
         for name, key in names.items():
-            # by its own key: table.dict[name] follows the names just set
-            bindings.setdefault(name, dict.__getitem__(table.dict, key))
+            if name not in bindings:
+                # by its own key: table.dict[name] follows the names just set
+                bindings[name] = dict.__getitem__(table.dict, key)
+                if leaves_out(key, table):
+                    left_out.add(name)
     # a process's entry is written with an arrow under any of its names
     organization.process_symbols.update(tables[1].dict.names)
     for module in (kilojoule, symbols):
@@ -644,12 +651,16 @@ def bind_names(namespace: dict[str, Any] | None = None) -> tuple[list, list]:
     _added.intersection_update(bindings)
     bound, kept = [], []
     if namespace is not None and any(ours(value) for value in list(namespace.values())):
+        # such a name is the notebook's own: x is a coordinate under dynamics, free to be an unknown
+        for name in left_out:
+            if ours(namespace.get(name)):
+                del namespace[name]
         # a name of another preset's alone (dynamics' t, a, alpha) is the notebook's own again
         for name in _preset_only_names() - set(bindings):
             if ours(namespace.get(name)):
                 del namespace[name]
         for name, column in bindings.items():
-            if name in UNEXPORTED_COLUMNS:
+            if name in UNEXPORTED_COLUMNS or name in left_out:
                 continue
             existing = namespace.get(name)
             if existing is column:
@@ -677,6 +688,27 @@ def name_kinds() -> dict:
         if preset.names and all(column in states._shown for column in preset.columns):
             kinds.update(preset.names)
     return kinds
+
+
+def leaves_out(key: str, table: Any = None) -> bool:
+    """Whether the column `key` is one that the preset in use leaves to the
+    notebook: under ``"dynamics"`` the quality's ``x`` and the enthalpy's
+    ``h`` are no columns' names, so they are free for a coordinate and a
+    height, as values or as unknowns. Only a preset that keeps to its own
+    names does this, and only for a column the tables don't show.
+
+    :param key: the column's key in its table
+    :param table: the table the column is in (Default value = None: the states table)
+    """
+    import kilojoule
+
+    states = getattr(kilojoule, "states", None)
+    if states is None or not any(preset.own_names and all(column in states._shown for column in preset.columns)
+                                 for preset in PRESETS.values()):
+        return False
+    table = states if table is None else table
+    source = key[len("Delta_"):] if key.startswith("Delta_") else key
+    return not (key in table._shown or (source != key and source in states._shown))
 
 
 def kind_units(kind: str) -> str:

@@ -215,6 +215,13 @@ Markdown("\n".join(_rows))
 | `exergy_rate` | `Xdot` | $\dot{X}$ |
 | `specific_exergy` | `phi` | $\phi$ |
 | `specific_flow_exergy` | `psi` | $\psi$ |
+| `time` | `t` | $t$ |
+| `position` | `s` | $s$ |
+| `position_vector` | `r` | $r$ |
+| `acceleration` | `a` | $a$ |
+| `angle` | `theta` | $\theta$ |
+| `angular_velocity` | `omega` | $\omega$ |
+| `angular_acceleration` | `alpha` | $\alpha$ |
 | `specific_heat_transfer` | `q` | $q$ |
 | `specific_work` | `w` | $w$ |
 | `heat_transfer` | `Q` | $Q$ |

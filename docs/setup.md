@@ -126,6 +126,7 @@ r_A = kj.vector([0.3, -0.4, 0], "m")
 <!-- kj:end -->
 
 - **The symbols mean motion here.** `v` is a velocity, `s` a position and `omega` an angular velocity, where the other presets have a specific volume, a specific entropy and a humidity ratio. `t`, `a`, `theta` and `alpha` are columns only under this preset: in any other notebook they stay names of your own, for a time, a thermal diffusivity or a fin's temperature.
+- **The other presets' names are yours.** `x`, `y`, `h`, `T`, `m`, `rho` and the rest name no column here, so each can be a value or an unknown of your own: a coordinate, a height, a radius of curvature. `kj.x` is still the quality's column, and setting up another preset gives the names back.
 - **The change between two instants** is the [processes table's](tables.md#changes-in-state-properties) `Delta_` column: `Delta_s[1, 2]` is `s[2] - s[1]`, a displacement, and `Delta_t[1, 2]` the time it took.
 - **A point's entry can be a vector:** `r["A"] = kj.vector([0, 0.3, 0], "m")`. A radius goes in the same column, or in a name of its own such as `r_w`.
 - **A second index is the point the first is seen from:** `v["B", "A"]` is the velocity of B as seen from A, shown as $v_{B/A}$. It is `v["B"] - v["A"]` when the table has both, and otherwise what you give it, so the relation between two points of a body is written as it is by hand:
@@ -194,7 +195,7 @@ v["B"] == v["A"] + kj.cross(kj.vector([0, 0, omega_AB]), r["B", "A"])
 > $$
 <!-- kj:end -->
 
-- **An undefined name takes its units from how it starts:** `v_0` is in m/s, `alpha_2` in rad/s², and `x_B`, `y_B`, `z_B` and `r_B` are lengths, since `x` is a coordinate here and not a quality.
+- **An undefined name takes its units from how it starts:** `v_0` is in m/s, `alpha_2` in rad/s², and `x`, `y_B`, `z_B` and `r_B` are lengths, since `x` is a coordinate here and not a quality. A name that starts like another preset's column takes no units from it, so declare them: `h_max = Unknown("m")`.
 - **An unknown length may be negative**, as a coordinate can be (`solver.positive_lengths` is off). Elsewhere [a length is positive](solver.md#more-than-one-solution) unless you declare it otherwise.
 - **A vector is written with unit vectors**, $\left( 0.3\thinspace\mathbf{i} - 0.4\thinspace\mathbf{j} \right)\ \mathrm{m}$ ([Unit vectors](matrices.md#unit-vectors)).
 - **An angle is kept in radians**, and an angular speed in rad/s, whatever they were typed in. `theta.set_units("deg")` shows the column in degrees.

@@ -134,7 +134,9 @@ hand or in results:
   processes table (``Delta_s[1, 2]``). A point's entry can be a vector,
   and ``v["B", "A"]`` is B as seen from A, shown as v with the subscript
   B/A. An undefined ``x_B`` is a coordinate, a length may be negative,
-  and vectors are written with unit vectors (docs/setup.md).
+  and vectors are written with unit vectors. The other presets' names,
+  ``x``, ``h``, ``T`` and ``rho`` among them, are a notebook's own there
+  (docs/setup.md).
 
 **Formulas and properties**
 

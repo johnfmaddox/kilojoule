@@ -664,6 +664,8 @@ def units_from_name(name: str) -> tuple[str | None, str | None]:
         column = shown.get(processes.dict.key(base)) if processes is not None else None
         if column is None:
             column = columns.get(_ENERGY_NAMES.get(base, base))
+            if column is not None and _setup.leaves_out(columns.key(_ENERGY_NAMES.get(base, base))):
+                column = None  # a name the preset leaves to the notebook: under dynamics h is no enthalpy
         if column is not None and base not in _NOT_QUANTITIES and column.units is not None:
             if other_quantity(name[len(base):]) is not None:
                 return None, None

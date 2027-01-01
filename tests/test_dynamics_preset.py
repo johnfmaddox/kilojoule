@@ -129,6 +129,37 @@ def test_a_coordinate_is_a_length_that_may_be_negative(notebook):
     assert "Not solved" not in declared and notebook["d"].to("m").magnitude == pytest.approx(-2.0)
 
 
+def test_another_presets_names_are_the_notebooks_own(notebook):
+    # x, h and rho are the quality, the enthalpy and the density elsewhere: here a notebook's own
+    _setup_in(notebook, "dynamics")
+    for name in ("x", "y", "h", "T", "p", "m", "rho", "phi", "Delta_T", "quality", "temperature"):
+        assert name not in notebook, name
+    assert notebook["v"].full_name == "velocity" and notebook["Delta_s"].full_name == "Delta_position"
+    assert kj.x.full_name == "quality"  # kj.x is still kiloJoule's name for the column
+    # a name that starts like one of them takes no units from it: h_max is no enthalpy
+    assert unknowns.units_from_name("h_max") == (None, None) and unknowns.units_from_name("T_1") == (None, None)
+    assert unknowns.units_from_name("x_B")[0] == "m" and unknowns.units_from_name("v_0")[0] == "m/s"
+    output = _shown(notebook, (
+        'x == Quantity(3, "m/s")*Quantity(2, "s")\n'
+        'h_max = Unknown("m")\nh_max == x/2\n'
+        'rho = Unknown("m")\nrho*Quantity(2, "1/s") == Quantity(8, "m/s")\n'
+        'Quantity(5, "m/s")*sin(phi) == Quantity(2, "m/s")\n'), solve=True)
+    assert "Not solved" not in output and "Not used" not in output
+    assert notebook["x"].to("m").magnitude == pytest.approx(6.0)
+    assert notebook["h_max"].to("m").magnitude == pytest.approx(3.0)
+    assert notebook["rho"].to("m").magnitude == pytest.approx(4.0)
+    assert np.sin(float(getattr(notebook["phi"], "magnitude", notebook["phi"]))) == pytest.approx(0.4)
+
+
+def test_the_names_come_back_with_another_preset(notebook):
+    _setup_in(notebook, "dynamics")
+    assert "x" not in notebook and "h" not in notebook
+    _setup_in(notebook, "thermo")
+    assert notebook["x"].full_name == "quality" and notebook["h"].full_name == "specific_enthalpy"
+    assert notebook["T"].full_name == "temperature" and notebook["Delta_T"].full_name == "Delta_temperature"
+    assert unknowns.units_from_name("h_max")[0] is not None
+
+
 def test_elsewhere_x_is_a_quality_and_a_length_is_positive(notebook):
     _setup_in(notebook, "thermo")
     _shown(notebook, 'x_B == 0.5*x_C\nx_C == Quantity(0.8, "")\n', solve=True)
