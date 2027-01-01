@@ -50,45 +50,93 @@ G = 9.80665
 _NAN = float("nan")
 
 
-def _friction(Re: float, e_D: float) -> float:
-    """The Darcy friction factor in any regime, by Churchill's equation"""
+#: the library's formula for each value of a pipe's ``friction=``
+_FRICTION = {"Churchill": "fluids.churchill_friction_factor", "Colebrook": "fluids.moody_friction_factor"}
+#: the Reynolds number laminar flow ends at with ``friction="Colebrook"``, the formula's own, and
+#: the one its turbulent equation holds from
+_CRITICAL, _TURBULENT = 2300.0, 4000.0
+
+
+def _friction(Re: float, e_D: float, which: str = "Churchill") -> float:
+    """The Darcy friction factor in any regime: by Churchill's equation,
+    or for `which` ``"Colebrook"``, 64/Re in laminar flow and Colebrook's
+    equation above it"""
     if Re <= 0:
         return 0.0
+    if which == "Colebrook":
+        if Re <= _CRITICAL:
+            return 64/Re
+        # Newton's method on x = 1/sqrt(f), from Haaland's explicit formula
+        x = -1.8*math.log10((e_D/3.7)**1.11 + 6.9/Re)
+        for _ in range(20):
+            inside = e_D/3.7 + 2.51*x/Re
+            step = (x + 2*math.log10(inside))/(1 + 2*2.51/(Re*inside*math.log(10)))
+            x -= step
+            if abs(step) < 1e-15*x:
+                break
+        return 1/x**2
     turbulent = (2.457*math.log(1/((7/Re)**0.9 + 0.27*e_D)))**16
     transition = (37530/Re)**16
     return 8*((8/Re)**12 + (turbulent + transition)**-1.5)**(1/12)
 
 
 def _loss(Q: float, L: float, D: float, e: float, K: float, rho: float, mu: float,
-          factor: float = 1.0) -> tuple[float, float, float, float]:
+          factor: float = 1.0, friction: str = "Churchill") -> tuple[float, float, float, float]:
     """A pipe's head loss at the flow rate `Q`, all in SI numbers:
     ``(head loss, velocity, Reynolds number, friction factor)``; the loss
     has the flow's sign. The friction factor is the correlation's times
     `factor`, which stands for the correlation's own uncertainty"""
     V = abs(Q)/(math.pi*D**2/4)
     Re = rho*V*D/mu
-    f = factor*_friction(Re, e/D)
+    f = factor*_friction(Re, e/D, friction)
     return math.copysign((f*L/D + K)*V**2/(2*G), Q), V, Re, f
 
 
-def _flow_at(h: float, L: float, D: float, e: float, K: float, rho: float, mu: float, factor: float = 1.0) -> float:
+def _flow_at(h: float, L: float, D: float, e: float, K: float, rho: float, mu: float, factor: float = 1.0,
+             friction: str = "Churchill") -> float:
     """The flow rate at which a pipe's head loss is `h`, with its sign:
     the head loss rises steadily with the flow, so one flow has it, found
-    by Brent's method between 0 and a flow that loses more"""
+    by Brent's method between 0 and a flow that loses more. Where the
+    friction factor jumps (:func:`_met`), it's the flow at the jump"""
     if h == 0:
         return 0.0
     want = abs(h)
     high = 1e-6
-    while _loss(high, L, D, e, K, rho, mu, factor)[0] < want:
+    while _loss(high, L, D, e, K, rho, mu, factor, friction)[0] < want:
         high *= 4
         if high > 1e9:
             raise ValueError("no flow rate gives that head loss")
-    found = scipy.optimize.brentq(lambda Q: _loss(Q, L, D, e, K, rho, mu, factor)[0] - want, 0.0, high, xtol=1e-15,
-                                  rtol=1e-13)
+    found = scipy.optimize.brentq(lambda Q: _loss(Q, L, D, e, K, rho, mu, factor, friction)[0] - want, 0.0, high,
+                                  xtol=1e-15, rtol=1e-13)
     return math.copysign(found, h)
 
 
-def _scatter(Re: float, e_D: float) -> Any:
+def _met(got: float, want: float, pipes: Sequence[Pipe]) -> None:
+    """Check that what was solved for has the head loss it was solved
+    for, in m. 64/Re and Colebrook's equation don't meet: the head loss
+    jumps where laminar flow ends, and no flow has one in between
+
+    :raises ValueError: if it hasn't
+    """
+    if abs(got - want) > 1e-6*abs(want) + 1e-9 and any(pipe.friction == "Colebrook" for pipe in pipes):
+        raise ValueError(
+            f"no steady flow fits: with friction='Colebrook' the head loss jumps at a Reynolds number of {_CRITICAL:g}, where "
+            "64/Re gives way to Colebrook's equation, and the one needed is in the jump. Leave friction= out: Churchill's "
+            "equation has no jump")
+
+
+def _check_range(pipes: Sequence[Pipe], reynolds: Sequence[float]) -> None:
+    """Have Moody's formula say so for a pipe it's used outside its range
+    for, as the ``formulas.out_of_range`` setting has it"""
+    from . import formulas
+
+    for pipe, Re in zip(pipes, reynolds):
+        e, D = _tools.number(pipe.roughness, "m"), _tools.number(pipe.D, "m")
+        if pipe.friction == "Colebrook" and (_CRITICAL < Re < _TURBULENT or e/D > 0.05):
+            formulas.get(_FRICTION["Colebrook"]).evaluate("f", Re_D=_q(Re, ""), epsilon=_q(e, "m"), D=_q(D, "m"))
+
+
+def _scatter(Re: float, e_D: float, friction: str = "Churchill") -> Any:
     """1, with the friction factor correlation's own uncertainty at a
     Reynolds number, or ``None`` where it has none (laminar flow) or
     correlations' uncertainties aren't followed: what the friction factor
@@ -97,19 +145,19 @@ def _scatter(Re: float, e_D: float) -> Any:
 
     if not Re > 0:
         return None
-    factor = formulas.get("fluids.churchill_friction_factor")._accuracy_factor(Re_D=Quantity(float(Re), ""),
-                                                                             e_D=Quantity(float(e_D), ""))
+    rough = {"e_D": _q(e_D, "")} if friction == "Churchill" else {"epsilon": _q(e_D, "m"), "D": _q(1, "m")}
+    factor = formulas.get(_FRICTION[friction])._accuracy_factor(Re_D=_q(Re, ""), **rough)
     from ._uncertainty import _core
 
     return factor if hasattr(factor, "units") and _core.spread_of(factor) is not None else None
 
 
-def _with_scatter(given: dict, reynolds: Sequence[float], roughness: Sequence[float]) -> dict:
+def _with_scatter(given: dict, reynolds: Sequence[float], pipes: Sequence[Pipe]) -> dict:
     """`given` with each pipe's friction factor's own uncertainty, under
     ``phi0``, ``phi1``, ...: the pipes' Reynolds numbers are from a first
     solution without it"""
-    for index, (Re, e_D) in enumerate(zip(reynolds, roughness)):
-        factor = _scatter(Re, e_D)
+    for index, (Re, pipe) in enumerate(zip(reynolds, pipes)):
+        factor = _scatter(Re, _tools.number(pipe.roughness, "m")/_tools.number(pipe.D, "m"), pipe.friction)
         if factor is not None:
             given[f"phi{index}"] = factor
     return given
@@ -144,9 +192,14 @@ class Pipe:
     :param K: the loss coefficients of its fittings added up: entrance,
         bends, valves, and an exit into a tank, which is 1
     :param name: a name for it in tables and plots
+    :param friction: where its friction factor is from: ``"Churchill"``,
+        one equation for any flow, or ``"Colebrook"``, 64/Re in laminar
+        flow and Colebrook's equation in turbulent flow, as a hand
+        calculation or the Moody chart has it
     """
 
-    def __init__(self, L: Any, D: Any, roughness: Any = None, K: Any = 0.0, name: str | None = None) -> None:
+    def __init__(self, L: Any, D: Any, roughness: Any = None, K: Any = 0.0, name: str | None = None,
+                 friction: str = "Churchill") -> None:
         self.L = _positive(L, "m", "a pipe's length")
         self.D = _positive(D, "m", "a pipe's diameter")
         self.roughness = Quantity(0, "m") if roughness is None else _tools.with_units(roughness, "m", "the roughness")
@@ -154,17 +207,22 @@ class Pipe:
         if _tools.number(self.roughness, "m") < 0 or _tools.number(self.K, "") < 0:
             raise ValueError("the roughness and the loss coefficient can't be negative")
         self.name = name
+        if not isinstance(friction, str) or friction.capitalize() not in _FRICTION:
+            raise ValueError(f"friction= is 'Churchill' or 'Colebrook', not {friction!r}")
+        self.friction = friction.capitalize()
         self._sizing = None
 
-    def _numbers(self, given: dict | None = None, index: int | None = None) -> tuple[float, ...]:
+    def _numbers(self, given: dict | None = None, index: int | None = None) -> tuple:
         """Its length, diameter, roughness and loss coefficient in SI
         numbers: its own, or those `given` under its `index`, and then
-        with the factor on its friction factor, 1 unless one is given"""
+        with the factor on its friction factor, 1 unless one is given, and
+        where that is from"""
         if given is None:
             source = (self.L, self.D, self.roughness, self.K)
         else:
             source = tuple(given[f"{name}{index}"] for name in ("L", "D", "e", "K")) + (given.get(f"phi{index}", 1.0),)
-        return tuple(_tools.number(value, units) for value, units in zip(source, ("m", "m", "m", "", "")))
+        numbers = tuple(_tools.number(value, units) for value, units in zip(source, ("m", "m", "m", "", "")))
+        return numbers if given is None else (*numbers, self.friction)
 
     def head_loss(self, Q: Any, rho: Any, mu: Any) -> Quantity:
         """Its head loss at a flow rate::
@@ -181,19 +239,20 @@ class Pipe:
         def loss(Q, rho, mu, L, D, e, K, factor):
             numbers = [_tools.number(value, units) for value, units in zip(
                 (Q, L, D, e, K, rho, mu, factor), ("m^3/s", "m", "m", "m", "", "kg/m^3", "Pa*s", ""))]
-            return _q(_loss(*numbers)[0], "m")
+            return _q(_loss(*numbers, self.friction)[0], "m")
 
-        _tools.used("fluids.head_loss", "fluids.churchill_friction_factor")
+        _tools.used("fluids.head_loss", _FRICTION[self.friction])
         values = (_tools.with_units(Q, "m^3/s", "the flow rate"), _positive(rho, "kg/m^3", "the density"),
                   _positive(mu, "Pa*s", "the viscosity"), self.L, self.D, self.roughness, self.K)
         numbers = [_tools.number(value, units) for value, units in zip(values, ("m^3/s", "kg/m^3", "Pa*s", "m", "m", "m"))]
         reynolds = numbers[1]*abs(numbers[0])/(math.pi*numbers[4]**2/4)*numbers[4]/numbers[2]
-        factor = _scatter(reynolds, numbers[5]/numbers[4])
+        _check_range([self], [reynolds])
+        factor = _scatter(reynolds, numbers[5]/numbers[4], self.friction)
         return _tools.propagated(loss, *values, 1.0 if factor is None else factor, what="a pipe's head loss")
 
     @classmethod
     def sized(cls, *, Q: Any, head_loss: Any, L: Any, rho: Any, mu: Any, roughness: Any = None, K: Any = 0.0,
-              name: str | None = None) -> Pipe:
+              name: str | None = None, friction: str = "Churchill") -> Pipe:
         """The pipe whose diameter carries a flow rate at a head loss::
 
             rho, mu = Quantity(998.2, "kg/m^3"), Quantity(1.002e-3, "Pa*s")      # water at 20 °C
@@ -215,6 +274,7 @@ class Pipe:
         :param roughness: the roughness height of its wall (default: smooth)
         :param K: the loss coefficients of its fittings added up
         :param name: a name for it in tables and plots
+        :param friction: where its friction factor is from, as for a pipe
         :returns: the pipe; ``.D`` is the diameter
         """
         given = dict(Q=_positive(Q, "m^3/s", "the flow rate"), h=_positive(head_loss, "m", "the head loss"),
@@ -223,29 +283,35 @@ class Pipe:
                      e=Quantity(0, "m") if roughness is None else _tools.with_units(roughness, "m", "the roughness"),
                      K=_tools.with_units(K, "", "the loss coefficient"))
 
+        def made(D):
+            return cls(L=given["L"], D=D, roughness=given["e"], K=given["K"], name=name, friction=friction)
+
+        kind = made(given["L"]).friction  # (checked: the diameter is still to come)
+
         def diameter(given):
             Q, h, L, rho, mu, e, K = (_tools.number(given[name], units) for name, units in (
                 ("Q", "m^3/s"), ("h", "m"), ("L", "m"), ("rho", "kg/m^3"), ("mu", "Pa*s"), ("e", "m"), ("K", "")))
             factor = _tools.number(given.get("phi0", 1.0), "")
             low, high = 1e-4, 1e-3
-            while _loss(Q, L, high, e, K, rho, mu, factor)[0] > h:
+            while _loss(Q, L, high, e, K, rho, mu, factor, kind)[0] > h:
                 high *= 2
                 if high > 1e3:
                     raise ValueError("no diameter loses that little head")
-            found = scipy.optimize.brentq(lambda D: _loss(Q, L, D, e, K, rho, mu, factor)[0] - h, low, high, xtol=1e-14,
-                                          rtol=1e-13)
+            found = scipy.optimize.brentq(lambda D: _loss(Q, L, D, e, K, rho, mu, factor, kind)[0] - h, low, high,
+                                          xtol=1e-14, rtol=1e-13)
+            _met(_loss(Q, L, found, e, K, rho, mu, factor, kind)[0], h, [made(_q(found, "m"))])
             return _q(found*1000, "mm")
 
         with _untracked():
             first = _tools.number(diameter(given), "m")
         flow, density, viscosity = (_tools.number(given[name], units) for name, units in (
             ("Q", "m^3/s"), ("rho", "kg/m^3"), ("mu", "Pa*s")))
-        followed = _with_scatter(dict(given), [density*flow/(math.pi*first**2/4)*first/viscosity],
-                                 [_tools.number(given["e"], "m")/first])
-        D = _tools.propagated(diameter, followed, what="a pipe's diameter")
-        pipe = cls(L=given["L"], D=D, roughness=given["e"], K=given["K"], name=name)
+        reynolds, about = [density*flow/(math.pi*first**2/4)*first/viscosity], [made(_q(first, "m"))]
+        _check_range(about, reynolds)
+        D = _tools.propagated(diameter, _with_scatter(dict(given), reynolds, about), what="a pipe's diameter")
+        pipe = made(D)
         pipe._sizing = given
-        _tools.used("fluids.head_loss", "fluids.churchill_friction_factor", "fluids.pipe_diameter_swamee_jain")
+        _tools.used("fluids.head_loss", _FRICTION[kind], "fluids.pipe_diameter_swamee_jain")
         from .references import _sources
 
         _sources.record_software("SciPy", "solving equations")
@@ -265,6 +331,7 @@ class Pipe:
         :returns: the steps; ``.source`` has the lines, to copy
         :raises ValueError: for a pipe whose diameter was given
         """
+        from ._pipes_steps import friction_factor
         from .display._steps import Steps
 
         if self._sizing is None:
@@ -274,7 +341,7 @@ class Pipe:
                  "K_sum": s["K"], "D": self.D, "pi": math.pi}
         lines = ['"**Sizing a pipe.** The head a pipe loses depends on its diameter through the velocity, the Reynolds '
                  'number and the relative roughness at once:"', "#= formulas.head_loss",
-                 "#= formulas.churchill_friction_factor",
+                 f"#= formulas.{_FRICTION[self.friction].removeprefix('fluids.')}",
                  '"so the diameter that loses a given head has no closed form. For a pipe without fittings, Swamee and '
                  'Jain\'s explicit formula is within a few percent of it:"',
                  "nu = (mu/rho).to('m^2/s')"]
@@ -286,7 +353,7 @@ class Pipe:
                   _tools.results([("diameter", self.D)]),
                   '"With it, the head loss comes back:"', "V = (Vdot/(pi*D**2/4)).to('m/s')",
                   "Re_D = (rho*V*D/mu).to('')",
-                  "f = kj.formulas.churchill_friction_factor(Re_D=Re_D, e_D=(epsilon/D).to(''))",
+                  f"f = {friction_factor(self)}",
                   "h_check = kj.formulas.head_loss(f=f, L=L, D=D, K_sum=K_sum, V=V)"]
         return Steps("\n".join(lines), given)
 
@@ -295,7 +362,8 @@ class Pipe:
 
     def __repr__(self):
         named = f"{self.name}: " if self.name else ""
-        return f"Pipe({named}L={_tools.said(self.L)}, D={_tools.said(self.D)})"
+        friction = "" if self.friction == "Churchill" else ", friction='Colebrook'"
+        return f"Pipe({named}L={_tools.said(self.L)}, D={_tools.said(self.D)}{friction})"
 
 
 class Parallel:
@@ -640,7 +708,8 @@ class System:
         ``(flow, loss, velocity, Reynolds number, friction factor)``; with
         `upto`, in the first that many elements only"""
         rho, mu = _tools.number(given["rho"], "kg/m^3"), _tools.number(given["mu"], "Pa*s")
-        numbers = [pipe._numbers(given, index) for index, (pipe, _, _) in enumerate(self._pipes)]
+        pipes = [pipe for pipe, _, _ in self._pipes]
+        numbers = [pipe._numbers(given, index) for index, pipe in enumerate(pipes)]
         where = {}
         for index, (_, place, branch) in enumerate(self._pipes):
             where.setdefault(place, {}).setdefault(branch, []).append(index)
@@ -648,13 +717,13 @@ class System:
         def branch_loss(Q, indices, rows):
             total = 0.0
             for index in indices:
-                L, D, e, K, factor = numbers[index]
-                h, V, Re, f = _loss(Q, L, D, e, K, rho, mu, factor)
+                L, D, e, K, *factor = numbers[index]
+                h, V, Re, f = _loss(Q, L, D, e, K, rho, mu, *factor)
                 rows[index] = (Q, h, V, Re, f)
                 total += h
             return total
 
-        def loss(Q, upto=None):
+        def loss(Q, upto=None, check=False):
             rows, total = {}, 0.0
             for place in range(len(self.elements) if upto is None else upto):
                 branches = where[place]
@@ -666,8 +735,8 @@ class System:
                     found = []
                     for indices in branches.values():
                         if len(indices) == 1:
-                            L, D, e, K, factor = numbers[indices[0]]
-                            found.append(_flow_at(h, L, D, e, K, rho, mu, factor))
+                            L, D, e, K, *factor = numbers[indices[0]]
+                            found.append(_flow_at(h, L, D, e, K, rho, mu, *factor))
                         else:
                             high = 1e-6
                             while branch_loss(high, indices, {}) < h:
@@ -682,7 +751,9 @@ class System:
                     high = min(branch_loss(abs(Q), indices, {}) for indices in branches.values())   # all of it in one branch
                     shared = scipy.optimize.brentq(lambda h: sum(flows(h)) - abs(Q), 0.0, high, xtol=1e-15, rtol=1e-13)
                 for indices, q in zip(branches.values(), flows(shared) if Q else [0.0]*len(branches)):
-                    branch_loss(math.copysign(q, Q) if Q else 0.0, indices, rows)
+                    lost = branch_loss(math.copysign(q, Q) if Q else 0.0, indices, rows)
+                    if check:
+                        _met(abs(lost), shared, pipes)
                 total += math.copysign(shared, Q) if Q else 0.0
             return total, rows
 
@@ -720,8 +791,12 @@ class System:
                 if high > 1e6:
                     raise ValueError("the pump's curve never meets the system's")
             Q = scipy.optimize.brentq(lambda q: curves[0](q) - system(q), 0.0, high, xtol=1e-15, rtol=1e-13)
-        lost, rows = loss(Q)
+        lost, rows = loss(Q, check=True)
         head = static + lost
+        if "head" in given:
+            _met(lost, _tools.number(given["head"], "m") - static, [pipe for pipe, _, _ in self._pipes])
+        elif "Q" not in given:
+            _met(lost, curves[0](Q) - static, [pipe for pipe, _, _ in self._pipes])
         count = len(self._pipes)
         table = np.array([rows[index] for index in range(count)], dtype=float)
         found = {"Q": _q(Q*1000, "L/s"), "head": _q(head, "m"), "head_loss": _q(lost, "m"), "static": _q(static, "m"),
@@ -772,10 +847,11 @@ class System:
         given = self._given(pump, **asked)
         with _untracked():
             first = self._solve(given)
-        rough = [_tools.number(pipe.roughness, "m")/_tools.number(pipe.D, "m") for pipe, _, _ in self._pipes]
-        _with_scatter(given, np.asarray(first["Re"].magnitude, dtype=float), rough)
+        pipes, reynolds = [pipe for pipe, _, _ in self._pipes], np.asarray(first["Re"].magnitude, dtype=float)
+        _check_range(pipes, reynolds)
+        _with_scatter(given, reynolds, pipes)
         self._solution = _tools.propagated(self._solve, given, what="the pipe system")
-        names = ["fluids.system_head", "fluids.head_loss", "fluids.churchill_friction_factor"]
+        names = ["fluids.system_head", "fluids.head_loss", *dict.fromkeys(_FRICTION[pipe.friction] for pipe in pipes)]
         if any(isinstance(element, Parallel) for element in self.elements):
             names.append("fluids.pipes_in_parallel")
         if len(self._pipes) > 1:
@@ -1094,7 +1170,7 @@ class Network:
         self._solution = None
 
     def pipe(self, start: str, end: str, *, L: Any, D: Any, roughness: Any = None, K: Any = 0.0,
-             name: str | None = None) -> Network:
+             name: str | None = None, friction: str = "Churchill") -> Network:
         """Add a pipe between two places; its flow is counted positive
         from `start` to `end`::
 
@@ -1112,6 +1188,8 @@ class Network:
         :param roughness: the roughness height of its wall (default: smooth)
         :param K: the loss coefficients of its fittings added up
         :param name: its name (default: the two places', ``"A-B"``)
+        :param friction: where its friction factor is from,
+            ``"Churchill"`` or ``"Colebrook"``, as for a :class:`Pipe`
         :returns: the network
         """
         for place in (start, end):
@@ -1122,7 +1200,8 @@ class Network:
         name = name or f"{start}-{end}"
         if any(link[0] == name for link in self._links):
             raise ValueError(f"the network already has a pipe named {name!r}: give one of them name=")
-        self._links.append((name, str(start), str(end), Pipe(L=L, D=D, roughness=roughness, K=K, name=name)))
+        self._links.append((name, str(start), str(end), Pipe(L=L, D=D, roughness=roughness, K=K, name=name,
+                                                           friction=friction)))
         self._solution = None
         return self
 
@@ -1138,8 +1217,8 @@ class Network:
             at = {**fixed, **dict(zip(free, heads))}
             found = []
             for index, (_, start, end, _) in enumerate(self._links):
-                L, D, e, K, factor = numbers[index]
-                found.append(_flow_at(at[start] - at[end], L, D, e, K, rho, mu, factor))
+                L, D, e, K, *factor = numbers[index]
+                found.append(_flow_at(at[start] - at[end], L, D, e, K, rho, mu, *factor))
             return np.array(found)
 
         def unbalanced(heads):
@@ -1161,8 +1240,10 @@ class Network:
             raise ValueError("the network's heads couldn't be found: check that every junction is joined to a reservoir "
                              "by pipes")
         found = flows(heads)
-        rows = np.array([_loss(q, *numbers[index][:4], rho, mu, numbers[index][4]) for index, q in enumerate(found)])
+        rows = np.array([_loss(q, *numbers[index][:4], rho, mu, *numbers[index][4:]) for index, q in enumerate(found)])
         at = {**fixed, **dict(zip(free, heads))}
+        for (_, start, end, pipe), lost in zip(self._links, rows[:, 0]):
+            _met(lost, at[start] - at[end], [pipe])
         result = {"flows": Quantity(found*1000, "L/s"), "heads": Quantity(np.array([at[name] for name in names]), "m"),
                   "losses": Quantity(rows[:, 0], "m"), "V": Quantity(rows[:, 1], "m/s"), "Re": Quantity(rows[:, 2], ""),
                   "f": Quantity(rows[:, 3], ""), "unbalanced": left/scale}
@@ -1210,11 +1291,12 @@ class Network:
             given.update({f"L{index}": pipe.L, f"D{index}": pipe.D, f"e{index}": pipe.roughness, f"K{index}": pipe.K})
         with _untracked():
             first = self._solve(given)
-        rough = [_tools.number(pipe.roughness, "m")/_tools.number(pipe.D, "m") for *_, pipe in self._links]
-        _with_scatter(given, np.asarray(first["Re"].magnitude, dtype=float), rough)
+        pipes, reynolds = [pipe for *_, pipe in self._links], np.asarray(first["Re"].magnitude, dtype=float)
+        _check_range(pipes, reynolds)
+        _with_scatter(given, reynolds, pipes)
         self._solution = _tools.propagated(self._solve, given, what="the pipe network")
         self._formulas = _tools.used("fluids.node_continuity", "fluids.loop_head_balance", "fluids.head_loss",
-                                     "fluids.churchill_friction_factor")
+                                     *dict.fromkeys(_FRICTION[pipe.friction] for pipe in pipes))
         from .references import _sources
 
         _sources.record_software("SciPy", "solving equations")

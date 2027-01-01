@@ -1209,10 +1209,12 @@ class Session:
     def _set_aside(self, relations, optimized=False):
         """Keep `relations`, about to be taken out of use, for the note
         that says so: not a plain call's equations, which are written in
-        the call, and not a line that only gives a value"""
+        the call, a line that only gives a value, or the optimizer's call"""
+        entered = {id(rel) for rel in self.registry.relations + self.registry.limits}
         for rel in relations:
             rel = rel.whole
-            if ((optimized or not rel.closed) and rel.given is None and not (rel.cell is not None and rel.cell.noun == "equation")
+            if (id(rel) in entered and (optimized or not rel.closed) and rel.given is None
+                    and not (rel.cell is not None and rel.cell.noun == "equation")
                     and not any(rel is kept for kept in self.set_aside)):
                 self.set_aside.append(rel)
 

@@ -23,7 +23,7 @@ from scipy import optimize  # noqa: E402
 
 import kilojoule as kj  # noqa: E402
 from kilojoule import Quantity  # noqa: E402
-from kilojoule import _error_bars  # noqa: E402
+from kilojoule import _error_bars, pipes  # noqa: E402
 from kilojoule import formulas as F  # noqa: E402
 from kilojoule._uncertainty import _core as uncertainty  # noqa: E402
 from kilojoule.pipes import Bend, Network, Parallel, Pipe, Pump, System  # noqa: E402
@@ -411,6 +411,96 @@ def test_the_friction_factor_s_own_uncertainty_is_in_the_results():
     # in laminar flow the friction factor is exact
     oil = System(Pipe(L=Quantity(20, "m"), D=Quantity(3, "cm")), rho=Quantity(880, "kg/m^3"), mu=Quantity(250, "mPa*s"))
     assert uncertainty.spread_of(oil.solve(Q=Quantity(400, "mL/s")).head_loss) is None
+
+
+# ------------------------------------------------- 64/Re and Colebrook's equation
+
+COLEBROOK = dict(L=Quantity(120, "m"), D=Quantity(10, "cm"), roughness=Quantity(45, "um"), K=4.5, friction="Colebrook")
+OIL = dict(rho=Quantity(880, "kg/m^3"), mu=Quantity(50, "mPa*s"))
+
+
+def at_reynolds(Re, D=0.1):
+    """The flow rate of the oil that has a Reynolds number in a pipe"""
+    return Quantity(Re*0.05/(880*D)*math.pi*D**2/4, "m^3/s")
+
+
+@pytest.mark.parametrize("roughness", [0, 45, 2000])
+@pytest.mark.parametrize("Re", [500, 2300, 4001, 1e5, 1e8])
+def test_colebrook_s_friction_factor_is_the_library_s(Re, roughness):
+    expected = F.moody_friction_factor(Re_D=Re, epsilon=Quantity(roughness, "um"), D=Quantity(10, "cm"))
+    assert pipes._friction(Re, roughness*1e-6/0.1, "Colebrook") == pytest.approx(SI(expected), rel=1e-10)
+
+
+def test_a_pipe_takes_its_friction_factor_from_colebrook():
+    assert steel().friction == "Churchill" and Pipe(**{**COLEBROOK, "friction": "colebrook"}).friction == "Colebrook"
+    pipe, Q = Pipe(**COLEBROOK), Quantity(18, "L/s")
+    assert "Colebrook" in repr(pipe) and "friction" not in repr(steel())
+    line = System(pipe, rho=RHO, mu=MU, static_head=Quantity(12, "m")).solve(Q=Q)
+    f = F.moody_friction_factor(Re_D=line.reynolds_numbers[0], epsilon=pipe.roughness, D=pipe.D)
+    assert SI(line.friction_factors[0]) == pytest.approx(SI(f), rel=1e-9)
+    assert SI(line.head_loss, "m") == pytest.approx(SI(pipe.head_loss(Q, RHO, MU), "m"), rel=1e-12)
+    assert SI(line.head_loss, "m") == pytest.approx(SI(steel().head_loss(Q, RHO, MU), "m"), rel=0.03)
+    assert SI(line.head_loss, "m") != pytest.approx(SI(steel().head_loss(Q, RHO, MU), "m"), rel=1e-4)
+    names = [formula.id for formula in line.formulas]
+    assert "moody_friction_factor" in names and "churchill_friction_factor" not in names
+    # in laminar flow it is 64/Re
+    assert SI(System(pipe, **OIL).solve(Q=at_reynolds(1600)).friction_factors[0]) == pytest.approx(64/1600, rel=1e-9)
+    with pytest.raises(ValueError, match="'Churchill' or 'Colebrook', not 'Haaland'"):
+        Pipe(**{**COLEBROOK, "friction": "Haaland"})
+
+
+def test_colebrook_works_in_every_tool():
+    sized = Pipe.sized(Q=Quantity(18, "L/s"), head_loss=Quantity(5, "m"), L=Quantity(120, "m"), rho=RHO, mu=MU,
+                       roughness=Quantity(45, "um"), friction="Colebrook")
+    assert sized.friction == "Colebrook"
+    assert SI(sized.head_loss(Quantity(18, "L/s"), RHO, MU), "m") == pytest.approx(5, rel=1e-9)
+    steps = sized.steps()
+    assert "Colebrook" in steps.markdown() and "Churchill" not in steps.markdown()
+    assert SI(steps.values["h_check"], "m") == pytest.approx(5, rel=1e-6)
+    other = Pipe(**{**COLEBROOK, "L": Quantity(150, "m"), "D": Quantity(5, "cm")})
+    line = System(Pipe(**COLEBROOK), Parallel(Pipe(**COLEBROOK), [other, steel(20, 5)]), rho=RHO, mu=MU)
+    solved = line.solve(head=Quantity(30, "m"))
+    steps = solved.steps()
+    steps.markdown()
+    assert SI(steps.values["h_sys"], "m") == pytest.approx(30, rel=1e-8)
+    names = [formula.id for formula in solved.formulas]   # one of its pipes is by Churchill's equation
+    assert {"moody_friction_factor", "churchill_friction_factor"} <= set(names)
+    pumped = line.solve(pump=curve())
+    assert SI(pumped.head, "m") == pytest.approx(SI(pumped.pump.head(pumped.Q), "m"), rel=1e-9)
+    net = Network(rho=RHO, mu=MU).reservoir("A", head=Quantity(60, "m")).junction("B", demand=Quantity(20, "L/s"))
+    net.pipe("A", "B", L=Quantity(600, "m"), D=Quantity(25, "cm"), friction="Colebrook")
+    net.pipe("A", "B", L=Quantity(650, "m"), D=Quantity(15, "cm"), name="bypass", friction="Colebrook")
+    steps = net.solve().steps()
+    assert "Colebrook" in steps.markdown()
+    assert SI(steps.values["h_A_B"], "m") == pytest.approx(SI(steps.values["Delta_H"], "m"), rel=1e-8)
+
+
+def test_colebrook_s_range_and_its_jump_are_said():
+    pipe = Pipe(**COLEBROOK)
+    with pytest.warns(kj.formulas.FormulaRangeWarning, match="Moody"):
+        pipe.head_loss(at_reynolds(3000), **OIL)
+    with pytest.warns(kj.formulas.FormulaRangeWarning, match="Moody"):
+        System(pipe, **OIL).solve(Q=at_reynolds(3000))
+    # no flow has a head loss between the two equations' at the end of laminar flow
+    low = SI(Pipe(**{**COLEBROOK, "K": 0}).head_loss(at_reynolds(2299.9), **OIL), "m")
+    with pytest.warns(kj.formulas.FormulaRangeWarning, match="Moody"):
+        high = SI(Pipe(**{**COLEBROOK, "K": 0}).head_loss(at_reynolds(2300.1), **OIL), "m")
+    assert high > 1.5*low
+    between = Quantity((low + high)/2, "m")
+    smooth = {**COLEBROOK, "K": 0}
+    with pytest.raises(ValueError, match="no steady flow fits"):
+        System(Pipe(**smooth), **OIL).solve(head=between)
+    with pytest.raises(ValueError, match="no steady flow fits"):
+        Network(**OIL).reservoir("A", head=between).reservoir("B", head=Quantity(0, "m")).junction(
+            "C", demand=Quantity(0, "L/s")).pipe("A", "B", **smooth).pipe("B", "C", **smooth).solve()
+    assert SI(System(steel(K=0), **OIL).solve(head=between).head_loss, "m") == pytest.approx(SI(between, "m"), rel=1e-9)
+
+
+def test_colebrook_s_own_uncertainty_is_in_the_results():
+    spread = uncertainty.spread_of(Pipe(**COLEBROOK).head_loss(Quantity(18, "L/s"), RHO, MU))
+    if spread is None:
+        pytest.skip("correlations' uncertainties aren't followed in this run")
+    assert uncertainty.spread_of(Pipe(**COLEBROOK).head_loss(at_reynolds(1600), **OIL)) is None
 
 
 def test_the_steps_find_the_results_again():

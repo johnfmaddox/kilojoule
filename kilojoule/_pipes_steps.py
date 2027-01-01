@@ -14,14 +14,23 @@ from . import _tools
 
 if TYPE_CHECKING:
     from .display._steps import Steps
-    from .pipes import Bend, Network, System
+    from .pipes import Bend, Network, Pipe, System
 
 
-def _pipe_lines(k: int, flow: str) -> list[str]:
-    """The lines that find pipe `k`'s head loss at the flow named `flow`"""
+def friction_factor(pipe: Pipe, Re: str = "Re_D", epsilon: str = "epsilon", D: str = "D") -> str:
+    """The call of the library's formula that `pipe`'s friction factor is
+    from, with its Reynolds number, roughness and diameter by their names"""
+    if pipe.friction == "Colebrook":
+        return f"kj.formulas.moody_friction_factor(Re_D={Re}, epsilon={epsilon}, D={D})"
+    return f"kj.formulas.churchill_friction_factor(Re_D={Re}, e_D=({epsilon}/{D}).to(''))"
+
+
+def _pipe_lines(k: int, flow: str, pipe: Pipe) -> list[str]:
+    """The lines that find `pipe`'s head loss, number `k`, at the flow
+    named `flow`"""
     return [f"V_{k} = ({flow}/(pi*D_{k}**2/4)).to('m/s')",
             f"Re_{k} = (rho*V_{k}*D_{k}/mu).to('')",
-            f"f_{k} = kj.formulas.churchill_friction_factor(Re_D=Re_{k}, e_D=(epsilon_{k}/D_{k}).to(''))",
+            f"f_{k} = {friction_factor(pipe, f'Re_{k}', f'epsilon_{k}', f'D_{k}')}",
             f"h_{k} = kj.formulas.head_loss(f=f_{k}, L=L_{k}, D=D_{k}, K_sum=K_{k}, V=V_{k})"]
 
 
@@ -62,7 +71,7 @@ def system_steps(system: System) -> Steps:
         before = place < system.pump_after
         if isinstance(element, Pipe):
             k = number[id(element)]
-            lines += _pipe_lines(k, "Vdot")
+            lines += _pipe_lines(k, "Vdot", element)
             total.append(f"h_{k}")
             if before:
                 suction.append(f"h_{k}")
@@ -81,7 +90,7 @@ def system_steps(system: System) -> Steps:
         for b, branch in enumerate(element.branches):
             k0 = number[id(branch[0])]
             for pipe in branch:
-                lines += _pipe_lines(number[id(pipe)], f"Vdot_{k0}")
+                lines += _pipe_lines(number[id(pipe)], f"Vdot_{k0}", pipe)
             if b == 0:
                 first = [f"h_{number[id(pipe)]}" for pipe in branch]
         lines.append('"The head lost between the two ends is the same by any branch; by the first:"')
@@ -173,7 +182,7 @@ def network_steps(net: Network) -> Steps:
     lines += [f'"**Check.** Pipe {name} loses the head between its two ends:"',
               f"V_{word} = (Vdot_{word}/(pi*D_{word}**2/4)).to('m/s')",
               f"Re_{word} = (rho*V_{word}*D_{word}/mu).to('')",
-              f"f_{word} = kj.formulas.churchill_friction_factor(Re_D=Re_{word}, e_D=(epsilon_{word}/D_{word}).to(''))",
+              f"f_{word} = {friction_factor(pipe, f'Re_{word}', f'epsilon_{word}', f'D_{word}')}",
               f"h_{word} = kj.formulas.head_loss(f=f_{word}, L=L_{word}, D=D_{word}, K_sum=K_{word}, V=V_{word})",
               f"Delta_H = abs(H_{_word(start)} - H_{_word(end)})"]
     return Steps("\n".join(lines), given)
