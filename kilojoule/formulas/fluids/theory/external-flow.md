@@ -49,7 +49,7 @@ The lift coefficient rises in proportion to the angle until the flow separates f
 | Circular cylinder across the flow | [Cylinder drag](../cylinder_drag_coefficient.toml) | [vortex shedding frequency](../cylinder_vortex_shedding.toml), [elliptical cylinder](../khan_elliptical_cylinder_drag.toml) |
 | Plate, disk, cube or other sharp-edged shape | [Bluff bodies](../bluff_body_drag_coefficient.toml) | |
 | Wing | [Airfoil lift](../airfoil_lift_coefficient.toml) | [induced drag](../induced_drag_coefficient.toml) |
-| Bank of tubes | [Tube bank pressure drop](../tube_bank_pressure_drop.toml) | its [maximum velocity](../tube_bank_maximum_velocity.toml), a [compact exchanger core](../compact_core_pressure_drop.toml) |
+| Bank of tubes | [Tube bank pressure drop](../tube_bank_pressure_drop.toml) | its [maximum velocity](../tube_bank_maximum_velocity.toml), [friction factor](../tube_bank_friction_factor.toml) and [pitch correction](../tube_bank_pitch_correction.toml), a [compact exchanger core](../compact_core_pressure_drop.toml) |
 
 Check which area a coefficient is built on: the frontal area for a blunt body, the planform area for a wing, the wetted area of one side for a plate. The sphere and cylinder formulas stop short of the drop in drag at a few hundred thousand, the drag crisis, and each warns outside its range. A plate's friction formulas give the drag of one side.
 

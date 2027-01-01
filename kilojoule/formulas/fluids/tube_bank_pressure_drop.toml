@@ -5,10 +5,10 @@ description = "Pressure drop of a fluid flowing across a bank of tubes"
 equation = "Delta_p = N_L*chi*(rho*V_max**2/2)*f"
 output = "Delta_p"
 note = "N_L is the number of rows in the direction of flow; V_max is the largest velocity in the bank (tube_bank_maximum_velocity)."
-instructions = "Read the friction factor f and the correction factor chi from Zukauskas's charts against Re_D_max. The f charts are for a square aligned bank (S_L = S_T) and an equilateral-triangle staggered bank (S_T = S_D), where chi = 1; chi corrects f to other pitch ratios. The fan or pump power is Delta_p times the volume flow rate."
+instructions = "The friction factor f is tube_bank_friction_factor and the correction factor chi is tube_bank_pitch_correction, both read from Zukauskas's charts at Re_D_max; chi = 1 for a square aligned bank (S_L = S_T) and an equilateral-triangle staggered bank (S_T = S_D). The fan or pump power is Delta_p times the volume flow rate."
 assumptions = ["steady flow", "circular tubes"]
-references = [{ key = "Zukauskas1972" }]
-see_also = ["tube_bank_maximum_velocity", "heat_transfer.zukauskas_tube_bank"]
+references = [{ key = "Zukauskas1972", where = "Figs. 63 and 64" }]
+see_also = ["tube_bank_friction_factor", "tube_bank_pitch_correction", "tube_bank_maximum_velocity", "heat_transfer.zukauskas_tube_bank"]
 
 examples = [
   { given = { N_L = 7, chi = 1.1, rho = "1.2 kg/m^3", V_max = "9 m/s", f = 0.2 }, expect = { Delta_p = 74.844 } },
@@ -32,4 +32,4 @@ caption = "A bank of tubes in cross flow, with the rows aligned and staggered, a
 credit = "Drawn for kiloJoule, MIT license"
 
 [[uncertainty]]
-unstated = "the paper gives none for its charts"
+unstated = "the paper gives none for its charts; compared with the nine banks it shows measurements of, at Reynolds numbers of 2e4 to 1e6, they are 13 % low to 17 % high for the staggered ones and 28 % low to 47 % high for the aligned ones"

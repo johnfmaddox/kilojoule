@@ -3229,7 +3229,7 @@ Seen at: <https://iifiir.org/en/fridoc/a-generalized-model-for-viscosity-and-the
 
 ## Correlations
 
-What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 219, 65 have a published figure, for 109 none was found, and 45 add none.
+What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 221, 65 have a published figure, for 109 none was found, and 47 add none.
 
 **Used** is the interval that holds about 95 % of the data, worked out from what's **stated** ([how](uncertainty-theory.md#correlations)). **Source** is where the figure was read, which is often a textbook or a review and not the paper the correlation comes from.
 
@@ -3356,7 +3356,7 @@ These add nothing, and say so where they're used.
 
 **From a turbulence model; the data for a uniform surface temperature are sparse:** Seban–Shimazaki, liquid metal, uniform surface temperature (`heat_transfer.seban_shimazaki`).
 
-**The paper gives none for its charts:** Tube bank, pressure drop (`fluids.tube_bank_pressure_drop`).
+**The paper gives none for its charts; compared with the nine banks it shows measurements of, at Reynolds numbers of 2e4 to 1e6, they are 13 % low to 17 % high for the staggered ones and 28 % low to 47 % high for the aligned ones:** Tube bank, pressure drop (`fluids.tube_bank_pressure_drop`).
 
 ### None to add
 
@@ -3377,6 +3377,8 @@ These aren't fits to measurements, or are counted in another correlation.
 **A solution for developing laminar flow, to within 5 % of fully developed:** Laminar hydrodynamic entry length (`fluids.laminar_hydrodynamic_entry_length`); Laminar thermal entry length (`heat_transfer.laminar_thermal_entry_length`).
 
 **A solution for fully developed laminar flow, with slip at the wall:** Microscale gas flow between parallel plates, uniform heat flux (`heat_transfer.slip_flow_parallel_plates`); Microscale gas flow in a tube, uniform heat flux (`heat_transfer.slip_flow_tube`).
+
+**A factor of tube_bank_pressure_drop, part of that correlation:** Tube bank, friction factor (`fluids.tube_bank_friction_factor`); Tube bank, pitch correction factor (`fluids.tube_bank_pitch_correction`).
 
 **A fit to the solution of the boundary-layer equations, to about 1 %:** Churchill–Ozoe, flat plate (`heat_transfer.churchill_ozoe_flat_plate`).
 

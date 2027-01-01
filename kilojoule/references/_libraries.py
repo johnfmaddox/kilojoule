@@ -57,7 +57,7 @@ _IN_MATH = {"numpy": "math functions", "scipy": "special functions"}
 
 #: the modules that have those functions
 _MATH = {"kilojoule._math", "kilojoule.formulas._transient", "kilojoule.formulas._spreading",
-         "kilojoule.formulas._view_factors", "kilojoule.formulas._exchangers"}
+         "kilojoule.formulas._view_factors", "kilojoule.formulas._exchangers", "kilojoule.formulas._tube_banks"}
 
 #: modules that are neither a library to list nor the user's: kiloJoule, which is always listed, and
 #: what runs the notebook. Python's own modules are left out too

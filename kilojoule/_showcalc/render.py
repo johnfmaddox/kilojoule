@@ -72,6 +72,9 @@ _SPECIAL_FUNCTIONS = {
     "cross_flow_unmixed": "\\varepsilon_{\\times}",
     "one_pass_shell": "P_{\\mathrm{E}}", "divided_flow_shell": "P_{\\mathrm{J}}",
     "regenerator": "\\varepsilon_{\\mathrm{reg}}", "conducting_wall": "\\varepsilon_{\\lambda}",
+    # the charts of a tube bank's pressure drop (kilojoule.formulas._tube_banks)
+    "aligned_bank_friction": "f_{\\mathrm{aligned}}", "staggered_bank_friction": "f_{\\mathrm{staggered}}",
+    "staggered_bank_correction": "\\chi_{\\mathrm{staggered}}",
 }
 
 #: the inverse functions, by the names math (``asin``) and numpy

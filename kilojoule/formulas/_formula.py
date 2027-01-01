@@ -39,7 +39,7 @@ from .. import _broadcast, _math
 from .. import _uncertainty as _package
 from .._uncertainty import _core as _uncertainty, _digits, _symbolic as _expressions
 from ..references import _libraries, _sources
-from . import _compressible, _exchangers, _spreading, _transient, _view_factors
+from . import _compressible, _exchangers, _spreading, _transient, _tube_banks, _view_factors
 from typing import TYPE_CHECKING, Any, Sequence
 
 if TYPE_CHECKING:
@@ -116,6 +116,8 @@ FUNCTIONS = {
     **{name: (function, None, None) for name, function in _exchangers.FUNCTIONS.items()},
     # the shock on a cone, from the Taylor-Maccoll equation (kilojoule.formulas._compressible)
     **{name: (function, None, None) for name, function in _compressible.FUNCTIONS.items()},
+    # the charts of a tube bank's pressure drop (kilojoule.formulas._tube_banks)
+    **{name: (function, None, None) for name, function in _tube_banks.FUNCTIONS.items()},
 }
 
 #: the functions sympy and copied code don't spell as Python's math does:
@@ -167,6 +169,8 @@ SPECIAL_FUNCTIONS = {
        for name, function in _exchangers.FUNCTIONS.items()},
     **{name: (lambda sympy, name=name, function=function: _implemented(name, function), _compressible.CODE)
        for name, function in _compressible.FUNCTIONS.items()},
+    **{name: (lambda sympy, name=name, function=function: _implemented(name, function), _tube_banks.CODES[name])
+       for name, function in _tube_banks.FUNCTIONS.items()},
 }
 
 
