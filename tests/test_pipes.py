@@ -81,6 +81,16 @@ def test_a_pipe_s_head_loss_is_the_library_s():
         System(steel(), rho=998, mu=MU)
     with pytest.raises(TypeError, match="given as a quantity"):
         Pump(shutoff_head=40, max_flow=Quantity(35, "L/s"))
+    # a list of plain numbers is as unknown as one: only efficiencies, which have no units, are plain
+    with pytest.raises(TypeError, match="given as a quantity"):
+        Pump(Q=Quantity([0, 30], "L/s"), H=Quantity([40, 13], "m"), NPSH_r=[1.5, 4.0])
+    assert SI(Pump(Q=Quantity([0, 30], "L/s"), H=Quantity([40, 13], "m"), efficiency=[0, 0.6]).efficiency(Quantity(30, "L/s"))) > 0
+    # the state a fluid's properties are looked up at has units too
+    water = kj.realfluid.Properties("Water")
+    with pytest.raises(TypeError, match="given as a quantity"):
+        System(steel(), fluid=water, T=20)
+    with pytest.raises(TypeError, match="given as a quantity"):
+        System(steel(), fluid=water, T=Quantity(20, "degC"), p=101325)
 
 
 def test_a_pipe_is_sized_for_a_flow_and_a_head_loss():

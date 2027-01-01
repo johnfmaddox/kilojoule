@@ -848,7 +848,7 @@ class Channel:
         if depths is None:
             marks = []
         elif not hasattr(depths, "units"):
-            marks = list(depths)
+            marks = [_tools.with_units(depth, "m", "a depth to mark") for depth in depths]
         elif np.ndim(depths.magnitude) == 0:
             marks = [depths]
         else:

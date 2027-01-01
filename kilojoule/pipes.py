@@ -350,8 +350,8 @@ class Pump:
         for key, value, units, what in (("eta", efficiency, "", "the efficiency"), ("NPSH", NPSH_r, "m", "NPSH_r")):
             if value is None:
                 continue
-            if not hasattr(value, "units") and np.ndim(value):
-                value = Quantity(np.asarray(value, dtype=float), units)
+            if not units and not hasattr(value, "units") and np.ndim(value):
+                value = Quantity(np.asarray(value, dtype=float), units)      # a list of efficiencies, which have no units
             value = _tools.with_units(value, units, what)
             if np.ndim(value.magnitude) and (count is None or len(value.magnitude) != count):
                 raise ValueError(f"{what} is one value, or one for each point of the curve")
@@ -550,7 +550,8 @@ class System:
         if fluid is not None:
             if T is None:
                 raise TypeError("a fluid's properties are looked up at a temperature: give T=")
-            state = dict(T=T, p=Quantity(1, "atm") if p is None else p)
+            T = _tools.with_units(T, "K", "the fluid's temperature")
+            state = dict(T=T, p=Quantity(1, "atm") if p is None else _tools.with_units(p, "Pa", "the fluid's pressure"))
             rho = fluid.density(**state) if rho is None else rho
             mu = fluid.dynamic_viscosity(**state) if mu is None else mu
             if p_vapor is None and z_pump is not None:

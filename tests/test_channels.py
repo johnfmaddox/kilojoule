@@ -87,6 +87,10 @@ def test_a_section_s_area_perimeter_and_width():
         Channel(Rectangle(b=m(4)), Q=12, n=0.013)
     with pytest.raises(TypeError, match="given as a quantity"):
         rectangle().profile(2.5)
+    with pytest.raises(TypeError, match="given as a quantity"):
+        rectangle().plot(depths=[0.5, 1.5])
+    with pytest.raises(TypeError, match="given as a quantity"):
+        rectangle().plot_section(1.5)
 
 
 def test_a_circle_s_first_moment_of_area_is_the_integral_of_its_widths():
