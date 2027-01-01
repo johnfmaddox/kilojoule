@@ -128,6 +128,16 @@ def test_an_unknown_given_its_name_is_solved_as_one_without(script):
         script("kj.solve('y = 4*m')")
 
 
+def test_a_differential_equation_written_with_vectors(script):
+    names = script("t = kj.Variable('s')\nx_1, x_2 = Unknown('K', of=t), Unknown('K', of=t)\n"
+                   "a_t = Quantity(0.5, '1/s')\nA_t = kj.matrix([[-a_t, a_t], [a_t, -a_t]])\n"
+                   "found = kj.solve('X_t = kj.vector([x_1, x_2])', 'kj.d(X_t)/kj.d(t) = A_t @ X_t', "
+                   "\"x_1(Quantity(0, 's')) = Quantity(300, 'K')\", \"x_2(Quantity(0, 's')) = Quantity(400, 'K')\")\n"
+                   "after = kj.at(X_t, t=Quantity(1.0, 's'))")
+    assert "solved equations 2, 3 and 4 for x_1 and x_2, symbolically" in repr(names["found"])
+    assert list(names["after"].to("K").magnitude) == pytest.approx([350 - 50*math.exp(-1), 350 + 50*math.exp(-1)])
+
+
 def test_in_a_loop_each_pass_solves_again(script):
     names = script("x, y = Unknown('m'), Unknown('m')\nres = []\nfor L in (5*m, 7*m):\n"
                    "    res.append(kj.solve('x + y = L', 'x - y = 1*m')['x'])")

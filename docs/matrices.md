@@ -116,6 +116,7 @@ This gives `d`, `F` and `R_1` together.
 - With more equations than unknowns, the solver checks that they agree.
 - A singular matrix is reported as one: the equations have no solution, or more than one.
 - [`kj.solve`](solver.md#in-plain-python) takes a matrix equation as text: `kj.solve("K @ d == F")`.
+- A vector of unknown functions makes a system of differential equations, `kj.d(X)/kj.d(t) == A @ X` (see [Written with vectors](solver.md#written-with-vectors)).
 
 ## Index notation
 

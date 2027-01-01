@@ -300,6 +300,16 @@ def _is_zero(value) -> bool:
     return not hasattr(value, "units") and not hasattr(value, "free_symbols") and value == 0
 
 
+def _has_unknown_function(item) -> bool:
+    """Whether `item` is an expression with one of kiloJoule's unknown
+    functions in it, ``Unknown(units, of=t)``"""
+    if not hasattr(item, "atoms"):
+        return False
+    from sympy.core.function import AppliedUndef
+
+    return any(getattr(f.func, "kilojoule", None) is True for f in item.atoms(AppliedUndef))
+
+
 def _magnitudes(items, units):
     """The magnitudes of `items`, an array of quantities, in `units`; a
     float array, or of objects if any is an expression"""
@@ -307,6 +317,10 @@ def _magnitudes(items, units):
     for index in np.ndindex(*items.shape):
         item = items[index]
         out[index] = item.to(units).magnitude if hasattr(item, "units") else item
+    if any(_has_unknown_function(item) for item in out.flat):
+        # (not left to float(): for an unknown function's derivative at a point, sympy runs out of stack
+        # before it says that it isn't a number)
+        return out
     try:
         return out.astype(float)
     except TypeError:

@@ -182,6 +182,27 @@ y_1 = x(t_1)
     assert namespace["y_1"].to("m").magnitude == pytest.approx(_spring_exact(1.0)[0], rel=1e-9)
 
 
+@pytest.mark.parametrize("method", ["auto", "numeric"])
+def test_a_second_order_equation_of_vectors_two_masses_on_springs(method):
+    source = f'''t = kj.Variable("s")
+x_1 = Unknown("m", of=t)
+x_2 = Unknown("m", of=t)
+X = kj.vector([x_1, x_2])
+K = kj.matrix([[2*w**2, -w**2], [-w**2, 2*w**2]])
+kj.d(X, 2)/kj.d(t)**2 == -K @ X  #[solve={method}]
+kj.at(X, t=t_0) == kj.vector([Quantity(1, "m"), Quantity(1, "m")])
+kj.at(kj.d(X)/kj.d(t), t=t_0) == kj.vector([Quantity(0, "m/s"), Quantity(0, "m/s")])
+Y = kj.at(X, t=t_1)
+V = kj.at(kj.d(X)/kj.d(t), t=t_1)
+'''
+    namespace, output = _run(source, w=Quantity(2, "1/s"), t_1=Quantity(1.3, "s"))
+    how = "symbolically" if method == "auto" else "numerically"
+    assert f"**Solved** lines 7, 8 and 9 for $x_{{1}}$, $x_{{2}}$, {how}" in output and "**Not" not in output
+    # the in-phase mode: both move as cos(w t)
+    assert list(namespace["Y"].to("m").magnitude) == pytest.approx([math.cos(2.6)]*2, abs=1e-6)
+    assert list(namespace["V"].to("m/s").magnitude) == pytest.approx([-2*math.sin(2.6)]*2, abs=1e-5)
+
+
 def test_an_input_beside_the_matrix_product():
     source = TWO.replace("A @ X\n", "A @ X + B*u\n").replace(
         "kj.d(X)", "B = kj.vector([b_1, 0*b_1])\nkj.d(X)")

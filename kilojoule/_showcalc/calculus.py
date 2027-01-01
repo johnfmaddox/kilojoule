@@ -818,6 +818,8 @@ def derivative(of: Quantity | SolvedFunction | Indexed, variable: Quantity | Ind
     result = sympy.Derivative(magnitude, (symbol, order))
     if not _unknowns.is_unknown(magnitude):
         result = result.doit()
+        if isinstance(result, sympy.Basic):
+            result = with_derivatives(result)  # of a numeric solution in it: a vector of solved functions
         _sources.record_software("SymPy", "derivatives")
     of_units = getattr(of, "units", None)
     if of_units is None and units is None:
