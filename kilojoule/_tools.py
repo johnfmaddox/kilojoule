@@ -54,20 +54,23 @@ def quantity(value: Any, units: str, what: str) -> Any:
 
 def with_units(value: Any, units: Any, what: str) -> Any:
     """`value`, an input that has units, as it is if it's a quantity; 0 is
-    the same in any units, so it may be a plain number
+    the same in any units, except a temperature's, so it may be a plain
+    number
 
-    :param units: units it converts to, an angle's too; empty for an input
-        that has none, which a plain number gives
+    :param units: units it converts to, an angle's too, and "K" for a
+        temperature; empty for an input that has none, which a plain number
+        gives
     :raises TypeError: for any other number, whose units aren't known
     :raises ValueError: for a quantity whose units don't convert
     """
     if not hasattr(value, "units"):
-        if isinstance(value, numbers.Real) and value == 0:
+        if isinstance(value, numbers.Real) and value == 0 and units != "K":
             return Quantity(0.0, units)
         named = units if isinstance(units, str) else f"{units:~P}"
         if not named:
             return quantity(value, named, what)
-        given = f"the number {value!r}" if isinstance(value, numbers.Real) else f"{type(value).__name__} {value!r}"
+        given = (f"the number {value!r}" if isinstance(value, numbers.Real) else "plain numbers" if np.ndim(value)
+                 else f"{type(value).__name__} {value!r}")
         raise TypeError(f"{what} has units, so it's given as a quantity (in {named}, or anything that converts), "
                         f"not {given}")
     return quantity(value, units, what)

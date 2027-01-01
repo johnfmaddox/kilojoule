@@ -333,3 +333,42 @@ def test_each_tool_names_the_library_s_formulas_it_rests_on():
     with pytest.raises(TypeError, match="give the gas"):
         NormalShock(Ma=2.0)
     assert SI(AIR.speed_of_sound(T=Quantity(300, "K")), "m/s") == pytest.approx(math.sqrt(1.4*287.05*300), rel=2e-3)
+
+
+# -------------------------------------------------------------------- units
+
+T, P, AREA = Quantity(300, "K"), Quantity(500, "kPa"), Quantity(10, "cm^2")
+
+
+@pytest.mark.parametrize("what, given", [
+    ("the temperature", lambda: Flow(AIR, Ma=2, T=300)),
+    ("the temperature", lambda: Flow(AIR, Ma=2, T=0)),
+    ("the pressure", lambda: Flow(AIR, Ma=2, p=100)),
+    ("the velocity", lambda: Flow(AIR, V=600, T=T)),
+    ("the stagnation temperature", lambda: Flow(AIR, Ma=2, T_0=300)),
+    ("the stagnation pressure", lambda: Flow(AIR, Ma=2, p_0=500)),
+    ("the gas constant", lambda: Flow(1.4, Ma=2, T=T, R=287)),
+    ("the pressure", lambda: Flow(AIR, Ma=2, p_0=P).at(p=100)),
+    ("the temperature", lambda: NormalShock(AIR, Ma=2, T=300)),
+    ("the pressure", lambda: NormalShock(AIR, Ma=2, p=100)),
+    ("the deflection", lambda: ObliqueShock(AIR, Ma=2, theta=10)),
+    ("the shock's angle", lambda: ObliqueShock(AIR, Ma=2, beta=40)),
+    ("the turn", lambda: Expansion(AIR, Ma=2, theta=10)),
+    ("the cone's half-angle", lambda: Cone(AIR, Ma=2, theta_c=10)),
+    ("the throat's area", lambda: Nozzle(AIR, T_0=T, p_0=P, A_throat=10, p_back=P/2)),
+    ("the exit's area", lambda: Nozzle(AIR, T_0=T, p_0=P, A_throat=AREA, A_exit=30, p_back=P/2)),
+    ("the back pressure", lambda: Nozzle(AIR, T_0=T, p_0=P, A_throat=AREA, p_back=250)),
+    ("the length", lambda: Fanno(AIR, Ma=0.3, f=0.02, L=2, D=Quantity(5, "cm"))),
+    ("the diameter", lambda: Fanno(AIR, Ma=0.3, f=0.02, L=Quantity(2, "m"), D=5)),
+    ("the heat added", lambda: Rayleigh(AIR, Ma=0.3, T=T, q=100)),
+    ("the outlet's stagnation temperature", lambda: Rayleigh(AIR, Ma=0.3, T=T, T_0_out=400)),
+])
+def test_an_input_with_units_is_not_a_plain_number(what, given):
+    with pytest.raises(TypeError, match=f"^{what} has units"):
+        given()
+
+
+def test_an_input_without_units_is_a_number():
+    assert SI(Flow(1.4, Ma=2).at(A_ratio=1.5, supersonic=True).Ma) == pytest.approx(SI(Flow(1.4, Ma=Quantity(2, "")).at(
+        A_ratio=Quantity(1.5, ""), supersonic=True).Ma))
+    assert SI(Expansion(1.4, Ma=2, theta=0).Ma_2) == pytest.approx(2)           # a turn of 0 is 0 in any units

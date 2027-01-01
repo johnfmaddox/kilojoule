@@ -82,16 +82,16 @@ def _gas(gas, T, gamma, R):
                 R = Quantity(8.314462618, "J/mol/K")/gas.molar_mass
     elif gamma is None:
         gamma = gas
-    gamma = _tools.quantity(gamma, "", "the ratio of specific heats")
+    gamma = _tools.with_units(gamma, "", "the ratio of specific heats")
     if not _tools.number(gamma, "") > 1:
         raise ValueError("the ratio of specific heats is above 1")
     if R is not None:
-        R = _tools.quantity(R, "J/kg/K", "the gas constant").to("J/kg/K")
+        R = _tools.with_units(R, "J/kg/K", "the gas constant").to("J/kg/K")
     return gamma, R, name
 
 
 def _positive(value, units, what):
-    found = _tools.quantity(value, units, what)
+    found = _tools.with_units(value, units, what)
     if not _tools.number(found, units) > 0:
         raise ValueError(f"{what} must be positive")
     return found
@@ -99,21 +99,21 @@ def _positive(value, units, what):
 
 def _temperature(value, what):
     """An absolute temperature, whatever units it was given in"""
-    found = _tools.quantity(value, "K", what).to("K")
+    found = _tools.with_units(value, "K", what).to("K")
     if not _tools.number(found, "K") > 0:
         raise ValueError(f"{what} must be above absolute zero")
     return found
 
 
 def _mach(value, what="the Mach number"):
-    found = _tools.quantity(value, "", what)
+    found = _tools.with_units(value, "", what)
     if not _tools.number(found, "") > 0:
         raise ValueError(f"{what} must be positive")
     return found
 
 
 def _angle(value, what):
-    return _tools.quantity(value, "rad", what)
+    return _tools.with_units(value, "rad", what)
 
 
 def _q(value, units):
@@ -334,7 +334,7 @@ class Flow(_Tool):
         if A_ratio is not None:
             fast = _tools.number(self.Ma, "") > 1 if supersonic is None else bool(supersonic)
             Ma = _tools.propagated(lambda area, ratio: _q(_c.mach_from_area(_tools.number(area, ""), _tools.number(
-                ratio, ""), fast), ""), _tools.quantity(A_ratio, "", "the area ratio"), g)
+                ratio, ""), fast), ""), _tools.with_units(A_ratio, "", "the area ratio"), g)
         if p is not None:
             if "p_0" not in more:
                 raise TypeError("a pressure fixes the state when this flow's stagnation pressure is known")
@@ -759,7 +759,7 @@ class Expansion(_Sides):
         self._run(gamma=self.gamma, R=self.R, Ma=Ma, T=T, p=None if p is None else _positive(p, "Pa", "the pressure"),
                   theta=None if theta is None else _angle(theta, "the turn"),
                   Ma_2=None if Ma_2 is None else _mach(Ma_2, "the Mach number behind"),
-                  p_ratio=None if p_ratio is None else _tools.quantity(p_ratio, "", "the pressure ratio"))
+                  p_ratio=None if p_ratio is None else _tools.with_units(p_ratio, "", "the pressure ratio"))
         self._note("fluids.prandtl_meyer_angle", "fluids.isentropic_flow_ratio", "fluids.mach_angle")
 
     def _solve(self, given):
@@ -1439,7 +1439,7 @@ class Rayleigh(_Duct):
             raise TypeError("a heat for a unit of mass needs the gas's specific heat: " + _NEEDS_R)
         self._run(gamma=self.gamma, R=self.R, Ma=_mach(Ma), T=T,
                   p=None if p is None else _positive(p, "Pa", "the pressure"),
-                  q=None if q is None else _tools.quantity(q, "J/kg", "the heat added"),
+                  q=None if q is None else _tools.with_units(q, "J/kg", "the heat added"),
                   T_0_out=None if T_0_out is None else _temperature(T_0_out, "the outlet's stagnation temperature"))
         self._note("fluids.rayleigh_stagnation_temperature", "fluids.rayleigh_flow_ratio",
                    "fluids.isentropic_flow_ratio", "fluids.stagnation_temperature")

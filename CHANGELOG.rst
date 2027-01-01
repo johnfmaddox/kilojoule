@@ -481,7 +481,8 @@ makes them with ``--write`` (docs/migrating.md).
   any back pressure, a shock inside it included, and ``Fanno`` and
   ``Rayleigh`` ducts (docs/compressible.md). Each draws itself, shows its
   steps in a ``%%kilojoule`` cell, and follows the uncertainty of what it
-  is given into every result.
+  is given into every result. Each input that has units is a quantity; a
+  plain number there is an error.
 - ``kj.pipes`` has pipe systems (docs/pipes.md): a ``Pipe`` with its
   fittings, pipes in series and in ``Parallel``, a ``Pump`` by its curve
   (at another speed, in series and in parallel), and a ``System`` that

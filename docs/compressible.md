@@ -81,6 +81,10 @@ Ma_1 = nozzle.Ma_shock_1
 
 Every relation used is a formula of [the library](formulas.md) too, with its figure and its source: `nozzle.formulas` lists the ones a solution rests on.
 
+> [!note] Units
+>
+> An input that has units is a quantity: `Quantity(300, 'K')`, and `Quantity(10, 'deg')` for an angle, since 10 could be in degrees or in radians. A plain number there is an error, except 0, which is the same in any units but a temperature's. A Mach number, a ratio and a friction factor have no units, so they're plain numbers.
+
 ## The gas
 
 The gas is an ideal gas with constant specific heats. Give it one of two ways:
