@@ -37,7 +37,7 @@ A schematic is drawn in drawing units: 1 u is half an inch at the figure's print
 
 `plot_axes("full", 3.4)` gives a plot's axes: the width is `"full"` (6.5 in), `"two-thirds"`, `"half"` or a number of inches, and the height is in inches.
 
-`save(fig, name, folder)` writes an SVG (for notebooks), a PDF (for LaTeX) and a PNG, all with a transparent background.
+`save(fig, name, folder)` writes an SVG (for notebooks), a PDF (for LaTeX) and a PNG, all with a transparent background. If the edge of a `plot_axes()` figure would cut a label off, it makes the plot smaller to fit it.
 
 ## Labels
 
@@ -50,7 +50,7 @@ A schematic is drawn in drawing units: 1 u is half an inch at the figure's print
 
 A word in a subscript is set upright, as in a calculation: `label(ax, xy, "T_{sat}")` shows $T_{\mathrm{sat}}$. A subscript after primes sits under them: `q''_s` shows $q_s''$. `save()` does the same for the math in any other text of the figure, and capitalizes the axis labels of a plot: `pressure (kPa)` becomes "Pressure (kPa)".
 
-Give values as quantities, not text, so the units are always set the same way. `qty(q, 1)` rounds to one decimal place. Other keywords (`ha`, `va`, `color`, `bbox`, `gid`) go to matplotlib's `ax.text`; `bbox=caption_box()` puts a see-through gray box with a hairline border behind a label over a pattern.
+Give values as quantities, not text, so the units are always set the same way. `qty(q, 1)` rounds to one decimal place, and writes a number that would round to zero with a power of ten. Other keywords (`ha`, `va`, `color`, `bbox`, `gid`) go to matplotlib's `ax.text`; `bbox=caption_box()` puts a see-through gray box with a hairline border behind a label over a pattern.
 
 ## Parts
 
@@ -62,7 +62,7 @@ Give values as quantities, not text, so the units are always set the same way. `
 | `section_lines(ax, patch, "metal")` | the section lines of `metal` or `masonry` over any matplotlib patch, such as a ring |
 | `heat_arrow`, `flow_arrow`, `radiation_arrow` `(ax, start, end)` | heat transfer (broad), fluid motion (thin, with a swept-back head), radiation (wavy). `flow_arrow` curves with `bend=0.3` |
 | `axis_arrow(ax, start, end)` | the direction of a coordinate, such as x along a fin: thin and black, so that it isn't read as a flow |
-| `dimension(ax, p1, p2, offset, "L", value)` | a dimension line, `offset` to the left of the direction from `p1` to `p2`. Its arrows go outside when there's no room for them between the points; `arrows="inside"` or `"outside"` decides it yourself |
+| `dimension(ax, p1, p2, offset, "L", value)` | a dimension line, `offset` to the left of the direction from `p1` to `p2`. Its arrows go outside when there's no room for them between the points; `arrows="inside"` or `"outside"` decides it yourself. A label too wide for its place beside the line is moved out to clear it |
 | `center_mark(ax, center, r)`, `guide(ax, p1, p2)` | a circle's center, a dotted alignment line |
 | `marker(ax, xy, 1)` | a number in a circle, for a location the problem asks about |
 | `sun(ax, center)` | the sun, as a source of radiation |

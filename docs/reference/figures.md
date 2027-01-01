@@ -78,7 +78,7 @@ Drawing a schematic in kiloJoule's figure style, and the ready-made parts and co
 | Name | What it does | Guide |
 | --- | --- | --- |
 | `kj.figures.heat_arrow()` | heat transfer: a broad filled arrow | [Parts](../figures.md#parts) |
-| `kj.figures.flow_arrow()` | fluid motion: a thin arrow with an open head | [Parts](../figures.md#parts) |
+| `kj.figures.flow_arrow()` | fluid motion: a thin arrow with a filled, swept-back head | [Parts](../figures.md#parts) |
 | `kj.figures.radiation_arrow()` | radiation: a wavy arrow | [Parts](../figures.md#parts) |
 | `kj.figures.dimension()` | a dimension between two points | [Parts](../figures.md#parts) |
 | `kj.figures.center_mark()`, `kj.figures.marker()`, `kj.figures.guide()` | a circle's center mark, a numbered callout, a dotted guide line | [Parts](../figures.md#parts) |
@@ -126,7 +126,7 @@ These draw with [schemdraw](https://schemdraw.readthedocs.io), in the figure sty
 
 | Name | What it does |
 | --- | --- |
-| `kj.gallery.search()` | the parts that match some words, as a table with their pictures |
+| `kj.gallery.search()` | the parts that match some words, as a table |
 | `kj.gallery.get()` | one part, with its code to copy |
 | `kj.gallery.ids()` | every part's ID |
 

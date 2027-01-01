@@ -276,7 +276,8 @@ def save(fig: Any, stem: str, outdir: str | Path, pgf: bool = False) -> None:
     r"""Write a figure as SVG, PDF and PNG, and close it
 
     The SVG is for notebooks and Markdown, the PDF for LaTeX, and the PNG
-    for a preview. With the LaTeX engine, the SVG and the PNG are made from
+    for a preview. A plot from :func:`plot_axes` whose labels would be cut
+    off at the figure's edge is made smaller, to fit them. With the LaTeX engine, the SVG and the PNG are made from
     the PDF, which needs ``pdftocairo`` (part of Poppler).
 
     A wall, written to the folder ``attachments``, which is made if
@@ -351,9 +352,14 @@ def unit_text(units: Any) -> str:
         h = Quantity(25, "W/(m^2*K)")       # a convection coefficient
         kj.figures.unit_text(h.units)       # 'W/(m$^{2}$·K)', which a figure shows as W/(m²·K)
 
-    :param units: the units, as a quantity has them: ``h.units``
+    :param units: the units, as a quantity has them, ``h.units``, or as
+        text, ``"W/(m^2*K)"``
     :returns: the text
     """
+    if isinstance(units, str):
+        from kilojoule.units import Quantity
+
+        units = Quantity(1, units).units
     reg = units._REGISTRY
     items = sorted(units._units.items(), key=lambda kv: _unit_rank(kv[0]))
 
@@ -386,11 +392,15 @@ def qty(q: Quantity, digits: int | None = None) -> str:
 
     :param q: the quantity
     :param digits: how many decimal places to round it to (default: as it
-        is, to at most six significant figures)
+        is, to at most six significant figures). A number that would round
+        to zero is written with a power of ten instead, with as many
+        decimal places: 5.67×10⁻⁸
     :returns: the text
     """
     m = q.magnitude
     num = _digits.as_text(m, 6) if digits is None else _digits.to_places(m, digits)
+    if digits is not None and m != 0 and float(num) == 0:
+        num = f"{_digits.half_up(m, digits + 1):.{digits}e}"
     num, _, exponent = num.partition("e")  # 5.67e-08 is 5.67×10^{-8}
     num = num.replace("-", "−")
     if exponent:
@@ -445,6 +455,7 @@ def _finish_text(fig: Figure) -> None:
         return _MATH_RE.sub(lambda m: f"${_upright_subscripts(m[1])}$", text)
 
     wider = []
+    _keep_inside_plot(fig)
     for ax in fig.axes:
         for axis in (ax.xaxis, ax.yaxis):
             written = axis.label.get_text()
@@ -461,6 +472,25 @@ def _finish_text(fig: Figure) -> None:
             text.set_text(styled)
     if wider:
         _keep_inside(fig, wider)
+
+
+def _keep_inside_plot(fig: Figure) -> None:
+    """Make room for the labels of a figure from :func:`plot_axes`, when its
+    edge cuts one off. A plot that already holds them keeps its layout"""
+    if not getattr(fig, "_kj_plot", False) or fig.get_layout_engine() is not None:
+        return
+    fig.draw_without_rendering()
+    edge = 0.5  # a pixel's rounding
+    for ax in fig.axes:
+        for part in (ax.xaxis, ax.yaxis, ax.title):
+            if not (ax.get_visible() and part.get_visible()):
+                continue
+            box = part.get_window_extent() if part is ax.title else part.get_tightbbox()
+            if box is None or not (box.width and box.height):
+                continue
+            if (box.x0 < -edge or box.y0 < -edge or box.x1 > fig.bbox.width + edge or box.y1 > fig.bbox.height + edge):
+                fig.tight_layout(pad=0.5)
+                return
 
 
 def _keep_inside(fig: Figure, labels: list) -> None:
@@ -738,7 +768,7 @@ def batt(ax: Axes, x: float, y: float, w: float, h: float, clip: Any = None, zor
     :param y: the bottom edge
     :param w: the width
     :param h: the height
-    :param clip: a shape to keep the curve inside
+    :param clip: a shape to keep the curve inside (default: the rectangle)
     :param zorder: its place in the drawing order: a higher number is drawn on top
     :returns: the curve
     """
@@ -750,8 +780,7 @@ def batt(ax: Axes, x: float, y: float, w: float, h: float, clip: Any = None, zor
     v = -d + b * t - d * np.sin(t)  # along it
     xs, ys = (x + u, y + v) if h >= w else (x + v, y + u)
     (line,) = ax.plot(xs, ys, ls="-", color=HATCH, lw=LW["hatch"] * 1.4, zorder=zorder)
-    if clip is not None:
-        line.set_clip_path(clip)
+    line.set_clip_path(Rectangle((x, y), w, h, transform=ax.transData) if clip is None else clip)
     return line
 
 
@@ -950,7 +979,7 @@ def dimension(ax: Axes, p1: tuple[float, float], p2: tuple[float, float], offset
         fig, ax = fs.canvas(6.5, 3.4)
         fs.material(ax, 1.5, 1.2, 3, 1.6, "metal")      # a plate
         fs.dimension(ax, (1.5, 1.2), (4.5, 1.2), -0.5, "L", Quantity(12, "mm"))             # under it
-        fs.dimension(ax, (4.5, 1.2), (4.5, 2.8), -0.5, "t", role="unknown", ha="left")      # beside it
+        fs.dimension(ax, (4.5, 1.2), (4.5, 2.8), -0.5, "t", role="unknown")                 # beside it
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param p1: one point, ``(x, y)``, in drawing units
@@ -964,7 +993,10 @@ def dimension(ax: Axes, p1: tuple[float, float], p2: tuple[float, float], offset
     :param gap: the space between each point and its extension line
     :param label_side: which side of the dimension line the label is on:
         1 for away from the points, -1 for toward them
-    :param label_pad: how far the label is from the dimension line
+    :param label_pad: how far the label's center is from the dimension
+        line. A label too wide for that, as beside a vertical line, is
+        moved out until it clears the line, unless you give its ``ha``,
+        ``va`` or ``bbox``, or a `label_pad` of 0
     :param size: the size of the label's type
     :param role: ``"given"``, or ``"unknown"`` for a length to find
     :param extend: how far the extension lines go past the dimension line
@@ -997,8 +1029,35 @@ def dimension(ax: Axes, p1: tuple[float, float], p2: tuple[float, float], offset
     if text is not None or sym is not None:
         if text is not None:
             label_kw.setdefault("color", INK)
-        label(ax, mid, sym, value, role=role, size=size, text=text, **label_kw)
+        written = label(ax, mid, sym, value, role=role, size=size, text=text, **label_kw)
+        if label_pad > 0 and not {"ha", "va", "bbox"} & label_kw.keys():
+            _clear_of_line(ax, written, q1, label_side * sgn * n)
     return q1, q2
+
+
+def _turned_corners(box: Any, degrees: float) -> np.ndarray:
+    """The corners of a box turned about its center"""
+    corners = box.corners()
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    center = corners.mean(axis=0)
+    return (corners - center) @ np.array([[c, s], [-s, c]]) + center
+
+
+def _clear_of_line(ax: Axes, text: Text, point: np.ndarray, away: np.ndarray, space: float = 0.1) -> None:
+    """Move a label that reaches over a line through `point` off it, in the
+    direction `away`, a unit vector at right angles to the line"""
+    turned = text.get_rotation()
+    text.set_rotation(0)  # the box of slanted text is larger than the text
+    try:
+        box = text.get_window_extent()
+    except ValueError:  # LaTeX that only LaTeX can set, so its size isn't known
+        return
+    finally:
+        text.set_rotation(turned)
+    corners = ax.transData.inverted().transform(_turned_corners(box, turned))
+    nearest = ((corners - point) @ away).min()
+    if nearest < 0:
+        text.set_position(np.asarray(text.get_position()) + (space - nearest) * away)
 
 
 def center_mark(ax: Axes, c: tuple[float, float], r: float, zorder: float = 6) -> None:
@@ -1021,7 +1080,7 @@ def center_mark(ax: Axes, c: tuple[float, float], r: float, zorder: float = 6) -
     ax.plot([x, x], [y - k, y + k], ls="-", color=INK2, lw=LW["thin"] * 0.8, zorder=zorder)
 
 
-def marker(ax: Axes, xy: tuple[float, float], text: str, r: float = 0.24, zorder: float = 8) -> None:
+def marker(ax: Axes, xy: tuple[float, float], text: str | int, r: float = 0.24, zorder: float = 8) -> None:
     """Draw a numbered callout: a number in a white circle, for a figure
     that asks about places on it::
 
@@ -1225,6 +1284,7 @@ def plot_axes(width: str | float = "full", height: float = 3.4) -> tuple[Figure,
     """
     _check_style()
     fig, ax = plt.subplots(figsize=(WIDTHS[width] if isinstance(width, str) else width, height))
+    fig._kj_plot = True  # save() makes room for its labels
     _sources.record_software("Matplotlib", "plots")
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)

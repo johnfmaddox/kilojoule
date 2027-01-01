@@ -86,9 +86,18 @@ def test_drawing_without_the_style_warns(draw):
     (Quantity(2, "L"), None, "2$\\,$L"),
     (Quantity(0.8, ""), None, "0.8"),
     (Quantity(3, "1/s"), None, "3$\\,$1/s"),
+    (Quantity(5.67e-8, "W/m^2/K^4"), 2, "5.67×10$^{-8}$$\\,$W/(m$^{2}$·K$^{4}$)"),
+    (Quantity(-0.004, "m"), 1, "−4.0×10$^{-3}$$\\,$m"),
+    (Quantity(0.05, "m"), 1, "0.1$\\,$m"),
+    (Quantity(0, "m"), 2, "0.00$\\,$m"),
 ])
 def test_qty(q, digits, text):
     assert fs.qty(q, digits) == text
+
+
+def test_units_are_a_quantitys_or_text():
+    assert fs.unit_text("W/(m^2*K)") == fs.unit_text(Quantity(1, "W/(m^2*K)").units) == "W/(m$^{2}$·K)"
+    assert fs.unit_text("degC") == "°C"
 
 
 def test_labels():
@@ -143,6 +152,28 @@ def test_a_dimension_line_is_offset_to_the_left_of_its_direction():
     fig, ax = fs.canvas(4, 4)
     q1, q2 = fs.dimension(ax, (1, 1), (3, 1), 0.5, "L")
     assert tuple(q1) == (1, 1.5) and tuple(q2) == (3, 1.5)
+
+
+@pytest.mark.parametrize("p1, p2", [((2, 1), (2, 3)), ((2, 3), (2, 1)), ((1, 1), (2, 3)), ((1, 2), (4, 2))])
+@pytest.mark.parametrize("offset, side", [(0.5, 1), (-0.5, 1), (0.5, -1)])
+def test_a_dimensions_label_clears_its_line(p1, p2, offset, side):
+    fig, ax = fs.canvas(6, 4)
+    q1, q2 = fs.dimension(ax, p1, p2, offset, "t", Quantity(125, "mm"), label_side=side)
+    corners = ax.transData.inverted().transform(ax.texts[-1].get_window_extent().corners())
+    along = (q2 - q1)/np.hypot(*(q2 - q1))
+    across = (corners - q1) @ np.array([-along[1], along[0]])
+    assert across.min() > 0 or across.max() < 0
+
+
+def test_a_dimensions_label_stays_where_it_was_put():
+    fig, ax = fs.canvas(6, 4)
+    fs.dimension(ax, (1, 1), (4, 1), 0.5, "L")                    # room enough
+    fs.dimension(ax, (2, 1), (2, 3), -0.5, "t", ha="left")
+    fs.dimension(ax, (2, 1), (2, 3), -0.5, "t", label_pad=0)      # on the line, as asked
+    fs.dimension(ax, (1, 1), (3, 3), 0, "H", Quantity(1.2, "m"), rotation=45)     # along a slanted line
+    places = [(2.5, 1.72), (2.72, 2), (2.5, 2), (2 - 0.22/2**0.5, 2 + 0.22/2**0.5)]
+    assert [t.get_position() for t in ax.texts] == [pytest.approx(at) for at in places]
+    assert ax.texts[-1].get_rotation() == 45
 
 
 def heads(ax):
@@ -206,6 +237,32 @@ def test_a_capitalized_axis_label_stays_inside_the_figure(tmp_path):
     box = ax.xaxis.label.get_window_extent()
     assert ax.xaxis.label.get_text() == "Distance from the Wall, m"
     assert box.x0 >= -0.5 and box.x1 <= fig.bbox.width + 0.5
+
+
+def test_a_plots_labels_are_not_cut_off_when_it_is_saved(tmp_path):
+    fig, ax = fs.plot_axes("half", 2)
+    ax.set_xlabel("Distance from the base (cm)")
+    ax.set_ylabel("Temperature (°C)")
+    fs.save(fig, "plot", tmp_path)
+    for axis in (ax.xaxis, ax.yaxis):
+        box = axis.get_tightbbox()
+        assert box.x0 >= 0 and box.y0 >= 0 and box.x1 <= fig.bbox.width and box.y1 <= fig.bbox.height
+
+
+def test_a_plot_that_holds_its_labels_keeps_its_layout(tmp_path):
+    fig, ax = fs.plot_axes("full", 3.4)
+    fig.subplots_adjust(left=0.2, bottom=0.3)
+    ax.set_xlabel("x")
+    before = ax.get_position().bounds
+    fs.save(fig, "plot", tmp_path)
+    assert ax.get_position().bounds == before
+
+
+def test_insulations_pattern_stays_in_its_rectangle():
+    fig, ax = fs.canvas(6, 3)
+    line = fs.batt(ax, 1, 0.7, 3, 1)
+    box = line.get_clip_box()
+    assert ax.transData.inverted().transform_bbox(box).bounds == pytest.approx((1, 0.7, 3, 1))
 
 
 def test_a_coordinates_arrow_is_not_drawn_as_a_flow():
