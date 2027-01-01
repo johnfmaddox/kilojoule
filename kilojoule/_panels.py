@@ -42,11 +42,11 @@ if TYPE_CHECKING:
 __all__ = ["Panels", "naca4"]
 
 
-def naca4(digits: str, n: int = 120, chord: Any = 1.0) -> tuple[np.ndarray, np.ndarray]:
+def naca4(digits: str, n: int = 120, chord: Any = None) -> tuple[np.ndarray, np.ndarray]:
     """The outline of a NACA four-digit airfoil, as points for
     :class:`Panels`::
 
-        x, y = kj.flow.naca4("2412")
+        x, y = kj.flow.naca4("2412", chord=Quantity(1.5, "m"))
 
     The first digit is the largest camber in hundredths of the chord, the
     second where it is in tenths of the chord, and the last two the
@@ -57,7 +57,8 @@ def naca4(digits: str, n: int = 120, chord: Any = 1.0) -> tuple[np.ndarray, np.n
 
     :param digits: the four digits, as text: ``"0012"``, ``"2412"``
     :param n: how many panels the points make, an even number
-    :param chord: the chord's length, a number or a quantity (default: 1)
+    :param chord: the chord's length, a quantity. Without one the points are
+        fractions of the chord, numbers: the airfoil's shape
     :returns: the x and the y of the points, two arrays, with the first
         point again at the end; quantities if the chord is one
     """
@@ -85,9 +86,10 @@ def naca4(digits: str, n: int = 120, chord: Any = 1.0) -> tuple[np.ndarray, np.n
     lower = np.column_stack([along + half*np.sin(angle), line - half*np.cos(angle)])
     points = np.vstack([upper[::-1], lower[1:]])                          # trailing edge, upper, leading edge, lower, trailing edge
     points[0] = points[-1] = (1.0, 0.0)
-    if hasattr(chord, "units"):
-        return Quantity(points[:, 0]*chord.magnitude, chord.units), Quantity(points[:, 1]*chord.magnitude, chord.units)
-    return points[:, 0]*float(chord), points[:, 1]*float(chord)
+    if chord is None:
+        return points[:, 0], points[:, 1]
+    chord = _tools.with_units(chord, "m", "the chord")
+    return Quantity(points[:, 0]*chord.magnitude, chord.units), Quantity(points[:, 1]*chord.magnitude, chord.units)
 
 
 def _influence(points, nodes):
@@ -166,7 +168,7 @@ class Panels:
     """The potential flow of a uniform stream around a body of any shape,
     by the panel method::
 
-        x, y = kj.flow.naca4("2412", n=160)
+        x, y = kj.flow.naca4("2412", n=160, chord=Quantity(1, "m"))
         wing = kj.flow.Panels(x, y, U=Quantity(40, "m/s"), alpha=Quantity(4, "deg"))
         wing.C_l, wing.C_m, wing.circulation
         wing.plot()
@@ -178,7 +180,7 @@ class Panels:
     edge: give ``lifting=False`` and it has no circulation.
 
     :param x: the x of the outline's corners, in order around the body,
-        an array of numbers or a quantity
+        an array with its units
     :param y: the y of the corners
     :param U: the stream's speed
     :param alpha: the angle of the stream above the x axis, the angle of
@@ -188,11 +190,13 @@ class Panels:
     """
 
     def __init__(self, x: Any, y: Any, U: Any, alpha: Any = 0.0, *, lifting: bool = True) -> None:
-        units = getattr(x, "units", None)
-        if (units is None) != (getattr(y, "units", None) is None):
-            raise TypeError("give the corners' x and y both as numbers or both as quantities")
-        xs = np.asarray(x.magnitude if units is not None else x, dtype=float).ravel()
-        ys = np.asarray(y.to(units).magnitude if units is not None else y, dtype=float).ravel()
+        if not hasattr(x, "units") or not hasattr(y, "units"):
+            raise TypeError("the outline's corners have units, so x and y are arrays with theirs, as in "
+                            "Quantity(x, 'm') or, for an airfoil, kj.flow.naca4('2412', chord=Quantity(1, 'm'))")
+        x, y = _tools.quantity(x, "m", "the corners' x"), _tools.quantity(y, "m", "the corners' y")
+        units = x.units
+        xs = np.asarray(x.magnitude, dtype=float).ravel()
+        ys = np.asarray(y.to(units).magnitude, dtype=float).ravel()
         if xs.shape != ys.shape or len(xs) < 4:
             raise ValueError("the outline is four corners or more, with an x and a y for each")
         nodes = np.column_stack([xs, ys])
@@ -206,10 +210,10 @@ class Panels:
         if doubled < 0:          # clockwise: turned around, keeping the first corner first
             nodes = np.vstack([nodes[:1], nodes[:0:-1]])
         self._nodes = np.vstack([nodes, nodes[:1]])
-        self._length_units = units if units is not None else Quantity(1.0, "m").units
+        self._length_units = units
         self.lifting = bool(lifting)
-        self.U = _tools.quantity(U, "m/s", "the stream's speed")
-        self.alpha = _tools.quantity(alpha, "rad", "the stream's angle")
+        self.U = _tools.with_units(U, "m/s", "the stream's speed")
+        self.alpha = _tools.with_units(alpha, "rad", "the stream's angle")
         if not _tools.number(self.U, "m/s") > 0:
             raise ValueError("the stream's speed must be positive")
         self._velocity_units = self.U.units
@@ -318,18 +322,18 @@ class Panels:
         :param rho: the fluid's density
         :returns: the lift for a unit of span
         """
-        rho = _tools.quantity(rho, "kg/m^3", "the density")
+        rho = _tools.with_units(rho, "kg/m^3", "the density")
         return (-rho*self.U*self.circulation).to("N/m")
 
     def velocity(self, x: Any, y: Any) -> Any:
         """The velocity at points of the flow: the stream's plus what
         every panel gives
 
-        :param x: the points' x, numbers in the outline's units or a
-            quantity
+        :param x: the points' x, a quantity
         :param y: the points' y
         :returns: its x and y components, two arrays of the points' shape
         """
+        x, y = (_tools.with_units(value, self._length_units, f"the points' {name}") for name, value in (("x", x), ("y", y)))
         u, v = self._velocity_numbers(_in(x, self._length_units), _in(y, self._length_units))
         return Quantity(u, self._velocity_units), Quantity(v, self._velocity_units)
 

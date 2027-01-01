@@ -101,6 +101,10 @@ Every relation used is a formula of [the library](formulas.md) too, with its fig
 | `kj.flow.Field(V, kj.Cylindrical(r, theta))` | in polar coordinates: the components are along r and around the origin |
 | `kj.flow.Field(V, xy, time=t)` | a flow that changes with time |
 
+> [!note] Units
+>
+> An input that has units is a quantity: `Quantity(10, 'm/s')`, and `Quantity(30, 'deg')` for an angle, since 30 could be in degrees or in radians. A plain number there is an error, except 0, which is the same in any units. The ranges of a window, as in `plot(x=(0, 10), y=(-5, 5))`, may be numbers: they're in the coordinates' units, like the plot's axes.
+
 The coordinates are [variables](matrices.md#vector-calculus). In a `%%kilojoule` cell `x = kj.Variable('m')` takes its name from the line. In plain Python give it: `kj.Variable('m', name='x')`.
 
 ![The velocity at a point of a streamline, with its components u and v](../kilojoule/formulas/fluids/figures/velocity_field.svg)
@@ -301,8 +305,9 @@ In a steady flow the streamlines are also the paths of the particles. In a flow 
 t = kj.Variable('s', name='t')
 steady = Quantity(1.0, 'm/s') + 0*x/Quantity(1, 's')
 waving = kj.flow.Field(kj.vector([steady, Quantity(1.0, 'm/s')*np.sin(Quantity(2.0, '1/s')*t) + 0*x/Quantity(1, 's')]), xy, time=t)
-path = waving.pathline((0, 3), x=Quantity(0, 'm'), y=Quantity(0, 'm'))
-streak = waving.streakline((0, 3), x=Quantity(0, 'm'), y=Quantity(0, 'm'))
+times = (Quantity(0, 's'), Quantity(3, 's'))
+path = waving.pathline(times, x=Quantity(0, 'm'), y=Quantity(0, 'm'))
+streak = waving.streakline(times, x=Quantity(0, 'm'), y=Quantity(0, 'm'))
 plt.plot(path.x, path.y, label='the path of the particle that starts at the origin')
 plt.plot(streak.x, streak.y, '--', label='dye let out at the origin, seen at 3 s')
 plt.legend();
@@ -582,12 +587,12 @@ These are first-order estimates, as a function's values are with [Monte Carlo](u
 
 ## A body of any shape: the panel method
 
-`kj.flow.Panels(x, y, U=..., alpha=...)` finds the potential flow around a body given by the corners of its outline. `kj.flow.naca4('2412')` gives the outline of a NACA four-digit airfoil.
+`kj.flow.Panels(x, y, U=..., alpha=...)` finds the potential flow around a body given by the corners of its outline. `kj.flow.naca4('2412', chord=...)` gives the outline of a NACA four-digit airfoil.
 
 ![A body's outline as straight panels, and the distances and the angle that give the velocity one panel's source or vortex puts at a point](../kilojoule/formulas/fluids/figures/panel_method.svg)
 
 ```python
-x_w, y_w = kj.flow.naca4('2412', n=160)
+x_w, y_w = kj.flow.naca4('2412', n=160, chord=Quantity(1, 'm'))
 wing = kj.flow.Panels(x_w, y_w, U=Quantity(40.0, 'm/s'), alpha=Quantity(4.0, 'deg', uncertainty=0.5))
 wing.plot(color='pressure');
 ```

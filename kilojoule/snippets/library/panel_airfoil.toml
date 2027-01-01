@@ -5,8 +5,8 @@ description = "The pressure along a NACA four-digit airfoil at an angle of attac
 imports = ["matplotlib"]
 preset = "fluids"
 code = '''
-x_w, y_w = kj.flow.naca4('${1:2412}', n=${2:160})
-wing = kj.flow.Panels(x_w, y_w, U=Quantity(${3:40}, 'm/s'), alpha=Quantity(${4:4}, 'deg'))
+x_w, y_w = kj.flow.naca4('${1:2412}', n=${2:160}, chord=Quantity(${3:1}, 'm'))
+wing = kj.flow.Panels(x_w, y_w, U=Quantity(${4:40}, 'm/s'), alpha=Quantity(${5:4}, 'deg'))
 wing.plot_pressure()
 plt.show()
 wing   # its results as a table; each is also a value: wing.C_l, wing.C_m$0

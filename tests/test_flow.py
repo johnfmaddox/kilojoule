@@ -122,9 +122,9 @@ def test_a_particle_follows_a_flow_that_changes_with_time():
     level = Quantity(1.0, "m/s") + 0*x/Quantity(1, "s")
     flow = kj.flow.Field(kj.vector([level, Quantity(1.0, "m/s")*np.sin(Quantity(2.0, "1/s")*t) + 0*x/Quantity(1, "s")]), xy,
                          time=t)
-    path = flow.pathline((0, 3), **point(0, 0))
+    path = flow.pathline((0, Quantity(3, "s")), **point(0, 0))
     assert SI(path.x[-1], "m") == pytest.approx(3.0) and SI(path.y[-1], "m") == pytest.approx((1 - math.cos(6))/2, rel=1e-6)
-    streak = flow.streakline((0, 3), **point(0, 0), n=20)
+    streak = flow.streakline((0, Quantity(3, "s")), **point(0, 0), n=20)
     assert len(streak.x.magnitude) == 20 and SI(streak.x[0], "m") == pytest.approx(0.0)
     # the local acceleration: the velocity's change with time at a place
     assert float(kj.at(flow.acceleration[1], t=Quantity(0.0, "s")).magnitude) == pytest.approx(2.0)
@@ -292,16 +292,18 @@ def test_the_flows_are_drawn():
 
 def test_the_panel_method_finds_the_flow_around_a_cylinder():
     angles = np.linspace(0, 2*np.pi, 121)[:-1]
-    body = kj.flow.Panels(np.cos(angles), np.sin(angles), U=Quantity(10.0, "m/s"), lifting=False)
+    body = kj.flow.Panels(Quantity(np.cos(angles), "m"), Quantity(np.sin(angles), "m"), U=Quantity(10.0, "m/s"),
+                          lifting=False)
     around = np.arctan2(body.y.magnitude, body.x.magnitude)
     assert np.allclose(body.C_p.magnitude, 1 - 4*np.sin(around)**2, atol=1e-10)
     assert float(body.C_d_pressure) == pytest.approx(0.0, abs=1e-12) and float(body.gamma.magnitude) == 0
-    u, _ = body.velocity(np.array([0.0, 2.0]), np.array([2.0, 0.0]))
+    u, _ = body.velocity(Quantity([0.0, 2.0], "m"), Quantity([2.0, 0.0], "m"))
     assert SI(u[0], "m/s") == pytest.approx(12.5, rel=3e-3) and SI(u[1], "m/s") == pytest.approx(7.5, rel=5e-3)
 
 
 def test_the_panel_method_lifts_an_airfoil():
-    wing = kj.flow.Panels(*kj.flow.naca4("2412", n=160), U=Quantity(40.0, "m/s"), alpha=Quantity(4.0, "deg"))
+    chord = Quantity(1.0, "m")
+    wing = kj.flow.Panels(*kj.flow.naca4("2412", n=160, chord=chord), U=Quantity(40.0, "m/s"), alpha=Quantity(4.0, "deg"))
     # the circulation and the pressures give the same lift, and no drag
     assert float(wing.C_l) == pytest.approx(float(wing.C_l_pressure), rel=2e-3)
     assert float(wing.C_d_pressure) == pytest.approx(0.0, abs=1e-3)
@@ -309,12 +311,13 @@ def test_the_panel_method_lifts_an_airfoil():
     assert float(wing.C_l) == pytest.approx(float(F.circulation_lift_coefficient(
         Gamma_c=wing.circulation, U=wing.U, c=wing.chord)))
     assert SI(wing.lift(Quantity(1.2, "kg/m^3")), "N/m") == pytest.approx(float(wing.C_l)*0.5*1.2*40**2)
-    level = kj.flow.Panels(*kj.flow.naca4("0012", n=160), U=Quantity(40.0, "m/s"))
+    level = kj.flow.Panels(*kj.flow.naca4("0012", n=160, chord=chord), U=Quantity(40.0, "m/s"))
     assert float(level.C_l) == pytest.approx(0.0, abs=1e-9)
     # more panels change the answer little
-    fine = kj.flow.Panels(*kj.flow.naca4("2412", n=240), U=Quantity(40.0, "m/s"), alpha=Quantity(4.0, "deg"))
+    fine = kj.flow.Panels(*kj.flow.naca4("2412", n=240, chord=chord), U=Quantity(40.0, "m/s"),
+                          alpha=Quantity(4.0, "deg"))
     assert float(fine.C_l) == pytest.approx(float(wing.C_l), rel=5e-3)
-    unsure = kj.flow.Panels(*kj.flow.naca4("2412", n=80), U=Quantity(40.0, "m/s"),
+    unsure = kj.flow.Panels(*kj.flow.naca4("2412", n=80, chord=chord), U=Quantity(40.0, "m/s"),
                             alpha=Quantity(4.0, "deg", uncertainty=0.5))
     assert uncertainty.spread_of(unsure.C_l) is not None and uncertainty.spread_of(unsure.C_p) is not None
     steps = wing.steps()
@@ -323,6 +326,88 @@ def test_the_panel_method_lifts_an_airfoil():
         plt.close(axes.figure)
     with pytest.raises(ValueError, match="four digits"):
         kj.flow.naca4("12")
+
+
+def test_an_airfoil_has_the_chord_it_is_given():
+    shape, _ = kj.flow.naca4("2412", n=80)
+    assert not hasattr(shape, "units") and shape.max() == 1.0          # fractions of the chord
+    small, large = (kj.flow.Panels(*kj.flow.naca4("2412", n=80, chord=chord), U=Quantity(40.0, "m/s"),
+                                   alpha=Quantity(4.0, "deg")) for chord in (Quantity(50, "cm"), Quantity(2, "m")))
+    assert SI(small.chord, "m") == pytest.approx(0.5) and SI(large.chord, "m") == pytest.approx(2.0)
+    assert float(small.C_l) == pytest.approx(float(large.C_l))
+    assert SI(large.circulation, "m^2/s") == pytest.approx(4*SI(small.circulation, "m^2/s"))
+
+
+# -------------------------------------------------------------------- units
+
+U, M, GAMMA, K = Quantity(10.0, "m/s"), Quantity(4.0, "m^2/s"), Quantity(-50.0, "m^2/s"), Quantity(40.0, "m^3/s")
+ONE, RHO = Quantity(1.0, "m"), Quantity(1.2, "kg/m^3")
+
+
+def waving():
+    t = kj.Variable("s", name="t")
+    return kj.flow.Field(kj.vector([Quantity(1.0, "m/s") + 0*x/Quantity(1, "s"),
+                                    Quantity(1.0, "m/s")*np.sin(Quantity(2.0, "1/s")*t) + 0*x/Quantity(1, "s")]),
+                         xy, time=t)
+
+
+@pytest.mark.parametrize("what, given", [
+    ("the stream's speed", lambda: kj.flow.uniform(10)),
+    ("the stream's angle", lambda: kj.flow.uniform(U, 30)),
+    ("a source's strength", lambda: kj.flow.source(4)),
+    ("a source's position", lambda: kj.flow.source(M, at=(1, 0))),
+    ("a sink's strength", lambda: kj.flow.sink(4)),
+    ("a vortex's circulation", lambda: kj.flow.vortex(-50)),
+    ("a doublet's strength", lambda: kj.flow.doublet(40)),
+    ("the doublet's angle", lambda: kj.flow.doublet(K, angle=0.5)),
+    ("a corner flow's strength", lambda: kj.flow.corner(3)),
+    ("the reference distance", lambda: kj.flow.corner(M, r_ref=2)),
+    ("the distance a", lambda: kj.flow.Oval(U, M, 1)),
+    ("the radius", lambda: kj.flow.Cylinder(U, 2)),
+    ("the circulation", lambda: kj.flow.Cylinder(U, ONE, -50)),
+    ("the angle", lambda: kj.flow.Cylinder(U, ONE).surface_velocity(90)),
+    ("the angle", lambda: kj.flow.HalfBody(U, M).surface(70)),
+    ("the density", lambda: kj.flow.Cylinder(U, ONE, GAMMA).lift(1.2)),
+    ("the density", lambda: kj.flow.uniform(U).pressure(1.2, V_ref=U)),
+    ("the reference pressure", lambda: kj.flow.uniform(U).pressure(RHO, 100, V_ref=U)),
+    ("the reference speed", lambda: kj.flow.uniform(U).pressure(RHO, V_ref=10)),
+    ("the free stream's speed", lambda: kj.flow.uniform(U).pressure_coefficient(10)),
+    ("the circle's radius", lambda: kj.flow.Cylinder(U, ONE).force(RHO, 3)),
+    ("the circle's radius", lambda: kj.flow.vortex(GAMMA).circulation(radius=3)),
+    ("the circle's center's x", lambda: kj.flow.vortex(GAMMA).circulation(center={"x": 3, "y": 0}, radius=ONE)),
+    ("a corner's y", lambda: kj.flow.vortex(GAMMA).circulation(points=[{"x": ONE, "y": 1}]*3)),
+    ("a point's x", lambda: kj.flow.uniform(U).at(x=2, y=ONE)),
+    ("a point's y", lambda: kj.flow.uniform(U).flow_rate(point(0, 0), {"x": ONE, "y": 2})),
+    ("a streamline's point's x", lambda: kj.flow.uniform(U).streamline(x=2, y=ONE)),
+    ("a streamline's point's x", lambda: converging().plot(x=(0, 10), y=(-5, 5), through={"x": 2, "y": ONE})),
+    ("the end time t_1", lambda: waving().pathline((0, 3), x=0, y=0)),
+    ("the start time t_0", lambda: waving().streakline((1, Quantity(3, "s")), x=0, y=0)),
+    ("the time t", lambda: waving().streamline(t=2, x=0, y=0)),
+    ("the time t", lambda: waving().stagnation_points(within={"x": (-1, 1), "y": (-1, 1)}, t=2)),
+    ("the time t", lambda: waving().plot(x=(0, 1), y=(0, 1), t=2)),
+    ("the chord", lambda: kj.flow.naca4("2412", chord=1.5)),
+    ("the outline's corners", lambda: kj.flow.Panels(*kj.flow.naca4("2412"), U=U)),
+    ("the stream's speed", lambda: kj.flow.Panels(*kj.flow.naca4("2412", chord=ONE), U=40)),
+    ("the stream's angle", lambda: kj.flow.Panels(*kj.flow.naca4("2412", chord=ONE), U=U, alpha=4)),
+    ("the density", lambda: kj.flow.Panels(*kj.flow.naca4("2412", chord=ONE), U=U).lift(1.2)),
+    ("the points' y", lambda: kj.flow.Panels(*kj.flow.naca4("2412", chord=ONE), U=U).velocity(ONE, 2)),
+])
+def test_an_input_with_units_is_not_a_plain_number(what, given):
+    with pytest.raises(TypeError, match=f"^{what} ha(s|ve) units"):
+        given()
+    plt.close("all")
+
+
+def test_zero_needs_no_units_and_a_window_may_be_in_the_coordinates_own():
+    nose = kj.flow.HalfBody(U, M)
+    assert SI(nose.at(x=0, y=ONE).speed, "m/s") == pytest.approx(SI(nose.at(**point(0, 1)).speed, "m/s"))
+    assert SI(kj.flow.source(M, at=(0, ONE)).at(x=ONE, y=ONE).speed, "m/s") == pytest.approx(4/(2*math.pi))
+    assert SI(kj.flow.Cylinder(U, ONE).surface_velocity(0), "m/s") == pytest.approx(0.0)
+    assert SI(kj.flow.uniform(U).pressure(RHO, 0, V_ref=U).to("Pa"), "Pa") == pytest.approx(0.0, abs=1e-9)
+    inches = tuple(Quantity(end, "m").to("inch") for end in (-0.4, 0.8))
+    for window in ((-0.4, 0.8), inches):
+        xs, _ = nose.streamline(x=0, y=Quantity(10, "cm")).points(x=window, y=(-0.4, 0.4))
+        assert SI(xs[-1], "m") == pytest.approx(0.8, rel=1e-6)
 
 
 # ------------------------------------------------------------ what it needed

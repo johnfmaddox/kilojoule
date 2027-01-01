@@ -28,6 +28,10 @@ its figure. A field names the ones it rests on (``flow.formulas``), and in
 a ``%%kilojoule`` cell a line that ends in ``flow.steps("psi")`` shows how
 a result is reached. A value given with an uncertainty is followed into
 every result: a stagnation point, a streamline, a force.
+
+An input that has units is given as a quantity, an angle, a position and a
+time too; a plain number there is an error, except 0. Only a window's
+ranges, as a plot's axes have, may be numbers in the coordinates' units.
 """
 
 from __future__ import annotations
@@ -37,6 +41,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from . import _tools
 from ._showcalc import calculus as _calculus
 from ._showcalc import unknowns as _unknowns
 from ._tensors import _fields, _matrix
@@ -266,17 +271,6 @@ def _number(value, units=None):
         value = value.to(units) if units is not None else value
         return float(value.magnitude)
     return float(value)
-
-
-def _quantity(value, units, what):
-    """`value` as a quantity; a plain number is taken to be in `units`"""
-    if hasattr(value, "units"):
-        try:
-            value.to(units)
-        except Exception as error:
-            raise ValueError(f"{what} must be in {units or 'no units'} or units that convert ({error})") from None
-        return value
-    return Quantity(float(value), units)
 
 
 # --------------------------------------------------------------- coordinates
@@ -624,7 +618,14 @@ class Field:
         missing = [name for name in names[:2] if name not in point]
         if missing:
             raise TypeError(f"{what} needs a value of {' and '.join(missing)}")
-        return point
+        return {name: _tools.with_units(value, _calculus._variable_parts(self._variable(name))[1], f"{what}'s {name}")
+                for name, value in point.items()}
+
+    def _instant(self, t):
+        """The time `t` of a flow that changes with it, as a quantity"""
+        if t is None or self.time is None:
+            return t
+        return _tools.with_units(t, _calculus._variable_parts(self.time)[1], "the time t")
 
     def _variable(self, name):
         for variable, symbol in zip(self.variables, self._symbols):
@@ -765,6 +766,7 @@ class Field:
             a value follows the uncertainty of what the flow was made
             from
         """
+        t = self._instant(t)
         if within is None:
             points = self._stagnation_in_symbols(t)
             if points is None:
@@ -944,7 +946,7 @@ class Field:
         with a Runge-Kutta method.
 
         :param t: when the particle is at the point and how long it is
-            followed: ``(t_0, t_1)``
+            followed: ``(t_0, t_1)``, two quantities
         :param **point: where it is at t_0, a value of each coordinate
         :returns: the path: ``.x``, ``.y`` and ``.t`` are its points
         """
@@ -958,7 +960,7 @@ class Field:
         ``t_1`` is followed to ``t_1`` with a Runge-Kutta method.
 
         :param t: from when the fluid is let out, and when the line is
-            seen: ``(t_0, t_1)``
+            seen: ``(t_0, t_1)``, two quantities
         :param n: how many particles make the line
         :param **point: where they are let out, a value of each coordinate
         :returns: the line: ``.x`` and ``.y`` are its points, the newest
@@ -1009,8 +1011,8 @@ class Field:
             return total
         if radius is None:
             raise TypeError("give the circle's radius, or the corners of a polygon as points=[...]")
-        x_c, y_c = self._xy(self._point(dict(center))) if center else (0.0, 0.0)
-        R = _number(radius, self._length_units)
+        x_c, y_c = self._xy(self._point(dict(center), "the circle's center")) if center else (0.0, 0.0)
+        R = _number(_tools.with_units(radius, self._length_units, "the circle's radius"), self._length_units)
         if not R > 0:
             raise ValueError("the circle's radius must be positive")
         import sympy
@@ -1065,8 +1067,8 @@ class Field:
         :returns: the pressure, a field
         :raises ValueError: if no pressure field balances the acceleration
         """
-        rho = _quantity(rho, "kg/m^3", "the density")
-        p_ref = Quantity(0.0, "Pa") if p_ref is None else _quantity(p_ref, "Pa", "the reference pressure")
+        rho = _tools.with_units(rho, "kg/m^3", "the density")
+        p_ref = Quantity(0.0, "Pa") if p_ref is None else _tools.with_units(p_ref, "Pa", "the reference pressure")
         if self.time is not None:
             raise ValueError("pressure() is for a steady flow, and this one changes with time")
         if (V_ref is None) == (at is None):
@@ -1077,7 +1079,7 @@ class Field:
                 point = self._point(dict(at), "the reference point")
                 square = self._at(self._V[0], point)**2 + self._at(self._V[1], point)**2
             else:
-                square = _quantity(V_ref, "m/s", "the reference speed")**2
+                square = _tools.with_units(V_ref, "m/s", "the reference speed")**2
             return (p_ref + rho*(square - (self._V[0]**2 + self._V[1]**2))/2).to(p_ref.units)
         if at is None:
             raise ValueError("this flow has vorticity, so Bernoulli's equation holds only along a streamline: give "
@@ -1110,7 +1112,7 @@ class Field:
             raise ValueError("1 - (V/V_ref)**2 is the pressure coefficient where Bernoulli's equation holds between "
                              "any two points: this flow has vorticity")
         self._formulas += _used("fluids.pressure_coefficient", "fluids.bernoulli")
-        V_ref = _quantity(V_ref, "m/s", "the free stream's speed")
+        V_ref = _tools.with_units(V_ref, "m/s", "the free stream's speed")
         return (1 - (self._V[0]**2 + self._V[1]**2)/V_ref**2).to("")
 
     def force(self, rho: Any, radius: Any, center: dict | None = None) -> Any:
@@ -1135,9 +1137,9 @@ class Field:
         if not self.is_irrotational:
             raise ValueError("force() takes a flow with no vorticity, whose pressure Bernoulli's equation gives")
         self._formulas += _used("fluids.bernoulli", "fluids.control_volume_force")
-        rho = _quantity(rho, "kg/m^3", "the density")
-        x_c, y_c = self._xy(self._point(dict(center))) if center else (0.0, 0.0)
-        R = _number(radius, self._length_units)
+        rho = _tools.with_units(rho, "kg/m^3", "the density")
+        x_c, y_c = self._xy(self._point(dict(center), "the circle's center")) if center else (0.0, 0.0)
+        R = _number(_tools.with_units(radius, self._length_units, "the circle's radius"), self._length_units)
         s = _calculus.Variable("", name="s")
         parameter = _unknowns._magnitude(s)
         u, v = (self._on_curve(self._cartesian(part), lambda t: x_c + R*sympy.cos(t), lambda t: y_c + R*sympy.sin(t), s)
@@ -1450,7 +1452,7 @@ class Streamline:
     """
 
     def __init__(self, field: Field, point: dict, t: Any = None) -> None:
-        self.field, self.point, self.t = field, point, t
+        self.field, self.point, self.t = field, point, field._instant(t)
         self._start = field._xy(point)
         try:
             self.psi = field._at(field.psi, {**point, **self._time()})
@@ -1603,7 +1605,8 @@ class Pathline:
             units = _calculus._variable_parts(field.time)[1]
         if not isinstance(t, tuple) or len(t) != 2:
             raise TypeError("t=(t_0, t_1) gives when it starts and when it ends")
-        t_0, t_1 = (_number(value, units) for value in t)
+        t_0, t_1 = (_number(_tools.with_units(value, units, what), units)
+                    for value, what in zip(t, ("the start time t_0", "the end time t_1")))
         if not t_1 > t_0:
             raise ValueError("the end time must be after the start")
         start = field._xy(point)
@@ -1669,7 +1672,7 @@ def _place(at, coordinates, what):
         at = tuple(at[name] for name in names)
     if not isinstance(at, (tuple, list)) or len(at) != 2:
         raise TypeError(f"{what}'s position is at=(x_0, y_0)")
-    return tuple(_quantity(value, units, f"{what}'s position") for value in at)
+    return tuple(_tools.with_units(value, units, f"{what}'s position") for value in at)
 
 
 def _setting(coordinates, what):
@@ -1727,8 +1730,8 @@ def uniform(U: Any, angle: Any = 0.0, coordinates: Any = None) -> Field:
     :returns: the flow, a field
     """
     coordinates, (x, y) = _setting(coordinates, "a uniform stream")
-    U = _quantity(U, "m/s", "the stream's speed")
-    angle = _quantity(angle, "rad", "the stream's angle")
+    U = _tools.with_units(U, "m/s", "the stream's speed")
+    angle = _tools.with_units(angle, "rad", "the stream's angle")
     turned = _number(angle, "rad") != 0
     cosine, sine = (np.cos(angle), np.sin(angle)) if turned else (1.0, 0.0)
     psi = U*(y*cosine - x*sine) if turned else U*y
@@ -1756,7 +1759,7 @@ def source(m: Any, at: Any = None, coordinates: Any = None) -> Field:
     :returns: the flow, a field
     """
     coordinates, (x, y) = _setting(coordinates, "a source")
-    m = _quantity(m, "m^2/s", "a source's strength")
+    m = _tools.with_units(m, "m^2/s", "a source's strength")
     x_0, y_0 = _place(at, coordinates, "a source")
     dx, dy = (x, y) if at is None else (x - x_0, y - y_0)
     psi = m/(2*math.pi)*np.arctan2(dy, dx)
@@ -1780,7 +1783,7 @@ def sink(m: Any, at: Any = None, coordinates: Any = None) -> Field:
         ``kj.Cartesian(x, y)`` with x and y in meters)
     :returns: the flow, a field
     """
-    return source(-_quantity(m, "m^2/s", "a sink's strength"), at, coordinates)
+    return source(-_tools.with_units(m, "m^2/s", "a sink's strength"), at, coordinates)
 
 
 def vortex(Gamma: Any, at: Any = None, coordinates: Any = None) -> Field:
@@ -1797,7 +1800,7 @@ def vortex(Gamma: Any, at: Any = None, coordinates: Any = None) -> Field:
     :returns: the flow, a field
     """
     coordinates, (x, y) = _setting(coordinates, "a vortex")
-    Gamma = _quantity(Gamma, "m^2/s", "a vortex's circulation")
+    Gamma = _tools.with_units(Gamma, "m^2/s", "a vortex's circulation")
     x_0, y_0 = _place(at, coordinates, "a vortex")
     dx, dy = (x, y) if at is None else (x - x_0, y - y_0)
     psi = -Gamma/(4*math.pi)*_logarithm(dx**2 + dy**2, coordinates)
@@ -1828,8 +1831,8 @@ def doublet(K: Any, at: Any = None, angle: Any = 0.0, coordinates: Any = None) -
     :returns: the flow, a field
     """
     coordinates, (x, y) = _setting(coordinates, "a doublet")
-    K = _quantity(K, "m^3/s", "a doublet's strength")
-    angle = _quantity(angle, "rad", "the doublet's angle")
+    K = _tools.with_units(K, "m^3/s", "a doublet's strength")
+    angle = _tools.with_units(angle, "rad", "the doublet's angle")
     x_0, y_0 = _place(at, coordinates, "a doublet")
     dx, dy = (x, y) if at is None else (x - x_0, y - y_0)
     if _number(angle, "rad") != 0:
@@ -1873,8 +1876,8 @@ def corner(A: Any, n: float = 2, r_ref: Any = None, coordinates: Any = None) -> 
     n = float(n)
     if not n >= 0.5:
         raise ValueError("n is π over the angle between the walls, which is at most 2π: n is 1/2 or more")
-    A = _quantity(A, "m^2/s", "a corner flow's strength")
-    r_ref = Quantity(1, x.units) if r_ref is None else _quantity(r_ref, str(x.units), "the reference distance")
+    A = _tools.with_units(A, "m^2/s", "a corner flow's strength")
+    r_ref = Quantity(1, x.units) if r_ref is None else _tools.with_units(r_ref, str(x.units), "the reference distance")
     X, Y = (_calculus._variable_parts(variable)[0] for variable in (x, y))
     scale = _number(r_ref, x.units)
     if n == int(n):
@@ -1980,7 +1983,7 @@ class HalfBody(_Body):
         :returns: the distance
         """
         formula, = self._noted("fluids.rankine_half_body_surface")
-        return formula(m=self.m, U=self.U, theta=_quantity(theta, "rad", "the angle")).to(self._length_units)
+        return formula(m=self.m, U=self.U, theta=_tools.with_units(theta, "rad", "the angle")).to(self._length_units)
 
     def steps(self, what: str = "body") -> Steps:
         """How the body's dimensions are reached, as the lines of a
@@ -2021,7 +2024,7 @@ class Oval(_Body):
 
     def __init__(self, U: Any, m: Any, a: Any, coordinates: Any = None) -> None:
         coordinates = _default_coordinates() if coordinates is None else coordinates
-        a = _quantity(a, str(coordinates.variables[0].units), "the distance a")
+        a = _tools.with_units(a, str(coordinates.variables[0].units), "the distance a")
         nothing = Quantity(0, a.units)
         self._take(uniform(U, coordinates=coordinates) + source(m, at=(-a, nothing), coordinates=coordinates)
                    + sink(m, at=(a, nothing), coordinates=coordinates))
@@ -2096,12 +2099,12 @@ class Cylinder(_Body):
 
     def __init__(self, U: Any, R: Any, Gamma: Any = None, coordinates: Any = None) -> None:
         coordinates = _default_coordinates() if coordinates is None else coordinates
-        U = _quantity(U, "m/s", "the stream's speed")
-        R = _quantity(R, str(coordinates.variables[0].units), "the radius")
+        U = _tools.with_units(U, "m/s", "the stream's speed")
+        R = _tools.with_units(R, str(coordinates.variables[0].units), "the radius")
         if not _number(U, "m/s") > 0 or not _number(R) > 0:
             raise ValueError("a cylinder takes a stream's speed and a radius that are positive")
         flow = uniform(U, coordinates=coordinates) + doublet(U*R**2, coordinates=coordinates)
-        self.Gamma = Quantity(0.0, "m^2/s") if Gamma is None else _quantity(Gamma, "m^2/s", "the circulation")
+        self.Gamma = Quantity(0.0, "m^2/s") if Gamma is None else _tools.with_units(Gamma, "m^2/s", "the circulation")
         if Gamma is not None and _number(self.Gamma) != 0:
             flow = flow + vortex(self.Gamma, coordinates=coordinates)
             # the vortex's stream function is zero at one unit of length: on the cylinder instead, as the library's is
@@ -2126,7 +2129,7 @@ class Cylinder(_Body):
         :returns: the velocity
         """
         formula, = self._noted("fluids.cylinder_surface_velocity")
-        return formula(U=self.U, R=self.R, theta=_quantity(theta, "rad", "the angle"), Gamma_c=self.Gamma)
+        return formula(U=self.U, R=self.R, theta=_tools.with_units(theta, "rad", "the angle"), Gamma_c=self.Gamma)
 
     def surface_pressure_coefficient(self, theta: Any) -> Quantity:
         """The pressure coefficient on the surface at an angle, on the
@@ -2137,7 +2140,7 @@ class Cylinder(_Body):
         :returns: the pressure coefficient
         """
         formula, = self._noted("fluids.cylinder_pressure_coefficient")
-        return formula(U=self.U, R=self.R, theta=_quantity(theta, "rad", "the angle"), Gamma_c=self.Gamma)
+        return formula(U=self.U, R=self.R, theta=_tools.with_units(theta, "rad", "the angle"), Gamma_c=self.Gamma)
 
     @property
     def stagnation_angle(self) -> Quantity:
@@ -2163,7 +2166,7 @@ class Cylinder(_Body):
         :returns: the lift for a unit of length
         """
         formula, = self._noted("fluids.kutta_joukowski_lift")
-        return formula(rho=_quantity(rho, "kg/m^3", "the density"), U=self.U, Gamma_c=self.Gamma).to("N/m")
+        return formula(rho=_tools.with_units(rho, "kg/m^3", "the density"), U=self.U, Gamma_c=self.Gamma).to("N/m")
 
     def steps(self, what: str = "body") -> Steps:
         """How the cylinder's flow is reached, as the lines of a

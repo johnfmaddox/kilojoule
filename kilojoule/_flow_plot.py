@@ -275,6 +275,7 @@ def plot(field: Field, x: tuple | None = None, y: tuple | None = None, *, stream
     if x is None or y is None:
         raise TypeError("give the window to draw: plot(x=(low, high), y=(low, high))")
     window = field._window({"x": x, "y": y})
+    t = field._instant(t)
     (x_low, x_high), (y_low, y_high) = window
     size = max(x_high - x_low, y_high - y_low)
     ax = _axes(ax, 5.6, max(2.6, min(6.5, 5.6*(y_high - y_low)/(x_high - x_low) + 0.6)))

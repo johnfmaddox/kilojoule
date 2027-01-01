@@ -13,6 +13,7 @@ it is worked out for each trial instead.
 
 from __future__ import annotations
 
+import numbers
 from collections.abc import Callable
 from typing import Any
 
@@ -49,6 +50,27 @@ def quantity(value: Any, units: str, what: str) -> Any:
             raise ValueError(f"{what} must be in {units or 'no units'} or units that convert ({error})") from None
         return value
     return Quantity(float(value), units)
+
+
+def with_units(value: Any, units: Any, what: str) -> Any:
+    """`value`, an input that has units, as it is if it's a quantity; 0 is
+    the same in any units, so it may be a plain number
+
+    :param units: units it converts to, an angle's too; empty for an input
+        that has none, which a plain number gives
+    :raises TypeError: for any other number, whose units aren't known
+    :raises ValueError: for a quantity whose units don't convert
+    """
+    if not hasattr(value, "units"):
+        if isinstance(value, numbers.Real) and value == 0:
+            return Quantity(0.0, units)
+        named = units if isinstance(units, str) else f"{units:~P}"
+        if not named:
+            return quantity(value, named, what)
+        given = f"the number {value!r}" if isinstance(value, numbers.Real) else f"{type(value).__name__} {value!r}"
+        raise TypeError(f"{what} has units, so it's given as a quantity (in {named}, or anything that converts), "
+                        f"not {given}")
+    return quantity(value, units, what)
 
 
 def number(value: Any, units: str | None = None) -> float:

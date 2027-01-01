@@ -469,7 +469,8 @@ makes them with ``--write`` (docs/migrating.md).
   potential flows that add; ``HalfBody``, ``Oval`` and ``Cylinder`` are
   three such sums with their bodies' dimensions; and ``kj.flow.Panels``
   finds the flow around a body of any shape, an airfoil from
-  ``kj.flow.naca4`` for one, by the panel method.
+  ``kj.flow.naca4`` for one, by the panel method. Each input that has
+  units is a quantity; a plain number there is an error.
 - ``kj.compressible`` has a ``Flow`` (a state with its stagnation
   values), a ``NormalShock``, an ``ObliqueShock``, which says when a
   shock is detached, an ``Expansion`` fan, a ``Cone``, a ``Nozzle`` at
