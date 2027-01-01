@@ -1,0 +1,67 @@
+schema = 1
+name = "Film condensation under a horizontal plate"
+aliases = ["Gerstmann", "condensation on a ceiling", "downward-facing plate", "pendant drops"]
+kind = "correlation"
+description = "Average heat transfer coefficient for laminar film condensation on the underside of a cold horizontal plate"
+equation = "h = C*T_star**(-m)*k_l/l_c"
+output = "h"
+note = "Liquid properties at the film temperature T_f = (T_sat + T_s)/2; sigma, rho_v and the latent heat at T_sat. h_fg_mod is the latent heat corrected for subcooling (condensation_modified_latent_heat). Surface tension gathers the film into drops about a wavelength apart, which grow and fall; nearly all the heat crosses the thin film between them. So the coefficient depends on the capillary length l_c and not on the size of the plate. The two cases, for small and large values of the dimensionless temperature difference T_star, differ by 3 % where they meet."
+instructions = "The equation is from an analysis. Coefficients measured with Freon-113, for T* from 4e-8 to 4e-7, are 10 to 15 % below it. It also needs k_l*(T_sat - T_s)/(mu_l*h_fg_mod) much less than 1. For a plate tilted by a few degrees use condensation_under_inclined_plate."
+assumptions = ["laminar film", "pure, quiescent saturated vapor", "uniform surface temperature", "plate facing down, large compared with the drops", "the condensate wets the surface"]
+range = ["T_star <= 1e-6"]
+references = [{ key = "Gerstmann1965", where = "Eq. (3-37)" }]
+see_also = ["condensation_under_inclined_plate", "condensation_modified_latent_heat", "nusselt_film_condensation", "condensation_rate", "fluids.taylor_wavelength"]
+
+[applies_to]
+regime = "laminar"
+phase = "film condensation"
+geometry = "horizontal plate"
+surface = "isothermal"
+
+[intermediates]
+l_c = "(sigma/(g*(rho_l - rho_v)))**(1/2)"
+T_star = "k_l*mu_l*(T_sat - T_s)/(rho_l*(rho_l - rho_v)*g*h_fg_mod*l_c**3)"
+
+[symbols]
+h = { quantity = "average heat transfer coefficient", units = "W/m^2/K", positive = true }
+k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex = 'k_l', positive = true }
+l_c = { quantity = "capillary length", units = "m", latex = '\ell', positive = true }
+T_star = { quantity = "dimensionless temperature difference", latex = 'T^*', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+T_sat = { quantity = "saturation temperature", units = "K", latex = 'T_{\mathrm{sat}}', positive = true }
+T_s = { quantity = "surface temperature", units = "K", latex = 'T_s', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+h_fg_mod = { quantity = "modified latent heat of vaporization", units = "J/kg", latex = "h'_{fg}", positive = true }
+sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N/m", latex = '\sigma', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[cases]]
+when = { condition = "T_star < 1e-8" }
+C = 0.81
+m = 0.193
+
+[[cases]]
+when = { condition = "T_star >= 1e-8" }
+C = 0.69
+m = 0.20
+
+[[examples]]
+given = { rho_l = "965.3 kg/m^3", rho_v = "0.5955 kg/m^3", k_l = "0.6728 W/m/K", mu_l = "3.142e-4 Pa*s", h_fg_mod = "2314.2 kJ/kg", sigma = "58.9 mN/m", T_sat = "373.15 K", T_s = "353.15 K" }
+expect = { h = 7041.517 }
+
+[[examples]]
+given = { rho_l = "965.3 kg/m^3", rho_v = "0.5955 kg/m^3", k_l = "0.6728 W/m/K", mu_l = "3.142e-4 Pa*s", h_fg_mod = "2314.2 kJ/kg", sigma = "58.9 mN/m", T_sat = "373.15 K", T_s = "368.15 K" }
+expect = { h = 9511.93 }
+
+[[figures]]
+file = "figures/condensation_under_plate.svg"
+symbols = ["T_s", "T_sat", "g"]
+caption = "Condensation under a cold plate: drops hang and fall from a level one, and ridges run down a tilted one"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 15
+source = "Gerstmann1965"
+where = "p. 83"
+note = "Freon-113, for T* from 4e-8 to 4e-7; all the measured coefficients are below the equation, by 10 to 15 %"

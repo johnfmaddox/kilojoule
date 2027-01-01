@@ -2207,6 +2207,16 @@ z
     </g>
    </g>
    <g>
+    <!-- $\Delta T_{\mathrm{min}}$ -->
+    <g style="fill: #1a1a1a" transform="translate(225.907603 183.106173) scale(0.085 -0.085)">
+     <use xlink:href="#kj-boiling_curve-20" transform="translate(0 0.421875)"/>
+     <use xlink:href="#kj-boiling_curve-21" transform="translate(83.300781 0.421875)"/>
+     <use xlink:href="#kj-boiling_curve-44" transform="translate(141.699219 -14.578087) scale(0.7)"/>
+     <use xlink:href="#kj-boiling_curve-46" transform="translate(200.009766 -14.578087) scale(0.7)"/>
+     <use xlink:href="#kj-boiling_curve-47" transform="translate(219.389648 -14.578087) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
     <defs>
      <path id="kj-boiling_curve-54" d="M 0 1.75 
 C 0.464105 1.75 0.909265 1.565609 1.237437 1.237437 

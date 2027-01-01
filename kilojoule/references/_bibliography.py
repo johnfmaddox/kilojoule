@@ -1168,6 +1168,18 @@ REFERENCES = (
         url="https://ahtt.mit.edu/", access="free online (later editions)",
     ),
     Reference(
+        key="Berenson1960", authors=("P. J. Berenson",), year=1960,
+        title="Transition boiling heat transfer from a horizontal surface",
+        publication="Heat Transfer Laboratory Technical Report No. 17, MIT",
+        url="https://dspace.mit.edu/handle/1721.1/61478", access="free to read",
+    ),
+    Reference(
+        key="Gerstmann1965", authors=("J. Gerstmann", "P. Griffith"), year=1965,
+        title="The effects of surface instabilities on laminar film condensation",
+        publication="Heat Transfer Laboratory Technical Report No. 5050-36, MIT",
+        url="https://dspace.mit.edu/handle/1721.1/61500", access="free to read",
+    ),
+    Reference(
         key="Berenson1961", authors=("P. J. Berenson",), year=1961,
         title="Film-Boiling Heat Transfer From a Horizontal Surface",
         publication="J. Heat Transfer", volume="83", pages="351-358",

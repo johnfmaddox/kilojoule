@@ -1,0 +1,49 @@
+schema = 1
+name = "Temperature difference at the minimum heat flux"
+aliases = ["Leidenfrost temperature", "minimum film boiling temperature", "Berenson minimum temperature difference"]
+kind = "correlation"
+description = "Smallest excess temperature that keeps a stable vapor film above a large horizontal plate: where film boiling gives the minimum heat flux"
+equation = "Delta_T_min = 0.127*rho_v*h_fg_mod/k_v*(g*(rho_l - rho_v)/(rho_l + rho_v))**(2/3)*(sigma/(g*(rho_l - rho_v)))**(1/2)*(mu_v/(g*(rho_l - rho_v)))**(1/3)"
+output = "Delta_T_min"
+note = "It's the minimum heat flux (minimum_heat_flux) over the film's coefficient (film_boiling_horizontal_plate). Vapor properties (rho_v, k_v, mu_v) at the film temperature T_sat + Delta_T_min/2; rho_l, sigma and h_fg at T_sat. h_fg_mod adds the vapor's superheat to the latent heat."
+instructions = "The film temperature and h_fg_mod depend on the answer: start with h_fg and the properties at T_sat, and repeat with the result. Below this difference the film collapses and the liquid touches the surface (transition boiling). A liquid that spreads on the surface can have a different minimum. Berenson (1960) prints the unit conversion constant g_0 in place of g in the last factor; the units need g, and the report's predicted values have it."
+assumptions = ["saturated liquid that doesn't spread on the surface", "horizontal plate facing up, large compared with the bubbles", "no radiation across the film"]
+references = [{ key = "Berenson1960", where = "Eq. (III-40)" }, { key = "Berenson1961" }]
+see_also = ["minimum_heat_flux", "film_boiling_horizontal_plate", "critical_heat_flux"]
+
+[applies_to]
+phase = "pool boiling"
+geometry = "horizontal plate"
+
+[symbols]
+Delta_T_min = { quantity = "excess temperature at the minimum heat flux, T_s - T_sat", units = "K", latex = '\Delta T_{\min}', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+h_fg_mod = { quantity = "latent heat with the vapor's superheat, h_fg + c_pv*Delta_T_min/2", units = "J/kg", latex = "h'_{fg}", positive = true }
+k_v = { quantity = "thermal conductivity of the vapor", units = "W/m/K", latex = 'k_v', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N/m", latex = '\sigma', positive = true }
+mu_v = { quantity = "viscosity of the vapor", units = "Pa*s", latex = '\mu_v', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+# n-pentane at 1 atm with the report's saturation properties: it predicts 98 °F (54.4 K), and 105 °F (58.3 K) was measured
+[[examples]]
+given = { rho_v = "2.744 kg/m^3", h_fg_mod = "388.9 kJ/kg", k_v = "0.01844 W/m/K", rho_l = "605.5 kg/m^3", sigma = "14.29 mN/m", mu_v = "7.559e-6 Pa*s" }
+expect = { Delta_T_min = 56.4859 }
+
+[[figures]]
+file = "figures/boiling_curve.svg"
+symbols = ["Delta_T_min"]
+caption = "The boiling curve of a heated surface in a pool: heat flux against excess temperature, with the peak and the minimum flux"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[figures]]
+file = "figures/film_boiling_plate.svg"
+symbols = ["g"]
+caption = "Film boiling above a horizontal plate: bubbles of diameter D_b leave the vapor film a wavelength apart"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 10
+source = "Berenson1960"
+where = "p. 49"
+note = "For n-pentane and carbon tetrachloride at 1 atm"

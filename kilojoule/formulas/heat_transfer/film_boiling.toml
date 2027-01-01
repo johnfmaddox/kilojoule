@@ -9,7 +9,7 @@ note = "Nubar_D = h_conv*D/k_v. Vapor properties (rho_v, c_pv, nu_v, k_v) at the
 instructions = "At surface temperatures of about 300 °C and above, radiation across the film adds to h_conv: combine them with film_boiling_radiation. C = 0.62 for horizontal cylinders and 0.67 for spheres."
 assumptions = ["stable film boiling of a saturated liquid", "laminar vapor film"]
 references = [{ key = "Bromley1950" }, { key = "Lienhard1987" }]
-see_also = ["film_boiling_radiation", "minimum_heat_flux"]
+see_also = ["film_boiling_horizontal_plate", "film_boiling_radiation", "minimum_heat_flux"]
 
 examples = [
   { given = { rho_l = "957.9 kg/m^3", rho_v = "0.4902 kg/m^3", h_fg = "2257 kJ/kg", c_pv = "1980 J/kg/K", T_s = "528.15 K", T_sat = "373.15 K", D = "5 mm", nu_v = "3.1110e-5 m^2/s", k_v = "0.0299 W/m/K", geometry = "horizontal cylinder" }, expect = { Nubar_D = 41.652 } },

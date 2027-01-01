@@ -108,6 +108,52 @@ def test_film_condensation_forms_nearly_meet():
         assert below == pytest.approx(above, rel=0.02), limit
 
 
+#: n-pentane at its boiling point at 1 atm, as Berenson's report lists it
+PENTANE = dict(rho_l="605.5 kg/m^3", sigma="14.29 mN/m")
+
+
+def test_the_minimum_temperature_difference_is_the_minimum_flux_over_the_films_coefficient():
+    vapor = dict(PENTANE, rho_v="2.744 kg/m^3")
+    film = dict(vapor, k_v="0.01844 W/m/K", mu_v="7.559e-6 Pa*s")
+    h_fg, c_pv = 339.6e3, 1750  # J/kg, J/kg/K
+    difference, h_fg_mod = 50, h_fg
+    for _ in range(30):
+        h_fg_mod = h_fg + c_pv*difference/2
+        difference = _value(F.heat_transfer.minimum_film_boiling_temperature_difference, "Delta_T_min",
+                            h_fg_mod=f"{h_fg_mod} J/kg", **film)
+    flux = _value(F.heat_transfer.minimum_heat_flux, "q_min", h_fg=f"{h_fg_mod} J/kg", **vapor)
+    h = _value(F.heat_transfer.film_boiling_horizontal_plate, "h", h_fg=f"{h_fg} J/kg", c_pv=f"{c_pv} J/kg/K",
+               T_s=f"{309.3 + difference} K", T_sat="309.3 K", **film)
+    assert h*difference == pytest.approx(flux, rel=0.01)
+    # the report predicts 98 °F from its own values for the vapor
+    assert difference == pytest.approx(98/1.8, rel=0.05)
+
+
+@pytest.mark.parametrize("liquid, diameter, flux", [
+    (dict(PENTANE, rho_v="2.995 kg/m^3", h_fg="339.6 kJ/kg"), 0.28, 3550),
+    (dict(rho_l="1529.8 kg/m^3", sigma="27.73 mN/m", rho_v="5.446 kg/m^3", h_fg="194.2 kJ/kg"), 0.26, 3450),
+], ids=["n-pentane", "carbon tetrachloride"])
+def test_film_boiling_matches_berensons_report(liquid, diameter, flux):
+    """The bubbles' mean measured diameter, in, and the minimum heat flux it predicts, BTU/(h ft^2)"""
+    h_fg = liquid.pop("h_fg")
+    assert _value(F.heat_transfer.film_boiling_bubble_diameter, "D_b", **liquid) == pytest.approx(0.0254*diameter, rel=0.035)
+    assert _value(F.heat_transfer.minimum_heat_flux, "q_min", h_fg=h_fg, **liquid) == pytest.approx(3.15459*flux, rel=0.01)
+
+
+def test_condensation_under_a_plate_matches_gerstmann_and_griffiths_chart():
+    """Their Fig. 22: the Nusselt number on the capillary length, 1 m here, against T*"""
+    liquid = dict(rho_l="1000 kg/m^3", rho_v="0 kg/m^3", g="1 m/s^2", sigma="1000 N/m", k_l="1 W/m/K", h_fg_mod="1 J/kg",
+                  T_sat="301 K", T_s="300 K")
+    level, tilted = F.heat_transfer.condensation_under_horizontal_plate, F.heat_transfer.condensation_under_inclined_plate
+    for t_star, drops, ridges in ((1e-8, 27.5, 18.5), (1e-7, 17.3, 12.3), (1e-6, 10.9, 8.1)):
+        given = dict(liquid, mu_l=f"{1e6*t_star} Pa*s")
+        assert _value(level, "h", **given) == pytest.approx(drops, rel=0.02), t_star
+        assert _value(tilted, "h", theta="1e-6 deg", **given) == pytest.approx(ridges, rel=0.02), t_star
+    # the drops' two forms nearly meet
+    below, above = (_value(level, "h", **liquid, mu_l=f"{1e-2*f} Pa*s") for f in (1 - 1e-9, 1 + 1e-9))
+    assert below == pytest.approx(above, rel=0.035)
+
+
 def test_dropwise_condensation_is_continuous_at_100_c():
     dropwise = F.heat_transfer.dropwise_condensation
     below = _value(dropwise, "hbar_dc", T_sat="373.149 K")

@@ -1,0 +1,47 @@
+schema = 1
+name = "Wavelength of the Taylor instability"
+aliases = ["Rayleigh-Taylor instability", "critical wavelength", "most dangerous wavelength", "dominant wavelength"]
+kind = "law"
+description = "Wavelength of the waves that grow on the level surface of a liquid above its vapor, or above any lighter fluid"
+output = "lambda_T"
+note = "Gravity pulls the heavier liquid down through the lighter fluid, and surface tension holds the surface flat. Waves longer than the critical wavelength, 2*pi times the capillary length sqrt(sigma/(g (rho_l - rho_v))), grow; those at the dominant wavelength, sqrt(3) times longer, grow fastest. Bubbles leave the vapor film of film boiling about a dominant wavelength apart. The drops and ridges of a condensate film under a cold surface are nearer the critical one: 21 to 28 % longer was measured."
+instructions = "For waves along one direction on deep layers of both fluids at rest, where viscosity doesn't matter."
+assumptions = ["the heavier fluid above the lighter", "both fluids at rest, and deep compared with the wavelength", "small waves, in one direction", "viscosity neglected"]
+references = [{ key = "Berenson1960", where = "Eqs. (III-8) and (A-76)" }, { key = "Gerstmann1965", where = "Eq. (3-20)" }]
+see_also = ["heat_transfer.film_boiling_bubble_diameter", "heat_transfer.film_boiling_horizontal_plate", "heat_transfer.condensation_under_horizontal_plate", "capillary_rise"]
+
+[applies_to]
+phase = "two-phase"
+
+[symbols]
+lambda_T = { quantity = "wavelength", units = "m", latex = '\lambda', positive = true }
+sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N/m", latex = '\sigma', positive = true }
+rho_l = { quantity = "density of the liquid above", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor or other lighter fluid below", units = "kg/m^3", latex = '\rho_v', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[options]
+wave = ["fastest growing (dominant)", "shortest that grows (critical)"]
+
+[[cases]]
+when = { wave = "fastest growing (dominant)" }
+equation = "lambda_T = 2*pi*(3*sigma/(g*(rho_l - rho_v)))**(1/2)"
+
+[[cases]]
+when = { wave = "shortest that grows (critical)" }
+equation = "lambda_T = 2*pi*(sigma/(g*(rho_l - rho_v)))**(1/2)"
+
+# n-pentane at 1 atm: Berenson gives wave numbers 2*pi/lambda of 113 and 196 per foot
+[[examples]]
+given = { sigma = "14.29 mN/m", rho_l = "605.5 kg/m^3", rho_v = "2.995 kg/m^3", wave = "fastest growing (dominant)" }
+expect = { lambda_T = 0.0169245 }
+
+[[examples]]
+given = { sigma = "14.29 mN/m", rho_l = "605.5 kg/m^3", rho_v = "2.995 kg/m^3", wave = "shortest that grows (critical)" }
+expect = { lambda_T = 0.00977137 }
+
+[[figures]]
+file = "figures/film_boiling_plate.svg"
+symbols = ["lambda_T", "g"]
+caption = "Film boiling above a horizontal plate: bubbles of diameter D_b leave the vapor film a wavelength apart"
+credit = "Drawn for kiloJoule, MIT license"

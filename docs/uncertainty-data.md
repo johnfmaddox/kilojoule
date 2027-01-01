@@ -3229,13 +3229,14 @@ Seen at: <https://iifiir.org/en/fridoc/a-generalized-model-for-viscosity-and-the
 
 ## Correlations
 
-What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 210, 59 have a published figure, for 106 none was found, and 45 add none.
+What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 215, 64 have a published figure, for 106 none was found, and 45 add none.
 
 **Used** is the interval that holds about 95 % of the data, worked out from what's **stated** ([how](uncertainty-theory.md#correlations)). **Source** is where the figure was read, which is often a textbook or a review and not the paper the correlation comes from.
 
 | Correlation | For | Used | Stated | Source | Note |
 | --- | --- | --- | --- | --- | --- |
 | Azevedo–Sparrow, inclined parallel-plate channel (`heat_transfer.azevedo_sparrow`) | all of it | ±10 % | within 10 % | Azevedo and Sparrow (1985) | For water |
+| Bubble diameter in film boiling (`heat_transfer.film_boiling_bubble_diameter`) | all of it | ±20 % | within 20 % | Berenson (1960), Table 17 | All 24 diameters measured with n-pentane and carbon tetrachloride; the two averages are within 3.5 % |
 | Churchill, sphere, free convection (`heat_transfer.churchill_sphere_free_convection`) | `Pr <= 1` | ±5 % | within 5 % | Lienhard V and Lienhard IV (2024), p. 433 | For air |
 | Churchill, sphere, free convection (`heat_transfer.churchill_sphere_free_convection`) | `Pr > 1` | ±20 % | standard deviation 10 % | Lienhard V and Lienhard IV (2024), p. 433 |  |
 | Churchill–Bernstein (`heat_transfer.churchill_bernstein`) | `4e4 < Re_D < 4e5` | ±20 % | within 20 % | Lienhard V and Lienhard IV (2024), p. 391 | It gives values too low by about this much for most of the data there |
@@ -3246,6 +3247,9 @@ What a [correlation](uncertainty.md#correlations) of the formula library adds to
 | Discharge coefficient of an orifice plate (Reader-Harris and Sattary) (`fluids.orifice_discharge_coefficient`) | all of it | ±0.6 % | standard deviation 0.285 % | Reader-Harris and Sattary (1990) | The data's standard deviation, over 11,346 points; it's larger for small pipes, large beta and low Re_D |
 | Dittus–Boelter (`heat_transfer.dittus_boelter`) | all of it | ±25 % | within 25 % | Lienhard V and Lienhard IV (2024), p. 369 | The largest errors of the early power laws, from +25 % to -40 % for 0.67 < Pr < 100; usually they are much closer |
 | Dobson-Chato, annular condensation in a horizontal tube (`heat_transfer.dobson_chato`) | `D <= 6.22e-3` | ±83 % | mean absolute deviation 33.6 % | Kim and Mudawar (2013a) | In small channels |
+| Film condensation under a horizontal plate (`heat_transfer.condensation_under_horizontal_plate`) | all of it | ±15 % | within 15 % | Gerstmann and Griffith (1965), p. 83 | Freon-113, for T* from 4e-8 to 4e-7; all the measured coefficients are below the equation, by 10 to 15 % |
+| Film condensation under a slightly inclined plate (`heat_transfer.condensation_under_inclined_plate`) | all of it | ±10 % | within 10 % | Gerstmann and Griffith (1965), p. 83 | Freon-113 under plates at 2.75 and 5 degrees |
+| Film pool boiling, horizontal plate (`heat_transfer.film_boiling_horizontal_plate`) | all of it | ±10 % | within 10 % | Berenson (1960), p. 49 | For n-pentane and carbon tetrachloride at 1 atm, near the minimum heat flux |
 | Flat plate, mixed boundary layer, average friction coefficient (`fluids.flat_plate_mixed_friction_average`) | all of it | ±15 % | within 15 % | Schlichting and Gersten (2000) | Stated for the local coefficient it integrates |
 | Flat plate, turbulent, local friction coefficient (`fluids.flat_plate_turbulent_friction_local`) | all of it | ±15 % | within 15 % | Schlichting and Gersten (2000) |  |
 | Florschuetz et al., array of round jets with cross flow (`heat_transfer.florschuetz_jet_array`) | arrangement = in-line | ±11 % | 95 % of the data within 11 % | Florschuetz et al. (1981) |  |
@@ -3299,6 +3303,7 @@ What a [correlation](uncertainty.md#correlations) of the formula library adds to
 | Sieder–Tate, turbulent (`heat_transfer.sieder_tate_turbulent`) | all of it | ±25 % | within 25 % | Lienhard V and Lienhard IV (2024), p. 369 | The largest errors of the early power laws, from +25 % to -40 % for 0.67 < Pr < 100; usually they are much closer |
 | Skupinski, liquid metal, uniform heat flux (`heat_transfer.skupinski`) | all of it | ±39 % | 68 % of the data within 20 % | Lienhard V and Lienhard IV (2024), p. 379 | Of the data Pacio and others accepted in 2015, who found it the best of those they compared |
 | Swamee–Jain (`fluids.swamee_jain`) | all of it | ±15 % | within 15 % | White (2016), Sec. 6.6 | Of the Moody chart as a whole; Swamee and Jain's equation is within 1 % of Colebrook's |
+| Temperature difference at the minimum heat flux (`heat_transfer.minimum_film_boiling_temperature_difference`) | all of it | ±10 % | within 10 % | Berenson (1960), p. 49 | For n-pentane and carbon tetrachloride at 1 atm |
 | Thermal contact conductance of rough surfaces (`heat_transfer.contact_conductance`) | all of it | ±31 % | standard deviation 16 % | Milanez et al. (2003), Fig. 1 | For stainless steel in vacuum, with the microhardness estimated rather than measured |
 | Tube flow, fully developed, Sherwood number (`mass_transfer.tube_flow_sherwood`) | `Re_D >= 1e4` | ±25 % | within 25 % | Lienhard V and Lienhard IV (2024), p. 369 | Stated for heat transfer, of the same form |
 | Two-phase friction multiplier (Friedel) (`fluids.friedel_multiplier`) | all of it | ±30 % | within 30 % | Lienhard V and Lienhard IV (2024), p. 520 | The best to expect of two-phase friction correlations. In channels under 6.2 mm its mean absolute deviation is 182 % (Kim and Mudawar 2012): use theirs there |

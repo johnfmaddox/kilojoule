@@ -1,0 +1,54 @@
+schema = 1
+name = "Film condensation under a slightly inclined plate"
+aliases = ["Gerstmann inclined", "condensation under a sloping roof", "downward-facing inclined plate"]
+kind = "correlation"
+description = "Average heat transfer coefficient for laminar film condensation on the underside of a cold plate a few degrees from horizontal"
+equation = "h = 0.90*T_star**(-1/6)/(1 + 1.1*T_star**(1/6))*k_l/l_c"
+output = "h"
+note = "Liquid properties at the film temperature T_f = (T_sat + T_s)/2; sigma, rho_v and the latent heat at T_sat. h_fg_mod is the latent heat corrected for subcooling (condensation_modified_latent_heat). Surface tension gathers the film into ridges that carry the condensate down the slope, with a thin film between them. theta is measured from the horizontal."
+instructions = "For a slope small enough that tan(theta) is small, and a plate long enough that the ridges are developed over most of it. At 20 degrees from the horizontal and more, use nusselt_film_condensation with g*sin(theta) in place of g. Between about 5 and 20 degrees the coefficient passes through its smallest value, and neither equation was found to hold."
+assumptions = ["laminar film", "pure, quiescent saturated vapor", "uniform surface temperature", "plate facing down, long compared with the spacing of the ridges", "the condensate wets the surface"]
+range = ["0 < theta <= 5", "T_star <= 1e-6"]
+references = [{ key = "Gerstmann1965", where = "Eq. (3-29)" }]
+see_also = ["condensation_under_horizontal_plate", "nusselt_film_condensation", "condensation_modified_latent_heat", "condensation_rate", "fluids.taylor_wavelength"]
+
+[applies_to]
+regime = "laminar"
+phase = "film condensation"
+geometry = "inclined plate"
+surface = "isothermal"
+
+[intermediates]
+l_c = "(sigma/(g*(rho_l - rho_v)*cos(theta)))**(1/2)"
+T_star = "k_l*mu_l*(T_sat - T_s)/(rho_l*(rho_l - rho_v)*g*cos(theta)*h_fg_mod*l_c**3)"
+
+[symbols]
+h = { quantity = "average heat transfer coefficient", units = "W/m^2/K", positive = true }
+k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex = 'k_l', positive = true }
+l_c = { quantity = "capillary length", units = "m", latex = '\ell', positive = true }
+T_star = { quantity = "dimensionless temperature difference", latex = 'T^*', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+T_sat = { quantity = "saturation temperature", units = "K", latex = 'T_{\mathrm{sat}}', positive = true }
+T_s = { quantity = "surface temperature", units = "K", latex = 'T_s', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+h_fg_mod = { quantity = "modified latent heat of vaporization", units = "J/kg", latex = "h'_{fg}", positive = true }
+sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N/m", latex = '\sigma', positive = true }
+theta = { quantity = "tilt of the plate from the horizontal", units = "deg", latex = '\theta' }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { rho_l = "965.3 kg/m^3", rho_v = "0.5955 kg/m^3", k_l = "0.6728 W/m/K", mu_l = "3.142e-4 Pa*s", h_fg_mod = "2314.2 kJ/kg", sigma = "58.9 mN/m", T_sat = "373.15 K", T_s = "353.15 K", theta = "5 deg" }
+expect = { h = 4751.576 }
+
+[[figures]]
+file = "figures/condensation_under_plate.svg"
+symbols = ["T_s", "T_sat", "theta", "g"]
+caption = "Condensation under a cold plate: drops hang and fall from a level one, and ridges run down a tilted one"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 10
+source = "Gerstmann1965"
+where = "p. 83"
+note = "Freon-113 under plates at 2.75 and 5 degrees"

@@ -1,0 +1,39 @@
+schema = 1
+name = "Bubble diameter in film boiling"
+aliases = ["departure diameter in film boiling"]
+kind = "correlation"
+description = "Diameter of the bubbles that leave the vapor film above a horizontal plate, near the minimum heat flux"
+equation = "D_b = 4.7*(sigma/(g*(rho_l - rho_v)))**(1/2)"
+output = "D_b"
+note = "Properties at T_sat. The bubbles are much larger than those of nucleate boiling, and leave from places about a wavelength apart (taylor_wavelength)."
+assumptions = ["stable film boiling of a saturated liquid", "horizontal plate facing up, large compared with the bubbles"]
+references = [{ key = "Berenson1960", where = "Eq. (A-81)" }]
+see_also = ["film_boiling_horizontal_plate", "minimum_heat_flux", "fluids.taylor_wavelength"]
+
+[applies_to]
+phase = "pool boiling"
+geometry = "horizontal plate"
+
+[symbols]
+D_b = { quantity = "diameter of the bubbles", units = "m", latex = 'D_b', positive = true }
+sigma = { quantity = "surface tension of the liquid-vapor interface", units = "N/m", latex = '\sigma', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+# n-pentane at 1 atm, with the report's properties (Table 18): 0.28 in was measured
+[[examples]]
+given = { sigma = "14.29 mN/m", rho_l = "605.5 kg/m^3", rho_v = "2.995 kg/m^3" }
+expect = { D_b = 0.0073092 }
+
+[[figures]]
+file = "figures/film_boiling_plate.svg"
+symbols = ["D_b", "g"]
+caption = "Film boiling above a horizontal plate: bubbles of diameter D_b leave the vapor film a wavelength apart"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 20
+source = "Berenson1960"
+where = "Table 17"
+note = "All 24 diameters measured with n-pentane and carbon tetrachloride; the two averages are within 3.5 %"

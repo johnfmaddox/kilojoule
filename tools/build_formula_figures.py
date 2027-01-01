@@ -2677,6 +2677,7 @@ def boiling_curve(ax):
         ax.text(x, 9e6, name, fontsize=fs.FONT["small"], color=fs.INK2, ha="center", va="top")
     for x in (5, 30, 120):
         ax.axvline(x, color=fs.RULE, lw=fs.LW["thin"], zorder=0)
+    ax.text(120*1.08, 1.25e3, r"$\Delta T_{min}$", fontsize=fs.FONT["small"], ha="left", va="bottom")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlim(1, 1200)
@@ -2747,6 +2748,76 @@ def condensation_tubes(ax):
     dim(ax, (x0 + 2.9, yc), (x0 + 2.9, yc + r1), -0.4, "r_1")
     dim(ax, (x0 + 2.9, yc), (x0 + 2.9, yc - r2), 0.4, "r_2")
     note(ax, (x0 + 1.45, 0.3), "fins hold condensate between them")
+
+
+@figure("heat_transfer fluids", 10.6, 5.4)
+def film_boiling_plate(ax):
+    """Film boiling above a horizontal plate: bubbles of diameter D_b leave the vapor film a wavelength apart"""
+    x0, x1, y0, t, film, lam, r = 1.0, 9.0, 1.3, 0.4, 0.36, 3.2, 0.72
+    box(ax, x0, y0, x1 - x0, 3.5, fc=LIQUID)
+    solid(ax, x0, y0 - t, x1 - x0, t)
+    centers = (x0 + 0.8, x0 + 0.8 + lam, x0 + 0.8 + 2*lam)
+    # the film's surface: thin between the bubbles, drawn up into a dome at each of them
+    x = np.linspace(x0, x1, 500)
+    rise = sum(np.exp(-((x - c)/0.42)**2) for c in centers)
+    y = y0 + film + 0.85*rise
+    poly(ax, [(x0, y0)] + list(zip(x, y)) + [(x1, y0)], fc="white", z=1.5)
+    ax.plot(x, y, color=fs.INK2, lw=fs.LW["thin"], zorder=3)
+    yb = y0 + 2.35
+    for c in centers:
+        disk(ax, (c, yb), r, fc="white", ec=fs.INK2, lw=fs.LW["thin"])
+        vector(ax, (c, yb + r + 0.08), (c, yb + r + 0.62), color=fs.ROLE["flow"])
+    dim(ax, (centers[1] - r, yb), (centers[1] + r, yb), 0, "D_b", label_pad=0.24)
+    dim(ax, (centers[1], y0 + film + 0.85), (centers[2], y0 + film + 0.85), 0, r"\lambda", label_pad=0.24)
+    note(ax, ((centers[0] + centers[1])/2, yb + 0.55), "saturated\nliquid")
+    sym(ax, ((centers[1] + centers[2])/2, yb + 0.55), r"T_{sat}", size="small")
+    note(ax, ((centers[0] + centers[1])/2, y0 + film/2), "vapor film")
+    sym(ax, ((x0 + x1)/2, y0 - t/2), "T_s", size="small")
+    for xh in np.arange(x0 + 0.8, x1 - 0.2, 1.6):
+        heat(ax, (xh, y0 - t - 0.62), (xh, y0 - t - 0.06), width=0.1)
+    vector(ax, (9.75, 3.7), (9.75, 2.6))
+    sym(ax, (9.98, 3.15), "g", ha="left", size="small")
+
+
+@figure("heat_transfer", 13.4, 4.8)
+def condensation_under_plate(ax):
+    """Condensation under a cold plate: drops hang and fall from a level one, and ridges run down a tilted one"""
+    # a level plate, with drops at every stage of their growth
+    x0, x1, y0, t, film = 0.7, 5.9, 3.2, 0.36, 0.08
+    solid(ax, x0, y0, x1 - x0, t)
+    x = np.linspace(x0, x1, 500)
+    drops = ((1.4, 0.3), (2.7, 0.85), (4.0, 0.5), (5.2, 0.16))
+    y = y0 - film - sum(a*np.exp(-((x - c)/0.3)**2) for c, a in drops)
+    poly(ax, [(x0, y0)] + list(zip(x, y)) + [(x1, y0)], fc=LIQUID, z=1.5)
+    ax.plot(x, y, color=fs.INK2, lw=fs.LW["thin"], zorder=3)
+    disk(ax, (4.0, 1.75), 0.24, fc=LIQUID, ec=fs.INK2, lw=fs.LW["thin"])
+    vector(ax, (4.0, 1.42), (4.0, 0.85), color=fs.ROLE["flow"])
+    sym(ax, ((x0 + x1)/2, y0 + t/2), "T_s", size="small")
+    sym(ax, (1.5, 1.9), r"T_{sat}", size="small")
+    note(ax, (1.5, 1.45), "vapor")
+    note(ax, ((x0 + x1)/2, 0.35), "level: drops")
+    # a tilted one, seen from the side: a ridge runs down it
+    th, L, c, s = math.radians(14), 5.2, math.cos(math.radians(14)), math.sin(math.radians(14))
+    a = (7.4, 3.75)
+    def at(u, v):                                       # u down the slope, v away from the plate, below it
+        return a[0] + u*c - v*s, a[1] - u*s - v*c
+    poly(ax, [at(0, 0), at(L, 0), at(L, -t), at(0, -t)], fc=fs.MATERIALS["metal"]["fill"], ec=fs.INK, z=2)
+    u = np.linspace(0, L, 200)
+    v = 0.42*(1 - np.exp(-u/0.7)) + 0.05*np.sin(7*u)*(1 - np.exp(-u/0.7))
+    poly(ax, [at(0, 0)] + [at(*p) for p in zip(u, v)] + [at(L, 0)], fc=LIQUID, z=1.5)
+    ax.plot(*zip(*(at(*p) for p in zip(u, v))), color=fs.INK2, lw=fs.LW["thin"], zorder=3)
+    line(ax, at(L, 0), at(L, v[-1]), color=fs.INK2, lw=fs.LW["thin"])
+    vector(ax, at(2.2, 0.85), at(3.5, 0.85), color=fs.ROLE["flow"])
+    sym(ax, at(L/2, -t/2), "T_s", size="small")
+    sym(ax, (8.2, 2.0), r"T_{sat}", size="small")
+    note(ax, (8.2, 1.55), "vapor")
+    top = at(0, -t)
+    dash(ax, top, (top[0] + 3.4, top[1]), z=1.2)
+    arc(ax, top, 2.7, -14, 0)
+    sym(ax, (top[0] + 2.98, top[1] - 0.32), r"\theta", size="small")
+    note(ax, (a[0] + L*c/2, 0.35), "tilted: ridges")
+    vector(ax, (6.65, 2.6), (6.65, 1.5))
+    sym(ax, (6.45, 2.05), "g", ha="right", size="small")
 
 
 @figure("heat_transfer", 8.6, 4.6)
