@@ -1,7 +1,7 @@
 ---
 title: Conduction on a grid
 status: draft
-updated: 2026-12-29
+updated: 2027-01-01
 ---
 
 # Conduction on a grid
@@ -20,7 +20,7 @@ grid.remove(lambda x, y: (abs(x - W_o/2) < W_i/2) & (abs(y - W_o/2) < W_i/2))  #
 flue = grid.fix(Quantity(250, 'degC'), 'inside')
 outside = grid.fix(Quantity(40, 'degC'), 'outside')
 grid.solve()
-flue.heat_rate      # 1353.9 W/m, into the wall
+flue.heat_rate      # (1354 ± 77) W/m, into the wall
 grid.plot()
 ```
 
@@ -66,10 +66,36 @@ If two `fix` calls pick the same node, the later one holds it.
 | `T` | The latest temperatures: a 2-D array, `T[j, i]` at `x[i]`, `y[j]`, as `contourf(x, y, T)` takes it; `nan` where there's no material. In the units of the first temperature given (°C here). |
 | `x`, `y` | The nodes' coordinates, in `dx`'s units. |
 | `boundary.heat_rate` | The heat a boundary passes into the material per unit depth; `fix`, `convection` and `heat_flux` return the boundary. `grid.heat_rate(where)` adds up the boundaries given on a side or a list of sides, whether each side was given by itself, in a list or as `"outside"`: `grid.heat_rate("right")`. Where two sides of one fixed temperature meet, the node on the corner counts half for each, so the sides of a boundary add up to the whole of it. |
+| `dt_max` | The explicit method's longest stable time step, for the values as they were given. |
 | `unknown_count` | How many nodes' temperatures are unknown. |
 | `plot(ax=None, levels=None, nodes=True)` | Filled contours of `T`, with the nodes as dots; returns the axes. |
 
 In steady state, the heat rates of all the boundaries add up to minus the heat generated. Each node's equation is an energy balance, so they agree on any grid, right or wrong. Whether the grid is fine enough is a separate question: halve `dx` until the answer stops changing.
+
+## Uncertainty
+
+The temperatures and the heat rates carry the [uncertainty](uncertainty.md) of what the grid was given: a value with an uncertainty, or one typed with decimals, as the conductivity `1.0` is above. Here the brick's conductivity is known to 10 % and the flue gas's temperature to 10 °C:
+
+```python
+k = Quantity(1.0, 'W/m/K', uncertainty=0.1)
+T_flue = Quantity(250, 'degC', uncertainty=10)
+grid = kj.conduction.Grid(width=W_o, height=W_o, dx=Quantity(50, 'mm'), k=k)
+grid.remove(lambda x, y: (abs(x - W_o/2) < W_i/2) & (abs(y - W_o/2) < W_i/2))
+flue = grid.fix(T_flue, 'inside')
+outside = grid.fix(Quantity(40, 'degC'), 'outside')
+grid.solve()
+flue.heat_rate                          # (1.35 ± 0.15)e+03 W/m
+grid.T[6, 2]                            # (134.9 ± 4.5) °C, midway through the left wall
+flue.heat_rate.uncertainty_budget()     # the conductivity is 81.5 % of it, the flue's temperature the rest
+```
+
+The conductivity changes the heat rate but no temperature here, since both surfaces are held: the temperatures' uncertainty is all from the flue's.
+
+- **How it's found.** The grid is solved again with each uncertain value raised and lowered by its uncertainty, and half the difference is that value's part in each temperature and heat rate. It's done the first time one of them is read.
+- **What counts.** The properties, the heat generated, the boundaries' values, the starting temperature, and the grid's width and height. `dx` and the times are choices, so they're exact.
+- **A size where a function picks a region.** The function's numbers don't change when the width does, so nothing says how the region would. The width and the height are then taken as exact, and a warning says so if you gave one an uncertainty.
+- **What takes time.** A transient is solved twice more for each uncertain value. `%%kilojoule --uncertainty quick` leaves that out, as it does [the others that take time](uncertainty.md#the-ones-that-take-time).
+- **What the ± leaves out.** The grid's own error, from elements that aren't small enough. Halve `dx` to see it.
 
 ## Transient
 

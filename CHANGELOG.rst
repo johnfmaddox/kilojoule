@@ -471,7 +471,8 @@ makes them with ``--write`` (docs/migrating.md).
   a correlation's uncertainty is a footnote (docs/formulas.md).
 - ``kj.radiation.Enclosure`` and ``kj.conduction.Grid`` solve radiation in
   an enclosure and conduction on a grid, and ``kj.radiation.view_factor``
-  finds the view factor between any two polygons.
+  finds the view factor between any two polygons. Their results carry the
+  uncertainty of what they're given.
 - View factors for the geometries a radiation problem usually has: one
   surface inside another, coaxial rings, cones and frustums, sections and
   rings of a tube's wall, two spheres, rows of tubes in front of a wall,

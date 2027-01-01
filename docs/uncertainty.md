@@ -766,7 +766,7 @@ t_first = Quantity(0.20, "mm", uncertainty=(+0.05, -0.02))
 >
 > - **A differential equation's solution, and what's calculated from it.** The equation isn't solved again in each trial.
 > - **A [function's](#functions-derivatives-and-integrals) value at a point, its derivative and its integral,** and what's calculated from those.
-> - **A [heat exchanger tool's](exchangers.md#uncertainty) results,** which would take solving it again in each trial.
+> - **The results of a [heat exchanger tool](exchangers.md#uncertainty), of [conduction on a grid](conduction.md#uncertainty), and [the view factor between two polygons](radiation.md#uncertainty),** which would take working them out again in each trial.
 > - **The budget's rows.** `x.uncertainty_budget()` lists what each cause does to first order, so its rows don't add up to a Monte Carlo interval.
 >
 > A warning says where it's one of the first three. A trial can also have no value, such as the square root of a negative draw. Those are left out, and a warning says how many there were.
@@ -1627,7 +1627,7 @@ A_wall = L_wall*W_wall
 
 ### The ones that take time
 
-Most uncertainties cost little: a rule of arithmetic, or two more evaluations of a function. Three kinds take solving again, twice for each uncertain value: the solution of a [differential equation](#differential-equations), a function a formula gives, and [a heat exchanger tool](exchangers.md#uncertainty) that looks properties up along the way. `quick` leaves those out and keeps the rest:
+Most uncertainties cost little: a rule of arithmetic, or two more evaluations of a function. Three kinds take solving again, twice for each uncertain value: the solution of a [differential equation](#differential-equations), a function a formula gives, and the tools that take longest: [a heat exchanger tool](exchangers.md#uncertainty) that looks properties up along the way, [a grid's temperatures in time](conduction.md#uncertainty), and [the view factor between two polygons](radiation.md#uncertainty). `quick` leaves those out and keeps the rest:
 
 | Where | How |
 | --- | --- |

@@ -118,19 +118,21 @@ def _settled(result: Any) -> Any:
     """`result` with the changes that are only rounding left out: a
     solution found again with one value raised gives the results that
     don't depend on that value back to the last digit or two, not exactly"""
-    values = result.values() if isinstance(result, dict) else result if isinstance(result, (list, tuple)) else [result]
-    for value in values:
-        spread = _uncertainty.spread_of(value)
+    if isinstance(result, (dict, list, tuple)):
+        for value in result.values() if isinstance(result, dict) else result:
+            _settled(value)
+    else:
+        spread = _uncertainty.spread_of(result)
         if spread is None or spread.own or spread.draws is not None:
-            continue
-        size = np.abs(np.asarray(value.magnitude, dtype=float))
+            return result
+        size = np.abs(np.asarray(result.magnitude, dtype=float))
         kept = {}
         for cause, change in spread.shared.items():
             change = _uncertainty.settled(change, size)
             if np.any(change):
                 kept[cause] = change
         if len(kept) < len(spread.shared):
-            _uncertainty.attach(value, _uncertainty.Spread(kept, (), spread.bend, spread.told, None, spread.linear)
+            _uncertainty.attach(result, _uncertainty.Spread(kept, (), spread.bend, spread.told, None, spread.linear)
                                 if kept else None)
     return result
 
@@ -252,8 +254,11 @@ def followed(solve: Callable[[dict], Any], given: dict, what: str) -> Any:
         _following.reset(token)
     for value in (uncertain := _uncertainty.tracked_in(result)):
         spread = _uncertainty.spread_of(value)
-        if np.all(np.asarray(spread.size()) <= _SLIGHT*np.abs(np.asarray(value.magnitude, dtype=float))):
+        slight = np.asarray(spread.size()) <= _SLIGHT*np.abs(np.asarray(value.magnitude, dtype=float))
+        if np.all(slight):
             spread.bend = 0.0
+        elif np.any(slight):
+            spread.bend = np.where(slight, 0.0, spread.bend)
     if drawing and uncertain:
         for value in uncertain:
             _uncertainty.spread_of(value).linear = True

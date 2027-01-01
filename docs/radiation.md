@@ -1,7 +1,7 @@
 ---
 title: Radiation in an enclosure
 status: draft
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # Radiation in an enclosure
@@ -56,7 +56,7 @@ A surface's view factor to itself is found the same way when it can be. The oute
 >
 > If a surface is concave (a hemispherical dome, a cavity) and its view factor to itself isn't fixed by the others, give it with `view_factor(name, name, F)`. Otherwise it may be taken as 0.
 
-`oven.F` is the full array of view factors, in the order the surfaces were added. If some can't be found, or the given ones don't add to 1 from some surface or break reciprocity, it raises an error that names them.
+`oven.F` is the full array of view factors, in the order the surfaces were added, as a dimensionless quantity. If some can't be found, or the given ones don't add to 1 from some surface or break reciprocity, it raises an error that names them.
 
 ## View factors between polygons
 
@@ -134,6 +134,35 @@ These are linear in the radiosities, so the enclosure solves them all at once. A
 | `table()` | every surface and its results, as text; a notebook shows the solved enclosure as a table |
 
 The net rates add to zero over the enclosure.
+
+## Uncertainty
+
+Every result carries the [uncertainty](uncertainty.md) of the areas, the emissivities, the temperatures, the net rates and the view factors you give. An emissivity from a table is seldom known better than this:
+
+```python
+epsilon = Quantity(0.80, '', uncertainty=0.05)
+unsure = kj.radiation.Enclosure()
+unsure.surface('heater', A=Quantity(1, 'm^2'), epsilon=epsilon, T=Quantity(500, 'K', uncertainty=5))
+unsure.surface('load', A=Quantity(1, 'm^2'), epsilon=Quantity(0.80, '', uncertainty=0.05), T=Quantity(300, 'K'))
+unsure.surface('walls', A=Quantity(2, 'm^2'), q=0)
+unsure.view_factor('heater', 'load', Quantity(0.50, '', uncertainty=0.02))
+unsure.solve()
+print(unsure.table())
+```
+
+```text
+surface         A (m²)           ε       T (K)              q (W)          J (W/m²)
+heater               1 0.80 ± 0.05     500 ± 5  (1.68 ± 0.13)e+03 (3.12 ± 0.17)e+03
+load                 1 0.80 ± 0.05      300.00 (-1.68 ± 0.13)e+03   (8.8 ± 1.2)e+02
+walls                2           – 433.5 ± 6.3                  0 (2.00 ± 0.12)e+03
+```
+
+- **How it's found.** The enclosure is solved again with each uncertain value raised and lowered by its uncertainty, and half the difference is that value's part in each result. `unsure.q['heater'].uncertainty_budget()` lists the parts.
+- **The view factors it fills in** follow the ones you gave, by reciprocity and summation, and so does their uncertainty. If you give a factor that the ones before it already fix, it follows from them too: a surface's view factors can't each change alone and still add to 1.
+- **The same material twice.** Two surfaces given one emissivity, the same variable, change together. Two values typed or given separately change independently, as above.
+- **Polygons.** `view_factor`, `rectangle` and `area` carry the uncertainty of corners given with units. A view factor is then a dimensionless quantity. Its uncertainty takes two more integrations for each uncertain value, which `%%kilojoule --uncertainty quick` leaves out.
+
+What the ± leaves out is the model's: surfaces that aren't gray, diffuse or at one temperature.
 
 ## Related formulas
 

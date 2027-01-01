@@ -30,6 +30,11 @@ The radiosities solve the radiation network (Bergman's Eqs. 13.19 and
 is a black surface (``epsilon=1``) at the surroundings' temperature,
 the size of the opening.
 
+The results carry the uncertainty of the areas, the emissivities, the
+temperatures, the net rates and the view factors that were given: the
+enclosure is solved again with each of them raised and lowered by its
+uncertainty.
+
 :func:`view_factor` finds the view factor between two flat polygons
 anywhere in space, for the geometries no table has: ::
 
@@ -49,8 +54,8 @@ import logging
 
 import numpy as np
 
-from . import _once
-from ._uncertainty import _digits
+from . import _once, _tools
+from ._uncertainty import _core as _uncertainty, _digits
 from .formulas import _view_factors
 from .references import _sources
 from .units import Quantity
@@ -71,6 +76,18 @@ def _magnitude(value, units, what):
         except Exception as error:
             raise ValueError(f"{what} must be in {units} or units that convert ({error})") from None
     return float(value)
+
+
+#: the units of the results
+_UNITS = {"T": "K", "q": "W", "J": "W/m^2", "F": "", "exchange": "W"}
+
+
+def _numbers(name, A, epsilon, T, q):
+    """What a surface was given, as numbers"""
+    return (_magnitude(A, "m^2", f"the area of {name!r}"),
+            None if epsilon is None else _magnitude(epsilon, "", f"the emissivity of {name!r}"),
+            None if T is None else _temperature(T, f"the temperature of {name!r}"),
+            None if q is None else _magnitude(q, "W", f"the net radiation rate of {name!r}"))
 
 
 class Surface:
@@ -105,6 +122,7 @@ class Surface:
         self.epsilon = epsilon
         self.T_given = T
         self.q_given = q
+        self._given = {}
 
     @property
     def T(self) -> Quantity:
@@ -147,7 +165,10 @@ class Enclosure:
     def __init__(self) -> None:
         self.surfaces = {}
         self._F = {}  # (i, j) -> view factor, as given
+        self._F_given = {}  # the same with its uncertainty
         self._solution = None
+        self._kept = None
+        self._rules = None  # how the view factors follow from the ones given
 
     # ------------------------------------------------------------ building
 
@@ -175,6 +196,7 @@ class Enclosure:
         if (T is None) == (q is None):
             raise TypeError(f"surface {name!r}: give its temperature T or its net radiation rate q"
                             + ("" if T is None else ", not both"))
+        given = {"A": A, "epsilon": epsilon, "T": T, "q": q}
         A = _magnitude(A, "m^2", f"the area of {name!r}")
         if A <= 0:
             raise ValueError(f"surface {name!r}: its area must be positive")
@@ -187,6 +209,7 @@ class Enclosure:
         if epsilon is None and not (q is not None and q == 0):
             raise TypeError(f"surface {name!r}: give its emissivity (only a reradiating surface, q=0, needs none)")
         found = Surface(self, name, A, epsilon, T, q)
+        found._given = given
         self.surfaces[name] = found
         self._solution = None
         return found
@@ -213,51 +236,39 @@ class Enclosure:
         for name in (i, j):
             if name not in self.surfaces:
                 raise KeyError(f"the enclosure has no surface {name!r}; it has {', '.join(self.surfaces) or 'none'}")
-        F = _magnitude(F, "", f"the view factor from {i!r} to {j!r}")
+        given, F = F, _magnitude(F, "", f"the view factor from {i!r} to {j!r}")
         if not 0 <= F <= 1:
             raise ValueError(f"the view factor from {i!r} to {j!r} must be between 0 and 1, not {F:g}")
         self._F[(i, j)] = F
+        self._F_given[(i, j)] = given
         self._solution = None
         return self
 
     # ------------------------------------------------------------ view factors
 
     @property
-    def F(self) -> np.ndarray:
+    def F(self) -> Quantity:
         """Every view factor, as an array in the order the surfaces were
         added: those given, and those found from them
 
         :raises ValueError: if some can't be found, or the ones given don't
             add up
         """
+        if self._solution is not None:
+            return self._results()["F"]
+        F = self._view_factors()
+        given = self._as_given()
+        if not _uncertainty.tracking() or not _uncertainty.tracked_in(given):
+            return Quantity(F, "")
+        found = _tools.propagated(lambda given: Quantity(self._moved_factors(given), ""), given, what="the enclosure")
+        return _uncertainty.attach(Quantity(F, ""), _uncertainty.spread_of(found))
+
+    def _view_factors(self):
+        """Every view factor, as numbers, once they've been checked"""
         names = list(self.surfaces)
         n = len(names)
-        index = {name: k for k, name in enumerate(names)}
         A = np.array([self.surfaces[name].A for name in names])
-        F = np.full((n, n), np.nan)
-        for (i, j), value in self._F.items():
-            F[index[i], index[j]] = value
-        while True:
-            changed = True
-            while changed:
-                changed = False
-                for a in range(n):
-                    for b in range(n):
-                        if np.isnan(F[a, b]) and not np.isnan(F[b, a]):
-                            F[a, b] = A[b] * F[b, a] / A[a]
-                            changed = True
-                for a in range(n):
-                    missing = np.isnan(F[a])
-                    if missing.sum() == 1:
-                        F[a, missing] = 1 - np.nansum(F[a])
-                        changed = True
-            # stuck: the surface with the fewest unknowns that may see
-            # itself sees none of itself, as a flat or convex surface
-            open_rows = [k for k in range(n) if np.isnan(F[k, k])]
-            if not open_rows or not np.isnan(F).any():
-                break
-            k = min(open_rows, key=lambda k: np.isnan(F[k]).sum())
-            F[k, k] = 0.0
+        F, _ = self._completed(A, self._F)
         if np.isnan(F).any():
             pairs = [f"{names[a]} → {names[b]}" for a in range(n) for b in range(n) if np.isnan(F[a, b])]
             raise ValueError("these view factors aren't given and don't follow from reciprocity and "
@@ -274,6 +285,76 @@ class Enclosure:
                                      f"reciprocity: A F is {_digits.as_text(A[a] * F[a, b], 6)} one way, "
                                      f"{_digits.as_text(A[b] * F[b, a], 6)} the other")
         return F
+
+    def _completed(self, A, given, flat=True):
+        """``(F, rules)``: the view factors `given` with those that follow
+        from them, and how each of those was found, in order
+
+        :param A: the areas
+        :param given: the view factors given, by the two surfaces' names
+        :param flat: whether a surface whose factor to itself is all that's
+            in the way is taken to see none of itself
+        """
+        index = {name: k for k, name in enumerate(self.surfaces)}
+        n = len(index)
+        F = np.full((n, n), np.nan)
+        for (i, j), value in given.items():
+            F[index[i], index[j]] = value
+        rules = []
+        while True:
+            changed = True
+            while changed:
+                changed = False
+                for a in range(n):
+                    for b in range(n):
+                        if np.isnan(F[a, b]) and not np.isnan(F[b, a]):
+                            F[a, b] = A[b] * F[b, a] / A[a]
+                            rules.append(("reciprocity", a, b))
+                            changed = True
+                for a in range(n):
+                    missing = np.isnan(F[a])
+                    if missing.sum() == 1:
+                        F[a, missing] = 1 - np.nansum(F[a])
+                        rules.append(("summation", a, int(np.flatnonzero(missing)[0])))
+                        changed = True
+            # stuck: the surface with the fewest unknowns that may see
+            # itself sees none of itself, as a flat or convex surface
+            open_rows = [k for k in range(n) if np.isnan(F[k, k])]
+            if not flat or not open_rows or not np.isnan(F).any():
+                return F, rules
+            k = min(open_rows, key=lambda k: np.isnan(F[k]).sum())
+            F[k, k] = 0.0
+            rules.append(("flat", k, k))
+
+    def _moved_factors(self, given):
+        """Every view factor where the areas and the view factors are
+        `given`: the ones found are found again by the same rules
+
+        A view factor that was given and that follows from those given
+        before it is found from them too: they can't all change by
+        themselves and still add to 1.
+        """
+        if self._rules is None:
+            A = np.array([surface.A for surface in self.surfaces.values()])
+            first = {}
+            index = {name: k for k, name in enumerate(self.surfaces)}
+            for (i, j), value in self._F.items():
+                if np.isnan(self._completed(A, first, flat=False)[0][index[i], index[j]]):
+                    first[i, j] = value
+            self._rules = [(index[i], index[j], list(self._F).index((i, j))) for i, j in first], self._completed(A, first)[1]
+        chosen, rules = self._rules
+        A = [_magnitude(surface["A"], "m^2", "an area") for surface in given["surfaces"]]
+        F = np.full((len(A), len(A)), np.nan)
+        for a, b, k in chosen:
+            F[a, b] = _magnitude(given["F"][k], "", "a view factor")
+        for rule, a, b in rules:
+            F[a, b] = A[b]*F[b, a]/A[a] if rule == "reciprocity" else 0.0 if rule == "flat" else 1 - np.nansum(F[a])
+        return F
+
+    def _as_given(self):
+        """Everything the solution depends on, as it was given"""
+        self._rules = None
+        return {"surfaces": [surface._given for surface in self.surfaces.values()], "F": list(self._F_given.values())}
 
     # ------------------------------------------------------------ solving
 
@@ -292,12 +373,18 @@ class Enclosure:
 
         :returns: the enclosure
         """
-        names = list(self.surfaces)
-        n = len(names)
-        if n < 2:
+        if len(self.surfaces) < 2:
             raise ValueError("an enclosure needs two surfaces or more")
-        F = self.F
-        S = [self.surfaces[name] for name in names]
+        surfaces = list(self.surfaces.values())
+        self._solution = self._network(surfaces, self._view_factors())
+        self._kept = None
+        _sources.record_software("NumPy", "solving equations")
+        return self
+
+    def _network(self, S, F):
+        """The results, as numbers by what they are, for the surfaces `S`
+        and the view factors `F`"""
+        n = len(S)
         A = np.array([s.A for s in S])
         M = np.zeros((n, n))
         rhs = np.zeros(n)
@@ -333,32 +420,50 @@ class Enclosure:
             if E_b <= 0:
                 raise ValueError(f"surface {s.name!r}: no temperature gives its net rate of {s.q_given:g} W")
             T[a] = (E_b / SIGMA) ** 0.25
-        self._solution = (names, T, q, J)
-        _sources.record_software("NumPy", "solving equations")
-        return self
+        return {"T": T, "q": q, "J": J, "F": F, "exchange": A[:, np.newaxis]*F*(J[:, np.newaxis] - J)}
 
-    def _solved(self):
+    def _again(self, given):
+        """The results where the surfaces and the view factors are `given`"""
+        surfaces = [Surface(self, name, *_numbers(name, **values)) for name, values in zip(self.surfaces, given["surfaces"])]
+        if any(s.A <= 0 or s.epsilon is not None and not 0 < s.epsilon <= 1 for s in surfaces):
+            raise ValueError("its uncertainty takes an area or an emissivity out of its range")
+        found = self._network(surfaces, self._moved_factors(given))
+        return {name: Quantity(value, _UNITS[name]) for name, value in found.items()}
+
+    def _results(self):
+        """The results, with the uncertainty of what was given: kept from the
+        last time, unless the settings have changed"""
         if self._solution is None:
             self.solve()
-        return self._solution
+        settings = _uncertainty.tracking(), _uncertainty.correlations(), _uncertainty.drawing()
+        if self._kept is None or self._kept[0] != settings:
+            results = {name: Quantity(value, _UNITS[name]) for name, value in self._solution.items()}
+            given = self._as_given()
+            if _uncertainty.tracking() and _uncertainty.tracked_in(given):
+                found = _tools.propagated(self._again, given, what="the enclosure")
+                # one that follows from the others can have been given to fewer digits than it's found again with
+                results = {name: _uncertainty.attach(value, _uncertainty.spread_of(found[name]))
+                           for name, value in results.items()}
+            self._kept = settings, results
+        return self._kept[1]
+
+    def _by_name(self, name):
+        return dict(zip(self.surfaces, self._results()[name]))
 
     @property
     def T(self) -> dict[str, Quantity]:
         """Each surface's temperature, by name"""
-        names, T, _, _ = self._solved()
-        return {name: Quantity(value, "K") for name, value in zip(names, T)}
+        return self._by_name("T")
 
     @property
     def q(self) -> dict[str, Quantity]:
         """The net radiation leaving each surface, in W, by name"""
-        names, _, q, _ = self._solved()
-        return {name: Quantity(value, "W") for name, value in zip(names, q)}
+        return self._by_name("q")
 
     @property
     def J(self) -> dict[str, Quantity]:
         """Each surface's radiosity, in W/m², by name"""
-        names, _, _, J = self._solved()
-        return {name: Quantity(value, "W/m^2") for name, value in zip(names, J)}
+        return self._by_name("J")
 
     def exchange(self, i: str, j: str) -> Quantity:
         """The net radiation from one surface to another: A_i F_ij (J_i − J_j)
@@ -381,19 +486,23 @@ class Enclosure:
         for name in (i, j):
             if name not in self.surfaces:
                 raise KeyError(f"the enclosure has no surface {name!r}; it has {', '.join(self.surfaces) or 'none'}")
-        names, _, _, J = self._solved()
-        a, b = names.index(i), names.index(j)
-        return Quantity(self.surfaces[i].A * self.F[a, b] * (J[a] - J[b]), "W")
+        names = list(self.surfaces)
+        return self._results()["exchange"][names.index(i), names.index(j)]
 
     # ------------------------------------------------------------ showing
 
     def _rows(self):
         """Each surface's name, area, emissivity, temperature, net rate and
         radiosity, as they're shown"""
-        names, T, q, J = self._solved()
-        return [(name, _digits.as_text(s.A, 4), "–" if s.epsilon is None else _digits.as_text(s.epsilon, 3),
-                 _digits.to_places(T[k], 2), _digits.as_text(q[k], 5), _digits.as_text(J[k], 5))
-                for k, name in enumerate(names) for s in (self.surfaces[name],)]
+        def text(value, units, plain):
+            exact = _uncertainty.spread_of(value) is None or not _uncertainty.tracking()
+            return plain(_magnitude(value, units, "")) if exact else _tools.shown_number(value, units)
+        T, q, J = self.T, self.q, self.J
+        return [(name, text(s._given["A"], "m^2", lambda A: _digits.as_text(A, 4)),
+                 "–" if s.epsilon is None else text(s._given["epsilon"], "", lambda epsilon: _digits.as_text(epsilon, 3)),
+                 text(T[name], "K", lambda T: _digits.to_places(T, 2)),
+                 text(q[name], "W", lambda q: _digits.as_text(q, 5)),
+                 text(J[name], "W/m^2", lambda J: _digits.as_text(J, 5))) for name, s in self.surfaces.items()]
 
     def __repr__(self):
         return f"Enclosure({len(self.surfaces)} surfaces: {', '.join(self.surfaces)})"
@@ -411,10 +520,10 @@ class Enclosure:
 
         :returns: the text, a line of headings and a line for each surface
         """
-        lines = [f"{'surface':<12} {'A (m²)':>9} {'ε':>6} {'T (K)':>9} {'q (W)':>11} {'J (W/m²)':>11}"]
-        for name, A, epsilon, T, q, J in self._rows():
-            lines.append(f"{name:<12} {A:>9} {epsilon:>6} {T:>9} {q:>11} {J:>11}")
-        return "\n".join(lines)
+        rows = [("surface", "A (m²)", "ε", "T (K)", "q (W)", "J (W/m²)"), *self._rows()]
+        widths = [max(least, *(len(row[column]) for row in rows)) for column, least in enumerate((12, 9, 6, 9, 11, 11))]
+        return "\n".join(" ".join(f"{text:{'<' if column == 0 else '>'}{widths[column]}}" for column, text in enumerate(row))
+                         for row in rows)
 
     def _repr_html_(self):
         if self._solution is None:
@@ -483,23 +592,30 @@ def rectangle(corner: Sequence | Quantity, side_1: Sequence | Quantity, side_2: 
     :returns: the four corners in order, as :func:`view_factor` and
         :func:`area` take a polygon
     """
+    found = _tools.propagated(_rectangle, corner, side_1, side_2, what="a rectangle")
+    return found if _is_quantity(found) else [tuple(float(x) for x in point) for point in found]
+
+
+def _rectangle(corner, side_1, side_2):
+    """A rectangle's corners as rows of x, y, z: a quantity where it was
+    given with units, and an array otherwise"""
+    units = None
     if any(_is_quantity(v) for v in (corner, side_1, side_2)):
         units = next(v for v in (corner, side_1, side_2) if _is_quantity(v)).units
         try:
             corner, side_1, side_2 = (np.asarray(v.to(units).magnitude, dtype=float) for v in (corner, side_1, side_2))
         except AttributeError:
             raise TypeError("rectangle: give the corner and both sides with units, or none of them") from None
-        return Quantity(np.array([corner, corner + side_1, corner + side_1 + side_2, corner + side_2]), units)
-    if any(_is_quantity(x) for v in (corner, side_1, side_2) for x in v):
+    elif any(_is_quantity(x) for v in (corner, side_1, side_2) for x in v):
         units = next(x for v in (corner, side_1, side_2) for x in v if _is_quantity(x)).units
         try:
             corner, side_1, side_2 = (np.array([float(x.to(units).magnitude) for x in v]) for v in (corner, side_1, side_2))
         except AttributeError:
             raise TypeError("rectangle: give every coordinate with units, or none of them") from None
-        return Quantity(np.array([corner, corner + side_1, corner + side_1 + side_2, corner + side_2]), units)
-    corner, side_1, side_2 = (np.asarray(v, dtype=float) for v in (corner, side_1, side_2))
-    return [tuple(float(x) for x in point)
-            for point in (corner, corner + side_1, corner + side_1 + side_2, corner + side_2)]
+    else:
+        corner, side_1, side_2 = (np.asarray(v, dtype=float) for v in (corner, side_1, side_2))
+    points = np.array([corner, corner + side_1, corner + side_1 + side_2, corner + side_2])
+    return points if units is None else Quantity(points, units)
 
 
 def area(polygon: Sequence | Quantity) -> Quantity | float:
@@ -515,18 +631,23 @@ def area(polygon: Sequence | Quantity) -> Quantity | float:
         a number in the corners' unit squared
     :raises ValueError: when the corners aren't in one plane
     """
-    points, units = _corners(polygon, "")
+    points, _ = _corners(polygon, "")
     centered = points - points.mean(axis=0)
     vector = _view_factors._newell(centered)
-    A = float(np.linalg.norm(vector))
     # a corner may be out of the plane by a millionth of the polygon's size, as for a view factor
-    if np.abs(centered @ vector).max() > 1e-6*np.abs(centered).max()*A:
+    if np.abs(centered @ vector).max() > 1e-6*np.abs(centered).max()*np.linalg.norm(vector):
         raise ValueError("the polygon isn't flat: its corners aren't in one plane")
     _sources.record_software("NumPy", "linear algebra")
+    return _tools.propagated(_area, polygon, what="an area")
+
+
+def _area(polygon):
+    points, units = _corners(polygon, "")
+    A = float(np.linalg.norm(_view_factors._newell(points - points.mean(axis=0))))
     return A if units is None else Quantity(A, "m^2")
 
 
-def view_factor(i: Sequence | Quantity, j: Sequence | Quantity) -> float:
+def view_factor(i: Sequence | Quantity, j: Sequence | Quantity) -> Quantity | float:
     """The view factor from one flat polygon to another: the fraction of
     the radiation leaving the first, diffusely, that reaches the second::
 
@@ -553,16 +674,25 @@ def view_factor(i: Sequence | Quantity, j: Sequence | Quantity) -> float:
         three or more, each as ``(x, y, z)``, with units of length or as
         plain numbers in one unit
     :param j: the polygon it reaches
-    :returns: the view factor
+    :returns: the view factor: a dimensionless quantity when the corners
+        have units, with the uncertainty theirs give it, and otherwise a
+        number
     """
-    points_i, units_i = _corners(i, "i")
-    points_j, units_j = _corners(j, "j")
+    F = _polygons_factor({"i": i, "j": j})
+    _sources.record_software("NumPy", "view factors")
+    _sources.record_software("SciPy", "view factors")
+    if _uncertainty.tracking() and _uncertainty.slow() and _uncertainty.tracked_in(i, j):
+        return _tools.followed(_polygons_factor, {"i": i, "j": j}, what="a view factor")
+    return F
+
+
+def _polygons_factor(polygons):
+    points_i, units_i = _corners(polygons["i"], "i")
+    points_j, units_j = _corners(polygons["j"], "j")
     if (units_i is None) != (units_j is None):
         raise TypeError("give both polygons' corners with units, or neither's")
     F, _, _ = _view_factors.polygons(points_i, points_j)
-    _sources.record_software("NumPy", "view factors")
-    _sources.record_software("SciPy", "view factors")
-    return F
+    return F if units_i is None else Quantity(F, "")
 
 
 def _temperature(value, what):
