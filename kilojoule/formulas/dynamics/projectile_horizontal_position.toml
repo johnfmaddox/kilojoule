@@ -17,7 +17,7 @@ x = { quantity = "horizontal position at time t", units = "m" }
 x_0 = { quantity = "horizontal position at launch", units = "m", default = "0 m" }
 v_0 = { quantity = "launch speed", units = "m/s", positive = true }
 theta = { quantity = "launch angle above the horizontal", units = "deg", latex = '\theta' }
-t = { quantity = "time since launch", units = "s" }
+t = { quantity = "time since launch", units = "s", positive = true }
 
 [[examples]]
 given = { v_0 = "20 m/s", theta = "30 deg", t = "2 s" }

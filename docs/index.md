@@ -357,6 +357,13 @@ Columns <columns>
 
 ```{toctree}
 :maxdepth: 1
+:caption: Dynamics tools
+
+Particles in motion <dynamics>
+```
+
+```{toctree}
+:maxdepth: 1
 :caption: Formulas and theory
 
 Overview <formulas/index>

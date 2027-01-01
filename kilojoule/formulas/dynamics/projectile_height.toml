@@ -17,7 +17,7 @@ y = { quantity = "height at time t", units = "m" }
 y_0 = { quantity = "height at launch", units = "m", default = "0 m" }
 v_0 = { quantity = "launch speed", units = "m/s", positive = true }
 theta = { quantity = "launch angle above the horizontal", units = "deg", latex = '\theta' }
-t = { quantity = "time since launch", units = "s" }
+t = { quantity = "time since launch", units = "s", positive = true }
 g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
 
 [[examples]]

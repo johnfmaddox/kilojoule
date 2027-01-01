@@ -127,6 +127,13 @@ hand or in results:
   (docs/exporting.md). An export looks as its notebook does by default.
 - Full names for every table column, with symbols and aliases a course can
   set (``kj.nomenclature``, docs/nomenclature.md).
+- A formula set for dynamics, with 32 entries on the motion of a
+  particle: along a line, along a curved path in rectangular, normal and
+  tangential, and polar components, projectiles, relative motion and
+  particles joined by a rope, each with a figure. ``kj.dynamics.Projectile``
+  finds a projectile's flight from its launch, or the launch angle or
+  speed that reaches a range or a target, with its path drawn, its steps
+  and its uncertainty (docs/dynamics.md).
 - A preset for dynamics, ``kj.setup("dynamics")``: ``t``, ``s``, ``v``,
   ``a``, ``theta``, ``omega`` and ``alpha`` are the time, position,
   velocity, acceleration, angle, angular velocity and angular acceleration

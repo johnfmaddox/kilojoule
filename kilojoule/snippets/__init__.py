@@ -52,7 +52,7 @@ IMPORTS = {
     "matplotlib": ("import matplotlib.pyplot as plt", "plt"),
     "pandas": ("import pandas as pd", "pd"),
 }
-CATEGORIES = ("Plots", "Diagrams", "Tables", "Solving", "Fluid flow", "Design", "Data")
+CATEGORIES = ("Plots", "Diagrams", "Tables", "Solving", "Fluid flow", "Dynamics", "Design", "Data")
 _FIELDS = {"name", "category", "order", "description", "imports", "preset", "before", "code"}
 _LIBRARY = Path(__file__).parent / "library"
 #: what each of kiloJoule's gives, made by tools/build_snippet_outputs.py

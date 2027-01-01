@@ -16,7 +16,7 @@ motion = "projectile"
 v_y = { quantity = "vertical velocity at time t, positive upward", units = "m/s" }
 v_0 = { quantity = "launch speed", units = "m/s", positive = true }
 theta = { quantity = "launch angle above the horizontal", units = "deg", latex = '\theta' }
-t = { quantity = "time since launch", units = "s" }
+t = { quantity = "time since launch", units = "s", positive = true }
 g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
 
 [[examples]]

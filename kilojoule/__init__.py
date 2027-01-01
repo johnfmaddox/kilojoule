@@ -221,7 +221,8 @@ _MODULES = frozenset({
 # kj.reactions and kj.equilibrium, kj.conduction, kj.radiation,
 # kj.exchangers, kj.devices, kj.flow, kj.compressible, kj.pipes, kj.channels,
 # kj.rheology, kj.wall, kj.dimensional, kj.stress, kj.sections, kj.beams and
-# kj.columns bring in scipy, kj.figures matplotlib, kj.problems the banks
+# kj.columns bring in scipy, kj.figures matplotlib, kj.problems the banks;
+# kj.dynamics loads its tools
 _ON_FIRST_USE = {
     "beams": "kilojoule.beams",
     "columns": "kilojoule.columns",
@@ -229,6 +230,7 @@ _ON_FIRST_USE = {
     "conduction": "kilojoule.conduction",
     "devices": "kilojoule.devices",
     "dimensional": "kilojoule.dimensional",
+    "dynamics": "kilojoule.dynamics",
     "equilibrium": "kilojoule.reactions",  # the function in it
     "exchangers": "kilojoule.exchangers",
     "figures": "kilojoule.figures",
