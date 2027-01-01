@@ -585,6 +585,14 @@ def norm(vector: Any) -> Any:
     :returns: its length, in its units
     """
     _record()
+    from .._showcalc import calculus
+
+    if calculus.of_variables(vector) and len(shape(vector)) == 1:
+        # functions of a variable, as a velocity is of time: the speed is one too
+        squares = vector[0]**2
+        for i in range(1, shape(vector)[0]):
+            squares = squares + vector[i]**2
+        return np.sqrt(squares)
     return np.linalg.norm(vector)
 
 
