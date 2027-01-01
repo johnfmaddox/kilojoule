@@ -517,9 +517,9 @@ class Section(_mechanics.Tool):
         return _sections_steps.section_steps(self)
 
     def _rows(self) -> list:
-        return [("area", _tools.said(self.A)), ("centroid, from the origin", f"({_tools.said(self.centroid[0])}, {_tools.said(self.centroid[1])})"),
-                ("I_x", _tools.said(self.I_x)), ("I_y", _tools.said(self.I_y)), ("S_x", _tools.said(self.S_x)),
-                ("Z_x", _tools.said(self.Z_x)), ("r_x", _tools.said(self.r_x)), ("r_y", _tools.said(self.r_y))]
+        return [("area", _tools.shown(self.A)), ("centroid, from the origin", f"({_tools.shown(self.centroid[0])}, {_tools.shown(self.centroid[1])})"),
+                ("I_x", _tools.shown(self.I_x)), ("I_y", _tools.shown(self.I_y)), ("S_x", _tools.shown(self.S_x)),
+                ("Z_x", _tools.shown(self.Z_x)), ("r_x", _tools.shown(self.r_x)), ("r_y", _tools.shown(self.r_y))]
 
     def __repr__(self) -> str:
         names = [("" if sign > 0 else "- ") + kind for kind, _dims, _x, _y, sign in self._parts]

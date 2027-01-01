@@ -603,16 +603,16 @@ class Beam(_mechanics.Tool):
         return _beams_steps.beam_steps(self)
 
     def _rows(self) -> list:
-        rows = [(f"reaction of the {kind} at {_tools.said(x)}", _tools.said(value))
+        rows = [(f"reaction of the {kind} at {_tools.said(x)}", _tools.shown(value))
                 for (kind, x), value in zip(self._supports, self.reactions)]
-        rows += [(f"moment of the fixed support at {_tools.said(x)}", _tools.said(self.fixing_moment(x)))
+        rows += [(f"moment of the fixed support at {_tools.said(x)}", _tools.shown(self.fixing_moment(x)))
                  for kind, x in self._supports if kind == "fixed"]
-        rows += [("largest shear force", f"{_tools.said(self.V_max)} at {_tools.said(self.x_V_max)}"),
-                 ("largest bending moment", f"{_tools.said(self.M_max)} at {_tools.said(self.x_M_max)}")]
+        rows += [("largest shear force", f"{_tools.shown(self.V_max)} at {_tools.shown(self.x_V_max)}"),
+                 ("largest bending moment", f"{_tools.shown(self.M_max)} at {_tools.shown(self.x_M_max)}")]
         if self._E is not None and self._I is not None:
-            rows.append(("largest deflection", f"{_tools.said(self.deflection_max)} at {_tools.said(self.x_deflection_max)}"))
+            rows.append(("largest deflection", f"{_tools.shown(self.deflection_max)} at {_tools.shown(self.x_deflection_max)}"))
         if self.section is not None:
-            rows.append(("largest bending stress", _tools.said(self.sigma_max)))
+            rows.append(("largest bending stress", _tools.shown(self.sigma_max)))
         return rows
 
     def __repr__(self) -> str:

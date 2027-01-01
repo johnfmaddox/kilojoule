@@ -217,3 +217,14 @@ def test_the_column_is_drawn():
         assert len(axes) == 2 and "Slenderness" in axes[1].get_xlabel() and "(MPa)" in axes[1].get_ylabel()
         plt.close(axes[0].figure)
     assert kj.columns.Column is Column and "<table>" in Column(m(3), section=pipe(), E=E)._repr_html_()
+
+
+def test_the_tables_of_the_solid_mechanics_tools_keep_each_uncertainty():
+    load, stiff = Quantity(10, "kN", uncertainty=0.5), Quantity(200, "GPa", uncertainty=10)
+    state = kj.stress.State(sigma_x=Quantity(80, "MPa", uncertainty=4), sigma_y=Quantity(-40, "MPa"), tau_xy=Quantity(25, "MPa"))
+    for tool, name in ((Column(m(3), section=pipe(), E=stiff, S_y=S_y), "critical load"), (state, "von Mises stress"),
+                       (sections.tube(Quantity(60, "mm", uncertainty=1), mm(50)), "area"),
+                       (kj.beams.simply_supported(m(4)).force(load, x=m(2)), "largest bending moment")):
+        row, = (line for line in tool.table().splitlines() if line.startswith(f"{name} ="))
+        assert "±" in row and "±" in tool._repr_html_()
+    assert "±" not in Column(m(3), section=pipe(), **STEEL).table()

@@ -395,13 +395,13 @@ class Column(_mechanics.Tool):
         return _columns_steps.column_steps(self)
 
     def _rows(self) -> list:
-        said = _tools.said
-        rows = [("buckles about", f"the {self.axis} axis"), ("effective length", said(self.L_e)), ("radius of gyration", said(self.r)),
-                ("slenderness ratio", said(self.slenderness))]
+        shown = _tools.shown
+        rows = [("buckles about", f"the {self.axis} axis"), ("effective length", shown(self.L_e)), ("radius of gyration", shown(self.r)),
+                ("slenderness ratio", shown(self.slenderness))]
         if self._S_y is not None:
-            rows += [("transition slenderness ratio", said(self.transition_slenderness)),
+            rows += [("transition slenderness ratio", shown(self.transition_slenderness)),
                      ("formula", "Euler" if self._long else "Johnson")]
-        return rows + [("critical stress", said(self.sigma_cr)), ("critical load", said(self.P_cr))]
+        return rows + [("critical stress", shown(self.sigma_cr)), ("critical load", shown(self.P_cr))]
 
     def __repr__(self) -> str:
         return f"Column({_tools.said(self._L)}, {self._cases[self._governing][1]})"

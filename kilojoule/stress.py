@@ -386,12 +386,12 @@ class State(_mechanics.Tool):
         return Steps("\n".join(lines), given)
 
     def _rows(self) -> list:
-        rows = [(f"sigma_{k}", _tools.said(self._solution[f"sigma_{k}"])) for k in (1, 2, 3)]
+        rows = [(f"sigma_{k}", _tools.shown(self._solution[f"sigma_{k}"])) for k in (1, 2, 3)]
         if self.in_plane:
-            rows += [("direction of the larger in-plane principal stress, from x", _tools.said(self.theta_p)),
-                     ("largest in-plane shear stress", _tools.said(self.tau_max))]
-        return rows + [("absolute maximum shear stress", _tools.said(self.tau_abs)), ("von Mises stress", _tools.said(self.von_mises)),
-                       ("Tresca stress", _tools.said(self.tresca))]
+            rows += [("direction of the larger in-plane principal stress, from x", _tools.shown(self.theta_p)),
+                     ("largest in-plane shear stress", _tools.shown(self.tau_max))]
+        return rows + [("absolute maximum shear stress", _tools.shown(self.tau_abs)), ("von Mises stress", _tools.shown(self.von_mises)),
+                       ("Tresca stress", _tools.shown(self.tresca))]
 
     def __repr__(self) -> str:
         told = ", ".join(f"{name}={_tools.said(self._given[name])}" for name in self._told)
@@ -585,9 +585,9 @@ class Strain(_mechanics.Tool):
         return Steps("\n".join(lines), given)
 
     def _rows(self) -> list:
-        return [("epsilon_1", _tools.said(self.epsilon_1)), ("epsilon_2", _tools.said(self.epsilon_2)),
-                ("direction of the larger principal strain, from x", _tools.said(self.theta_p)),
-                ("largest in-plane shear strain", _tools.said(self.gamma_max))]
+        return [("epsilon_1", _tools.shown(self.epsilon_1)), ("epsilon_2", _tools.shown(self.epsilon_2)),
+                ("direction of the larger principal strain, from x", _tools.shown(self.theta_p)),
+                ("largest in-plane shear strain", _tools.shown(self.gamma_max))]
 
     def __repr__(self) -> str:
         return "Strain(" + ", ".join(f"{name}={_tools.number(value, ''):.4g}" for name, value in self._given.items()) + ")"
