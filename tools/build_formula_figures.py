@@ -866,6 +866,119 @@ def hydraulic_jump(ax):
     note(ax, (4.6, 3.3), "roller")
 
 
+@figure("fluids", 11.0, 4.4)
+def channel_sections(ax):
+    """A trapezoidal channel, with its bed width, side slope and surface width, and a pipe flowing partly full, with the angle its surface subtends"""
+    # the trapezoid: bed from x = 1.8 to 3.8, sides that go out 0.4 for each unit they rise
+    out, depth, wall = 0.4, 1.5, 2.1
+    left, right, bed = 1.8, 3.8, 1.0
+    poly(ax, [(left - out*depth, bed + depth), (left, bed), (right, bed), (right + out*depth, bed + depth)])
+    line(ax, (left - out*wall, bed + wall), (left, bed), (right, bed), (right + out*wall, bed + wall), lw=2.2)
+    thin(ax, (left - out*depth, bed + depth), (right + out*depth, bed + depth))
+    surface_mark(ax, 3.2, bed + depth)
+    dim(ax, (left, bed - 0.3), (right, bed - 0.3), 0, "b", label_pad=0.26, label_side=-1)
+    dim(ax, (left - out*depth, bed + depth + 0.85), (right + out*depth, bed + depth + 0.85), 0, "B", label_pad=0.28)
+    dim(ax, (2.5, bed), (2.5, bed + depth), 0, "y", label_pad=0.22)
+    # the side slope, as a small triangle on the right bank
+    x0, y0 = right + out*0.45, bed + 0.45
+    thin(ax, (x0, y0), (x0 + out*0.8, y0), (x0 + out*0.8, y0 + 0.8))
+    sym(ax, (x0 + out*0.4, y0 - 0.22), "z", size="small")
+    sym(ax, (x0 + out*0.8 + 0.2, y0 + 0.4), "1", size="small")
+    sym(ax, (3.3, bed + 0.55), "A")
+    note(ax, (2.8, 0.1), "a trapezoid; $z = 0$ is a rectangle, $b = 0$ a triangle")
+    # the pipe
+    cx, cy, r, y = 8.3, 2.35, 1.45, 1.05
+    half = math.acos(1 - y/r)
+    angles = np.linspace(-math.pi/2 - half, -math.pi/2 + half, 80)
+    poly(ax, list(zip(cx + r*np.cos(angles), cy + r*np.sin(angles))))
+    disk(ax, (cx, cy), r, fc="none", lw=2.2)
+    ends = [(cx + r*math.cos(a), cy + r*math.sin(a)) for a in (-math.pi/2 - half, -math.pi/2 + half)]
+    thin(ax, ends[0], ends[1])
+    thin(ax, ends[0], (cx, cy), ends[1])
+    arc(ax, (cx, cy), 0.42, math.degrees(-math.pi/2 - half), math.degrees(-math.pi/2 + half))
+    sym(ax, (cx, cy - 0.68), r"\theta", size="small")
+    point(ax, (cx, cy), r=0.045)
+    dim(ax, (cx + r + 0.45, cy - r), (cx + r + 0.45, cy + r), 0, "D", label_pad=0.28)
+    dim(ax, (cx - r - 0.4, cy - r), (cx - r - 0.4, cy - r + y), 0, "y", label_pad=0.25, label_side=-1)
+    note(ax, (cx, 0.18), "a pipe that flows partly full")
+
+
+def _zone_curves(normal, critical):
+    """The three surfaces of a slope, each as depths at 60 places along it: above both depths, between them, below both"""
+    s = np.linspace(0, 1, 60)
+    high, low = max(normal, critical), min(normal, critical)
+    mild = normal > critical
+    if mild:
+        above = high + 0.95*s**2.2                              # M1: from the normal depth, level at the dam
+        between = high - 0.06 - (high - low - 0.06)*s**5        # M2: from the normal depth down to the critical depth
+        below = 0.22 + (low - 0.3)*s**0.8                       # M3: up toward the critical depth
+    else:
+        above = high + 0.05 + 1.0*s**0.7                        # S1: up from the critical depth
+        between = high - 0.04 - (high - low - 0.12)*(1 - (1 - s)**4)   # S2: down toward the normal depth
+        below = 0.16 + (low - 0.24)*(1 - (1 - s)**2.4)          # S3: up toward the normal depth
+    return s, above, between, below
+
+
+@figure("fluids", 12.4, 5.0)
+def gvf_profiles(ax):
+    """Water surface profiles on a mild slope and on a steep one: the surface stays in the zone between the normal and critical depths that it starts in"""
+    for x0, fall, normal, critical, letter, name in ((0.5, 0.35, 1.55, 0.85, "M", "mild slope: $y_n > y_c$"),
+                                                     (6.7, 1.1, 0.7, 1.35, "S", "steep slope: $y_n < y_c$")):
+        width, base = 5.2, 1.45
+        bed = lambda x: base - fall*(x - x0)/width + (0.55 if letter == "S" else 0.0)      # noqa: E731
+        xs = x0 + width*np.linspace(0, 1, 60)
+        floor = np.array([bed(x) for x in xs])
+        line(ax, (xs[0], floor[0]), (xs[-1], floor[-1]))
+        poly(ax, [(xs[0], floor[0]), (xs[-1], floor[-1]), (xs[-1], floor[-1] - 0.18), (xs[0], floor[0] - 0.18)], fc=SOLID)
+        for level, label, style in ((normal, "y_n", (0, (5, 3))), (critical, "y_c", (0, (1, 2)))):
+            ax.plot(xs, floor + level, color=fs.INK2, lw=fs.LW["thin"], ls=style, zorder=2)
+            sym(ax, (xs[-1] + 0.28, floor[-1] + level), label, size="small")
+        _, above, between, below = _zone_curves(normal, critical)
+        for number, depths in enumerate((above, between, below), start=1):
+            ax.plot(xs, floor + depths, color=fs.ROLE["flow"], lw=fs.LW["data"], zorder=4)
+            at, up = {"M": {1: (38, True), 2: (24, False), 3: (14, True)},
+                      "S": {1: (38, True), 2: (16, True), 3: (16, False)}}[letter][number]
+            note(ax, (xs[at], floor[at] + depths[at] + (0.24 if up else -0.26)), f"{letter}{number}")
+        flow(ax, (x0 + 2.0, 4.55), (x0 + 3.2, 4.55))
+        note(ax, (x0 + width/2, 0.22), name)
+
+
+@figure("fluids", 11.4, 4.8)
+def direct_step(ax):
+    """Two sections a step apart: the energy line falls by the friction slope, the bed by its own, and the specific energy changes by the difference"""
+    x1, x2 = 2.0, 7.6
+    bed = lambda x: 1.55 - 0.1*(x - x1)          # noqa: E731
+    depth = lambda x: 1.35 + 0.55*((x - x1)/(x2 - x1))**1.6        # noqa: E731
+    head = lambda x: 0.55 - 0.3*(x - x1)/(x2 - x1)                 # noqa: E731  (the velocity head falls as the flow deepens)
+    xs = np.linspace(x1 - 1.1, x2 + 0.9, 60)
+    clipped = np.clip(xs, x1, x2)
+    floor = np.array([bed(x) for x in xs])
+    surface = floor + np.array([depth(x) for x in clipped])
+    poly(ax, [*zip(xs, floor), *zip(xs[::-1], surface[::-1])])
+    line(ax, (xs[0], floor[0]), (xs[-1], floor[-1]))
+    ax.plot(xs, surface, color=fs.INK2, lw=fs.LW["thin"], zorder=3)
+    energy = surface + np.array([head(x) for x in clipped])
+    ax.plot(xs, energy, color=fs.SERIES[1], lw=fs.LW["data"], ls=(0, (5, 2)), zorder=4)
+    note(ax, (x2 + 1.05, energy[-1] - 0.05), "energy line,\nslope $S_f$", ha="left")
+    note(ax, (x2 + 1.05, floor[-1] + 0.05), "bed,\nslope $S_0$", ha="left")
+    for x, name in ((x1, "1"), (x2, "2")):
+        top = bed(x) + depth(x) + head(x)
+        thin(ax, (x, bed(x)), (x, top))
+        fs.marker(ax, (x, bed(x) - 0.38), name, r=0.18)
+        dim(ax, (x + (0.55 if name == "1" else -0.55), bed(x)), (x + (0.55 if name == "1" else -0.55), top), 0, f"E_{name}",
+            label_pad=0.3, label_side=1 if name == "1" else -1)
+    # what the energy line and the bed fall by over the step
+    level = bed(x1) + depth(x1) + head(x1)
+    dash(ax, (x1, level), (x2 + 0.6, level))
+    dim(ax, (x2 + 0.35, bed(x2) + depth(x2) + head(x2)), (x2 + 0.35, level), 0)
+    note(ax, (x2 + 0.55, level + 0.25), r"$\bar{S}_f\,\Delta x$", ha="left")
+    dash(ax, (x1, bed(x1)), (x2 + 0.6, bed(x1)))
+    dim(ax, (x2 + 0.35, bed(x2)), (x2 + 0.35, bed(x1)), 0)
+    note(ax, (x2 + 0.55, bed(x1) + 0.25), r"$S_0\,\Delta x$", ha="left")
+    dim(ax, (x1, 0.3), (x2, 0.3), 0, r"\Delta x", label_pad=0.26)
+    flow(ax, (4.1, bed(4.5) + 0.75), (5.3, bed(5.3) + 0.75))
+
+
 @figure("fluids", 13.2, 4.6)
 def weirs_and_gate(ax):
     """A sharp-crested weir, a V-notch, a broad-crested weir and a sluice gate"""

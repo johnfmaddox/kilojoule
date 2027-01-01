@@ -1,0 +1,13 @@
+name = "Normal and critical depths of a channel"
+category = "Fluid flow"
+order = 24
+description = "A channel's normal depth, its critical depth and whether its slope is mild or steep, with the section drawn at the normal depth. `kj.channels.Rectangle(b)`, `Triangle(z)` and `Circle(D)` are sections too."
+imports = ["matplotlib"]
+preset = "fluids"
+code = '''
+canal = kj.channels.Channel(kj.channels.Trapezoid(b=Quantity(${1:6}, '${2:m}'), z=${3:2}), Q=Quantity(${4:11}, '${5:m^3/s}'), n=${6:0.025},
+                            slope=${7:0.0016})
+canal.plot_section()
+plt.show()
+canal   # its depths as a table; each is also a value: canal.normal_depth, canal.critical_depth, canal.kind$0
+'''

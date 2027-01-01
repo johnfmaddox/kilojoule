@@ -1,0 +1,29 @@
+schema = 1
+name = "Critical flow in a channel of any section"
+aliases = ["critical depth", "critical discharge", "Froude number 1", "minimum specific energy"]
+kind = "law"
+description = "Flow rate at which the flow of an open channel is critical at a depth: its Froude number, on the hydraulic depth, is 1"
+equation = "Vdot = sqrt(g*A**3/B)"
+output = "Vdot"
+note = "It is where the specific energy is least for the flow rate, and where a small wave can just hold its place against the flow. In a rectangular channel it gives the critical depth in closed form; in any other the area and the surface's width change with the depth, and the critical depth is found numerically."
+instructions = "`kj.channels.Channel(section, Q, n, slope).critical_depth` solves it for the depth."
+see_also = ["critical_depth", "froude_number", "hydraulic_depth", "specific_energy_section"]
+
+[applies_to]
+flow = ["open channel"]
+
+[symbols]
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+A = { quantity = "cross-sectional area of the flow at the critical depth", units = "m^2", positive = true }
+B = { quantity = "width of the water surface at the critical depth", units = "m", positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { A = "6.48 m^2", B = "7.8 m" }
+expect = { Vdot = 18.4959 }
+
+[[figures]]
+file = "figures/specific_energy.svg"
+symbols = ["Vdot"]
+caption = "Depth against specific energy for one flow rate per width"
+credit = "Drawn for kiloJoule, MIT license"

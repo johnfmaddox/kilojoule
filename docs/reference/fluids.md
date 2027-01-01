@@ -1,11 +1,11 @@
 ---
-title: Flow fields, compressible flow and pipes
+title: Flow fields, compressible flow, pipes and channels
 updated: 2026-12-31
 ---
 
-# Flow fields, compressible flow and pipes
+# Flow fields, compressible flow, pipes and channels
 
-The velocity field of a flow in a plane, the potential flows that add up to the flow around a body, the tools of compressible flow (shocks, fans, nozzles and ducts), and pipe systems with their pumps.
+The velocity field of a flow in a plane, the potential flows that add up to the flow around a body, the tools of compressible flow (shocks, fans, nozzles and ducts), pipe systems with their pumps, and open channels.
 
 ## Flow fields
 
@@ -124,4 +124,41 @@ The velocity field of a flow in a plane, the potential flows that add up to the 
 
 .. autoclass:: kilojoule.pipes.Network
    :members: reservoir, junction, pipe, solve, flows, heads, head_losses, velocities, pressures, unbalanced, formulas, plot, steps, table
+```
+
+## Open channels
+
+[Open channels](../channels.md) is the guide. A channel and each of its results have `steps()`, `formulas` and `table()`.
+
+| Name | What it does | Guide |
+| --- | --- | --- |
+| `kj.channels.Rectangle`, `Trapezoid`, `Triangle`, `Circle` | a channel's cross-section: `.area()`, `.wetted_perimeter()`, `.top_width()`, `.hydraulic_radius()`, `.hydraulic_depth()` | [A section](../channels.md#a-section) |
+| `kj.channels.Channel` | a section, a flow rate, a roughness and a slope: `.normal_depth`, `.critical_depth`, `.kind`, `.at()`, `.alternate_depth()`, `.sequent_depth()`, `.jump()`, `.profile()`, `.plot()`, `.plot_section()` | [Normal and critical depths](../channels.md#normal-and-critical-depths) |
+| `kj.channels.State` | the flow at a depth: `.V`, `.Fr`, `.E`, `.S_f`, `.M`, `.regime` | [The flow at a depth](../channels.md#the-flow-at-a-depth) |
+| `kj.channels.Jump` | a hydraulic jump: `.y_2`, `.Fr_1`, `.head_loss`, `.power`, `.kind`, `.plot()` | [A hydraulic jump](../channels.md#a-hydraulic-jump) |
+| `kj.channels.Profile` | a gradually varied flow's surface: `.kind`, `.length`, `.x`, `.y`, `.at()`, `.plot()`, `.steps()` | [Water surface profiles](../channels.md#water-surface-profiles) |
+
+```{eval-rst}
+.. autoclass:: kilojoule.channels.Section
+   :members: area, wetted_perimeter, top_width, hydraulic_radius, hydraulic_depth
+
+.. autoclass:: kilojoule.channels.Rectangle
+
+.. autoclass:: kilojoule.channels.Trapezoid
+
+.. autoclass:: kilojoule.channels.Triangle
+
+.. autoclass:: kilojoule.channels.Circle
+
+.. autoclass:: kilojoule.channels.Channel
+   :members: normal_depth, critical_depth, critical_slope, minimum_specific_energy, kind, at, alternate_depth, sequent_depth, jump, profile, formulas, plot, plot_section, steps, table
+
+.. autoclass:: kilojoule.channels.State
+   :members: steps, formulas, table
+
+.. autoclass:: kilojoule.channels.Jump
+   :members: plot, steps, formulas, table
+
+.. autoclass:: kilojoule.channels.Profile
+   :members: at, plot, steps, formulas, table
 ```

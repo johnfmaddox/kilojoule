@@ -1,0 +1,28 @@
+schema = 1
+name = "Hydraulic depth"
+aliases = ["mean depth", "hydraulic mean depth"]
+kind = "definition"
+description = "Flow area of an open channel over the width of its water surface: the depth of a rectangular channel with the same area and surface"
+equation = "y_h = A/B"
+output = "y_h"
+note = "It is the length in the Froude number of a channel of any section: a small wave travels at the square root of g times it."
+instructions = "`kj.channels.Trapezoid(b, z).hydraulic_depth(y)` gives it for a section."
+see_also = ["froude_number", "critical_flow", "channel_top_width", "hydraulic_radius"]
+
+[applies_to]
+flow = ["open channel"]
+
+[symbols]
+y_h = { quantity = "hydraulic depth", units = "m", latex = 'y_h' }
+A = { quantity = "cross-sectional area of the flow", units = "m^2", positive = true }
+B = { quantity = "width of the water surface", units = "m", positive = true }
+
+[[examples]]
+given = { A = "6.48 m^2", B = "7.8 m" }
+expect = { y_h = 0.830769 }
+
+[[figures]]
+file = "figures/channel_sections.svg"
+symbols = ["A", "B"]
+caption = "A trapezoidal channel, with its bed width, side slope and surface width, and a pipe flowing partly full, with the angle its surface subtends"
+credit = "Drawn for kiloJoule, MIT license"

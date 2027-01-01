@@ -1,0 +1,15 @@
+name = "Specific energy of a channel flow"
+category = "Fluid flow"
+order = 26
+description = "The specific energy against the depth for a channel's flow, with a depth and the other depth that has the same energy marked on the curve."
+imports = ["matplotlib"]
+preset = "fluids"
+code = '''
+canal = kj.channels.Channel(kj.channels.Trapezoid(b=Quantity(${1:6}, '${2:m}'), z=${3:2}), Q=Quantity(${4:11}, '${5:m^3/s}'), n=${6:0.025},
+                            slope=${7:0.0016})
+y_1 = Quantity(${8:0.4}, '${2:m}')
+y_2 = canal.alternate_depth(y_1)
+canal.plot(depths=[y_1, y_2])
+plt.show()
+canal.at(y_1)   # the flow at a depth as a table: its velocity, Froude number, specific energy$0
+'''

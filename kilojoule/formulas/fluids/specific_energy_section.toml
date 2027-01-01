@@ -1,0 +1,30 @@
+schema = 1
+name = "Specific energy in a channel of any section"
+aliases = ["specific head", "alternate depths", "energy above the bed"]
+kind = "definition"
+description = "Head of an open-channel flow above the channel's bed, its depth and its velocity head, in a channel of any section"
+equation = "E_s = y + Vdot**2/(2*g*A**2)"
+output = "E_s"
+note = "Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other."
+instructions = "`kj.channels.Channel(...).at(y).E` gives it, `.alternate_depth(y)` the other depth with the same, and `.plot()` the curve."
+see_also = ["specific_energy", "critical_flow", "direct_step"]
+
+[applies_to]
+flow = ["open channel"]
+
+[symbols]
+E_s = { quantity = "specific energy", units = "m", latex = 'E_s' }
+y = { quantity = "depth of the flow", units = "m", positive = true }
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+A = { quantity = "cross-sectional area of the flow", units = "m^2", positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { y = "1.2 m", Vdot = "20 m^3/s", A = "6.48 m^2" }
+expect = { E_s = 1.68569 }
+
+[[figures]]
+file = "figures/specific_energy.svg"
+symbols = ["E_s", "y"]
+caption = "Depth against specific energy for one flow rate per width"
+credit = "Drawn for kiloJoule, MIT license"

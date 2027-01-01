@@ -1,0 +1,38 @@
+schema = 1
+name = "Friction slope (Manning)"
+aliases = ["energy slope", "slope of the energy line", "energy gradient"]
+kind = "correlation"
+description = "Slope of the energy line of an open-channel flow at a depth: the head friction takes for a unit of length, from Manning's equation"
+equation = "S_f = (n*Vdot/(k_n*A*R_h**(2/3)))**2"
+output = "S_f"
+note = "It is the slope a uniform flow at this depth and flow rate would need. Where the depth changes gradually, friction is taken to act as in that uniform flow."
+instructions = "`kj.channels.Channel(...).at(y).S_f` gives it at a depth."
+assumptions = ["fully rough turbulent flow", "the depth changes gradually"]
+references = [{ key = "Chow1959" }]
+see_also = ["manning", "gradually_varied_flow", "direct_step", "hydraulic_radius"]
+
+[applies_to]
+flow = ["open channel"]
+
+[constants]
+k_n = "1 m^(1/3)/s"
+
+[symbols]
+S_f = { quantity = "friction slope", latex = 'S_f' }
+n = { quantity = "Manning's roughness coefficient", positive = true }
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+A = { quantity = "cross-sectional area of the flow", units = "m^2", positive = true }
+R_h = { quantity = "hydraulic radius", units = "m", latex = 'R_h', positive = true }
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
+[[examples]]
+given = { n = 0.015, Vdot = "20 m^3/s", A = "6.48 m^2", R_h = "0.774508 m" }
+expect = { S_f = 0.00301341 }
+
+[[figures]]
+file = "figures/direct_step.svg"
+symbols = ["S_f"]
+caption = "Two sections a step apart: the energy line falls by the friction slope, the bed by its own, and the specific energy changes by the difference"
+credit = "Drawn for kiloJoule, MIT license"

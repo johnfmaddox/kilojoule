@@ -61,7 +61,7 @@ description = "Flat plates, cylinders, spheres, bluff bodies, airfoils and tube 
 [[pages]]
 name = "open-channel"
 title = "Open-channel flow"
-description = "Manning's equation, specific energy, critical depth, hydraulic jumps, gates and weirs."
+description = "Manning's equation, channel sections, specific energy, critical depth, hydraulic jumps, water surface profiles, gates and weirs."
 
 [[pages]]
 name = "compressible"

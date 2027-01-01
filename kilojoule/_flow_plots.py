@@ -1,12 +1,13 @@
 """The fluid flow plots of an editor's Plots view
 (:mod:`kilojoule._plot_finder` lists them with the others): a flow field
 from its two velocity components, a nozzle at a back pressure, the curve
-of deflection against shock angle, a duct's Fanno or Rayleigh line, and a
-pump on a pipe line: its curve over the line's, and the grade lines.
-Each is drawn in the view from what's typed there, by the tool of
-:mod:`kilojoule.flow`, :mod:`kilojoule.compressible` or
-:mod:`kilojoule.pipes` whose plot it is, and written into a notebook as
-the lines that make that tool and draw it.
+of deflection against shock angle, a duct's Fanno or Rayleigh line, a
+pump on a pipe line (its curve over the line's, and the grade lines), and
+an open channel's water surface and its specific energy. Each is drawn
+in the view from what's typed there, by the tool of
+:mod:`kilojoule.flow`, :mod:`kilojoule.compressible`,
+:mod:`kilojoule.pipes` or :mod:`kilojoule.channels` whose plot it is, and
+written into a notebook as the lines that make that tool and draw it.
 
 A flow field's components are typed as numbers: expressions of x and y,
 the numbers of the two coordinates in their units, that give the numbers
@@ -32,6 +33,16 @@ _GAS = ("gas", "gas", "air", "A gas's name or formula, as the Properties view li
         "ratio of specific heats, such as 1.4")
 _NO_YES = ("no", "yes")
 _PUMPS = ("one", "two in series", "two in parallel")
+_SECTIONS = ("trapezoid", "rectangle", "triangle", "circle")
+#: an open channel, which two plots draw
+_CHANNEL = (
+    ("section", "section", "trapezoid", "The shape of the channel's cross-section", _SECTIONS),
+    ("b", "width", "6 m", "The width of the bed, or a pipe's diameter, with its units; a triangle has none"),
+    ("z", "side slope", "2", "How far a side goes out for a unit it rises; a rectangle and a pipe have none"),
+    ("Q", "flow rate", "11 m^3/s", "The volume flow rate, with its units"),
+    ("n", "Manning's n", "0.025", "Manning's roughness coefficient, with lengths in meters"),
+    ("slope", "bed slope", "0.0016", "The bed's drop for a unit of length; 0 for a level bed"),
+)
 #: a pipe line with a pump, which two plots draw
 _LINE = (
     ("rho", "density", "998 kg/m^3", "The liquid's density, with its units"),
@@ -94,11 +105,24 @@ PLOTS = {
                           ("q", "heat added", "600 kJ/kg", "The heat added for a unit of the gas's mass; negative for cooling"))),
     "pump_system": ("Pump and system curves", "A pump's curve over a pipe line's, with the operating point where they "
                     "meet: the flow rate the pump drives through the line, and the head it gives there.", _LINE),
+    "water_profile": ("Water surface profile", "The water surface of an open channel where the depth changes gradually, "
+                      "from a place where the depth is known, over the bed, with the normal and critical depths. It is "
+                      "followed to where it ends unless a depth to reach is given.", _CHANNEL + (
+                          ("y", "depth", "1.6 m", "The depth where the profile starts, with its units"),
+                          ("to", "to depth", "", "The depth to follow it to; blank to follow it to where it ends"))),
+    "channel_energy": ("Specific energy of a channel", "The specific energy of an open channel's flow against its depth, "
+                       "with a depth marked and the depth it pairs with: the one with the same energy, or the one "
+                       "across a hydraulic jump.", _CHANNEL + (
+                           ("y", "depth", "0.4 m", "The depth to mark on the curve, with its units"),
+                           ("pair", "paired with", "alternate depth", "The other depth to mark: the one with the same "
+                            "specific energy, or the one after a hydraulic jump", ("alternate depth", "hydraulic jump")))),
     "grade_lines": ("Grade lines of a pipe line", "The energy and hydraulic grade lines along a pipe line with a pump at "
                     "its start: the head the liquid has at each place, and that head less its velocity head.", _LINE),
 }
 #: the plots of a pipe line with a pump
 _PIPES = ("pump_system", "grade_lines")
+#: the plots of an open channel
+_CHANNELS = ("water_profile", "channel_energy")
 
 
 # ------------------------------------------------------------- what's typed
@@ -184,6 +208,41 @@ def _line(typed):
     line = pipes.System(pipe, rho=_quantity(typed["rho"], "density", "kg/m^3"), mu=_quantity(typed["mu"], "viscosity", "Pa*s"),
                         static_head=_quantity(typed["static"], "static head", "m"))
     return line.solve(pump=pump)
+
+
+def _section(typed, kj=None):
+    """The channel section typed: the section itself, or with `kj` the text that makes it in a notebook"""
+    from . import channels
+
+    kind = typed["section"]
+    width = None if kind == "triangle" else _quantity(typed["b"], "width", "m")
+    slope = None if kind in ("rectangle", "circle") else _number(typed["z"], "side slope")
+    if kj is None:
+        return {"trapezoid": lambda: channels.Trapezoid(b=width, z=slope), "rectangle": lambda: channels.Rectangle(b=width),
+                "triangle": lambda: channels.Triangle(z=slope), "circle": lambda: channels.Circle(D=width)}[kind]()
+    size = None if width is None else _written(typed["b"], "width")
+    return {"trapezoid": f"{kj}.channels.Trapezoid(b={size}, z={typed['z'].strip()})",
+            "rectangle": f"{kj}.channels.Rectangle(b={size})", "triangle": f"{kj}.channels.Triangle(z={typed['z'].strip()})",
+            "circle": f"{kj}.channels.Circle(D={size})"}[kind]
+
+
+def _channel(typed):
+    """The open channel typed"""
+    from . import channels
+
+    return channels.Channel(_section(typed), Q=_quantity(typed["Q"], "flow rate", "m^3/s"), n=_number(typed["n"], "Manning's n"),
+                            slope=_number(typed["slope"], "bed slope"))
+
+
+def _surface(id, typed):
+    """What an open-channel plot draws: the channel, and its profile or its jump"""
+    channel = _channel(typed)
+    depth = _quantity(typed["y"], "depth", "m")
+    if id == "water_profile":
+        return channel, channel.profile(depth, to=_quantity(typed["to"], "to depth", "m") if typed["to"].strip() else None)
+    if typed["pair"] == "hydraulic jump":
+        return channel, channel.jump(depth)
+    return channel, [depth, channel.alternate_depth(depth)]
 
 
 def _written(text, what):
@@ -339,6 +398,28 @@ def figure(id: str, typed: dict[str, str], Figure: Any, size: tuple) -> tuple[An
             said = [] if field.is_incompressible else ["Its velocity has a divergence, so it has no stream function."]
             said.append("It has no vorticity." if field.is_irrotational else "It has vorticity.")
             return made, " ".join(said)
+        if id in _CHANNELS:
+            channel, found = _surface(id, typed)
+            made = Figure(figsize=size)
+            ax = made.add_subplot(1, 1, 1)
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+            if id == "water_profile":
+                found.plot(ax=ax)
+                return made, (f"{'A' if found.kind[0] == 'C' else 'An'} {found.kind} profile: {_said(abs(found.length))} "
+                              f"{found.direction}, to a depth of {_said(found.y_end)}. The critical depth is "
+                              f"{_said(channel.critical_depth)}" + (
+                                  f" and the normal depth {_said(channel.normal_depth)}." if channel.kind in (
+                                      "mild", "steep", "critical") else "; the bed has no normal depth."))
+            _styled(ax)
+            if isinstance(found, list):
+                channel.plot(depths=found, ax=ax)
+                return made, (f"The depth with the same specific energy is {_said(found[1])}. The critical depth is "
+                              f"{_said(channel.critical_depth)}.")
+            found.plot(ax=ax)
+            return made, (f"The jump goes to a depth of {_said(found.y_2)} and loses {_said(found.head_loss)} of head: "
+                          f"{'an' if found.kind[0] in 'ou' else 'a'} {found.kind} jump, at a Froude number of "
+                          f"{float(found.Fr_1.magnitude):.3g}.")
         if id in _PIPES:
             line = _line(typed)
             made = Figure(figsize=size)
@@ -399,6 +480,19 @@ def code(id: str, typed: dict[str, str], kj: str = "kj", cells: Collection[str] 
                   f"u = Quantity({u}, '{typed['velocity']}')", f"v = Quantity({v}, '{typed['velocity']}')",
                   f"flow = {kj}.flow.Field({kj}.vector([u, v]), {kj}.Cartesian(x, y))",
                   f"flow.plot(x=({_plain(x[0])}, {_plain(x[1])}), y=({_plain(y[0])}, {_plain(y[1])}){more})"]
+        return escape("\n".join(lines)) + "$0"
+    if id in _CHANNELS:
+        _surface(id, typed)  # (what's typed is checked as it's drawn)
+        depth = _written(typed["y"], "depth")
+        lines.append(f"canal = {kj}.channels.Channel({_section(typed, kj)}, Q={_written(typed['Q'], 'flow rate')}, "
+                     f"n={typed['n'].strip()}, slope={typed['slope'].strip()})")
+        if id == "water_profile":
+            to = f", to={_written(typed['to'], 'to depth')}" if typed["to"].strip() else ""
+            lines += [f"profile = canal.profile({depth}{to})", "profile.plot()"]
+        elif typed["pair"] == "hydraulic jump":
+            lines += [f"jump = canal.jump({depth})", "jump.plot()"]
+        else:
+            lines += [f"y_1 = {depth}", "y_2 = canal.alternate_depth(y_1)", "canal.plot(depths=[y_1, y_2])"]
         return escape("\n".join(lines)) + "$0"
     if id in _PIPES:
         _line(typed)  # (what's typed is checked as it's drawn)

@@ -151,7 +151,7 @@ Open **Plots** under the properties, or choose **Find a Plot** in the command pa
 
 - **Property diagrams:** a fluid's T-s, p-v, p-h, h-s, T-v and p-T diagrams, and the psychrometric chart.
 - **Properties:** one property of a substance or a material against temperature, such as a metal's conductivity or an oil's viscosity.
-- **Fluid flow:** a flow field from its two velocity components, a nozzle at a back pressure, the oblique shock chart, a duct's Fanno or Rayleigh line, and a pump on a pipe line (its curve over the line's, and the grade lines), each drawn by its tool of [`kj.flow`](flow.md), [`kj.compressible`](compressible.md) or [`kj.pipes`](pipes.md).
+- **Fluid flow:** a flow field from its two velocity components, a nozzle at a back pressure, the oblique shock chart, a duct's Fanno or Rayleigh line, a pump on a pipe line (its curve over the line's, and the grade lines), and an open channel (its water surface, and its specific energy with a jump or an alternate depth), each drawn by its tool of [`kj.flow`](flow.md), [`kj.compressible`](compressible.md), [`kj.pipes`](pipes.md) or [`kj.channels`](channels.md).
 - **Diagrams** and **Plots:** the plots of the [Snippets](#starting-from-a-snippet) view, listed here too: a cycle on a T-s diagram, a line plot, curves to compare, a log plot, a bar chart.
 
 For the first three, type what to draw in the boxes above the buttons, and press **Draw** (or Enter in a box) to see it in the view:

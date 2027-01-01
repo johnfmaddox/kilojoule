@@ -1,0 +1,45 @@
+schema = 1
+name = "Flow area of a channel section"
+aliases = ["trapezoidal channel", "rectangular channel", "triangular channel", "partly full pipe", "circular segment"]
+kind = "definition"
+description = "Cross-sectional area of the flow in an open channel at a depth: a trapezoid, or a circular pipe that flows partly full"
+output = "A"
+note = "A rectangle is a trapezoid whose sides are vertical, z = 0, and a triangle is one with no bed, b = 0."
+instructions = "For a pipe, theta is from `circular_section_angle`. `kj.channels.Trapezoid(b, z).area(y)` and `kj.channels.Circle(D).area(y)` give the same."
+see_also = ["channel_wetted_perimeter", "channel_top_width", "hydraulic_radius", "circular_section_angle"]
+
+[applies_to]
+flow = ["open channel"]
+
+[options]
+section = ["trapezoid", "circle"]
+
+[[cases]]
+when = { section = "trapezoid" }
+equation = "A = (b + z*y)*y"
+
+[[cases]]
+when = { section = "circle" }
+equation = "A = D**2/8*(theta - sin(theta))"
+
+[symbols]
+A = { quantity = "cross-sectional area of the flow", units = "m^2" }
+b = { quantity = "width of the bed", units = "m" }
+z = { quantity = "side slope: how far a side goes out for a unit it rises", default = "0" }
+y = { quantity = "depth of the flow", units = "m", positive = true }
+D = { quantity = "pipe diameter", units = "m", positive = true }
+theta = { quantity = "angle the water surface subtends at the pipe's center", units = "rad", latex = '\theta' }
+
+[[examples]]
+given = { b = "3 m", z = 2, y = "1.2 m", section = "trapezoid" }
+expect = { A = 6.48 }
+
+[[examples]]
+given = { D = "1.2 m", theta = "2.461919 rad", section = "circle" }
+expect = { A = 0.330008 }
+
+[[figures]]
+file = "figures/channel_sections.svg"
+symbols = ["A", "b", "z", "y", "D", "theta"]
+caption = "A trapezoidal channel, with its bed width, side slope and surface width, and a pipe flowing partly full, with the angle its surface subtends"
+credit = "Drawn for kiloJoule, MIT license"

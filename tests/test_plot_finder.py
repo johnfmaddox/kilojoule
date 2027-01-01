@@ -134,7 +134,8 @@ def test_a_curves_code_runs_and_draws_what_the_view_drew():
 
 # -------------------------------------------------------------- fluid flow
 
-FLOW = ("flow_field", "nozzle", "oblique_chart", "fanno_line", "rayleigh_line", "pump_system", "grade_lines")
+FLOW = ("flow_field", "nozzle", "oblique_chart", "fanno_line", "rayleigh_line", "pump_system", "grade_lines", "water_profile",
+        "channel_energy")
 
 
 @pytest.mark.parametrize("id", FLOW)
@@ -154,9 +155,36 @@ def test_a_fluid_flow_plot_is_drawn_and_its_code_draws_the_same_tool(id):
     for figure in set(plt.get_fignums()) - set(before):
         plt.close(figure)
     tool = made[{"flow_field": "flow", "nozzle": "nozzle", "oblique_chart": "shock", "fanno_line": "pipe", "rayleigh_line": "duct",
-                 "pump_system": "line", "grade_lines": "line"}[id]]
+                 "pump_system": "line", "grade_lines": "line", "water_profile": "profile", "channel_energy": "canal"}[id]]
     assert type(tool).__name__ == {"flow_field": "Field", "nozzle": "Nozzle", "oblique_chart": "ObliqueShock", "fanno_line": "Fanno",
-                                   "rayleigh_line": "Rayleigh", "pump_system": "System", "grade_lines": "System"}[id]
+                                   "rayleigh_line": "Rayleigh", "pump_system": "System", "grade_lines": "System",
+                                   "water_profile": "Profile", "channel_energy": "Channel"}[id]
+
+
+def test_an_open_channel_is_drawn_from_its_section_and_its_flow():
+    surface, energy = plots.get("water_profile"), plots.get("channel_energy")
+    told = plots.draw(surface)
+    assert picture(told) and told["message"].startswith("An M1 profile: 821.56 m upstream, to a depth of 1.0258 m.")
+    assert "normal depth 1.0157 m" in told["message"]
+    steep = plots.draw(surface, {"section": "rectangle", "b": "4 m", "Q": "12 m^3/s", "n": "0.013", "slope": "0.02", "y": "0.8 m"})
+    assert steep["message"].startswith("An S2 profile") and "downstream" in steep["message"]
+    flat = plots.draw(surface, {"slope": "0", "y": "0.3 m"})
+    assert flat["message"].startswith("An H3 profile") and "no normal depth" in flat["message"]
+    assert "with the same specific energy is" in plots.draw(energy)["message"]
+    assert "jump goes to a depth of" in plots.draw(energy, {"pair": "hydraulic jump"})["message"]
+    code = text_of(plots.code(surface, {"section": "circle", "b": "1.2 m", "Q": "1 m^3/s", "n": "0.013", "slope": "0.002",
+                                        "y": "0.9 m", "to": "0.7 m"}, "kilo"))
+    assert code == ('canal = kilo.channels.Channel(kilo.channels.Circle(D=Quantity(1.2, "m")), Q=Quantity(1, "m^3/s"), n=0.013, '
+                    'slope=0.002)\nprofile = canal.profile(Quantity(0.9, "m"), to=Quantity(0.7, "m"))\nprofile.plot()')
+    assert text_of(plots.code(energy, {"pair": "hydraulic jump"})).endswith('jump = canal.jump(Quantity(0.4, "m"))\njump.plot()')
+    assert "kj.channels.Triangle(z=2)" in text_of(plots.code(energy, {"section": "triangle"}))
+    for plot, typed, why in ((surface, {"y": "1.6"}, "isn't in units such as m"), (surface, {"to": "0.8 m"}, "stays between"),
+                             (energy, {"pair": "hydraulic jump", "y": "1.5 m"}, "supercritical"), (surface, {"n": "rough"}, "isn't a number"),
+                             (surface, {"slope": "0"}, "no end of its own")):
+        told = plots.draw(plot, typed)
+        assert told["picture"] == "" and why in told["message"], told
+        with pytest.raises(ValueError, match=why):
+            plots.code(plot, typed)
 
 
 def test_a_pump_on_a_pipe_line_is_drawn_from_its_curve_s_points():

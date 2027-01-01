@@ -128,7 +128,7 @@ hand or in results:
 
 **Formulas and properties**
 
-- A library of 700 formulas in heat transfer, fluid mechanics,
+- A library of 711 formulas in heat transfer, fluid mechanics,
   thermodynamics and mass transfer, each with its source and range, most
   with a figure (``kj.formulas``, docs/formulas.md).
 - 158 solids and 62 real surfaces (``kilojoule.solid``), diffusion
@@ -486,6 +486,15 @@ makes them with ``--write`` (docs/migrating.md).
   with its steps, pipes in parallel, the suction head, the grade lines, a
   network), and the extensions' Plots view draws a pump's curve over a
   pipe line's, and the line's grade lines.
+- ``kj.channels`` has open channels (docs/channels.md): a ``Channel`` of
+  a rectangular, trapezoidal, triangular or partly full circular section
+  has its normal and critical depths, the flow at any depth, the
+  alternate and sequent depths, a hydraulic ``jump``, and the water
+  surface of a gradually varied flow (``profile``), named by its slope
+  and zone (M1, S2 and the rest). Each draws itself, shows its steps (a
+  profile's by the direct step method, as a table), and follows
+  uncertainty. Eleven formulas go with them, six snippets, and two
+  entries in the extensions' Plots view.
 - Fourteen snippets for fluid flow, in a category of their own
   (``kj.snippets``, and the extensions' Snippets views): a flow field, a
   stream function with its steps, a streamline, potential flows added

@@ -1,0 +1,28 @@
+schema = 1
+name = "Angle of a pipe's water surface"
+aliases = ["partly full pipe", "circular channel", "sewer flow", "central angle"]
+kind = "definition"
+description = "Angle that the water surface of a pipe flowing partly full subtends at the pipe's center, from the depth"
+equation = "theta = 2*arccos(1 - 2*y/D)"
+output = "theta"
+note = "It is pi for a pipe that is half full and 2 pi for one that is full. The area, the wetted perimeter and the surface's width of the flow all follow from it."
+instructions = "`kj.channels.Circle(D)` works with the depth alone."
+see_also = ["channel_flow_area", "channel_wetted_perimeter", "channel_top_width"]
+
+[applies_to]
+flow = ["open channel"]
+
+[symbols]
+theta = { quantity = "angle the water surface subtends at the pipe's center", units = "rad", latex = '\theta' }
+y = { quantity = "depth of the flow", units = "m", positive = true }
+D = { quantity = "pipe diameter", units = "m", positive = true }
+
+[[examples]]
+given = { y = "0.4 m", D = "1.2 m" }
+expect = { theta = 2.46192 }
+
+[[figures]]
+file = "figures/channel_sections.svg"
+symbols = ["theta", "y", "D"]
+caption = "A trapezoidal channel, with its bed width, side slope and surface width, and a pipe flowing partly full, with the angle its surface subtends"
+credit = "Drawn for kiloJoule, MIT license"

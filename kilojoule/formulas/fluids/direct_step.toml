@@ -1,0 +1,31 @@
+schema = 1
+name = "Direct step method"
+aliases = ["step method", "backwater computation", "length of a water surface profile", "gradually varied flow by hand"]
+kind = "model"
+description = "Length of channel over which a gradually varied flow passes from one depth to another, from the change of its specific energy"
+equation = "Delta_x = (E_2 - E_1)/(S_0 - S_f_mean)"
+output = "Delta_x"
+note = "It is the energy balance across a short reach, with the friction slope taken as the mean of the two ends'. Divide the range of depths into steps, work each, and add the lengths; more steps follow the curve of the surface more closely. A negative length is upstream."
+instructions = "E is from `specific_energy_section` and the friction slope from `friction_slope_manning` at each depth. `kj.channels.Channel(...).profile(y).steps()` lays the steps out as a table."
+references = [{ key = "Chow1959" }]
+see_also = ["gradually_varied_flow", "specific_energy_section", "friction_slope_manning"]
+
+[applies_to]
+flow = ["open channel"]
+
+[symbols]
+Delta_x = { quantity = "length of the reach, positive downstream from section 1 to section 2", units = "m", latex = '\Delta x' }
+E_1 = { quantity = "specific energy at the first depth", units = "m", latex = 'E_1' }
+E_2 = { quantity = "specific energy at the second depth", units = "m", latex = 'E_2' }
+S_0 = { quantity = "slope of the channel bed, the drop per length", latex = 'S_0' }
+S_f_mean = { quantity = "mean of the friction slopes at the two depths", latex = '\bar{S}_f' }
+
+[[examples]]
+given = { E_1 = "1.60 m", E_2 = "1.52 m", S_0 = 0.001, S_f_mean = 0.0006 }
+expect = { Delta_x = -200 }
+
+[[figures]]
+file = "figures/direct_step.svg"
+symbols = ["Delta_x", "E_1", "E_2", "S_0", "S_f_mean"]
+caption = "Two sections a step apart: the energy line falls by the friction slope, the bed by its own, and the specific energy changes by the difference"
+credit = "Drawn for kiloJoule, MIT license"

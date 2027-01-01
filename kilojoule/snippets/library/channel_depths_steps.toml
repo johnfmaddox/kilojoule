@@ -1,0 +1,11 @@
+name = "Normal and critical depths, with their steps"
+category = "Fluid flow"
+order = 25
+description = "How a channel's normal and critical depths are found, step by step: Manning's equation and the critical flow condition, each checked at the depth found."
+preset = "fluids"
+code = '''
+%%kilojoule
+canal = kj.channels.Channel(kj.channels.Trapezoid(b=Quantity(${1:6}, '${2:m}'), z=${3:2}), Q=Quantity(${4:11}, '${5:m^3/s}'), n=${6:0.025},
+                            slope=${7:0.0016})
+canal$0
+'''

@@ -1,0 +1,14 @@
+name = "Water surface profile"
+category = "Fluid flow"
+order = 28
+description = "The water surface of a gradually varied flow from a place where the depth is known, such as the backwater behind a dam. It is followed to where it ends unless `to=` gives a depth or `length=` a distance, negative for upstream."
+imports = ["matplotlib"]
+preset = "fluids"
+code = '''
+canal = kj.channels.Channel(kj.channels.Trapezoid(b=Quantity(${1:6}, '${2:m}'), z=${3:2}), Q=Quantity(${4:11}, '${5:m^3/s}'), n=${6:0.025},
+                            slope=${7:0.0016})
+profile = canal.profile(Quantity(${8:1.6}, '${2:m}'))
+profile.plot()
+plt.show()
+profile   # its results as a table; each is also a value: profile.kind, profile.length, profile.at(x)$0
+'''
