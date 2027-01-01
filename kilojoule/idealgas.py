@@ -7,7 +7,7 @@
 
     The values come from NASA's 9-coefficient fits (McBride, Zehe and
     Gordon, NASA/TP-2002-211556), evaluated by kiloJoule
-    (:mod:`kilojoule._backends._nasa`). For 17 gases whose NASA fits start at
+    (:mod:`kilojoule._backends._nasa`). For 49 gases whose NASA fits start at
     298.15 K (ethane, propane, n-butane, benzene and others), the ideal-gas
     part of CoolProp's equation of state gives the values below that
     (:mod:`kilojoule._backends._nasa_coolprop`). ``.source`` names each

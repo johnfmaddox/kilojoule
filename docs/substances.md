@@ -43,9 +43,19 @@ co2.ho_f_molar, co2.M     # the substance's constants
 co2.source                # "carbon dioxide (CO2), ideal gas, NASA Glenn 2002: ..."
 ```
 
-Values come from NASA's fits, evaluated by kiloJoule. Each gas has a range, `T_min` to `T_max`, and a temperature outside it is an error. NASA's fits start at 200 K for most common gases, and at 298.15 K for many fuels, refrigerants and radicals. For 17 of those, the ideal-gas part of CoolProp's equation of state gives the values below 298.15 K, down to where that equation starts, usually the triple point (85.5 K for propane, 278.7 K for benzene): benzene, chlorine, cyclohexane, cyclopentane, cyclopropane, deuterium, ethane, ethanol, ethylbenzene, fluorine, n-butane, n-heptane, n-octane, nitrous oxide, propane, R14 and toluene. Enthalpy and entropy have no step there, and the two specific heats agree within 1 % (`ideal_gas` below). A substance without ideal-gas data, such as R134a, is an error that points to `realfluid`, and a gas CoolProp lacks, such as OH, an error in `realfluid` that points to `idealgas`. NASA's name of a liquid or solid (`"H2O(L)"`) is an error in `idealgas`, not the gas.
+Values come from NASA's fits, evaluated by kiloJoule. Each gas has a range, `T_min` to `T_max`, and a temperature outside it is an error. NASA's fits start at 200 K for most common gases, and at 298.15 K for many fuels, refrigerants and radicals. For 49 of those, the ideal-gas part of CoolProp's equation of state gives the values below 298.15 K ([which ones](#gases-below-29815-k)). A substance without ideal-gas data, such as R134a, is an error that points to `realfluid`, and a gas CoolProp lacks, such as OH, an error in `realfluid` that points to `idealgas`. NASA's name of a liquid or solid (`"H2O(L)"`) is an error in `idealgas`, not the gas.
 
 Where h and s are zero is the same for a substance in every module, and set by the convention ([Property conventions](conventions.md)).
+
+### Gases below 298.15 K
+
+NASA's fits for these 49 gases start at 298.15 K, and the ideal-gas part of CoolProp's equation of state gives the values below that, down to the temperature in parentheses, in K:
+
+- **Hydrocarbons:** cis-2-butene (135), trans-2-butene (168), benzene (279), isobutane (114), n-butane (135), 1-butene (200), isobutene (133), cyclohexane (280), cyclopentane (180), cyclopropane (273), ethane (91), ethylbenzene (179), n-heptane (183), n-hexane (178), neopentane (257), n-octane (217), isopentane (113), n-pentane (144), propane (86), propylene (88), propyne (273), toluene (178).
+- **Refrigerants and other halogen compounds:** R11 (163), R12 (117), R13 (99), R14 (120), R21 (200), R22 (116), R23 (119), R32 (137), R40 (230), R41 (130), R116 (174), R1123 (260), vinyl chloride (225).
+- **Others:** acetone (179), carbonyl sulfide (135), chlorine (173), deuterium (19), dimethyl ether (132), ethanol (160), ethylene oxide (161), fluorine (54), heavy water (277), hydrogen chloride (160), hydrogen sulfide (188), nitrous oxide (183), sulfur dioxide (198), sulfur hexafluoride (224).
+
+Enthalpy and entropy have no step at 298.15 K, and the two specific heats agree within 1 % there. Most gases go down to where CoolProp's equation starts, usually the triple point. 1-Butene, R1123 and vinyl chloride stop sooner, since CoolProp's specific heat for them drifts away from published values at lower temperatures, by 3 to 6 %. The specific heats of the others were compared with published values, or with those that follow from the molecule's vibration frequencies. They agree within 1.5 %, most within 0.5 %, except ethylene oxide, which is 1.9 % above the published value at 273 K (NASA's own value is 1.3 % above it at 298.15 K). Cyclohexane, cyclopropane, deuterium, n-octane and R116 haven't been compared.
 
 ## Units of a substance
 
@@ -160,7 +170,7 @@ kj.states.fix('P', gas)                         # fills y, mf, p_i, …; N stays
 | `cas`, `inchi`, `inchikey` | identifiers, from CoolProp or PubChem |
 | `kind` | `"pure"`, `"mixture"` (air, humid air, refrigerant blends) or `"blend"` (fuels per carbon atom: gasoline, diesel, Jet-A) |
 | `sources` | the key each source uses: `coolprop`, and `nasa` by phase |
-| `ideal_gas` | the source `kilojoule.idealgas` uses: `"nasa"`, or `"nasa+coolprop"` for the 17 gases with CoolProp's values below 298.15 K; None without ideal-gas data |
+| `ideal_gas` | the source `kilojoule.idealgas` uses: `"nasa"`, or `"nasa+coolprop"` for the [49 gases](#gases-below-29815-k) with CoolProp's values below 298.15 K; None without ideal-gas data |
 | `M` | molar mass |
 | `ho_f_molar`, `go_f_molar`, `so_molar` | enthalpy and Gibbs function of formation and absolute entropy of the gas at 25 °C and 1 bar; `formation("l")` for another phase |
 | `HHV`, `LHV` | heating values of fuels |

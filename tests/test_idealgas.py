@@ -6,6 +6,7 @@ Gases are named through the substance registry, evaluated natively from
 NASA's fits (CoolProp's ideal-gas part below them for some), with molar
 methods and the substance's constants."""
 
+import math
 import warnings
 
 import numpy as np
@@ -137,7 +138,8 @@ def test_a_name_without_ideal_gas_data_says_why(name, error, match):
 
 @pytest.mark.parametrize("name, source", [
     ("air", "NASA Glenn 2002"), ("nitrogen", "NASA Glenn 2002"), ("helium", "NASA Glenn 2002"),
-    ("propylene", "NASA Glenn 2002"), ("propane", "NASA Glenn 2002, CoolProp below 298.15 K"),
+    ("acetaldehyde", "NASA Glenn 2002"), ("propane", "NASA Glenn 2002, CoolProp below 298.15 K"),
+    ("R32", "NASA Glenn 2002, CoolProp below 298.15 K"),
 ])
 def test_each_gas_names_its_source(name, source):
     gas = Properties(name)
@@ -150,8 +152,9 @@ def test_each_gas_names_its_source(name, source):
 BELOW = {sub.name: sub for sub in substances.all_substances() if sub.ideal_gas == "nasa+coolprop"}
 
 
-def test_seventeen_gases_go_on_below_nasas_fits():
-    assert len(BELOW) == 17 and {"propane", "ethane", "benzene", "R14", "nitrous oxide"} <= set(BELOW)
+def test_some_gases_go_on_below_nasas_fits():
+    assert len(BELOW) == 49 and {"propane", "ethane", "benzene", "R14", "nitrous oxide", "R32", "isobutane",
+                                 "sulfur dioxide"} <= set(BELOW)
     assert mag(Properties("propane").T_min, "K") == pytest.approx(85.525, abs=0.01)
     assert mag(Properties("benzene").T_min, "K") == pytest.approx(278.67, abs=0.01)  # where CoolProp's equation starts
     assert "NASA's C3H8, 298.15 to 6000 K, and the ideal-gas part of CoolProp's equation of state for " \
@@ -187,6 +190,92 @@ def test_a_gas_below_nasas_fits_joins_them(name):
     across = gas.h_molar(T=Quantity(np.array([T, 298.15, 400.0]), "K"))
     assert mag(across, "kJ/kmol") == pytest.approx(
         [mag(gas.h_molar(T=Quantity(t, "K")), "kJ/kmol") for t in (T, 298.15, 400.0)])
+
+
+def _below(gas, T):
+    """c_p (kJ/kmol/K) at temperature `T` (K)"""
+    return mag(gas.cp_molar(T=Quantity(T, "K", exact=True)), "kJ/kmol/K")
+
+
+@pytest.mark.parametrize("name, published", [  # c_p in J/mol/K at temperatures in K
+    # Selected values of the Thermodynamics Research Center (1997)
+    ("propylene", {100: 39.07, 150: 44.34, 200: 50.24, 273.15: 60.47}), ("ethanol", {200: 52.02, 273.15: 61.46}),
+    ("1-butene", {200: 65.19, 273.15: 80.03}), ("isobutene", {150: 56.83, 200: 67.34, 273.15: 82.72}),
+    ("cis-2-butene", {150: 55.45, 200: 61.73, 273.15: 74.89}), ("trans-2-butene", {200: 69.41, 273.15: 82.76}),
+    ("propyne", {273.15: 57.65}), ("ethylbenzene", {200: 88.54, 273.15: 116.88}),
+    ("toluene", {200: 69.85, 273.15: 94.68}),  # Draeger (1985)
+    # Scott (1974)
+    ("n-pentane", {200: 93.55, 273.15: 112.55}), ("isopentane", {200: 84.94, 273.15: 110.37}),
+    ("neopentane", {273.15: 111.63}), ("n-hexane", {200: 110.58, 273.15: 133.55}),
+    ("n-heptane", {200: 127.65, 273.15: 154.64}),
+    ("isobutane", {150: 60.29, 200: 71.84, 273.15: 89.91}), ("n-butane", {150: 67.32, 200: 76.44}),  # Chen (1975)
+    ("propane", {100: 41.30, 150: 48.79, 200: 56.07, 273.15: 68.74}),  # Chao (1973)
+    ("acetone", {200: 61.20, 273.15: 71.09}), ("dimethyl ether", {150: 48.99, 200: 54.47, 273.15: 62.56}),  # Chao (1986)
+    ("ethane", {100: 35.70, 200: 42.30}), ("cyclopentane", {200: 54.19}),  # Gurvich (1989), Dorofeeva (1986)
+])
+def test_values_below_nasas_fits_are_the_published_ones(name, published):
+    # statistical calculations listed by the NIST Chemistry WebBook (SRD 69), made from spectra and
+    # measurements of the gas, and not from CoolProp's or NASA's fits
+    gas = Properties(name)
+    assert [_below(gas, T) for T in published] == pytest.approx(list(published.values()), rel=0.015)
+
+
+#: the fundamental frequencies of rigid molecules, cm⁻¹, and how many vibrations have each
+FREQUENCIES = {
+    "hydrogen chloride": [(2886, 1)],
+    "chlorine": [(557, 1)],
+    "fluorine": [(894, 1)],
+    "hydrogen sulfide": [(2615, 1), (1183, 1), (2626, 1)],
+    "sulfur dioxide": [(1151, 1), (518, 1), (1362, 1)],
+    "carbonyl sulfide": [(859, 1), (520, 2), (2062, 1)],
+    "heavy water": [(2671, 1), (1178, 1), (2788, 1)],
+    "nitrous oxide": [(1285, 1), (589, 2), (2224, 1)],
+    "R11": [(1085, 1), (535, 1), (350, 1), (847, 2), (394, 2), (241, 2)],
+    "R12": [(f, 1) for f in (1101, 667, 458, 262, 322, 1159, 446, 902, 437)],
+    "R13": [(1105, 1), (781, 1), (476, 1), (1212, 2), (563, 2), (350, 2)],
+    "R14": [(909, 1), (435, 2), (1283, 3), (631, 3)],
+    "R21": [(f, 1) for f in (3023, 1313, 1079, 744, 457, 277, 1242, 807, 366)],
+    "R22": [(f, 1) for f in (3021, 1311, 1105, 809, 596, 422, 1347, 1116, 365)],
+    "R23": [(3036, 1), (1117, 1), (700, 1), (1372, 2), (1152, 2), (507, 2)],
+    "R32": [(f, 1) for f in (2948, 1508, 1113, 529, 1262, 3014, 1178, 1435, 1090)],
+    "R40": [(2937, 1), (1355, 1), (732, 1), (3039, 2), (1452, 2), (1017, 2)],
+    "R41": [(2930, 1), (1464, 1), (1049, 1), (3006, 2), (1467, 2), (1182, 2)],
+    "R1123": [(f, 1) for f in (3150, 1788, 1362, 1264, 1171, 929, 623, 485, 232, 750, 555, 305)],
+    "ethylene oxide": [(f, 1) for f in (3006, 1498, 1271, 1120, 877, 3063, 1300, 860, 3006, 1472, 1151, 892, 3065,
+                                        1142, 822)],
+    "sulfur hexafluoride": [(774, 1), (642, 2), (948, 3), (616, 3), (525, 3), (347, 3)],
+    "benzene": [(f, 1) for f in (3062, 992, 1326, 673, 3068, 1010, 995, 703, 1310, 1150)] + [
+        (f, 2) for f in (849, 3063, 1486, 1038, 3047, 1596, 1178, 606, 975, 410)],
+    "vinyl chloride": [(f, 1) for f in (3121, 3086, 3030, 1608, 1369, 1279, 1030, 720, 395, 941, 896, 620)],
+}
+
+
+@pytest.mark.parametrize("name", FREQUENCIES)
+def test_values_below_nasas_fits_follow_from_the_molecules_vibrations(name):
+    """c_p of a rigid rotor and harmonic oscillators: 5/2 R and 1/2 R for each way to turn, and for each
+    vibration R·x²·eˣ/(eˣ - 1)², with x = hcν/kT"""
+    vibrations, atoms = FREQUENCIES[name], sum(BELOW[name].composition.values())
+    linear = sum(count for _, count in vibrations) == 3*atoms - 5
+    assert linear or sum(count for _, count in vibrations) == 3*atoms - 6
+
+    def expected(T):
+        x = np.array([1.438777*f/T for f, _ in vibrations])
+        return 8.314463*((3.5 if linear else 4.0) + sum(
+            count*xi**2*math.exp(-xi)/(1 - math.exp(-xi))**2 for xi, (_, count) in zip(x, vibrations)))
+
+    gas = Properties(name)
+    # the frequencies are right: NASA's values above 298.15 K follow from them too
+    assert [_below(gas, T) for T in (300, 400)] == pytest.approx([expected(T) for T in (300, 400)], rel=6e-3)
+    T = np.linspace(mag(gas.T_min, "K") + 0.01, 298.0, 12)
+    assert _below(gas, T) == pytest.approx(np.array([expected(t) for t in T]), rel=0.015)
+
+
+def test_a_gas_stops_where_coolprops_values_drift_off():
+    for name, lowest in {"1-butene": 200, "R1123": 260, "vinyl chloride": 225}.items():
+        gas = Properties(name)
+        assert mag(gas.T_min, "K") == lowest
+        with pytest.raises(ValueError, match=f"cover {lowest} to 6000 K"):
+            gas.h(T=Quantity(lowest - 5, "K"))
 
 
 def test_values_are_nasas_fits():

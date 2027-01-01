@@ -240,6 +240,8 @@ makes them with ``--write`` (docs/migrating.md).
   many fuels, refrigerants and radicals starts at 298.15 K, where PYroMat's
   started at 200 K. For 17 of them, propane, ethane, n-butane and benzene
   among them, CoolProp's equations of state give the values below that.
+  They do for 32 more as well, such as isobutane, propylene, R32 and
+  sulfur dioxide, which didn't go below 298.15 K before.
   For 131 others, such as acetaldehyde and 2-propanol, a temperature
   below 298.15 K is now an error (docs/substances.md).
 - A formula several gases share means the usual one, with a warning that

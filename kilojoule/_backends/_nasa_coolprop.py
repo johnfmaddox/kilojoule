@@ -9,7 +9,8 @@
     state for a fluid has an ideal-gas part, a fit of its c_p at zero
     pressure, which holds well below that. For the gases both have, the
     registry says ``"nasa+coolprop"`` (``ideal_gas`` in
-    :mod:`kilojoule.substances`).
+    :mod:`kilojoule.substances`): hydrocarbons and refrigerants mostly,
+    and gases such as hydrogen sulfide and sulfur dioxide.
 
     From 298.15 K up every value is NASA's. Below it, h and s are NASA's at
     298.15 K plus CoolProp's change from there, so neither has a step, and
@@ -17,7 +18,16 @@
     every one of these gases.
 
     Temperature range: down to the lowest temperature of CoolProp's
-    equation of state, usually the triple point (85.5 K for propane).
+    equation of state, usually the triple point (85.5 K for propane). Three
+    gases stop sooner (:data:`LOWEST`).
+
+    How good the values are: c_p was compared with published values over
+    the range, the statistical calculations the NIST Chemistry WebBook
+    (SRD 69) lists, and for small molecules with the c_p that follows from
+    their vibration frequencies. They agree within 1.5 %, most within
+    0.5 %. Ethylene oxide agrees with its frequencies but is 1.9 % above the
+    WebBook's c_p at 273 K, where NASA's fit is high as well. Cyclohexane,
+    cyclopropane, deuterium, n-octane and R116 haven't been compared.
 """
 
 from __future__ import annotations
@@ -29,6 +39,12 @@ import numpy as np
 from . import _nasa
 
 T_JOIN = _nasa.T_STANDARD  # K, NASA's at and above it
+
+#: CoolProp's name of a gas whose ideal-gas part drifts away from published values at low temperature -> the
+#: lowest temperature (K) it's used at. Its c_p is 3.2 % low for 1-butene at 100 K, 5.5 % for R1123 at 195 K and
+#: 3.3 % for vinyl chloride at 135 K, and within 1.2 % down to these temperatures
+LOWEST = {"1-Butene": 200.0, "R1123": 260.0, "VinylChloride": 225.0}
+
 _P = 1e-6  # kPa: a gas for every fluid. The ideal-gas part's c_p and h, and its change of s, don't depend on it
 
 
@@ -69,7 +85,7 @@ class IdealGas(_nasa.IdealGas):
         super().__init__(name)
         self.key = key
         self.below = False
-        self.T_min = float(_state(key).Tmin())
+        self.T_min = max(float(_state(key).Tmin()), LOWEST.get(key, 0.0))
 
     def _sum(self, method, T):
         T = np.asarray(T, float)

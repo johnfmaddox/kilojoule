@@ -285,15 +285,21 @@ DEFAULTS = {
     "C4H10O": "1-butanol",
 }
 
-# Short names shown as a subscript in substance units (kg_w).
 # gases whose NASA fits start at 298.15 or 300 K, with values below that from the ideal-gas part of
 # CoolProp's equation of state (kilojoule/_backends/_nasa_coolprop.py). The build checks that the c_p of
-# the two agree within 1 % at 298.15 K
+# the two agree within 1 % at 298.15 K. That says nothing of the values far below it: compare those of a gas
+# added here with published ones (tests/test_idealgas.py), and if they drift off, give it a limit in
+# _nasa_coolprop.LOWEST
 COOLPROP_BELOW = [
-    "R14", "benzene", "chlorine", "cyclohexane", "cyclopentane", "cyclopropane", "deuterium", "ethane", "ethanol",
-    "ethylbenzene", "fluorine", "n-butane", "n-heptane", "n-octane", "nitrous oxide", "propane", "toluene",
+    "1-butene", "R11", "R1123", "R116", "R12", "R13", "R14", "R21", "R22", "R23", "R32", "R40", "R41", "acetone",
+    "benzene", "carbonyl sulfide", "chlorine", "cis-2-butene", "cyclohexane", "cyclopentane", "cyclopropane",
+    "deuterium", "dimethyl ether", "ethane", "ethanol", "ethylbenzene", "ethylene oxide", "fluorine", "heavy water",
+    "hydrogen chloride", "hydrogen sulfide", "isobutane", "isobutene", "isopentane", "n-butane", "n-heptane",
+    "n-hexane", "n-octane", "n-pentane", "neopentane", "nitrous oxide", "propane", "propylene", "propyne",
+    "sulfur dioxide", "sulfur hexafluoride", "toluene", "trans-2-butene", "vinyl chloride",
 ]
 
+# Short names shown as a subscript in substance units (kg_w).
 ABBREVIATIONS = {"water": "w", "air": "a", "humid air": "ha"}
 
 AIR = bct.AIR  # NASA's dry air (Gordon 1982), mole fractions
