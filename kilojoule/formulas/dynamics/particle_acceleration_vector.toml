@@ -13,8 +13,8 @@ motion = "curvilinear"
 components = "rectangular"
 
 [symbols]
-a = { quantity = "acceleration, a vector", units = "m/s^2" }
-v = { quantity = "velocity, a vector", units = "m/s" }
+a = { quantity = "the acceleration, a vector", units = "m/s^2" }
+v = { quantity = "the velocity, a vector", units = "m/s" }
 t = { quantity = "time", units = "s" }
 
 [[figures]]

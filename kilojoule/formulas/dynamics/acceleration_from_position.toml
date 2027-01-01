@@ -4,7 +4,7 @@ aliases = ["velocity and position", "acceleration as a function of position", "v
 kind = "law"
 description = "Relation between the acceleration, the velocity and the position of a particle on a line, with time left out"
 display = "a*d(s) = v*d(v)"
-note = "It follows from a = dv/dt and v = ds/dt with dt removed. Use it where the acceleration is known as a function of position, as under a spring or gravity far from the ground: integrating both sides gives the velocity at each position."
+note = "It follows from a = dv/dt and v = ds/dt with the time removed. Use it where the acceleration is known as a function of position, as under a spring or gravity far from the ground: integrating both sides gives the velocity at each position."
 see_also = ["particle_velocity", "particle_acceleration", "constant_acceleration_speed"]
 
 [applies_to]

@@ -13,7 +13,7 @@ motion = "rectilinear"
 
 [symbols]
 v_avg = { quantity = "average velocity", units = "m/s", latex = 'v_{\mathrm{avg}}' }
-Delta_s = { quantity = "displacement, the change in position", units = "m" }
+Delta_s = { quantity = "the displacement, the change in position", units = "m" }
 Delta_t = { quantity = "time taken", units = "s", positive = true }
 
 [[examples]]

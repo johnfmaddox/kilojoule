@@ -6,7 +6,7 @@ description = "Position at which a particle on a line has a given velocity, at a
 equation = "s = s_0 + (v**2 - v_0**2)/(2*a_c)"
 display = "v**2 = v_0**2 + 2*a_c*(s - s_0)"
 output = "s"
-note = "It is a ds = v dv integrated with a constant acceleration. Solved for the velocity it has two roots, one each way along the line. With v = 0 it gives the distance a braking car needs."
+note = "It comes from the relation without time, integrated over the position with a constant acceleration. Solved for the velocity it has two roots, one each way along the line. With v = 0 it gives the distance a braking car needs."
 assumptions = ["constant acceleration"]
 see_also = ["constant_acceleration_velocity", "constant_acceleration_position", "acceleration_from_position"]
 
@@ -19,7 +19,7 @@ s = { quantity = "position where the velocity is v", units = "m" }
 s_0 = { quantity = "position where the velocity is v_0", units = "m", default = "0 m" }
 v = { quantity = "velocity at s", units = "m/s" }
 v_0 = { quantity = "velocity at s_0", units = "m/s" }
-a_c = { quantity = "acceleration, constant", units = "m/s^2" }
+a_c = { quantity = "constant acceleration", units = "m/s^2" }
 
 [[examples]]
 given = { v = "0 m/s", v_0 = "20 m/s", a_c = "-5 m/s^2" }

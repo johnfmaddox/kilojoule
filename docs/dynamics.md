@@ -140,13 +140,17 @@ car
 >
 > **Motion along a line.** The velocity is the rate at which the position changes, and the acceleration is the rate at which the velocity changes:
 >
+> Velocity of a particle:
+>
 > $$
 > \begin{aligned}
 >   v &= \frac{ \mathrm{d} s }{ \mathrm{d} t }
 > \end{aligned}
 > $$
 >
-> Velocity of a particle. The velocity is the slope of the position plotted against time. It is positive while the particle moves the way $s$ is measured, and negative the other way; its size is the speed.
+> where $v$ is the velocity; $s$ is the position along the line, from a fixed origin; and $t$ is the time. The velocity is the slope of the position plotted against time. It is positive while the particle moves the way $s$ is measured, and negative the other way; its size is the speed.
+>
+> Acceleration of a particle:
 >
 > $$
 > \begin{aligned}
@@ -154,7 +158,7 @@ car
 > \end{aligned}
 > $$
 >
-> Acceleration of a particle. The acceleration is the slope of the velocity plotted against time. With the same sign as the velocity the particle speeds up, and with the other sign it slows down.
+> where $a$ is the acceleration, $v$ is the velocity, and $t$ is the time. The acceleration is the slope of the velocity plotted against time. With the same sign as the velocity the particle speeds up, and with the other sign it slows down.
 >
 > The velocity is its value at the start plus what the acceleration adds up to since: its integral over the time, less that integral's value at the start.
 >
@@ -669,6 +673,8 @@ cliff
 >
 > By then it has covered the distance
 >
+> Projectile: horizontal position:
+>
 > $$
 > \begin{aligned}
 >   R &=  x_{0} +   v_{0}  \cdot  \mathrm{ cos }\left( \theta \right)   \cdot  t_{f} \\
@@ -677,9 +683,11 @@ cliff
 > \end{aligned}
 > $$
 >
-> Projectile: horizontal position. Nothing pushes a projectile sideways, so its horizontal velocity stays what it was at launch.
+> where $R$ is the horizontal position at time $t$, $v_{0}$ is the launch speed, $\theta$ is the launch angle above the horizontal, $t_{f}$ is the time since launch, and $x_{0} = 0 m$ (its default). Nothing pushes a projectile sideways, so its horizontal velocity stays what it was at launch.
 >
 > Its vertical velocity is zero at the peak, which is above the launch by
+>
+> Projectile: height of the peak:
 >
 > $$
 > \begin{aligned}
@@ -689,7 +697,7 @@ cliff
 > \end{aligned}
 > $$
 >
-> Projectile: height of the peak. At the peak the vertical velocity is zero, and the speed is the launch speed times the cosine of the launch angle.
+> where $h_{\mathrm{rise}}$ is the height of the peak above the launch point and $g$ is the gravitational acceleration. At the peak the vertical velocity is zero, and the speed is the launch speed times the cosine of the launch angle.
 >
 > and so above the ground by
 >
@@ -703,6 +711,8 @@ cliff
 >
 > It lands with the vertical velocity
 >
+> Projectile: vertical velocity:
+>
 > $$
 > \begin{aligned}
 >   v_{\mathrm{yf}} &=    v_{0}  \cdot  \mathrm{ sin }\left( \theta \right)  -  g  \cdot  t_{f} \\
@@ -711,9 +721,11 @@ cliff
 > \end{aligned}
 > $$
 >
-> Projectile: vertical velocity. It is zero at the peak. The horizontal velocity is constant, the launch speed times the cosine of the launch angle.
+> where $v_{\mathrm{yf}}$ is the vertical velocity at time $t$, positive upward. It is zero at the peak. The horizontal velocity is constant, the launch speed times the cosine of the launch angle.
 >
 > and so with the speed and the direction
+>
+> Speed from the velocity's components:
 >
 > $$
 > \begin{aligned}
@@ -723,7 +735,9 @@ cliff
 > \end{aligned}
 > $$
 >
-> Speed from the velocity's components. The same relation gives the size of any vector from its components, an acceleration's among them.
+> where $v_{f}$ is the speed, $v_{x}$ is $x$ component of the velocity, $v_{\mathrm{yf}}$ is $y$ component of the velocity, and $v_{z} = 0 m/s$ (its default). The same relation gives the size of any vector from its components, an acceleration's among them.
+>
+> Direction of the velocity:
 >
 > $$
 > \begin{aligned}
@@ -733,7 +747,7 @@ cliff
 > \end{aligned}
 > $$
 >
-> Direction of the velocity. The velocity is tangent to the path, so this is also the slope angle of the path. The arctangent gives an angle between -90 and 90 degrees: add 180 degrees for a velocity whose $x$ component is negative.
+> where $\theta_{f}$ is the angle of the velocity above the $x$ axis. The velocity is tangent to the path, so this is also the slope angle of the path. The arctangent gives an angle between -90 and 90 degrees: add 180 degrees for a velocity whose $x$ component is negative.
 <!-- kj:end -->
 
 ### Uncertainty
