@@ -111,13 +111,15 @@ canal
 >
 > **Uniform flow.** Where the depth stays the same along a channel, the bed's slope supplies just the head that friction uses, and Manning's equation gives the velocity from the depth:
 >
+> Manning's equation (Chow, 1959):<sup>†</sup>
+>
 > $$
 > \begin{aligned}
 >   V &=   \frac{ k_{n} }{ n }  \cdot  {R_h}^{\frac{ 2 }{ 3 }}   \cdot  \sqrt{S_0} 
 > \end{aligned}
 > $$
 >
-> Manning's equation, from Chow (1959). In uniform flow the bed's slope supplies just the head that friction uses, and the depth, the normal depth, stays the same along the channel. $n$ is about 0.010 for glass or plastic, 0.012 for finished concrete, 0.014 for unfinished concrete, 0.013 for cast iron, 0.022 for corrugated metal and clean earth, 0.030 for clean natural streams and 0.05 or more for weedy ones. Uncertainty: none published was found.
+> where $V$ is the mean velocity; $n$ is Manning's roughness coefficient; $R_h$ is the hydraulic radius; and $S_0$ is the slope of the channel bed, the drop per length. In uniform flow the bed's slope supplies just the head that friction uses, and the depth, the normal depth, stays the same along the channel. $n$ is about 0.010 for glass or plastic, 0.012 for finished concrete, 0.014 for unfinished concrete, 0.013 for cast iron, 0.022 for corrugated metal and clean earth, 0.030 for clean natural streams and 0.05 or more for weedy ones.
 >
 > The area and the hydraulic radius both change with the depth, so the depth that carries a flow rate, the normal depth, has no closed form. It was found by Brent's method, which closes in on the depth where the flow rate by Manning's equation is the one given:
 >
@@ -127,6 +129,8 @@ canal
 >
 > At that depth the flow rate comes back:
 >
+> Flow area of a channel section, for section = trapezoid:
+>
 > $$
 > \begin{aligned}
 >   A_{n} &=   \left( b +  z  \cdot  y_{n}  \right)  \cdot  y_{n} \\
@@ -135,7 +139,9 @@ canal
 > \end{aligned}
 > $$
 >
-> Flow area of a channel section. section = trapezoid: $A = \left( b +  z  \cdot  y  \right)  \cdot  y$. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$.
+> where $A_{n}$ is the cross-sectional area of the flow, $b$ is the width of the bed, $z$ is the side slope: how far a side goes out for a unit it rises, and $y_{n}$ is the depth of the flow. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$.
+>
+> Wetted perimeter of a channel section, for section = trapezoid:
 >
 > $$
 > \begin{aligned}
@@ -145,7 +151,9 @@ canal
 > \end{aligned}
 > $$
 >
-> Wetted perimeter of a channel section. section = trapezoid: $P = b +   2  \cdot  y   \cdot  \sqrt{1 + {z}^{2}}$. The free surface isn't counted: it doesn't resist the flow. A rectangle is a trapezoid with $z = 0$, and a triangle one with $b = 0$.
+> where $P_{n}$ is the wetted perimeter. The free surface isn't counted: it doesn't resist the flow. A rectangle is a trapezoid with $z = 0$, and a triangle one with $b = 0$.
+>
+> Hydraulic radius:
 >
 > $$
 > \begin{aligned}
@@ -155,7 +163,9 @@ canal
 > \end{aligned}
 > $$
 >
-> Hydraulic radius. A quarter of the hydraulic diameter. The free surface is not part of the wetted perimeter. For a wide channel it is nearly the depth; for a rectangular one of width $b$ and depth $y$, $b\thinspace y/(b + 2\thinspace y)$.
+> A quarter of the hydraulic diameter. The free surface is not part of the wetted perimeter. For a wide channel it is nearly the depth; for a rectangular one of width $b$ and depth $y$, $b\thinspace y/(b + 2\thinspace y)$.
+>
+> Manning's equation (Chow, 1959):<sup>†</sup>
 >
 > $$
 > \begin{aligned}
@@ -165,7 +175,7 @@ canal
 > \end{aligned}
 > $$
 >
-> Manning's equation, from Chow (1959). In uniform flow the bed's slope supplies just the head that friction uses, and the depth, the normal depth, stays the same along the channel. $n$ is about 0.010 for glass or plastic, 0.012 for finished concrete, 0.014 for unfinished concrete, 0.013 for cast iron, 0.022 for corrugated metal and clean earth, 0.030 for clean natural streams and 0.05 or more for weedy ones. Uncertainty: none published was found.
+> where $V_{n}$ is the mean velocity; $n$ is Manning's roughness coefficient; and $S_{0}$ is the slope of the channel bed, the drop per length. In uniform flow the bed's slope supplies just the head that friction uses, and the depth, the normal depth, stays the same along the channel. $n$ is about 0.010 for glass or plastic, 0.012 for finished concrete, 0.014 for unfinished concrete, 0.013 for cast iron, 0.022 for corrugated metal and clean earth, 0.030 for clean natural streams and 0.05 or more for weedy ones.
 >
 > $$
 > \begin{aligned}
@@ -177,13 +187,15 @@ canal
 >
 > **Critical flow.** The flow is critical where its Froude number is 1, which is where its specific energy is least for the flow rate:
 >
+> Critical flow in a channel of any section:
+>
 > $$
 > \begin{aligned}
 >   \dot{V} &= \sqrt{\frac{  g  \cdot  {A}^{3}  }{ B }}
 > \end{aligned}
 > $$
 >
-> Critical flow in a channel of any section. It is where the specific energy is least for the flow rate, and where a small wave can just hold its place against the flow. In a rectangular channel it gives the critical depth in closed form; in any other the area and the surface's width change with the depth, and the critical depth is found numerically.
+> where $\dot{V}$ is the volume flow rate, $g$ is the gravitational acceleration, $A$ is the cross-sectional area of the flow at the critical depth, and $B$ is the width of the water surface at the critical depth. It is where the specific energy is least for the flow rate, and where a small wave can just hold its place against the flow. In a rectangular channel it gives the critical depth in closed form; in any other the area and the surface's width change with the depth, and the critical depth is found numerically.
 >
 > The area and the width of the surface change with the depth, so the critical depth was found by Brent's method too:
 >
@@ -193,6 +205,8 @@ canal
 >
 > At that depth the flow rate comes back:
 >
+> Flow area of a channel section, for section = trapezoid:
+>
 > $$
 > \begin{aligned}
 >   A_{c} &=   \left( b +  z  \cdot  y_{c}  \right)  \cdot  y_{c} \\
@@ -201,7 +215,9 @@ canal
 > \end{aligned}
 > $$
 >
-> Flow area of a channel section. section = trapezoid: $A = \left( b +  z  \cdot  y  \right)  \cdot  y$. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$.
+> where $A_{c}$ is the cross-sectional area of the flow and $y_{c}$ is the depth of the flow. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$.
+>
+> Surface width of a channel section, for section = trapezoid:
 >
 > $$
 > \begin{aligned}
@@ -211,7 +227,9 @@ canal
 > \end{aligned}
 > $$
 >
-> Surface width of a channel section. section = trapezoid: $B = b +   2  \cdot  z   \cdot  y$. It is the rate at which the flow area grows with the depth, which is why it is in the Froude number of a channel that isn't rectangular.
+> where $B_{c}$ is the width of the water surface. It is the rate at which the flow area grows with the depth, which is why it is in the Froude number of a channel that isn't rectangular.
+>
+> Critical flow in a channel of any section:
 >
 > $$
 > \begin{aligned}
@@ -221,9 +239,13 @@ canal
 > \end{aligned}
 > $$
 >
-> Critical flow in a channel of any section. It is where the specific energy is least for the flow rate, and where a small wave can just hold its place against the flow. In a rectangular channel it gives the critical depth in closed form; in any other the area and the surface's width change with the depth, and the critical depth is found numerically.
+> where $\dot{V}_ {c}$ is the volume flow rate, $A_{c}$ is the cross-sectional area of the flow at the critical depth, $B_{c}$ is the width of the water surface at the critical depth, and $g = 9.80665 m/s²$ (its default). It is where the specific energy is least for the flow rate, and where a small wave can just hold its place against the flow. In a rectangular channel it gives the critical depth in closed form; in any other the area and the surface's width change with the depth, and the critical depth is found numerically.
 >
 > The normal depth is above the critical depth, so uniform flow is subcritical: the slope is mild.
+>
+> <hr width="25%" align="left">
+>
+> <small><sup>†</sup> No published uncertainty was found for Manning's equation.</small>
 <!-- kj:end -->
 
 A bed that is level (`slope=0`, the default) or that rises (a negative slope) has no normal depth.
@@ -242,6 +264,8 @@ canal.at(Quantity(1.6, 'm'))
 >
 > **The flow at a depth.** The section's area, wetted perimeter and surface width at the depth:
 >
+> Flow area of a channel section, for section = trapezoid:
+>
 > $$
 > \begin{aligned}
 >   A_{s} &=   \left( b +  z  \cdot  y  \right)  \cdot  y \\
@@ -250,7 +274,9 @@ canal.at(Quantity(1.6, 'm'))
 > \end{aligned}
 > $$
 >
-> Flow area of a channel section. section = trapezoid: $A = \left( b +  z  \cdot  y  \right)  \cdot  y$. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$.
+> where $A_{s}$ is the cross-sectional area of the flow, $b$ is the width of the bed, $z$ is the side slope: how far a side goes out for a unit it rises, and $y$ is the depth of the flow. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$.
+>
+> Wetted perimeter of a channel section, for section = trapezoid:
 >
 > $$
 > \begin{aligned}
@@ -260,7 +286,9 @@ canal.at(Quantity(1.6, 'm'))
 > \end{aligned}
 > $$
 >
-> Wetted perimeter of a channel section. section = trapezoid: $P = b +   2  \cdot  y   \cdot  \sqrt{1 + {z}^{2}}$. The free surface isn't counted: it doesn't resist the flow. A rectangle is a trapezoid with $z = 0$, and a triangle one with $b = 0$.
+> where $P_{s}$ is the wetted perimeter. The free surface isn't counted: it doesn't resist the flow. A rectangle is a trapezoid with $z = 0$, and a triangle one with $b = 0$.
+>
+> Surface width of a channel section, for section = trapezoid:
 >
 > $$
 > \begin{aligned}
@@ -270,7 +298,9 @@ canal.at(Quantity(1.6, 'm'))
 > \end{aligned}
 > $$
 >
-> Surface width of a channel section. section = trapezoid: $B = b +   2  \cdot  z   \cdot  y$. It is the rate at which the flow area grows with the depth, which is why it is in the Froude number of a channel that isn't rectangular.
+> where $B_{s}$ is the width of the water surface. It is the rate at which the flow area grows with the depth, which is why it is in the Froude number of a channel that isn't rectangular.
+>
+> Hydraulic radius:
 >
 > $$
 > \begin{aligned}
@@ -280,7 +310,7 @@ canal.at(Quantity(1.6, 'm'))
 > \end{aligned}
 > $$
 >
-> Hydraulic radius. A quarter of the hydraulic diameter. The free surface is not part of the wetted perimeter. For a wide channel it is nearly the depth; for a rectangular one of width $b$ and depth $y$, $b\thinspace y/(b + 2\thinspace y)$.
+> A quarter of the hydraulic diameter. The free surface is not part of the wetted perimeter. For a wide channel it is nearly the depth; for a rectangular one of width $b$ and depth $y$, $b\thinspace y/(b + 2\thinspace y)$.
 >
 > $$
 > \begin{aligned}
@@ -292,6 +322,8 @@ canal.at(Quantity(1.6, 'm'))
 >
 > The Froude number compares the velocity with the speed of a small wave, which goes as the hydraulic depth, the area over the surface's width:
 >
+> Hydraulic depth:
+>
 > $$
 > \begin{aligned}
 >   y_{h} &=  \frac{ A_{s} }{ B_{s} } \\
@@ -300,7 +332,9 @@ canal.at(Quantity(1.6, 'm'))
 > \end{aligned}
 > $$
 >
-> Hydraulic depth. It is the length in the Froude number of a channel of any section: a small wave travels at the square root of $g$ times it.
+> It is the length in the Froude number of a channel of any section: a small wave travels at the square root of $g$ times it.
+>
+> Froude number:
 >
 > $$
 > \begin{aligned}
@@ -310,9 +344,11 @@ canal.at(Quantity(1.6, 'm'))
 > \end{aligned}
 > $$
 >
-> Froude number. In an open channel, with the depth as the length: below 1 the flow is subcritical (tranquil), and waves can travel upstream; above 1 it is supercritical (rapid). Ship models are run at the ship's Froude number.
+> where $V$ is the velocity, $y_{h}$ is the characteristic length, and $g = 9.80665 m/s²$ (its default). In an open channel, with the depth as the length: below 1 the flow is subcritical (tranquil), and waves can travel upstream; above 1 it is supercritical (rapid). Ship models are run at the ship's Froude number.
 >
 > It is below 1: the flow is subcritical. The specific energy is the head above the bed, and the friction slope is the slope a uniform flow at this depth would need:
+>
+> Specific energy in a channel of any section:
 >
 > $$
 > \begin{aligned}
@@ -322,7 +358,9 @@ canal.at(Quantity(1.6, 'm'))
 > \end{aligned}
 > $$
 >
-> Specific energy in a channel of any section. Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
+> where $E_{s}$ is the specific energy, $\dot{V}$ is the volume flow rate, and $g = 9.80665 m/s²$ (its default). Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
+>
+> Friction slope (Manning) (Chow, 1959):<sup>†</sup>
 >
 > $$
 > \begin{aligned}
@@ -332,7 +370,11 @@ canal.at(Quantity(1.6, 'm'))
 > \end{aligned}
 > $$
 >
-> Friction slope (Manning), from Chow (1959). It is the slope a uniform flow at this depth and flow rate would need. Where the depth changes gradually, friction is taken to act as in that uniform flow. Uncertainty: none published was found.
+> where $S_{f}$ is the friction slope and $n$ is Manning's roughness coefficient. It is the slope a uniform flow at this depth and flow rate would need. Where the depth changes gradually, friction is taken to act as in that uniform flow.
+>
+> <hr width="25%" align="left">
+>
+> <small><sup>†</sup> No published uncertainty was found for Friction slope (Manning).</small>
 <!-- kj:end -->
 
 Two depths have each specific energy above the least: a deep slow one and a shallow fast one. `alternate_depth(y)` gives the other, and `canal.plot(depths=...)` draws the specific energy against the depth with depths marked on it:
@@ -379,15 +421,19 @@ jump
 >
 > **A hydraulic jump.** A supercritical flow jumps to a subcritical one, and loses head in the turbulence of the jump. No force but the pressure acts along a short jump, so the flow's momentum function is the same on both sides:
 >
+> Momentum function of a channel flow:
+>
 > $$
 > \begin{aligned}
 >   M &= \frac{ {\dot{V}}^{2} }{  g  \cdot  A  } +  A  \cdot  \bar{y} 
 > \end{aligned}
 > $$
 >
-> Momentum function of a channel flow. Across a short jump on a level bed no force acts along the channel but the pressure, so the function is the same before and after. The two depths that share a value are the sequent depths. In a rectangular channel the depth of the area's centroid is half the depth, and the equal functions give the jump's depth ratio in closed form.
+> where $M$ is the momentum function, $\dot{V}$ is the volume flow rate, $g$ is the gravitational acceleration, $A$ is the cross-sectional area of the flow, and $\bar{y}$ is the depth of the area's centroid below the surface. Across a short jump on a level bed no force acts along the channel but the pressure, so the function is the same before and after. The two depths that share a value are the sequent depths. In a rectangular channel the depth of the area's centroid is half the depth, and the equal functions give the jump's depth ratio in closed form.
 >
 > Before the jump:
+>
+> Flow area of a channel section, for section = trapezoid:
 >
 > $$
 > \begin{aligned}
@@ -397,7 +443,9 @@ jump
 > \end{aligned}
 > $$
 >
-> Flow area of a channel section. section = trapezoid: $A = \left( b +  z  \cdot  y  \right)  \cdot  y$. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$.
+> where $A_{1}$ is the cross-sectional area of the flow, $b$ is the width of the bed, $z$ is the side slope: how far a side goes out for a unit it rises, and $y_{1}$ is the depth of the flow. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$.
+>
+> Surface width of a channel section, for section = trapezoid:
 >
 > $$
 > \begin{aligned}
@@ -407,7 +455,7 @@ jump
 > \end{aligned}
 > $$
 >
-> Surface width of a channel section. section = trapezoid: $B = b +   2  \cdot  z   \cdot  y$. It is the rate at which the flow area grows with the depth, which is why it is in the Froude number of a channel that isn't rectangular.
+> where $B_{1}$ is the width of the water surface. It is the rate at which the flow area grows with the depth, which is why it is in the Froude number of a channel that isn't rectangular.
 >
 > $$
 > \begin{aligned}
@@ -417,6 +465,8 @@ jump
 > \end{aligned}
 > $$
 >
+> Hydraulic depth:
+>
 > $$
 > \begin{aligned}
 >   y_{h1} &=  \frac{ A_{1} }{ B_{1} } \\
@@ -425,7 +475,9 @@ jump
 > \end{aligned}
 > $$
 >
-> Hydraulic depth. It is the length in the Froude number of a channel of any section: a small wave travels at the square root of $g$ times it.
+> It is the length in the Froude number of a channel of any section: a small wave travels at the square root of $g$ times it.
+>
+> Froude number:
 >
 > $$
 > \begin{aligned}
@@ -435,9 +487,11 @@ jump
 > \end{aligned}
 > $$
 >
-> Froude number. In an open channel, with the depth as the length: below 1 the flow is subcritical (tranquil), and waves can travel upstream; above 1 it is supercritical (rapid). Ship models are run at the ship's Froude number.
+> where $V_{1}$ is the velocity, $y_{h1}$ is the characteristic length, and $g = 9.80665 m/s²$ (its default). In an open channel, with the depth as the length: below 1 the flow is subcritical (tranquil), and waves can travel upstream; above 1 it is supercritical (rapid). Ship models are run at the ship's Froude number.
 >
 > In a rectangular channel the momentum balance has a closed form for the depth after the jump:
+>
+> Hydraulic jump, depth after:
 >
 > $$
 > \begin{aligned}
@@ -447,9 +501,11 @@ jump
 > \end{aligned}
 > $$
 >
-> Hydraulic jump, depth after. A supercritical flow can jump abruptly to a subcritical one, with a turbulent roller that dissipates energy; the momentum equation across it gives the two depths, the conjugate depths. Spillways end in a jump to protect the river bed.
+> where $y_{2}$ is the depth after the jump; $y_{1}$ is the depth before the jump; and $Fr_{1}$ is the Froude number before the jump, $V_{1}/\sqrt{g\thinspace y_1}$. A supercritical flow can jump abruptly to a subcritical one, with a turbulent roller that dissipates energy; the momentum equation across it gives the two depths, the conjugate depths. Spillways end in a jump to protect the river bed.
 >
 > and the head lost follows from the two depths:
+>
+> Hydraulic jump, head loss:
 >
 > $$
 > \begin{aligned}
@@ -459,9 +515,11 @@ jump
 > \end{aligned}
 > $$
 >
-> Hydraulic jump, head loss. The drop in specific energy across the jump. A jump from a Froude number of 4.5 to 9 is steady and dissipates 45 to 70% of the incoming energy.
+> where $h_{L}$ is the head loss. The drop in specific energy across the jump. A jump from a Froude number of 4.5 to 9 is steady and dissipates 45 to 70% of the incoming energy.
 >
 > The power the jump dissipates is the flow's weight rate times the head lost:
+>
+> Pump power from its head:
 >
 > $$
 > \begin{aligned}
@@ -471,7 +529,7 @@ jump
 > \end{aligned}
 > $$
 >
-> Pump power from its head. $\rho\thinspace g\thinspace\dot{V}\thinspace h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
+> where $\dot{W}$ is the power to the pump's shaft, $\rho$ is the density of the fluid, $\dot{V}$ is the volume flow rate, $h_{L}$ is the head supplied by the pump, and $\eta = 1$ and $g = 9.80665 m/s²$ (their defaults). $\rho\thinspace g\thinspace\dot{V}\thinspace h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
 <!-- kj:end -->
 
 ## Water surface profiles
@@ -526,13 +584,17 @@ backwater
 >
 > **Gradually varied flow.** Where the depth changes slowly along a channel, the pressure is hydrostatic and friction acts as it would in uniform flow at the local depth. The energy balance then gives the slope of the water surface:
 >
+> Gradually varied flow (Chow, 1959):
+>
 > $$
 > \begin{aligned}
 >   \frac{dy}{dx} &= \frac{  S_0 - S_f  }{  1 - {\mathrm{Fr}}^{2}  }
 > \end{aligned}
 > $$
 >
-> Gradually varied flow, from Chow (1959). The depth is steady where the bed's slope is the friction slope, at the normal depth, and changes without limit where the Froude number is 1, at the critical depth. Those two depths divide the flow into three zones, and a surface stays in the zone it starts in: above both depths (zone 1), between them (zone 2), or below both (zone 3). The slope is mild $(M)$ where the normal depth is the higher, and steep $(S)$ where the critical depth is.
+> where $\frac{dy}{dx}$ is the rate of change of the depth along the channel, positive where it deepens downstream; $S_0$ is the slope of the channel bed, the drop per length; $S_f$ is the friction slope at the depth; and $\mathrm{Fr}$ is the Froude number at the depth, on the hydraulic depth. The depth is steady where the bed's slope is the friction slope, at the normal depth, and changes without limit where the Froude number is 1, at the critical depth. Those two depths divide the flow into three zones, and a surface stays in the zone it starts in: above both depths (zone 1), between them (zone 2), or below both (zone 3). The slope is mild $(M)$ where the normal depth is the higher, and steep $(S)$ where the critical depth is.
+>
+> Friction slope (Manning) (Chow, 1959):<sup>†</sup>
 >
 > $$
 > \begin{aligned}
@@ -540,11 +602,13 @@ backwater
 > \end{aligned}
 > $$
 >
-> Friction slope (Manning), from Chow (1959). It is the slope a uniform flow at this depth and flow rate would need. Where the depth changes gradually, friction is taken to act as in that uniform flow. Uncertainty: none published was found.
+> where $S_f$ is the friction slope, $n$ is Manning's roughness coefficient, $\dot{V}$ is the volume flow rate, $A$ is the cross-sectional area of the flow, and $R_h$ is the hydraulic radius. It is the slope a uniform flow at this depth and flow rate would need. Where the depth changes gradually, friction is taken to act as in that uniform flow.
 >
 > **The profile.** The depth given, 1.6 m, is above the normal depth, which is above the critical depth: an M1 profile, the backwater behind a dam or a weir on a mild slope. The flow is subcritical, and the depth falls toward the normal depth upstream.
 >
 > **How it was found.** The distance between two depths is the integral of dx/dy between them, which was evaluated by adaptive quadrature, from each of the profile's points to the next. By hand, the direct step method does the same in a few steps: across a step the specific energy changes by the bed's fall less friction's, with the friction slope taken as the mean of the two ends':
+>
+> Direct step method (Chow, 1959):
 >
 > $$
 > \begin{aligned}
@@ -552,9 +616,11 @@ backwater
 > \end{aligned}
 > $$
 >
-> Direct step method, from Chow (1959). It is the energy balance across a short reach, with the friction slope taken as the mean of the two ends'. Divide the range of depths into steps, work each, and add the lengths; more steps follow the curve of the surface more closely. A negative length is upstream.
+> where $\Delta x$ is the length of the reach, positive downstream from section 1 to section 2; $E_2$ is the specific energy at the second depth; $E_1$ is the specific energy at the first depth; $S_0$ is the slope of the channel bed, the drop per length; and $\bar{S}_ f$ is the mean of the friction slopes at the two depths. It is the energy balance across a short reach, with the friction slope taken as the mean of the two ends'. Divide the range of depths into steps, work each, and add the lengths; more steps follow the curve of the surface more closely. A negative length is upstream.
 >
 > The first of 8 steps, in full:
+>
+> Flow area of a channel section, for section = trapezoid:
 >
 > $$
 > \begin{aligned}
@@ -564,7 +630,9 @@ backwater
 > \end{aligned}
 > $$
 >
-> Flow area of a channel section. section = trapezoid: $A = \left( b +  z  \cdot  y  \right)  \cdot  y$. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$.
+> where $A_{1}$ is the cross-sectional area of the flow, $b$ is the width of the bed, $z$ is the side slope: how far a side goes out for a unit it rises, and $y_{1}$ is the depth of the flow. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$.
+>
+> Wetted perimeter of a channel section, for section = trapezoid:
 >
 > $$
 > \begin{aligned}
@@ -574,7 +642,9 @@ backwater
 > \end{aligned}
 > $$
 >
-> Wetted perimeter of a channel section. section = trapezoid: $P = b +   2  \cdot  y   \cdot  \sqrt{1 + {z}^{2}}$. The free surface isn't counted: it doesn't resist the flow. A rectangle is a trapezoid with $z = 0$, and a triangle one with $b = 0$.
+> where $P_{1}$ is the wetted perimeter. The free surface isn't counted: it doesn't resist the flow. A rectangle is a trapezoid with $z = 0$, and a triangle one with $b = 0$.
+>
+> Hydraulic radius:
 >
 > $$
 > \begin{aligned}
@@ -584,7 +654,9 @@ backwater
 > \end{aligned}
 > $$
 >
-> Hydraulic radius. A quarter of the hydraulic diameter. The free surface is not part of the wetted perimeter. For a wide channel it is nearly the depth; for a rectangular one of width $b$ and depth $y$, $b\thinspace y/(b + 2\thinspace y)$.
+> A quarter of the hydraulic diameter. The free surface is not part of the wetted perimeter. For a wide channel it is nearly the depth; for a rectangular one of width $b$ and depth $y$, $b\thinspace y/(b + 2\thinspace y)$.
+>
+> Specific energy in a channel of any section:
 >
 > $$
 > \begin{aligned}
@@ -594,7 +666,9 @@ backwater
 > \end{aligned}
 > $$
 >
-> Specific energy in a channel of any section. Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
+> where $E_{1}$ is the specific energy, $\dot{V}$ is the volume flow rate, and $g = 9.80665 m/s²$ (its default). Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
+>
+> Friction slope (Manning) (Chow, 1959):<sup>†</sup>
 >
 > $$
 > \begin{aligned}
@@ -604,7 +678,9 @@ backwater
 > \end{aligned}
 > $$
 >
-> Friction slope (Manning), from Chow (1959). It is the slope a uniform flow at this depth and flow rate would need. Where the depth changes gradually, friction is taken to act as in that uniform flow. Uncertainty: none published was found.
+> where $S_{f1}$ is the friction slope and $n$ is Manning's roughness coefficient. It is the slope a uniform flow at this depth and flow rate would need. Where the depth changes gradually, friction is taken to act as in that uniform flow.
+>
+> Flow area of a channel section, for section = trapezoid:
 >
 > $$
 > \begin{aligned}
@@ -614,7 +690,9 @@ backwater
 > \end{aligned}
 > $$
 >
-> Flow area of a channel section. section = trapezoid: $A = \left( b +  z  \cdot  y  \right)  \cdot  y$. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$.
+> where $A_{2}$ is the cross-sectional area of the flow and $y_{2}$ is the depth of the flow. A rectangle is a trapezoid whose sides are vertical, $z = 0$, and a triangle is one with no bed, $b = 0$.
+>
+> Wetted perimeter of a channel section, for section = trapezoid:
 >
 > $$
 > \begin{aligned}
@@ -624,7 +702,9 @@ backwater
 > \end{aligned}
 > $$
 >
-> Wetted perimeter of a channel section. section = trapezoid: $P = b +   2  \cdot  y   \cdot  \sqrt{1 + {z}^{2}}$. The free surface isn't counted: it doesn't resist the flow. A rectangle is a trapezoid with $z = 0$, and a triangle one with $b = 0$.
+> where $P_{2}$ is the wetted perimeter. The free surface isn't counted: it doesn't resist the flow. A rectangle is a trapezoid with $z = 0$, and a triangle one with $b = 0$.
+>
+> Hydraulic radius:
 >
 > $$
 > \begin{aligned}
@@ -634,7 +714,9 @@ backwater
 > \end{aligned}
 > $$
 >
-> Hydraulic radius. A quarter of the hydraulic diameter. The free surface is not part of the wetted perimeter. For a wide channel it is nearly the depth; for a rectangular one of width $b$ and depth $y$, $b\thinspace y/(b + 2\thinspace y)$.
+> A quarter of the hydraulic diameter. The free surface is not part of the wetted perimeter. For a wide channel it is nearly the depth; for a rectangular one of width $b$ and depth $y$, $b\thinspace y/(b + 2\thinspace y)$.
+>
+> Specific energy in a channel of any section:
 >
 > $$
 > \begin{aligned}
@@ -644,7 +726,9 @@ backwater
 > \end{aligned}
 > $$
 >
-> Specific energy in a channel of any section. Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
+> where $E_{2}$ is the specific energy and $g = 9.80665 m/s²$ (its default). Two depths have each specific energy above the least: a deep slow one and a shallow fast one, the alternate depths. A flow that loses no head, under a gate or over a smooth step, passes from one to the other.
+>
+> Friction slope (Manning) (Chow, 1959):<sup>†</sup>
 >
 > $$
 > \begin{aligned}
@@ -654,7 +738,7 @@ backwater
 > \end{aligned}
 > $$
 >
-> Friction slope (Manning), from Chow (1959). It is the slope a uniform flow at this depth and flow rate would need. Where the depth changes gradually, friction is taken to act as in that uniform flow. Uncertainty: none published was found.
+> where $S_{f2}$ is the friction slope. It is the slope a uniform flow at this depth and flow rate would need. Where the depth changes gradually, friction is taken to act as in that uniform flow.
 >
 > $$
 > \begin{aligned}
@@ -664,6 +748,8 @@ backwater
 > \end{aligned}
 > $$
 >
+> Direct step method (Chow, 1959):
+>
 > $$
 > \begin{aligned}
 >   \Delta{}x &=  \frac{  E_{2} - E_{1}  }{  S_{0} - S_{f,\mathrm{mean}}  } \\
@@ -672,7 +758,7 @@ backwater
 > \end{aligned}
 > $$
 >
-> Direct step method, from Chow (1959). It is the energy balance across a short reach, with the friction slope taken as the mean of the two ends'. Divide the range of depths into steps, work each, and add the lengths; more steps follow the curve of the surface more closely. A negative length is upstream.
+> where $\Delta{}x$ is the length of the reach, positive downstream from section 1 to section 2; $E_{2}$ is the specific energy at the second depth; $E_{1}$ is the specific energy at the first depth; $S_{0}$ is the slope of the channel bed, the drop per length; and $S_{f,\mathrm{mean}}$ is the mean of the friction slopes at the two depths. It is the energy balance across a short reach, with the friction slope taken as the mean of the two ends'. Divide the range of depths into steps, work each, and add the lengths; more steps follow the curve of the surface more closely. A negative length is upstream.
 >
 > Every step, with distances positive downstream:
 >
@@ -689,6 +775,10 @@ backwater
 > | 1.026 | 8.26 | 0.7801 | 1.332 | 1.1163 | 0.001544 | 0.001376 | -257.4 | -763.1 |
 >
 > The steps add up to -763.1 m. The integral gives -821.56 m, which the steps are within 7.1 % of; more steps bring the two together.
+>
+> <hr width="25%" align="left">
+>
+> <small><sup>†</sup> No published uncertainty was found for Friction slope (Manning).</small>
 <!-- kj:end -->
 
 `backwater.steps(20)` divides it into more steps, which brings the hand method nearer the integral.
