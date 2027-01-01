@@ -3,7 +3,7 @@ title: Viscosity
 summary: A fluid's resistance to being sheared. It is the shear stress needed for each unit of velocity gradient between neighboring layers of the fluid, and the cause of all friction in a flow.
 group: Fluid flow
 symbol: mu
-terms: [viscosity, dynamic viscosity, kinematic viscosity, Newtonian fluid, "Newton's law of viscosity", shear stress, viscous]
+terms: [viscosity, dynamic viscosity, kinematic viscosity, Newtonian fluid, "Newton's law of viscosity", viscous]
 formulas: [fluids.couette_shear_stress]
 builds_on: []
 ---

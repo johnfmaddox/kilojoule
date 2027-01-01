@@ -29,7 +29,7 @@ equation = "q = 1/(1 + sqrt(a_m/r))"
 
 [symbols]
 q = { quantity = "notch sensitivity" }
-a_m = { quantity = "characteristic length of the material for the form used", units = "m", latex = 'a', positive = true }
+a_m = { quantity = "length constant of the material for the form used", units = "m", latex = 'a', positive = true }
 r = { quantity = "radius of the notch's root", units = "m", positive = true }
 
 [[examples]]
