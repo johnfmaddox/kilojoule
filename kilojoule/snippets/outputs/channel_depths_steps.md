@@ -55,7 +55,7 @@ Manning's equation (Chow, 1959):<sup data-kilojoule-note="1">†</sup>
 
 \begin{align}
   V_{n} &=    \frac{ k_{n} }{ n }  \cdot  {R_{n}}^{\frac{ 2 }{ 3 }}   \cdot  \sqrt{S_{0}}  \\
-    &=   \frac{ 1.0\ \frac{\mathrm{m}^{0.333333}}{\mathrm{s}} }{ 0.025 }  \cdot  {\left(0.77376\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}   \cdot  \sqrt{0.0016} \notag \\
+    &=   \frac{ 1.0\ \frac{\mathrm{m}^{1/3}}{\mathrm{s}} }{ 0.025 }  \cdot  {\left(0.77376\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}   \cdot  \sqrt{0.0016} \notag \\
     &= 1.3485\ \frac{\mathrm{m}}{\mathrm{s}} \notag
 \end{align}
 

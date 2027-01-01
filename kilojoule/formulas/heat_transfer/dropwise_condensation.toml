@@ -32,9 +32,8 @@ T_0 = "273.15 K"
 
 [[cases]]
 when = "T_sat >= 373.15"
-equation = "hbar_dc = a + 0*T_sat*b"
+equation = "hbar_dc = a"
 a = "255510 W/m^2/K"
-b = "1 W/m^2/K^2"
 
 [[uncertainty]]
 unstated = "none is given in the texts searched; the original paper may state one"

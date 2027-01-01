@@ -30,7 +30,7 @@ A grid is a rectangle `width` by `height`, divided into square elements `dx` on 
 
 $$T_{m+1,n} + T_{m-1,n} + T_{m,n+1} + T_{m,n-1} - 4T_{m,n} = 0$$
 
-A node on a surface links to its neighbors along the surface with $k/2$, and gets convection or a heat flux over half of each surface edge next to it: the equations of Bergman's Table 4.2, for a plane surface, an internal corner and an external corner alike. `kj.formulas.finite_difference_node` shows those equations one at a time; the grid writes them for every node at once.
+A node on a surface links to its neighbors along the surface with $k/2$, and gets convection or a heat flux over half of each surface edge next to it: the usual finite-difference equations, for a plane surface, an internal corner and an external corner alike. `kj.formulas.finite_difference_node` shows those equations one at a time; the grid writes them for every node at once.
 
 An element's heat capacity, $\rho c_p\thinspace\Delta x^2$, and the heat generated in it go a quarter to each of its corners.
 

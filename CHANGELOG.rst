@@ -141,6 +141,9 @@ hand or in results:
 - 158 solids and 62 real surfaces (``kilojoule.solid``), diffusion
   coefficients of gases (``kj.diffusion``), and surface tension in
   ``realfluid``.
+- The thermal expansion coefficient of a real fluid,
+  ``air.beta(T=T_f, p=p_atm)``, for the Grashof and Rayleigh numbers of
+  free convection.
 - A table of processes beside the states, mixtures, reactions and chemical
   equilibrium.
 - Conduction on a grid (``kj.conduction.Grid``), radiation in an

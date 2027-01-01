@@ -5,7 +5,7 @@ kind = "correlation"
 description = "Drag coefficient of a long smooth circular cylinder in cross flow, below the drag crisis"
 equation = "C_D = 1 + 10/Re_D**(2/3)"
 output = "C_D"
-note = "A curve fit of the measured drag: about 1.2 from Re of 1000 to 200 000, then the drag crisis takes it down to about 0.3. A cylinder of finite length has less drag, since flow passes around its ends."
+note = "A curve fit of the measured drag: 1.10 at Re of 1000 and 1.00 at 100 000, where measured values run up to about 1.2. Above 200 000 the drag crisis takes it down to about 0.3. A cylinder of finite length has less drag, since flow passes around its ends."
 range = ["1 <= Re_D <= 2e5"]
 references = [{ key = "White2006" }]
 see_also = ["drag_coefficient", "cylinder_vortex_shedding", "churchill_bernstein"]

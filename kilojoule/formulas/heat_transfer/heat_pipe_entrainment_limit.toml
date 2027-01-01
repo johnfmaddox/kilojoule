@@ -6,7 +6,7 @@ description = "Largest heat rate a heat pipe can carry before the vapor, flowing
 equation = "q_e = A_v*h_fg*sqrt(sigma*rho_v/(2*r_hs))"
 output = "q_e"
 note = "The vapor's inertia, rho_v V^2, against the surface tension that holds the liquid in the wick's surface pores: a Weber number of 1 on twice the pores' hydraulic radius. Fine pores at the wick's surface raise the limit."
-instructions = "r_hs is the hydraulic radius of the pores at the wick's surface: for a screen, half the width of the openings between the wires."
+instructions = "r_hs is the hydraulic radius of the pores at the wick's surface: twice a pore's area over its perimeter, so a round pore's is its radius, and a screen's is half the width of the openings between the wires. (The hydraulic radius of an open channel, hydraulic_radius, is the area over the perimeter.)"
 references = [{ key = "Chi1971" }, { key = "VanParidon2024" }]
 see_also = ["heat_pipe_capillary_limit", "heat_pipe_sonic_limit", "heat_pipe_boiling_limit"]
 

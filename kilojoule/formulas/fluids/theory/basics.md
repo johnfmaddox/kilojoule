@@ -128,7 +128,7 @@ F_wall = kj.formulas.jet_force_on_vane(rho=rho_w, A=A_jet, V=V_jet, theta=theta_
 > \end{aligned}
 > $$
 >
-> where $p_{\mathrm{hose}}$ is the pressure at point 2; $p_{\mathrm{jet}}$ is the pressure at point 1; $\rho_{w}$ is the density of the fluid; $V_{\mathrm{jet}}$ is the speed at point 1; $V_{\mathrm{hose}}$ is the speed at point 2; and $z_1 = 0 m$, $z_2 = 0 m$ and $g = 9.80665 m/s²$ (their defaults). $p + \rho\thinspace V^{2}/2 + \rho\thinspace g\thinspace z$ stays the same along a streamline: where the flow speeds up or climbs, its pressure falls. It leaves out friction, so it suits short, smooth stretches of flow (nozzles, contractions, the flow around a body outside its boundary layer), not long pipes.
+> where $p_{\mathrm{hose}}$ is the pressure at point 2; $p_{\mathrm{jet}}$ is the pressure at point 1; $\rho_{w}$ is the density of the fluid; $V_{\mathrm{jet}}$ is the speed at point 1; $V_{\mathrm{hose}}$ is the speed at point 2; and $z_1 = 0\ \mathrm{m}$, $z_2 = 0\ \mathrm{m}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). $p + \rho\thinspace V^{2}/2 + \rho\thinspace g\thinspace z$ stays the same along a streamline: where the flow speeds up or climbs, its pressure falls. It leaves out friction, so it suits short, smooth stretches of flow (nozzles, contractions, the flow around a body outside its boundary layer), not long pipes.
 >
 > Reynolds number:
 >

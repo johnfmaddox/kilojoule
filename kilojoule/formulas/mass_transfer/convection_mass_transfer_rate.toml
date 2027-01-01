@@ -5,7 +5,7 @@ description = "Rate of species transfer by convection from a surface to a fluid"
 equation = "N_A = h_m*A_s*(C_A_s - C_A_inf)"
 output = "N_A"
 note = "h_m is the average coefficient over A_s; the rate is positive from the surface to the fluid. convection_mass_transfer_rate_mass is the same on a mass basis."
-instructions = "At a liquid or solid surface the vapor concentration is the saturated value at the surface temperature (C_A_s = p_A_sat/(R*T_s) for an ideal gas)."
+instructions = "At a liquid or solid surface the vapor concentration is the saturated value at the surface temperature (C_A_s = p_A_sat/(R_u*T_s) for an ideal gas, with R_u the universal gas constant)."
 see_also = ["convection_mass_transfer_rate_mass", "sherwood_number", "heat_transfer.newton_cooling"]
 
 examples = [

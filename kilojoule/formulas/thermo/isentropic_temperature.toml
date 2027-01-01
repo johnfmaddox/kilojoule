@@ -4,7 +4,7 @@ aliases = ["isentropic relations", "reversible adiabatic process", "constant spe
 kind = "model"
 description = "Temperature at the end of an isentropic process of an ideal gas with constant specific heats, from the pressure ratio or the volume ratio"
 output = "T_2"
-note = "From the ideal gas's entropy change set to zero. With specific heats that vary, use the relative pressures or the s0 function instead (ideal_gas_entropy_change_s0); with constant ones at the mean temperature the error is small."
+note = "From the ideal gas's entropy change set to zero. With specific heats that vary, use the relative pressures or the s0 function instead (ideal_gas_entropy_change_s0); with constant ones at the average of the two temperatures the error is small."
 assumptions = ["ideal gas", "constant specific heats", "reversible and adiabatic"]
 see_also = ["isentropic_pressure", "ideal_gas_entropy_change", "steady_flow_compression_work"]
 

@@ -170,7 +170,7 @@ T_3 = T_2 + q_in/c_v_air
 > \end{aligned}
 > $$
 >
-> where $T_{2}$ is the temperature at state 2, $T_{1}$ is the temperature at state 1, $v_{1}$ is the specific volume at state 1, and $v_{2}$ is the specific volume at state 2. From the ideal gas's entropy change set to zero. With specific heats that vary, use the relative pressures or the s0 function instead (`ideal_gas_entropy_change_s0`); with constant ones at the mean temperature the error is small.
+> where $T_{2}$ is the temperature at state 2, $T_{1}$ is the temperature at state 1, $v_{1}$ is the specific volume at state 1, and $v_{2}$ is the specific volume at state 2. From the ideal gas's entropy change set to zero. With specific heats that vary, use the relative pressures or the s0 function instead (`ideal_gas_entropy_change_s0`); with constant ones at the average of the two temperatures the error is small.
 >
 > $$
 > \begin{aligned}

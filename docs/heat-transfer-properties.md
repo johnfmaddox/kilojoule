@@ -74,6 +74,18 @@ sigma = water.surface_tension(pressure=Quantity(1, "atm"))  # T or p alone: the 
 
 Any quality gives the same value, since the liquid and the vapor share the interface. A temperature and a pressure together are off the saturation line, and raise an error saying so. kiloJoule's own liquids and CoolProp's incompressible ones have no surface tension; a problem with one gives it.
 
+## Thermal expansion coefficient
+
+The Grashof and Rayleigh numbers of free convection take the fluid's volumetric thermal expansion coefficient, $\beta = -(1/\rho)(\partial\rho/\partial T)$ at constant pressure. realfluid works it out from CoolProp's equation of state:
+
+```python
+air = kj.realfluid.Properties("air")
+beta = air.isobaric_expansion_coefficient(temperature=Quantity(50, "degC"), pressure=Quantity(1, "atm"))  # 0.00310 1/K
+beta = water.beta(T=Quantity(50, "degC"), x=0)                                                            # 0.000458 1/K
+```
+
+A gas at a low pressure is close to an ideal one, whose $\beta$ is $1/T$ (0.00309 1/K at 50 °C). A liquid isn't: $1/T$ would be almost seven times too large for the water above, and water below 4 °C has a negative $\beta$, since it shrinks as it warms. A mixture of liquid and vapor has none, and neither do CoolProp's incompressible liquids; asking for one raises an error saying so.
+
 ## Gases CoolProp has no transport model for
 
 CoolProp has no viscosity or thermal conductivity model for some of its gases. For these, `kilojoule.realfluid` uses NASA's fits for the dilute gas (Svehla, NASA TM-4647, 1995, as distributed with NASA CEA):

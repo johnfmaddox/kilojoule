@@ -67,6 +67,17 @@ FACTOR = "kilojoule_accuracy"
 #: the attribute of a call, a node, that holds the name its value is given (``Nu_air``, as written)
 OUTPUT = "kilojoule_output"
 
+#: the attribute of a formula's equation written out, a node, that holds the units of what it gives: mm and
+#: W/m/K in it would leave m·W/mm
+UNITS = "kilojoule_units"
+
+#: the attribute of a name in a formula's equation written out, a node, that stands for an argument: the
+#: unit, ``"K"`` or ``"degR"``, the formula takes a temperature typed in °C or °F in
+ARGUMENT = "kilojoule_argument"
+#: the attribute of such a name that's one of the terms of an average, ``(T_s + T_inf)/2``: a temperature in
+#: °C reads right there as it is
+AVERAGED = "kilojoule_averaged"
+
 _UNDECIDED = object()
 _MISSING = object()
 
@@ -122,6 +133,112 @@ def resolve(func: ast.expr, namespace: dict[str, Any]) -> Formula | None:
     except Exception:
         return None
     return value if getattr(value, "_kj_formula", False) else None
+
+
+def absolute_argument(node: ast.AST, value: Any) -> Any:
+    """An argument's `value` as the formula's equation calculates with it:
+    a temperature in °C or °F as the absolute temperature, in K or °R"""
+    from ..units import is_offset_temperature
+
+    units = getattr(node, ARGUMENT, None)
+    return value.to(units) if units is not None and is_offset_temperature(value) else value
+
+
+class _Calculated(ast.NodeTransformer):
+    """Writes a formula's equation as it's calculated: each argument in °C
+    or °F as the absolute temperature the formula takes it as, ``T_L`` as
+    ``T_L.to('K')``, except two that are subtracted, whose difference is
+    then known to be one"""
+
+    def __init__(self, namespace):
+        self.namespace = namespace
+
+    def _in_degrees(self, part):
+        if not hasattr(part, ARGUMENT):
+            return False
+        value = _value(part, self.namespace)
+        return absolute_argument(part, value) is not value
+
+    def visit(self, part):
+        if self._in_degrees(part):
+            return self._in(part, getattr(part, ARGUMENT))
+        return super().visit(part)
+
+    def visit_BinOp(self, part):
+        if isinstance(part.op, ast.Sub) and self._in_degrees(part.left) and self._in_degrees(part.right):
+            return part
+        return self.generic_visit(part)
+
+    @staticmethod
+    def _in(part, units):
+        return ast.Call(ast.Attribute(part, "to", ast.Load()), [ast.Constant(units)], [])
+
+
+class _ForSolver(_Calculated):
+    """Writes it for the solver: every argument in °C or °F as an absolute
+    temperature, and the whole in the units of what it gives"""
+
+    def visit_BinOp(self, part):
+        return self.generic_visit(part)
+
+    def visit(self, part):
+        units, factor = getattr(part, UNITS, None), getattr(part, FACTOR, None)
+        part = super().visit(part)
+        if units is None:
+            return part
+        part = self._in(part, units)
+        if factor is not None:
+            setattr(part, FACTOR, factor)
+        return part
+
+
+def calculated(node: ast.expr, namespace: dict[str, Any]) -> ast.expr:
+    """`node`, part of a formula's equation written out, as an expression
+    that can be worked out: its arguments in °C or °F, which can't be
+    multiplied or raised to a power, as absolute temperatures. A single
+    argument is as it is, for its own value to be shown."""
+    if hasattr(node, ARGUMENT) or not any(hasattr(part, ARGUMENT) for part in ast.walk(node)):
+        return node
+    return ast.fix_missing_locations(_Calculated(namespace).visit(copy.deepcopy(node)))
+
+
+def in_its_units(node: ast.expr, value: Any) -> Any:
+    """`value`, what a formula's equation written out (`node`) gives, in the
+    formula's units if it holds an unknown: the name it's assigned to has
+    its units from it, W and not m·W/mm. A known value is the formula's own."""
+    from . import unknowns
+
+    units = getattr(node, UNITS, None)
+    return value.to(units) if units is not None and unknowns.is_unknown(value) else value
+
+
+def _terms(node):
+    """The terms of a sum, or `node` alone"""
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return [*_terms(node.left), *_terms(node.right)]
+    return [node]
+
+
+def _mark_typed(tree, typed, units):
+    """Mark the arguments in `tree` typed as quantities in the call
+    (`typed`, their nodes) where they're multiplied, divided or raised to
+    a power"""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult | ast.Div | ast.Pow):
+            for part in (node.left, node.right):
+                if any(part is one for one in typed):
+                    setattr(part, ARGUMENT, units)
+
+
+def _mark_averages(tree):
+    """Mark the arguments in `tree` that are only averaged, ``(a + b)/2``:
+    a temperature in °C reads right there as it is"""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div) and isinstance(node.right, ast.Constant):
+            terms = _terms(node.left)
+            if len(terms) == node.right.value and all(hasattr(t, ARGUMENT) for t in terms):
+                for term in terms:
+                    setattr(term, AVERAGED, True)
 
 
 def _value(node, namespace):
@@ -272,7 +389,8 @@ class Expansion:
 
     def source(self, node: ast.BinOp) -> str:
         """`node` as Python, each constant as a quantity, for an unknown
-        the solver will read (the hidden names aren't there then)"""
+        the solver will read (the hidden names aren't there then), and each
+        argument in °C as the absolute temperature the formula takes it as"""
         bindings = self.bindings
 
         class Written(ast.NodeTransformer):
@@ -286,12 +404,13 @@ class Expansion:
 
             def visit_Name(self, name):
                 if name.id in bindings:
+                    # exact: not a number typed in the cell, uncertain in its last digit
                     value = bindings[name.id]
-                    text = f"Quantity({value.magnitude!r}, {str(value.units)!r})"
+                    text = f"Quantity({value.magnitude!r}, {str(value.units)!r}, uncertainty=0)"
                     return ast.parse(text, mode="eval").body
                 return name
 
-        return ast.unparse(Written().visit(copy.deepcopy(node)))
+        return ast.unparse(Written().visit(_ForSolver(self.namespace).visit(copy.deepcopy(node))))
 
     # ------------------------------------------------------------- expanding
 
@@ -399,17 +518,25 @@ class Expansion:
         """The formula's side `index` as a node: its text added to `lines`,
         its symbols replaced by the argument nodes in `given`, the case's
         coefficients by numbers, and its constants by hidden names"""
-        from ..formulas._formula import _is_quantity, _plain_number
+        from ..formulas._formula import _is_quantity, _plain_number, _quantity
 
         text = formula.equation_of(case)[0][index]
         tree = self._parsed(text)
         expansion = self
+        absolute = self._absolute_units(given)
+        degree = _quantity(1, "deg").units
         intermediates = formula._intermediates_of(case)
+        typed = []
 
         class Names(ast.NodeTransformer):
             def visit_Name(self, node):
                 if node.id in given:
-                    return copy.deepcopy(given[node.id])
+                    argument = copy.deepcopy(given[node.id])
+                    if isinstance(argument, (ast.Name, ast.Subscript, ast.Attribute)):
+                        setattr(argument, ARGUMENT, absolute)
+                    elif isinstance(argument, ast.Call):
+                        typed.append(argument)
+                    return argument
                 if node.id in intermediates:
                     # written out: its expression, expanded the same way
                     return self.visit(expansion._parsed(intermediates[node.id][0]))
@@ -423,12 +550,27 @@ class Expansion:
                 if node.id in formula.defaults:
                     # a symbol with a default the call leaves out: its value
                     value = formula.defaults[node.id]
-                    if value.dimensionless:
+                    if value.dimensionless and value.units != degree:  # an angle is shown in its degrees
                         return _number(_plain_number(value.to("").magnitude), node)
                     return expansion._hidden(node, value)
                 return node
 
-        return Names().visit(tree)
+        tree = Names().visit(tree)
+        _mark_typed(tree, typed, absolute)
+        _mark_averages(tree)
+        return tree
+
+    def _absolute_units(self, given):
+        """The unit a formula's temperatures typed in °C or °F are shown in
+        where its equation multiplies or divides them: °R when every
+        temperature given is in °F, else K, so that two of them in a ratio
+        have one unit"""
+        from ..units import is_absolute_temperature, is_offset_temperature
+
+        values = [_value(node, self.namespace) for node in given.values()]
+        temperatures = [v for v in values if is_offset_temperature(v) or is_absolute_temperature(v)]
+        in_degF = temperatures and all(v.units == v._REGISTRY.degF for v in temperatures)
+        return "degR" if in_degF else "K"
 
     def _parsed(self, text):
         """`text` parsed, added to `lines` so its nodes' positions point
@@ -483,6 +625,13 @@ class Expansion:
         return ast.copy_location(ast.Compare(left=left, ops=[ast.Eq()], comparators=[right]), call)
 
 
+def _quantity_of(units):
+    """1 in `units`"""
+    from ..formulas._formula import _quantity
+
+    return _quantity(1, units)
+
+
 def _number(value, node):
     """A number as a node at `node`'s position: a constant, or ``-`` and
     one"""
@@ -527,6 +676,9 @@ class _Expander(ast.NodeTransformer):
         use.case, use.expanded = case, True
         use.accuracy = expansion.accuracy(formula, given)
         found = expansion.side(formula, 1 - side, given, case)
+        units = formula.symbols[formula.output].units if formula.output is not None else ""
+        if units and isinstance(found, ast.BinOp) and not _quantity_of(units).check("[temperature]"):
+            setattr(found, UNITS, units)
         if any(row.percent is not None for row in formula.uncertainty):
             call = ast.Call(ast.Attribute(node.func, "_accuracy_factor", ast.Load()), [], node.keywords)
             setattr(found, FACTOR, call)

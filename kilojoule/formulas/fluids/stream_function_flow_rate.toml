@@ -5,7 +5,7 @@ kind = "law"
 description = "Volume flow rate between two streamlines of a plane flow, for a unit of depth, from the stream function on each"
 equation = "q = psi_2 - psi_1"
 output = "q"
-note = "The same through any line that joins the two streamlines, since no fluid crosses a streamline. Positive for a flow that crosses from right to left of someone who looks from the first streamline toward the second. Where streamlines drawn at even steps of the stream function crowd together, the flow is fast."
+note = "The same through any line that joins the two streamlines, since no fluid crosses a streamline. Positive for a flow that crosses from left to right of someone who looks from the first streamline toward the second. Where streamlines drawn at even steps of the stream function crowd together, the flow is fast."
 assumptions = ["constant density", "plane flow"]
 see_also = ["stream_function"]
 

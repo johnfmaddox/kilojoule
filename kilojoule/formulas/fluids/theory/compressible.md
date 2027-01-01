@@ -131,7 +131,7 @@ V_e = Ma_e*c_e
 > \end{aligned}
 > $$
 >
-> where $r_{\mathrm{cr}}$ is the pressure at the throat over the stagnation pressure, $p^*/p_{0}$; and $\gamma_{\mathrm{air}}$ is the ratio of specific heats, $c_{p}/c_{v}$. 0.528 for air and other diatomic gases, 0.546 for steam taken as a gas of $\gamma$ 1.3, 0.487 for monatomic gases.
+> where $r_{\mathrm{cr}}$ is the pressure at the throat over the stagnation pressure, $p^*/p_{0}$; and $\gamma_{\mathrm{air}}$ is the ratio of specific heats, $c_{p}/c_{v}$. 0.528 for air and other diatomic gases, 0.546 for steam taken as a gas of $\gamma$ 1.3, 0.487 for monatomic gases. A converging-diverging nozzle chokes at a higher back pressure, since its diverging part recovers pressure.
 >
 > Mass flow rate of a choked nozzle (Ames Research Staff, 1953):
 >

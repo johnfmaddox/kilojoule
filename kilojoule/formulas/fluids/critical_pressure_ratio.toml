@@ -2,10 +2,10 @@ schema = 1
 name = "Critical pressure ratio"
 aliases = ["choking", "critical pressure", "sonic conditions"]
 kind = "law"
-description = "Ratio of the pressure at a sonic throat to the upstream stagnation pressure: the back pressure ratio below which a nozzle is choked"
+description = "Ratio of the pressure at a sonic throat to the upstream stagnation pressure: the back pressure ratio below which a nozzle that only converges is choked"
 equation = "ratio = (2/(gamma + 1))**(gamma/(gamma - 1))"
 output = "ratio"
-note = "0.528 for air and other diatomic gases, 0.546 for steam taken as a gas of gamma 1.3, 0.487 for monatomic gases."
+note = "0.528 for air and other diatomic gases, 0.546 for steam taken as a gas of gamma 1.3, 0.487 for monatomic gases. A converging-diverging nozzle chokes at a higher back pressure, since its diverging part recovers pressure."
 references = [{ key = "Ames1953" }]
 see_also = ["choked_mass_flow", "isentropic_flow_ratio"]
 

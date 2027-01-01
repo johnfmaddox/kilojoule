@@ -12,6 +12,7 @@ see_also = ["moist_air_enthalpy", "steady_flow_energy"]
 law = "first law"
 system = "control volume"
 operation = "steady"
+topic = "psychrometrics"
 
 [symbols]
 x_3 = { quantity = "property of the mixed stream per unit mass", units = "kJ/kg", latex = 'x_3' }

@@ -137,7 +137,7 @@ phi_check = humid_air.relative_humidity(T=T_db, T_wb=T_wb)
 > \end{aligned}
 > $$
 >
-> where $\omega_{1}$ is the humidity ratio of the air, $T_{\mathrm{wb}}$ is the adiabatic saturation (wet-bulb) temperature, $T_{\mathrm{db}}$ is the dry-bulb temperature of the air, $\omega_{2}$ is the humidity ratio of saturated air at the wet-bulb temperature, $h_{\mathrm{fg2}}$ is the enthalpy of vaporization of water at the wet-bulb temperature, $h_{g1}$ is the enthalpy of saturated water vapor at the dry-bulb temperature, $h_{f2}$ is the enthalpy of saturated liquid water at the wet-bulb temperature, and $c_{pa} = 1.006 kJ/K/kg$ (its default). Air passed over water in an insulated duct until it is saturated cools to its adiabatic saturation temperature, giving up sensible heat to evaporate the water. For air and water at atmospheric pressure this is very nearly the reading of a wet-bulb thermometer.
+> where $\omega_{1}$ is the humidity ratio of the air, $T_{\mathrm{wb}}$ is the adiabatic saturation (wet-bulb) temperature, $T_{\mathrm{db}}$ is the dry-bulb temperature of the air, $\omega_{2}$ is the humidity ratio of saturated air at the wet-bulb temperature, $h_{\mathrm{fg2}}$ is the enthalpy of vaporization of water at the wet-bulb temperature, $h_{g1}$ is the enthalpy of saturated water vapor at the dry-bulb temperature, $h_{f2}$ is the enthalpy of saturated liquid water at the wet-bulb temperature, and $c_{pa} = 1.006\ \mathrm{kJ/K/kg}$ (its default). Air passed over water in an insulated duct until it is saturated cools to its adiabatic saturation temperature, giving up sensible heat to evaporate the water. For air and water at atmospheric pressure this is very nearly the reading of a wet-bulb thermometer.
 >
 > Humidity ratio from the vapor pressure, solved for $p_v$:
 >
@@ -174,7 +174,7 @@ phi_check = humid_air.relative_humidity(T=T_db, T_wb=T_wb)
 > $$
 > \begin{aligned}
 >   h_{1} &=   c_{\mathrm{pa}}  \cdot  \left(  T_{\mathrm{db}} - T_{\mathrm{ref}}  \right)  +  \omega_{1}  \cdot  \left( h_{g0} +  c_{\mathrm{pv}}  \cdot  \left(  T_{\mathrm{db}} - T_{\mathrm{ref}}  \right)  \right) \\
->     &=  1.006\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}  \cdot  \left(  30\ \mathrm{{}^{\circ}C} - 273.15\ \mathrm{K}  \right)  +  0.01052{\color{gray}{18}}  \cdot  \left( 2501.0\ \frac{\mathrm{kJ}}{\mathrm{kg}} +  1.86\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}  \cdot  \left(  30\ \mathrm{{}^{\circ}C} - 273.15\ \mathrm{K}  \right)  \right) \\
+>     &=  1.006\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}  \cdot  \left(  303.15\ \mathrm{K} - 273.15\ \mathrm{K}  \right)  +  0.01052{\color{gray}{18}}  \cdot  \left( 2501.0\ \frac{\mathrm{kJ}}{\mathrm{kg}} +  1.86\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}\right)}  \cdot  \left(  303.15\ \mathrm{K} - 273.15\ \mathrm{K}  \right)  \right) \\
 >     &= \left(57.0{\color{gray}{82}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.023}}}\right)\ \frac{\mathrm{kJ}}{\mathrm{kg}}
 > \end{aligned}
 > $$

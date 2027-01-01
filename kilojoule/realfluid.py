@@ -93,6 +93,7 @@ CP_units_to_symb = {
     "W/m/delta_degC": ["conductivity"],
     "Pa*s": ["viscosity"],
     "N/m": ["surface_tension"],
+    "1/K": ["isobaric_expansion_coefficient"],
     " ": ["phase", "Q", "Prandtl", "x"],
 }
 CP_symb_to_units = invert_dict(CP_units_to_symb)
@@ -139,6 +140,7 @@ CP_type_to_symb = {
     "conductivity": ["conductivity"],
     "viscosity": ["viscosity"],
     "surface tension": ["surface_tension"],
+    "expansion coefficient": ["isobaric_expansion_coefficient"],
     "dimensionless": ["phase", "Q", "Prandtl"],
 }
 CP_symb_to_type = invert_dict(CP_type_to_symb)
@@ -1336,6 +1338,39 @@ class Properties(PropertyNames, SubstanceUnits):
                 "saturation line: give T or p with x, such as fluid.sigma(T=T, x=0), or T or p alone; "
                 "not " + " and ".join(sorted(given)))
         return self._lookup("surface_tension", **kwargs)
+
+    def isobaric_expansion_coefficient(self, *args: Quantity | float,
+                                       **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
+        """
+        volumetric thermal expansion coefficient, -(1/rho)(d rho/dT) at
+        constant pressure, from two independent intensive properties: what
+        the Rayleigh and Grashof numbers of free convection take
+        {also accessible as .beta()}
+
+        For a gas at low pressure it's close to an ideal gas's, 1/T.
+
+        example:
+        >> air.beta(T=T_f, p=p_atm)
+        >> water.isobaric_expansion_coefficient(T=T1, x=0)
+
+        :param **kwargs: any two dimensional quantities of T,p,v,u,h,s,x,d,rho,u_molar,h_molar,s_molar,d_molar
+        :returns: the expansion coefficient as a dimensional quantity
+        :raises ValueError: for a mixture of liquid and vapor, which has
+            none: at a constant pressure its temperature doesn't change; or
+            for one of CoolProp's incompressible liquids, whose model
+            doesn't give it
+        """
+        kwargs = self._update_kwargs(args, kwargs)
+        if self._coolprop.upper().startswith("INCOMP::"):
+            raise ValueError(f"{self._coolprop}: CoolProp's incompressible liquids have no expansion coefficient; "
+                             "it can be worked out from the density at two temperatures, "
+                             "-(rho_2 - rho_1)/(T_2 - T_1)/rho")
+        quality = self._lookup("Q", **kwargs)  # outside the two-phase region CoolProp gives a number below 0 or above 1
+        quality = np.asarray(getattr(quality, "magnitude", quality), dtype=float)
+        if np.any((quality > 0) & (quality < 1)):
+            raise ValueError("a mixture of liquid and vapor has no expansion coefficient: at a constant pressure its "
+                             "temperature doesn't change. The saturated liquid (x=0) and the saturated vapor (x=1) have one")
+        return self._lookup("isobaric_expansion_coefficient", **kwargs)
 
     def prandtl_number(self, *args: Quantity | float, **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """

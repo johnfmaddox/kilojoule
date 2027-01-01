@@ -17,10 +17,11 @@ import copy
 import logging
 import math
 import numbers
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from collections.abc import Iterator
 from typing import TYPE_CHECKING
 
+from .formulas import ARGUMENT, AVERAGED, absolute_argument
 from .parse import get_node_source
 from ..units import is_absolute_temperature, is_temperature_difference, known_temperature
 from . import calculus, indices, labels, nabla, unknowns
@@ -466,6 +467,9 @@ class Renderer:
             return "??"
         if unknowns.is_unknown(outcome.value):
             return unknowns.value_latex(outcome.value, display.significant_figures)
+        if not shown and hasattr(node, ARGUMENT) and not hasattr(node, AVERAGED):
+            # a formula takes a temperature typed in °C as the absolute one: T_L/T_H is 298 K/773 K, not 25 °C/500 °C
+            outcome = replace(outcome, value=absolute_argument(node, outcome.value))
         try:
             # a value substituted into the line, unless it's the line's own (its target, or a value
             # that is the whole right side): the show letters' nu puts a ± on it, and ru on the line's own
@@ -1412,6 +1416,8 @@ class Renderer:
 
         if unknowns.is_quantity_call(node, self.evaluator.namespace):
             symbolic = numeric = self.numeric_text(self.evaluator.outcome(node), self.code(node))
+            if hasattr(node, ARGUMENT):  # typed in °C in a formula's call, and multiplied or divided there
+                numeric = self.numeric_text(self.evaluator.outcome(node), self.code(node), node)
         return Rendered(symbolic, numeric)
 
     def _called(self, function: ast.expr) -> str:

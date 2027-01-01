@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from .._uncertainty import _infer
+from . import formulas
 
 if TYPE_CHECKING:
     from .unknowns import Session
@@ -81,12 +82,12 @@ class Evaluator:
         """The value of expression `node` in the namespace, or the error"""
         if node in self._outcomes:
             return self._outcomes[node]
-        expr = node
+        expr = formulas.calculated(node, self.namespace)
         if not isinstance(getattr(node, "ctx", ast.Load()), ast.Load):
             expr = _AsLoad().visit(copy.deepcopy(node))
         try:
             code = compile(ast.Expression(expr), _infer.cell_filename(), "eval")
-            result = Outcome(value=self._eval(code))
+            result = Outcome(value=formulas.in_its_units(node, self._eval(code)))
         except Exception as error:
             result = Outcome(error=error)
         if logger.isEnabledFor(logging.DEBUG):

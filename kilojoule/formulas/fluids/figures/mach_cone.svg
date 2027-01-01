@@ -139,8 +139,13 @@ z
     </g>
    </g>
    <g>
+    <path d="M 217.962672 64.292023 
+L 239.4 45 
+" clip-path="url(#kj-mach_cone-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
     <!-- $\mu$ -->
-    <g style="fill: #1a1a1a" transform="translate(202.6075 66.5705) scale(0.085 -0.085)">
+    <g style="fill: #1a1a1a" transform="translate(242.2075 42.8105) scale(0.085 -0.085)">
      <defs>
       <path id="kj-mach_cone-3" d="M 178 -1203 
 Q 178 -1166 184 -1153 
@@ -284,7 +289,7 @@ z
    </g>
    <g>
     <!-- no sound outside the cone -->
-    <g style="fill: #5f5f5f" transform="translate(5.550664 11.601) scale(0.085 -0.085)">
+    <g style="fill: #5f5f5f" transform="translate(201.750664 17.001) scale(0.085 -0.085)">
      <defs>
       <path id="kj-mach_cone-6" d="M 3424 0 
 L 3424 198 

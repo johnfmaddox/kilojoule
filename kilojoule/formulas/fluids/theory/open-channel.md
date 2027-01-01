@@ -122,7 +122,7 @@ E_s = kj.formulas.specific_energy(y=y_n, q=q_c)
 > $$
 > \begin{aligned}
 >   V_{n} &=    \frac{ k_{n} }{ n_{c} }  \cdot  {R_{h}}^{\frac{ 2 }{ 3 }}   \cdot  \sqrt{S_{0}} \\
->     &=   \frac{ 1.0\ \frac{\mathrm{m}^{0.333333}}{\mathrm{s}} }{  0.012  }  \cdot  {\left(0.6\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}   \cdot  \sqrt{ 0.001 } \\
+>     &=   \frac{ 1.0\ \frac{\mathrm{m}^{1/3}}{\mathrm{s}} }{  0.012  }  \cdot  {\left(0.6\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}   \cdot  \sqrt{ 0.001 } \\
 >     &= 1.8746\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
@@ -147,7 +147,7 @@ E_s = kj.formulas.specific_energy(y=y_n, q=q_c)
 > \end{aligned}
 > $$
 >
-> where $V_{n}$ is the velocity, $y_{n}$ is the characteristic length, and $g = 9.80665 m/s²$ (its default). In an open channel, with the depth as the length: below 1 the flow is subcritical (tranquil), and waves can travel upstream; above 1 it is supercritical (rapid). Ship models are run at the ship's Froude number.
+> where $V_{n}$ is the velocity, $y_{n}$ is the characteristic length, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). In an open channel, with the depth as the length: below 1 the flow is subcritical (tranquil), and waves can travel upstream; above 1 it is supercritical (rapid). Ship models are run at the ship's Froude number.
 >
 > $$
 > \begin{aligned}
@@ -167,7 +167,7 @@ E_s = kj.formulas.specific_energy(y=y_n, q=q_c)
 > \end{aligned}
 > $$
 >
-> where $y_{c}$ is the critical depth, $q_{c}$ is the flow rate per width of channel, and $g = 9.80665 m/s²$ (its default). Deeper than this the flow is subcritical, shallower supercritical. At the critical depth the velocity is $\sqrt{g\thinspace y_c}$, the speed of a small wave, and the specific energy is $1.5\thinspace y_c$. Flow passes through it over a weir's crest and at a free overfall.
+> where $y_{c}$ is the critical depth, $q_{c}$ is the flow rate per width of channel, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). Deeper than this the flow is subcritical, shallower supercritical. At the critical depth the velocity is $\sqrt{g\thinspace y_c}$, the speed of a small wave, and the specific energy is $1.5\thinspace y_c$. Flow passes through it over a weir's crest and at a free overfall.
 >
 > Specific energy of open-channel flow:
 >
@@ -179,7 +179,7 @@ E_s = kj.formulas.specific_energy(y=y_n, q=q_c)
 > \end{aligned}
 > $$
 >
-> where $E_{s}$ is the specific energy, $y_{n}$ is the depth of the flow, and $g = 9.80665 m/s²$ (its default). For one flow rate and one specific energy there are two possible depths, one subcritical and one supercritical (the alternate depths). Over a smooth bump or through a smooth contraction with no losses the specific energy changes by the bump's height, which gives the new depth.
+> where $E_{s}$ is the specific energy, $y_{n}$ is the depth of the flow, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). For one flow rate and one specific energy there are two possible depths, one subcritical and one supercritical (the alternate depths). Over a smooth bump or through a smooth contraction with no losses the specific energy changes by the bump's height, which gives the new depth.
 >
 > <hr width="25%" align="left">
 >

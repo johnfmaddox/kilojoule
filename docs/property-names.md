@@ -149,7 +149,7 @@ The symbols are kiloJoule's defaults. Shortcuts marked * can be changed with `al
 | `heat_capacity_ratio` | `gamma` | `heat_ratio` | ratio of specific heats, c_p/c_v | realfluid, idealgas, humidair |
 | `speed_of_sound` | `a` | — | speed of sound | realfluid |
 | `compressibility_factor` | `Z` | — | compressibility factor | humidair |
-| `isobaric_expansion_coefficient` | `beta` | — | volumetric thermal expansion coefficient | liquids |
+| `isobaric_expansion_coefficient` | `beta` | — | volumetric thermal expansion coefficient | realfluid, liquids |
 | `thermal_conductivity` | `k` | `conductivity`* | thermal conductivity | realfluid, humidair, liquids, solid |
 | `electrical_conductivity` | `sigma_e` | — | electrical conductivity | none yet |
 | `dynamic_viscosity` | `mu` | `viscosity` | dynamic viscosity | realfluid, humidair, liquids |

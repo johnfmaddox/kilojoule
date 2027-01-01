@@ -320,14 +320,10 @@ def _number_latex(x: float, significant_figures: int) -> str:
 
 
 def _unit_latex(name: str, exponent) -> str:
-    from ..units import ureg
+    from ..units import exponent_text, ureg
 
     symbol = f"{ureg.Unit(name):~L}"
-    if exponent == 1:
-        return symbol
-    if float(exponent).is_integer():
-        exponent = int(exponent)
-    return f"{symbol}^{{{exponent}}}"
+    return symbol if exponent == 1 else f"{symbol}^{{{exponent_text(exponent)}}}"
 
 
 def units_latex(units: UnitsContainer) -> str:

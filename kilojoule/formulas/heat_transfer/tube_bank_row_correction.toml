@@ -68,7 +68,7 @@ equation = "C_2 = 0.99 + 0.0025*(N_L - 16)"
 
 [[cases]]
 when = { arrangement = "aligned", condition = "N_L >= 20" }
-equation = "C_2 = 1 + 0*N_L"
+equation = "C_2 = 1"
 
 [[cases]]
 when = { arrangement = "staggered", condition = "1 <= N_L < 2" }
@@ -108,7 +108,7 @@ equation = "C_2 = 0.99 + 0.0025*(N_L - 16)"
 
 [[cases]]
 when = { arrangement = "staggered", condition = "N_L >= 20" }
-equation = "C_2 = 1 + 0*N_L"
+equation = "C_2 = 1"
 
 [[figures]]
 file = "figures/tube_bank.svg"

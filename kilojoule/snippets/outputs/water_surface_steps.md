@@ -81,7 +81,7 @@ Friction slope (Manning) (Chow, 1959):<sup data-kilojoule-note="1">†</sup>
 
 \begin{align}
   S_{f1} &=  {\left(\frac{  n  \cdot  \dot{V}  }{   k_{n}  \cdot  A_{1}   \cdot  {R_{1}}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \\
-    &= {\left(\frac{  0.025  \cdot  11\ \frac{\mathrm{m}^{3}}{\mathrm{s}}  }{   1.0\ \frac{\mathrm{m}^{0.333333}}{\mathrm{s}}  \cdot  14{\color{gray}{.72}}\ \mathrm{m}^{2}   \cdot  {\left(1.1{\color{gray}{19}}\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \notag \\
+    &= {\left(\frac{  0.025  \cdot  11\ \frac{\mathrm{m}^{3}}{\mathrm{s}}  }{   1.0\ \frac{\mathrm{m}^{1/3}}{\mathrm{s}}  \cdot  14{\color{gray}{.72}}\ \mathrm{m}^{2}   \cdot  {\left(1.1{\color{gray}{19}}\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \notag \\
     &= 0.0003{\color{gray}{00}}\,{\color{gray}{{\scriptstyle \pm\,0.000040}}} \notag
 \end{align}
 
@@ -131,7 +131,7 @@ Friction slope (Manning) (Chow, 1959):<sup data-kilojoule-note="1">†</sup>
 
 \begin{align}
   S_{f2} &=  {\left(\frac{  n  \cdot  \dot{V}  }{   k_{n}  \cdot  A_{2}   \cdot  {R_{2}}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \\
-    &= {\left(\frac{  0.025  \cdot  11\ \frac{\mathrm{m}^{3}}{\mathrm{s}}  }{   1.0\ \frac{\mathrm{m}^{0.333333}}{\mathrm{s}}  \cdot  13.953\ \mathrm{m}^{2}   \cdot  {\left(1.0836\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \notag \\
+    &= {\left(\frac{  0.025  \cdot  11\ \frac{\mathrm{m}^{3}}{\mathrm{s}}  }{   1.0\ \frac{\mathrm{m}^{1/3}}{\mathrm{s}}  \cdot  13.953\ \mathrm{m}^{2}   \cdot  {\left(1.0836\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \notag \\
     &= 0.000349 \notag
 \end{align}
 

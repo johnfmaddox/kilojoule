@@ -161,7 +161,7 @@ Wdot_pump = kj.formulas.pump_power(rho=rho_w, Vdot=Vdot_w, h_pump=h_pump, eta=et
 > \end{aligned}
 > $$
 >
-> where $h_{L}$ is the head loss, $L$ is the length of the pipe, $D$ is the pipe diameter, $K_{\mathrm{sum}}$ is the sum of the fittings' loss coefficients, $V_{m}$ is the mean velocity in the pipe, and $g = 9.80665 m/s²$ (its default). A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
+> where $h_{L}$ is the head loss, $L$ is the length of the pipe, $D$ is the pipe diameter, $K_{\mathrm{sum}}$ is the sum of the fittings' loss coefficients, $V_{m}$ is the mean velocity in the pipe, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). A head is an energy per unit weight of fluid, a height: the pressure drop is $\rho\thinspace g\thinspace h_L$.
 >
 > Mechanical energy balance of a pipe system:
 >
@@ -173,7 +173,7 @@ Wdot_pump = kj.formulas.pump_power(rho=rho_w, Vdot=Vdot_w, h_pump=h_pump, eta=et
 > \end{aligned}
 > $$
 >
-> where $h_{\mathrm{pump}}$ is the head supplied by the pump; $p_{\mathrm{atm}}$ is the pressure at point 2; $p_{\mathrm{atm}}$ is the pressure at point 1; $\rho_{w}$ is the density of the fluid; $z_{2}$ is the height of point 2; $h_{L}$ is the head loss between the points; and $V_1 = 0 m/s$, $V_2 = 0 m/s$, $\alpha_1 = 1$, $\alpha_2 = 1$, $z_1 = 0 m$, $h_{turbine} = 0 m$ and $g = 9.80665 m/s²$ (their defaults). Bernoulli's equation with a pump, a turbine and friction: the pump's head goes to raising the pressure, the speed and the height and to the losses. With no pump, solve it for the flow that makes the losses use up the head available.
+> where $h_{\mathrm{pump}}$ is the head supplied by the pump; $p_{\mathrm{atm}}$ is the pressure at point 2; $p_{\mathrm{atm}}$ is the pressure at point 1; $\rho_{w}$ is the density of the fluid; $z_{2}$ is the height of point 2; $h_{L}$ is the head loss between the points; and $V_1 = 0\ \mathrm{m/s}$, $V_2 = 0\ \mathrm{m/s}$, $\alpha_1 = 1$, $\alpha_2 = 1$, $z_1 = 0\ \mathrm{m}$, $h_{turbine} = 0\ \mathrm{m}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). Bernoulli's equation with a pump, a turbine and friction: the pump's head goes to raising the pressure, the speed and the height and to the losses. With no pump, solve it for the flow that makes the losses use up the head available.
 >
 > Pump power from its head:
 >
@@ -185,7 +185,7 @@ Wdot_pump = kj.formulas.pump_power(rho=rho_w, Vdot=Vdot_w, h_pump=h_pump, eta=et
 > \end{aligned}
 > $$
 >
-> where $\dot{W}_ {\mathrm{pump}}$ is the power to the pump's shaft, $\dot{V}_ {w}$ is the volume flow rate, $\eta_{p}$ is the efficiency of the pump, and $g = 9.80665 m/s²$ (its default). $\rho\thinspace g\thinspace\dot{V}\thinspace h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
+> where $\dot{W}_ {\mathrm{pump}}$ is the power to the pump's shaft, $\dot{V}_ {w}$ is the volume flow rate, $\eta_{p}$ is the efficiency of the pump, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). $\rho\thinspace g\thinspace\dot{V}\thinspace h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
 >
 > <hr width="25%" align="left">
 >

@@ -11,7 +11,7 @@ see_also = ["raithby_hollands_concentric", "raithby_hollands_length_scale"]
 
 examples = [
   { given = { k_eff = "0.1 W/m/K", T_i = "400 K", T_o = "300 K", r_i = "50 mm", r_o = "60 mm", geometry = "cylinders", L = "1 m" }, expect = { q = 344.62 } },
-  { given = { k_eff = "0.1 W/m/K", T_i = "400 K", T_o = "300 K", r_i = "50 mm", r_o = "60 mm", geometry = "spheres", L = "1 m" }, expect = { q = 37.699 } },
+  { given = { k_eff = "0.1 W/m/K", T_i = "400 K", T_o = "300 K", r_i = "50 mm", r_o = "60 mm", geometry = "spheres" }, expect = { q = 37.699 } },
 ]
 
 [applies_to]
@@ -37,7 +37,7 @@ equation = "q = 2*pi*L*k_eff*(T_i - T_o)/ln(r_o/r_i)"
 
 [[cases]]
 when = { geometry = "spheres" }
-equation = "q = 4*pi*k_eff*(T_i - T_o)/(1/r_i - 1/r_o) + 0*L*k_eff*(T_i - T_o)"
+equation = "q = 4*pi*k_eff*(T_i - T_o)/(1/r_i - 1/r_o)"
 
 [[figures]]
 file = "figures/concentric_gap.svg"

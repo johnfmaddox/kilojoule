@@ -8,6 +8,7 @@ output = "T_f"
 [applies_to]
 mode = "convection"
 flow = "external"
+convection = ["forced", "free"]
 
 [symbols]
 T_f = { quantity = "film temperature", units = "K", positive = true }

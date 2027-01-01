@@ -135,7 +135,7 @@ Wdot_T = (mdot_air*w_T).to("kW")
 > \end{aligned}
 > $$
 >
-> where $T_{2}$ is the temperature at state 2; $T_{1}$ is the temperature at state 1; $p_{2}$ is the pressure at state 2; $p_{1}$ is the pressure at state 1; and $\gamma_{\mathrm{air}}$ is the ratio of specific heats, $c_{p}/c_{v}$. From the ideal gas's entropy change set to zero. With specific heats that vary, use the relative pressures or the s0 function instead (`ideal_gas_entropy_change_s0`); with constant ones at the mean temperature the error is small.
+> where $T_{2}$ is the temperature at state 2; $T_{1}$ is the temperature at state 1; $p_{2}$ is the pressure at state 2; $p_{1}$ is the pressure at state 1; and $\gamma_{\mathrm{air}}$ is the ratio of specific heats, $c_{p}/c_{v}$. From the ideal gas's entropy change set to zero. With specific heats that vary, use the relative pressures or the s0 function instead (`ideal_gas_entropy_change_s0`); with constant ones at the average of the two temperatures the error is small.
 >
 > Specific heats of an ideal gas from their ratio, for of = constant pressure:
 >

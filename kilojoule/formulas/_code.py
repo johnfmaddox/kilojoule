@@ -294,10 +294,11 @@ def call_parts(formula: Formula, target: str | None = None, prefix: str = "kj.fo
     for name in formula.equation_symbols:
         if name == target or name in formula.defaults:
             continue
-        # a symbol only some cases' equations use (one a case's condition
-        # tests is needed to choose the case, so every call gives it)
-        picks = any(c.condition is not None and name in c.condition.names for c in formula.cases)
-        partial = formula.per_case and not picks
+        # a symbol only some cases use, in their equations or their
+        # intermediates (one a case's condition tests is needed to choose
+        # the case, so every call that could be of that case gives it)
+        picks = any(c.condition is not None and name in c.condition.names for c in cases)
+        partial = not picks and (formula.per_case or any(c.intermediates for c in formula.cases))
         needing = [c for c in cases if name in formula._symbols_of(c)] if partial else cases
         if name in formula.all_intermediates:
             inputs = _inputs_of(formula, name, cases)

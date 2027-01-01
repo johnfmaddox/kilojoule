@@ -267,7 +267,7 @@ kj.Summary();
 > [!example] Output
 >
 > $$
-> \begin{aligned}{ Q }&={ \left(3{\color{gray}{34}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 19}}}\right)\ \mathrm{kJ} }&{ T_{1} }&={ 20\ \mathrm{{}^{\circ}C} }&{ T_{2} }&={ 100\ \mathrm{{}^{\circ}C} } \\
+> \begin{aligned}{ Q }&={ \left(3{\color{gray}{34}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 19}}}\right)\ \mathrm{kJ} }&{ T_{1} }&={ 20\ \mathrm{{}^{\circ}C} }&{ T_{2} }&={ 100\ \mathrm{{}^{\circ}C} }\\
 > { V }&={ \left(1.0{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.06}}}\right)\ \mathrm{l} }&{ \dot{W}_{e} }&={ 1500\ \mathrm{W} }&{ c_{p} }&={ \left(4.18{\color{gray}{41}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0042}}}\right)\ \frac{\mathrm{kJ}}{\left(\mathrm{K} \cdot \mathrm{kg}_{\mathrm{w}}\right)} } \\
 > { \mathrm{cost} }&={ \left(0.013{\color{gray}{92}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.00095}}}\right)\ \mathrm{USD} }&{ m_{w} }&={ \left(0.9{\color{gray}{98}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.056}}}\right)\ \mathrm{kg} }&{ p_{\mathrm{atm}} }&={ 1\ \mathrm{atm} } \\
 > { \mathrm{price} }&={ \left(0.15{\color{gray}{0}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.006}}}\right)\ \frac{\mathrm{USD}}{\mathrm{kWh}} }&{ \rho }&={ \left(998.20{\color{gray}{72}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0010}}}\right)\ \frac{\mathrm{kg}_{\mathrm{w}}}{\mathrm{m}^{3}} }&{ t }&={ \left(3{\color{gray}{.71}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.21}}}\right)\ \mathrm{min} }\end{aligned}

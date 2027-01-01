@@ -127,7 +127,7 @@ eta_II = kj.formulas.second_law_efficiency(X_recovered=W_out, X_expended=X_expen
 > \end{aligned}
 > $$
 >
-> where $\psi_{1}$ is the specific flow exergy; ${h}_ { 1 }$ is the specific enthalpy; ${h}_ { 0 }$ is the specific enthalpy at the dead state; ${T}_ { 0 }$ is the temperature of the environment (the dead state); ${s}_ { 1 }$ is the specific entropy; ${s}_ { 0 }$ is the specific entropy at the dead state; and $\mathrm{Vel} = 0 m/s$, $z = 0 m$ and $g = 9.80665 m/s²$ (their defaults). The reversible work of a steady-flow device is the drop in flow exergy between its inlet and its outlet (plus the exergy of any heat). Kinetic and potential energy are exergy in full.
+> where $\psi_{1}$ is the specific flow exergy; ${h}_ { 1 }$ is the specific enthalpy; ${h}_ { 0 }$ is the specific enthalpy at the dead state; ${T}_ { 0 }$ is the temperature of the environment (the dead state); ${s}_ { 1 }$ is the specific entropy; ${s}_ { 0 }$ is the specific entropy at the dead state; and $\mathrm{Vel} = 0\ \mathrm{m/s}$, $z = 0\ \mathrm{m}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). The reversible work of a steady-flow device is the drop in flow exergy between its inlet and its outlet (plus the exergy of any heat). Kinetic and potential energy are exergy in full.
 >
 > Exergy of a flowing stream:
 >
@@ -139,7 +139,7 @@ eta_II = kj.formulas.second_law_efficiency(X_recovered=W_out, X_expended=X_expen
 > \end{aligned}
 > $$
 >
-> where $\psi_{2}$ is the specific flow exergy; ${h}_ { 2 }$ is the specific enthalpy; ${s}_ { 2 }$ is the specific entropy; and $\mathrm{Vel} = 0 m/s$, $z = 0 m$ and $g = 9.80665 m/s²$ (their defaults). The reversible work of a steady-flow device is the drop in flow exergy between its inlet and its outlet (plus the exergy of any heat). Kinetic and potential energy are exergy in full.
+> where $\psi_{2}$ is the specific flow exergy; ${h}_ { 2 }$ is the specific enthalpy; ${s}_ { 2 }$ is the specific entropy; and $\mathrm{Vel} = 0\ \mathrm{m/s}$, $z = 0\ \mathrm{m}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). The reversible work of a steady-flow device is the drop in flow exergy between its inlet and its outlet (plus the exergy of any heat). Kinetic and potential energy are exergy in full.
 >
 > $$
 > \begin{aligned}

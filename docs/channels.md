@@ -170,7 +170,7 @@ canal
 > $$
 > \begin{aligned}
 >   V_{n} &=    \frac{ k_{n} }{ n }  \cdot  {R_{n}}^{\frac{ 2 }{ 3 }}   \cdot  \sqrt{S_{0}} \\
->     &=   \frac{ 1.0\ \frac{\mathrm{m}^{0.333333}}{\mathrm{s}} }{ 0.025 }  \cdot  {\left(0.77376\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}   \cdot  \sqrt{0.0016} \\
+>     &=   \frac{ 1.0\ \frac{\mathrm{m}^{1/3}}{\mathrm{s}} }{ 0.025 }  \cdot  {\left(0.77376\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}   \cdot  \sqrt{0.0016} \\
 >     &= 1.3485\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
@@ -365,7 +365,7 @@ canal.at(Quantity(1.6, 'm'))
 > $$
 > \begin{aligned}
 >   S_{f} &=  {\left(\frac{  n  \cdot  \dot{V}  }{   k_{n}  \cdot  A_{s}   \cdot  {R_{h}}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \\
->     &= {\left(\frac{  0.025  \cdot  11\ \frac{\mathrm{m}^{3}}{\mathrm{s}}  }{   1.0\ \frac{\mathrm{m}^{0.333333}}{\mathrm{s}}  \cdot  14{\color{gray}{.72}}\ \mathrm{m}^{2}   \cdot  {\left(1.1{\color{gray}{19}}\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \\
+>     &= {\left(\frac{  0.025  \cdot  11\ \frac{\mathrm{m}^{3}}{\mathrm{s}}  }{   1.0\ \frac{\mathrm{m}^{1/3}}{\mathrm{s}}  \cdot  14{\color{gray}{.72}}\ \mathrm{m}^{2}   \cdot  {\left(1.1{\color{gray}{19}}\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \\
 >     &= 0.0003{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000040}}}
 > \end{aligned}
 > $$
@@ -673,7 +673,7 @@ backwater
 > $$
 > \begin{aligned}
 >   S_{f1} &=  {\left(\frac{  n  \cdot  \dot{V}  }{   k_{n}  \cdot  A_{1}   \cdot  {R_{1}}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \\
->     &= {\left(\frac{  0.025  \cdot  11\ \frac{\mathrm{m}^{3}}{\mathrm{s}}  }{   1.0\ \frac{\mathrm{m}^{0.333333}}{\mathrm{s}}  \cdot  14{\color{gray}{.72}}\ \mathrm{m}^{2}   \cdot  {\left(1.1{\color{gray}{19}}\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \\
+>     &= {\left(\frac{  0.025  \cdot  11\ \frac{\mathrm{m}^{3}}{\mathrm{s}}  }{   1.0\ \frac{\mathrm{m}^{1/3}}{\mathrm{s}}  \cdot  14{\color{gray}{.72}}\ \mathrm{m}^{2}   \cdot  {\left(1.1{\color{gray}{19}}\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \\
 >     &= 0.0003{\color{gray}{00}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000040}}}
 > \end{aligned}
 > $$
@@ -733,7 +733,7 @@ backwater
 > $$
 > \begin{aligned}
 >   S_{f2} &=  {\left(\frac{  n  \cdot  \dot{V}  }{   k_{n}  \cdot  A_{2}   \cdot  {R_{2}}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \\
->     &= {\left(\frac{  0.025  \cdot  11\ \frac{\mathrm{m}^{3}}{\mathrm{s}}  }{   1.0\ \frac{\mathrm{m}^{0.333333}}{\mathrm{s}}  \cdot  13.84\ \mathrm{m}^{2}   \cdot  {\left(1.0784\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \\
+>     &= {\left(\frac{  0.025  \cdot  11\ \frac{\mathrm{m}^{3}}{\mathrm{s}}  }{   1.0\ \frac{\mathrm{m}^{1/3}}{\mathrm{s}}  \cdot  13.84\ \mathrm{m}^{2}   \cdot  {\left(1.0784\ \mathrm{m} \right)}^{\frac{ 2 }{ 3 }}  }\right)}^{2} \\
 >     &= 0.00035701
 > \end{aligned}
 > $$

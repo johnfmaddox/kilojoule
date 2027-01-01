@@ -244,6 +244,17 @@ class FormulaRangeError(ValueError):
 # ------------------------------------------------------------------ helpers
 
 
+def _factored(expression):
+    """A sympy sum with the symbol several of its terms share taken out,
+    when that's shorter: ``eta*(b - a) + a`` for ``eta*b - eta*a + a``"""
+    import sympy
+
+    if not expression.is_Add:
+        return expression
+    forms = [sympy.collect(expression, x) for x in sorted(expression.free_symbols, key=str)]
+    return min([expression, *forms], key=sympy.count_ops)
+
+
 def _unknown_given(given):
     """Whether one of `given`'s values holds an unknown (``Unknown(...)``)"""
     from .._showcalc import unknowns
@@ -1690,7 +1701,7 @@ class Formula:
             return self.function(target, variable[0], given[variable[0]],
                                  **{k: v for k, v in given.items() if k != variable[0]})
         if (target == self.output and self.function_of and self.function_of not in given
-                and self.function_of not in self.defaults):
+                and self.function_of not in self.defaults and self._needs(self.function_of, given)):
             return self.function(target, self.function_of, **given)
         shape = self._array_shape(given)
         if shape is None:
@@ -1709,6 +1720,14 @@ class Formula:
             except Exception as error:
                 logger.debug("%s: the trials are solved one at a time: %s", self.id, error)
         return self._evaluate_each(target, bounds, given, shape)
+
+    def _needs(self, name, given):
+        """Whether finding the output from `given` still takes the symbol
+        `name`: not when an intermediate that's worked out from it is given
+        in its place (the Fourier number, for the time)"""
+        values, options = self._split(given, self.output)
+        cases = self._candidates(values, options, need_options=False)
+        return not cases or any(name in self._missing(c, values.keys() | {self.output}) for c in cases)
 
     def function(self, target: str, of: str, variable: Any = None, /, **given: Any) -> Any:
         """One of its symbols as a function of another, the rest given
@@ -2351,7 +2370,7 @@ class Formula:
         if not solutions:
             raise ValueError(f"sympy found no closed form of {self.name} for {target}{which}; "
                              f"evaluate({target!r}, ...) finds its value numerically")
-        return [rename(_python_text(s), numbers_for) for s in solutions]
+        return [rename(_python_text(_factored(s)), numbers_for) for s in solutions]
 
     def _rearranged(self, target, text, case_equations=None):
         """It as a formula for `target`: `text` its equation's other side,

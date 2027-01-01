@@ -40,11 +40,11 @@ equation = "tau_star = (60 + 1.16667*(H/L - 6))*pi/180"
 
 [[cases]]
 when = "H/L == 12"
-equation = "tau_star = 67*pi/180 + 0*H/L"
+equation = "tau_star = 67*pi/180"
 
 [[cases]]
 when = "H/L > 12"
-equation = "tau_star = 70*pi/180 + 0*H/L"
+equation = "tau_star = 70*pi/180"
 
 [[figures]]
 file = "figures/enclosures.svg"

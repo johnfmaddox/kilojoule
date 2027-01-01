@@ -122,7 +122,7 @@ f_s = kj.formulas.cylinder_vortex_shedding(Re_D=Re_D, V=V_w, D=D)
 > \end{aligned}
 > $$
 >
-> where $C_{D}$ is the drag coefficient, on the frontal area $D\thinspace L$; and $Re_{D}$ is the Reynolds number on the diameter. A curve fit of the measured drag: about 1.2 from $\mathrm{Re}$ of 1000 to 200 000, then the drag crisis takes it down to about 0.3. A cylinder of finite length has less drag, since flow passes around its ends.
+> where $C_{D}$ is the drag coefficient, on the frontal area $D\thinspace L$; and $Re_{D}$ is the Reynolds number on the diameter. A curve fit of the measured drag: 1.10 at $\mathrm{Re}$ of 1000 and 1.00 at 100 000, where measured values run up to about 1.2. Above 200 000 the drag crisis takes it down to about 0.3. A cylinder of finite length has less drag, since flow passes around its ends.
 >
 > $$
 > \begin{aligned}

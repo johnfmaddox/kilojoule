@@ -129,7 +129,7 @@ Wdot_2 = r_W*Wdot_1
 > \end{aligned}
 > $$
 >
-> where $\dot{W}_ {1}$ is the power to the pump's shaft, $\rho_{w}$ is the density of the fluid, $\dot{V}_ {1}$ is the volume flow rate, $h_{1}$ is the head supplied by the pump, $\eta_{p}$ is the efficiency of the pump, and $g = 9.80665 m/s²$ (its default). $\rho\thinspace g\thinspace\dot{V}\thinspace h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
+> where $\dot{W}_ {1}$ is the power to the pump's shaft, $\rho_{w}$ is the density of the fluid, $\dot{V}_ {1}$ is the volume flow rate, $h_{1}$ is the head supplied by the pump, $\eta_{p}$ is the efficiency of the pump, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). $\rho\thinspace g\thinspace\dot{V}\thinspace h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
 >
 > Specific speed of a pump:
 >
@@ -141,7 +141,7 @@ Wdot_2 = r_W*Wdot_1
 > \end{aligned}
 > $$
 >
-> where $N_{s}$ is the specific speed, $N_{1}$ is the angular velocity of the shaft, $h_{1}$ is the head, and $g = 9.80665 m/s²$ (its default). Below about 1.5, a centrifugal (radial) pump is the efficient choice; from 1.5 to 3.5 a mixed-flow pump; above that an axial one. The US customary form, in `rpm*sqrt(gpm)/ft^(3/4)`, is 2734 times this.
+> where $N_{s}$ is the specific speed, $N_{1}$ is the angular velocity of the shaft, $h_{1}$ is the head, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). Below about 1.5, a centrifugal (radial) pump is the efficient choice; from 1.5 to 3.5 a mixed-flow pump; above that an axial one. The US customary form, in `rpm*sqrt(gpm)/ft^(3/4)`, is 2734 times this.
 >
 > $$
 > \begin{aligned}
@@ -161,7 +161,7 @@ Wdot_2 = r_W*Wdot_1
 > \end{aligned}
 > $$
 >
-> where $p_{\mathrm{in}}$ is the absolute pressure at the pump's inlet, $p_{v}$ is the vapor pressure of the liquid, $V_{\mathrm{in}}$ is the mean velocity at the pump's inlet, and $g = 9.80665 m/s²$ (its default). It must exceed the $\mathrm{NPSH}$ the pump requires, which its maker gives and which rises with the flow. Drawing from a tank, $p_{in}$ follows from the energy balance: the tank's pressure head, less the lift and the suction line's losses.
+> where $p_{\mathrm{in}}$ is the absolute pressure at the pump's inlet, $p_{v}$ is the vapor pressure of the liquid, $V_{\mathrm{in}}$ is the mean velocity at the pump's inlet, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). It must exceed the $\mathrm{NPSH}$ the pump requires, which its maker gives and which rises with the flow. Drawing from a tank, $p_{in}$ follows from the energy balance: the tank's pressure head, less the lift and the suction line's losses.
 >
 > Pump affinity laws, for quantity = flow rate:
 >

@@ -6379,14 +6379,16 @@ def mach_cone(ax):
     vector(ax, tuple(tip), (tip[0] + 0.8, tip[1]))
     sym(ax, (tip[0] + 0.5, tip[1] + 0.3), "V", size="small")
     arc(ax, tuple(tip), 1.6, 180 - math.degrees(mu), 180)
-    sym(ax, (tip[0] - 1.9, tip[1] + 0.42), r"\mu", size="small")
+    middle = tip + 1.6*np.array([-math.cos(mu/2), math.sin(mu/2)])   # of the arc: the label is outside, clear of the waves
+    thin(ax, tuple(middle), (tip[0] - 0.95, tip[1] + 0.95))
+    sym(ax, (tip[0] - 0.8, tip[1] + 1.08), r"\mu", size="small")
     back = 4.0
     center = np.array([tip[0] - back, tip[1]])
     touch = center + back/mach*np.array([math.sin(mu), math.cos(mu)])
     thin(ax, tuple(center), tuple(touch))
     sym(ax, tuple((center + touch)/2 + np.array([-0.32, 0.05])), "c\\,t", size="small")
     dim(ax, tuple(center), tuple(tip), -1.55, text="$V\\,t$")
-    note(ax, (1.5, 4.15), "no sound outside the cone")
+    note(ax, (tip[0] - 0.65, tip[1] + 1.8), "no sound outside the cone")
 
 
 @figure("fluids", 10.4, 4.2)

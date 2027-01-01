@@ -19,6 +19,7 @@ topic = ["exergy", "property relations", "equations of state", "psychrometrics",
 name = "energy-balances"
 title = "The first law: energy balances"
 description = "Energy balances for closed systems and steady-flow devices, boundary work, thermal efficiency and the coefficient of performance."
+ids = ["adiabatic_mixing"]  # two streams of any kind, though moist air is the usual case
 
 [[pages]]
 name = "ideal-gases"

@@ -3,7 +3,7 @@ title: Log mean temperature difference
 summary: The average temperature difference between the two fluids of a heat exchanger for which the rate equation q = U A ΔT is exact. It is a logarithmic mean of the differences at the exchanger's two ends.
 group: Heat exchangers
 symbol: Delta_T_lm
-terms: [log mean temperature difference, LMTD]
+terms: [log mean temperature difference, LMTD, mean temperature difference]
 formulas: [heat_transfer.log_mean_temperature_difference, heat_transfer.lmtd_rate_equation, heat_transfer.lmtd_correction_factor]
 builds_on: [overall-heat-transfer-coefficient, flow-arrangements, conservation-of-energy]
 ---

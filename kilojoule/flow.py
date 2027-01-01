@@ -971,7 +971,7 @@ class Field:
     def flow_rate(self, start: dict, end: dict) -> Quantity:
         """The volume flow rate between two points, for a unit of depth:
         the difference of the stream function, positive for a flow that
-        crosses from right to left of the line from `start` to `end`
+        crosses from left to right of the line from `start` to `end`
 
         :param start: the first point, a value of each coordinate by name
         :param end: the second point

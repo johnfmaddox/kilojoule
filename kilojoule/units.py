@@ -374,8 +374,10 @@ class TemperatureQuantity(UnitRegistry.Quantity):
 # Different substances never combine on their own.
 # ---------------------------------------------------------------------------
 import itertools as _itertools
+import math as _math
 import re as _re
 import warnings as _warnings
+from fractions import Fraction as _Fraction
 from functools import lru_cache as _lru_cache
 from typing import NamedTuple as _NamedTuple
 
@@ -1869,6 +1871,42 @@ def substance_subscripts_text(text: str) -> str:
     return _TEXT_UNIT_RE.sub(_replace, text)
 
 
+_SUPERSCRIPTS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⋅⁻", "0123456789.-")
+#: a unit's exponent written with five decimals or more, in each of the formats: LaTeX and HTML, pint's short
+#: form, and Python
+_LONG_EXPONENT = _re.compile(r"(?:(?<=\^\{)|(?<=sup>))-?\d+\.\d{5,}|⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+⋅[⁰¹²³⁴⁵⁶⁷⁸⁹]{5,}|(?<=\*\*)( ?)-?\d+\.\d{5,}")
+
+
+def exponent_text(exponent: float | str) -> str:
+    """A unit's exponent as text: ``2``, ``0.5``, also for
+    ``0.49999999999999994``, and ``1/3`` for ``0.333333``, which no short
+    decimal is equal to
+
+    :param exponent: the exponent, or the text of it with six digits
+    """
+    value = float(exponent)
+    if _math.isclose(value, round(value, 4), rel_tol=1e-9):
+        return f"{round(value, 4):g}"
+    fraction = _Fraction(value).limit_denominator(12)
+    return str(fraction) if _math.isclose(fraction, value, rel_tol=5e-6) else str(exponent)
+
+
+def _exponents_as_fractions(text):
+    """A unit's `text` with an exponent such as 0.333333 as 1/3"""
+
+    def short(found):
+        digits = found.group()
+        plain = digits.translate(_SUPERSCRIPTS).strip()
+        fraction = exponent_text(plain)
+        if fraction == plain:
+            return digits
+        if digits[0] in "⁻⁰¹²³⁴⁵⁶⁷⁸⁹":
+            return f"^({fraction})"
+        return fraction if found.group(1) is None else f"{found.group(1)}({fraction})"
+
+    return _LONG_EXPONENT.sub(short, text)
+
+
 def units_text(units: str | pint.Unit) -> str:
     """Units as text for a table header or axis label: pint's short form
     (``kJ/kg``) with substance subscripts (see
@@ -1930,11 +1968,11 @@ if hasattr(ureg, "formatter"):  # pint >= 0.24; older pint keeps kg_water
         return wrapped
 
     def _without_mixed(format_unit):
-        """`format_unit` that shows a mixed amount's unit as the plain one:
-        kg_mixed as kg (see _MIXED)"""
+        """`format_unit` that shows a mixed amount's unit as the plain one,
+        kg_mixed as kg (see _MIXED), and a third as 1/3"""
 
         def wrapped(self, unit, *args, **kwargs):
-            return _MIXED_TEXT.sub("", format_unit(self, unit, *args, **kwargs))
+            return _MIXED_TEXT.sub("", _exponents_as_fractions(format_unit(self, unit, *args, **kwargs)))
 
         return wrapped
 

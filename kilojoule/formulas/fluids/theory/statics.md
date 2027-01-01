@@ -118,7 +118,7 @@ Delta_y = (y_p - h_c).to("mm")
 > \end{aligned}
 > $$
 >
-> where $p_{c}$ is the pressure at the depth $h$; $p_{0}$ is the pressure at the free surface, or at the reference level; $\rho_{w}$ is the density of the fluid; $h_{c}$ is the depth below the free surface or reference level; and $g = 9.80665 m/s²$ (its default). Pressure rises by $\rho\thinspace g$ for each unit of depth, whatever the shape of the container, and is the same at all points at one level in a connected fluid at rest. A manometer or a stack of layers is this applied leg by leg.
+> where $p_{c}$ is the pressure at the depth $h$; $p_{0}$ is the pressure at the free surface, or at the reference level; $\rho_{w}$ is the density of the fluid; $h_{c}$ is the depth below the free surface or reference level; and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). Pressure rises by $\rho\thinspace g$ for each unit of depth, whatever the shape of the container, and is the same at all points at one level in a connected fluid at rest. A manometer or a stack of layers is this applied leg by leg.
 >
 > Hydrostatic force on a plane surface:
 >
@@ -130,7 +130,7 @@ Delta_y = (y_p - h_c).to("mm")
 > \end{aligned}
 > $$
 >
-> where $F_{\mathrm{gate}}$ is the force on the surface, normal to it; $h_{c}$ is the depth of the surface's centroid below the free surface; $A_{\mathrm{gate}}$ is the area of the surface; and $p_0 = 0 Pa$ and $g = 9.80665 m/s²$ (their defaults). It acts below the centroid, at the center of pressure, because the pressure grows with depth.
+> where $F_{\mathrm{gate}}$ is the force on the surface, normal to it; $h_{c}$ is the depth of the surface's centroid below the free surface; $A_{\mathrm{gate}}$ is the area of the surface; and $p_0 = 0\ \mathrm{Pa}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). It acts below the centroid, at the center of pressure, because the pressure grows with depth.
 >
 > $$
 > \begin{aligned}

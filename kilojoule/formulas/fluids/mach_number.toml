@@ -8,6 +8,9 @@ output = "Ma"
 note = "Below about 0.3 a gas flows with density changes under 5% and can be treated as incompressible. Above 1 the flow is supersonic and shock waves appear."
 see_also = ["speed_of_sound", "isentropic_flow_ratio"]
 
+[applies_to]
+flow = ["compressible"]
+
 [symbols]
 Ma = { quantity = "Mach number", latex = '\mathrm{Ma}' }
 V = { quantity = "velocity", units = "m/s" }

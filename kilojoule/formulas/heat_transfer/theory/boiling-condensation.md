@@ -171,7 +171,7 @@ q_pprime_max = kj.formulas.critical_heat_flux(h_fg=h_fg, rho_v=rho_v, rho_l=rho_
 > \end{aligned}
 > $$
 >
-> where $q''_ {s}$ is the surface heat flux, $\mu_{l}$ is the viscosity of the liquid, $h_{fg}$ is the latent heat of vaporization, $\rho_{l}$ is the density of the liquid, $\rho_{v}$ is the density of the vapor, $\sigma$ is the surface tension of the liquid-vapor interface, $c_{p,l}$ is the specific heat of the liquid, $Pr_{l}$ is the Prandtl number of the liquid, and $n = 1$ and $g = 9.80665 m/s²$ (their defaults). $\Delta T_e = T_{s} - T_{\mathrm{sat}}$ is the excess temperature. Properties of the liquid at $T_{\mathrm{sat}}$; $C_{s,f}$ and $n$ depend on the surface-fluid combination (`rohsenow_surface_fluid_coefficient`): $n = 1$ for water and 1.7 for other liquids.
+> where $q''_ {s}$ is the surface heat flux, $\mu_{l}$ is the viscosity of the liquid, $h_{fg}$ is the latent heat of vaporization, $\rho_{l}$ is the density of the liquid, $\rho_{v}$ is the density of the vapor, $\sigma$ is the surface tension of the liquid-vapor interface, $c_{p,l}$ is the specific heat of the liquid, $Pr_{l}$ is the Prandtl number of the liquid, and $n = 1$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). $\Delta T_e = T_{s} - T_{\mathrm{sat}}$ is the excess temperature. Properties of the liquid at $T_{\mathrm{sat}}$; $C_{s,f}$ and $n$ depend on the surface-fluid combination (`rohsenow_surface_fluid_coefficient`): $n = 1$ for water and 1.7 for other liquids.
 >
 > $$
 > \begin{aligned}
@@ -191,7 +191,7 @@ q_pprime_max = kj.formulas.critical_heat_flux(h_fg=h_fg, rho_v=rho_v, rho_l=rho_
 > \end{aligned}
 > $$
 >
-> where $q''_ {\mathrm{max}}$ is the critical heat flux, $C = 0.149$ for geometry = horizontal plate, and $g = 9.80665 m/s²$ (its default). Properties at $T_{\mathrm{sat}}$. $C = \pi/24 = 0.131$ for large horizontal cylinders, spheres and large finite heated surfaces, and 0.149 for large horizontal plates.
+> where $q''_ {\mathrm{max}}$ is the critical heat flux, $C = 0.149$ for geometry = horizontal plate, and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). Properties at $T_{\mathrm{sat}}$. $C = \pi/24 = 0.131$ for large horizontal cylinders, spheres and large finite heated surfaces, and 0.149 for large horizontal plates.
 >
 > <hr width="25%" align="left">
 >

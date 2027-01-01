@@ -1217,7 +1217,7 @@ cooler.solve(UA=UA, KA=KA)
 > $$
 > \begin{aligned}
 >   h_{w} &=   C  \cdot  {\left(\frac{ \Gamma_{w} }{ d_{o} }\right)}^{\frac{ 1 }{ 3 }} \\
->     &=  2103.0\ \frac{\mathrm{s}^{0.333333} \cdot \mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{kg}^{0.333333} \cdot \mathrm{m}^{1.33333}\right)}  \cdot  {\left(\frac{ 0.0827{\color{gray}{31}}\ \frac{\mathrm{kg}}{\left(\mathrm{m} \cdot \mathrm{s}\right)} }{ 0.034\ \mathrm{m} }\right)}^{\frac{ 1 }{ 3 }} \\
+>     &=  2103.0\ \frac{\mathrm{s}^{1/3} \cdot \mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{kg}^{1/3} \cdot \mathrm{m}^{4/3}\right)}  \cdot  {\left(\frac{ 0.0827{\color{gray}{31}}\ \frac{\mathrm{kg}}{\left(\mathrm{m} \cdot \mathrm{s}\right)} }{ 0.034\ \mathrm{m} }\right)}^{\frac{ 1 }{ 3 }} \\
 >     &= \left(28{\color{gray}{29}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 16}}}\right)\ \frac{\mathrm{W}}{\left(\mathrm{K} \cdot \mathrm{m}^{2}\right)}
 > \end{aligned}
 > $$
