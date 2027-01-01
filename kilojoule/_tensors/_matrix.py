@@ -357,6 +357,8 @@ def _made(what, values, units, dimensions):
     items = np.empty((len(rows), len(rows[0])) if dimensions == 2 else len(rows), dtype=object)
     for index in np.ndindex(*items.shape):
         item = rows[index[0]][index[1]] if dimensions == 2 else rows[index[0]]
+        if hasattr(item, "quantity") and hasattr(item, "expression"):
+            item = item.quantity()  # a solved function, as the expression it is in its variable
         if is_array(item) or isinstance(item, (list, tuple, str)) or item is None:
             hint = ": kj.matrix(...) takes a list of rows" if dimensions == 1 else ""
             raise TypeError(f"kj.{what}(...): each element is one number or quantity, not {item!r}{hint}")

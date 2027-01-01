@@ -597,7 +597,7 @@ class Differential:
                 raise TypeError(_DIFFERENTIAL)
             other = _Power(other, 1)
         if isinstance(other, _Power):
-            found = derivative(self.of, other.differential.of, self.order, other.power)
+            found = derivative(self.of, other.differential.of, self.order, other.power, written=True)
             return found if self.coefficient is None else self.coefficient * found
         if _is_value(other):
             return Differential(self.of, self.order, self._times(1 / other))
@@ -676,6 +676,74 @@ _DIFFERENTIAL = ("a differential is divided by another to make a derivative: kj.
                  "or kj.d(T, 2)/kj.d(t)**2")
 
 
+class NotAFunctionError(TypeError):
+    """A derivative of an unknown that isn't a function of the variable,
+    ``kj.d(x)/kj.d(t)`` with ``x = Unknown("K")``: taken as the number
+    it is, its derivative would be 0, and the equation solved as if the
+    derivative weren't in it. A ``%%kilojoule`` line with one stops with
+    this error."""
+
+
+def not_a_function(name: str | None, variable: str | None, vector: bool = False) -> str:
+    """Why ``kj.d(name)/kj.d(variable)`` can't be taken: unknown `name`
+    isn't a function of `variable`; with what to write instead
+
+    :param name: the unknown's name, or ``None`` for one that has none (in
+        plain Python, or an expression)
+    :param variable: the variable's name, or ``None`` for one that has none
+    :param vector: whether `name` is a vector of unknowns
+    """
+    t = variable or "t"
+    written = f"kj.d({name or '...'})/kj.d({variable or '...'})"
+    of = f"functions of {variable}" if variable else "functions of the variable"
+    if vector:
+        return (f"{written}: {name or 'it'} is a vector of unknown numbers, not of {of}, so it has no derivative "
+                f"to solve for. Declare each function, x_1 = Unknown('units', of={t}), and make the vector of "
+                f"them, {name or 'X'} = kj.vector([x_1, x_2])")
+    what = f"{name} is" if name else "it's the derivative of"
+    return (f"{written}: {what} an unknown number, not a function of {variable or 'the variable'}, so it has no "
+            f"derivative to solve for. Declare it as {name or 'x'} = Unknown('units', of={t})")
+
+
+def _check_is_function(magnitude, variable, symbol):
+    """Raise :class:`NotAFunctionError` for the derivative in `variable`
+    (its `symbol`) of the expression `magnitude`, which holds an unknown,
+    if `symbol` isn't in it"""
+    import sympy
+
+    expression = sympy.sympify(magnitude)
+    if symbol in expression.free_symbols:
+        return
+    t = None if is_unnamed_variable(variable) else str(symbol)
+    written = f"/kj.d({t or '...'})"
+
+    def named(function):
+        return None if getattr(function.func, "kilojoule_dummy", False) else function.func.__name__
+
+    functions = sorted(_unknowns._unknown_functions(expression), key=str)
+    of_others = [f for f in functions if f.args and all(getattr(a, "is_Symbol", False) for a in f.args)]
+    if of_others:
+        # T = Unknown("K", of=x), and kj.d(T)/kj.d(t)
+        function = of_others[0]
+        variables = _variables_of(function.func)
+        own = _listed(function.args) if variables and not any(map(is_unnamed_variable, variables)) else (
+            "another variable")
+        raise NotAFunctionError(f"kj.d({named(function) or '...'}){written}: {named(function) or 'it'} is a function "
+                                f"of {own}, not of {t or 'this one'}")
+    if functions:
+        # kj.d(T(t_0))/kj.d(t): a value at a point
+        name = named(functions[0]) or "T"
+        raise NotAFunctionError(f"kj.d(...){written} of a function's value at a point, which doesn't change with "
+                                f"{t or 'the variable'}: take the derivative first, and then its value there, "
+                                f"kj.at(kj.d({name})/kj.d({t or 't'}), {t or 't'}=...)")
+    symbols = sorted(_unknowns._unknown_symbols(expression), key=str)
+    elements = [s for s in symbols if hasattr(s, "kilojoule_base")]
+    if elements:
+        raise NotAFunctionError(not_a_function(elements[0].kilojoule_base, t, vector=True))
+    alone = expression if expression in symbols and not isinstance(expression, _unknowns._classes()[1]) else None
+    raise NotAFunctionError(not_a_function(None if alone is None else str(alone), t))
+
+
 def d(x: Any, n: int = 1) -> Differential:
     """A differential, to write a derivative with: ``kj.d(T)/kj.d(t)`` is
     dT/dt, and ``kj.d(T, 2)/kj.d(t)**2`` is the second derivative::
@@ -691,10 +759,16 @@ def d(x: Any, n: int = 1) -> Differential:
     It's shown with an upright d, which the ``display.differential``
     setting changes.
 
-    :param x: what it's the differential of: an unknown function, or a
-        variable
+    A vector's derivative is the vector of its elements' derivatives:
+    ``kj.d(X)/kj.d(t)`` with ``X = kj.vector([x_1, x_2])``.
+
+    :param x: what it's the differential of: an unknown function, a
+        vector of them, or a variable
     :param n: the order: 2 for the top of a second derivative
     :returns: the differential, to divide by another
+    :raises NotAFunctionError: when it's divided by another, for an
+        unknown that isn't a function of that variable: its derivative
+        would be 0
     """
     if not isinstance(n, int) or isinstance(n, bool) or n < 1:
         raise TypeError(f"kj.d(x, n) takes a whole number n of 1 or more; not {n!r}")
@@ -703,14 +777,29 @@ def d(x: Any, n: int = 1) -> Differential:
 
 
 def derivative(of: Quantity | SolvedFunction | Indexed, variable: Quantity | Indexed, order: int = 1,
-               power: int = 1) -> Quantity | SolvedFunction | Indexed:
-    """The `order`\\ th derivative of `of` with respect to `variable`"""
+               power: int = 1, written: bool = False) -> Quantity | SolvedFunction | Indexed:
+    """The `order`\\ th derivative of `of` with respect to `variable`
+
+    :param written: whether it's one written as itself,
+        ``kj.d(x)/kj.d(t)``, which is an error for an unknown that isn't a
+        function of the variable (:class:`NotAFunctionError`). One of a
+        gradient's or a divergence's is 0 then: a component needn't change
+        with every coordinate
+    """
     import sympy
 
-    from .._tensors import _index
+    from .._tensors import _index, _matrix
 
     if isinstance(of, _index.Indexed) or isinstance(variable, _index.Indexed):
         return _index.derivative(of, variable, order)
+    if _matrix.is_array(of):
+        # a vector's derivative is the vector of its elements' derivatives
+        import numpy as np
+
+        items = np.empty(_matrix.shape(of), dtype=object)
+        for index, item in _matrix.elements(of):
+            items[index] = derivative(item, variable, order, power, written)
+        return _matrix.collected(items)
     symbol, units = _variable_parts(variable, "a derivative's kj.d(...) below the line")
     if power != order:
         raise TypeError(f"kj.d(..., {order}) is divided by kj.d(...)**{power}: the orders differ, "
@@ -724,6 +813,8 @@ def derivative(of: Quantity | SolvedFunction | Indexed, variable: Quantity | Ind
     if not _unknowns.is_unknown(of):
         of = in_absolute(of)  # a field in °C: its derivative is K per meter
     magnitude = _unknowns._magnitude(of)
+    if written and _unknowns.is_unknown(magnitude):
+        _check_is_function(magnitude, variable, symbol)
     result = sympy.Derivative(magnitude, (symbol, order))
     if not _unknowns.is_unknown(magnitude):
         result = result.doit()

@@ -812,6 +812,8 @@ class Calculations:
             return False
         registry = self.lenient.registry
         for name in self.lenient.missing(_reads(node)):
+            if _solver.is_function_vector(name, registry) and not _solver.called_only(node, name):
+                return False  # kj.d(X)/kj.d(t) == A @ X, with a vector of unknown functions
             if not _solver.is_function_variable(name, registry):
                 continue
             of = _solver.function_variable_name(name, registry)
@@ -1573,7 +1575,13 @@ class Calculations:
         written, to how many figures, and whether it's calculated"""
         with (self._written_as(options), _following(options.uncertainty_level if options is not None else None),
               _checked(options.check_uncertainty if options is not None else None), _check.at_statement(node.lineno)):
-            return self._process_node(node, options)
+            try:
+                return self._process_node(node, options)
+            except _calculus.NotAFunctionError as error:
+                # raised where the derivative is worked out, wherever in the line's showing that is
+                if not has_source(error):
+                    error.add_note(_source_note(node, get_node_source(node, self.input_lines)))
+                raise
 
     @contextlib.contextmanager
     def _written_as(self, options):

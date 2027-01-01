@@ -342,7 +342,8 @@ class _Reading:
         bindings, trials = self.bound(rel)
         node, typed = self.typed(node, {**self.namespace, **rel.bindings})
         code = compile(ast.Expression(node), "<steps>", "eval")
-        return solver.evaluate_codes([code], {**bindings, **typed}, self.namespace, self.known, trials, rel.vectors)[0]
+        return solver.evaluate_codes([code], {**bindings, **typed}, self.namespace, self.known, trials, rel.vectors,
+                                     rel.standing)[0]
 
     def sides(self, rel):
         """``(lhs, rhs)`` of relation `rel`, in base units"""
@@ -355,7 +356,8 @@ class _Reading:
         bindings, trials = self.bound(rel)
         both, typed = self.typed(ast.Tuple([rel.lhs, rel.rhs], ast.Load()), {**self.namespace, **rel.bindings})
         codes = [compile(ast.Expression(side), "<steps>", "eval") for side in both.elts]
-        lhs, rhs = solver.evaluate_codes(codes, {**bindings, **typed}, self.namespace, self.known, trials, rel.vectors)
+        lhs, rhs = solver.evaluate_codes(codes, {**bindings, **typed}, self.namespace, self.known, trials, rel.vectors,
+                                         rel.standing)
         self.dimensions[id(rel)] = next((side.dimensionality for side in (lhs, rhs)
                                          if hasattr(side, "dimensionality")), None)
         a, b = _sides_in_base(lhs, rhs)

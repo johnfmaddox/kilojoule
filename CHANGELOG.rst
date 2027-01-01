@@ -55,7 +55,9 @@ hand or in results:
   constants of a correlation. The scatter of the measurements is the
   fitted values' uncertainty. ``--fit``, or ``solver={"fit": True}`` for
   a notebook, fits every equation that has a list of measurements, with
-  no marker. The
+  no marker. A system of differential equations can be written with
+  vectors, ``kj.d(X)/kj.d(t) == A @ X``. The derivative of an unknown
+  that isn't a function is an error. The
   equations stay in symbols, and the solution is written out after a note
   of which lines it combined (docs/solver.md).
   ``Unknown(..., complex=True)`` and ``kj.Variable(..., complex=True)``

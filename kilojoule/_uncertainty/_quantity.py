@@ -79,6 +79,31 @@ def _is_division(op):
         or "div" in getattr(op, "__name__", "")
 
 
+def _array_changes(value):
+    """How an operand of a matrix product changes with each cause of its
+    uncertainty, ``{cause: change}``: an expression's changes, or an array
+    of numbers' own, with a cause for each element that has an uncertainty
+    of its own (:meth:`.Cause.element`); ``None`` for none"""
+    found = _symbolic.changes_of(value)
+    if found is not None:
+        return found
+    spread = _get(value)
+    if spread is None:
+        return None
+    shape = np.shape(value._magnitude)
+    changes = {cause: np.broadcast_to(change, shape) for cause, change in spread.shared.items()}
+    for cause, index, change in spread.own:
+        index, change = np.broadcast_to(index, shape), np.broadcast_to(change, shape)
+        for place in np.ndindex(shape):
+            if index[place] >= 0 and change[place]:
+                element = cause.element(int(index[place]))
+                moved = changes.get(element)
+                if moved is None or not moved.flags.writeable:
+                    moved = changes[element] = np.zeros(shape) if moved is None else np.array(moved, dtype=float)
+                moved[place] += change[place]
+    return changes
+
+
 class Budget(list):
     """What a value's uncertainty comes from: a list of ``(cause, size,
     share, basis)``, the largest first
@@ -629,7 +654,9 @@ class Uncertain:
             _untracked.reset(token)
         if result is NotImplemented or not _core.tracking():
             return result
-        if _symbolic.is_expression(result._magnitude) and magnitude_op is not operator.matmul:
+        if _symbolic.is_expression(result._magnitude):
+            if magnitude_op is operator.matmul:
+                return self._changes_of_matmul(other, result)
             return self._changes_of_product(other, _is_division(units_op or magnitude_op), result)
         if _complex.is_complex(result):
             return _core.not_followed(result)
@@ -640,6 +667,24 @@ class Uncertain:
             _number(self), _number(other), other, division, result, mine, theirs,
             lambda: _monte_carlo.operated(lambda x, y: x._mul_div(y, magnitude_op, units_op, **kwargs), [self, other], result))
         return _core.attach(result, spread)
+
+    def _changes_of_matmul(self, other, result):
+        """`result`, a matrix product that's an expression (one of the two
+        has an unknown in it), with its changes: ``δA @ B + A @ δB``, as
+        :meth:`_spread_of_matmul` has them for numbers"""
+        with _symbolic.guarded("a matrix product"):
+            a = self._magnitude
+            b = other._magnitude if hasattr(other, "_magnitude") else other
+            found = {}
+            for operand, changes, moved in ((a, _array_changes(self), lambda change: operator.matmul(change, b)),
+                                            (b, _array_changes(other), lambda change: operator.matmul(a, change))):
+                for cause, change in (changes or {}).items():
+                    if np.shape(change) != np.shape(operand):  # one change for all its elements
+                        change = np.broadcast_to(np.asarray(change, dtype=object), np.shape(operand))
+                    term = moved(change)
+                    found[cause] = np.add(found[cause], term) if cause in found else term
+            return _symbolic.attach(result, found)
+        return result
 
     def _spread_of_matmul(self, other, result, mine, theirs):
         """The spread of ``self @ other``: each element of the product is

@@ -234,6 +234,27 @@ def _is_vector_entry(entry) -> bool:
     return entry is not None and _holds_objects(_magnitude(entry.value))
 
 
+def _unnamed_functions(value) -> list:
+    """The unknown functions in vector `value` that have no name:
+    ``Unknown(units, of=t)`` written in ``kj.vector([...])`` itself"""
+    found = []
+    for _, item in _matrix.elements(_magnitude(value)):
+        part = _magnitude(item)
+        found += [f for f in (_unknown_functions(part) if hasattr(part, "atoms") else ())
+                  if getattr(f.func, "kilojoule_dummy", False)]
+    return found
+
+
+def holds_functions(value: Any) -> bool:
+    """Whether `value` is a vector or matrix with an unknown function in an
+    element: ``kj.vector([x_1, x_2])`` of two ``Unknown(units, of=t)``"""
+    magnitude = _magnitude(value)
+    if not _holds_objects(magnitude):
+        return False
+    return any(hasattr(part := _magnitude(item), "atoms") and _unknown_functions(part)
+               for _, item in _matrix.elements(magnitude))
+
+
 def contains_unknown(value: Any) -> bool:
     """Whether `value`, or an item of a tuple or list it is, holds an unknown"""
     if isinstance(value, (tuple, list)):
@@ -310,7 +331,9 @@ def Unknown(units: str | None = None, *, name: str | None = None, guess: Quantit
     :param of: an independent variable from :func:`Variable`, which makes
         this an unknown function of it, for an equation with its
         derivatives: ``kj.d(T)/kj.d(t)``. ``T(t_0)`` is its value at a
-        point, and `guess` and `bounds` are for its values
+        point, and `guess` and `bounds` are for its values. Several of
+        them make a vector of unknown functions,
+        ``kj.vector([x_1, x_2])``, for ``kj.d(X)/kj.d(t) == A @ X``
     :param size: a number of elements, for an unknown vector, or
         ``(rows, columns)`` for a matrix, as an equation such as
         ``K @ d == F`` needs. `guess` and `bounds` are for each element.
@@ -350,7 +373,9 @@ def Unknown(units: str | None = None, *, name: str | None = None, guess: Quantit
 def _unknown_vector(units, name, size, of, declaration):
     """``Unknown(units, size=3)``'s array of unknowns"""
     if of is not None:
-        raise TypeError("Unknown(...) takes size= or of=, not both: a vector of unknown functions isn't solved yet")
+        raise TypeError("Unknown(...) takes size= or of=, not both. For a vector of unknown functions, declare "
+                        "each with of=, x_1 = Unknown('units', of=t), and make the vector of them, "
+                        "kj.vector([x_1, x_2])")
     sizes = size if isinstance(size, tuple) else (size,)
     if not 1 <= len(sizes) <= 2 or any(
             isinstance(n, bool) or not isinstance(n, numbers.Integral) or n < 1 for n in sizes):
@@ -678,6 +703,10 @@ class Entry:
     cell: object = None
     """the run of a ``%%kilojoule`` cell that made it (a
     :class:`~kilojoule._showcalc.solver.CellRef`)"""
+    stands: bool = False
+    """for a vector of unknown functions, ``X = kj.vector([x_1, x_2])``:
+    it stands for what it's made of, and has no unknowns of its own. A
+    line with ``X`` in it is one with the functions in it."""
 
 
 class Cell(str):
@@ -1871,14 +1900,17 @@ class Session:
             v = keys.get(v, v)
             if v not in variables:
                 variables.append(v)
+        stands = False
         if name is not None:
             entry = self.registry.entries.get(keys.get(name, name))
-            values = (entry.value, value) if entry is not None and is_unknown(value) else None
+            # X = kj.vector([x_1, x_2]), functions of t: what X is made of, not an equation of them
+            stands = entry is not None and entry.stands
+            values = (entry.value, value) if entry is not None and is_unknown(value) and not stands else None
         else:
             values = value
         statement = ast.unparse(self.node) if self.node is not None else ""
         found = solver.relation(lhs, rhs, variables, self.namespace, self.registry, self.line, statement,
-                                values=values, target=keys.get(name, name), op=op)
+                                values=values, target=keys.get(name, name), op=op, stands=stands)
         self.pending.append(found)
         if name is not None and op is None and self.running is not None:
             others = [v for v in variables if v != found.target]
@@ -1930,6 +1962,13 @@ class Session:
             from . import calculus
 
             of = calculus.variable_of(value)
+            # X = kj.vector([x_1, x_2]), functions of t: a name for the two of them
+            stands = of is None and not isinstance(name, Cell) and holds_functions(value)
+            if stands and (unnamed := _unnamed_functions(value)):
+                raise TypeError(
+                    f"{name} = ...: an unknown function in a vector needs a name of its own, for its conditions and "
+                    f"its solution. Declare each first, x_1 = Unknown('units', of=...), and make the vector of "
+                    f"them, {name} = kj.vector([x_1, x_2])")
             # w = U*(1 - R**2/z**2) with a complex z: w is one too
             both = is_unknown(value) and not is_vector(value) and not _complex.is_real(_magnitude(value))
             declared = Declaration(complex=True) if both else None
@@ -1942,6 +1981,8 @@ class Session:
                     units = getattr(value, "units", None)
                     display = display_units(value) or None if units is not None else None
                 unknown, units_from = calculus.implied_function(name, of, units, display, declared), "equation"
+            elif stands:
+                unknown, units_from = value, "equation"
             elif is_vector(value):
                 unknown, units_from = _named(name, value), "equation"
             elif is_unknown(value) and hasattr(value, "units"):
@@ -1962,7 +2003,8 @@ class Session:
             if declared is not None and of is None:
                 _magnitude(unknown).kilojoule_declaration = declared
             entry = Entry(name, "depends", unknown, units_from, depends=depends, line=self.line, source=source,
-                          expression=value if is_unknown(value) else None, declaration=declared, **cell)
+                          expression=value if is_unknown(value) else None, declaration=declared, stands=stands,
+                          **cell)
         return self._register(name, entry)
 
     def make_placeholder(self, name: str | Cell, units: str | None = None) -> Entry:

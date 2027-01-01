@@ -367,6 +367,33 @@ T_2(t_0) == T_20
 
 The system needs a condition for each order of each function: here one each. Until it has an equation for each function, it waits. More equations than functions, or an equation with no derivative of a function in it (`T_2 == T_1 - dT`), is reported as not solved. The report gives each function's closed form, or says it was solved numerically.
 
+#### Written with vectors
+
+A system can be written as one equation of vectors. Make a vector of the functions and use it as you would use them:
+
+```python
+%%kilojoule
+t = kj.Variable("min")
+T_1 = Unknown("degC", of=t)
+T_2 = Unknown("degC", of=t)
+Theta = kj.vector([T_1, T_2])
+A = kj.matrix([[-k, k], [k, -k]])
+kj.d(Theta)/kj.d(t) == A @ Theta
+T_1(t_0) == T_10
+T_2(t_0) == T_20
+```
+
+- `Theta` is a name for the two functions, not another unknown. The equation is solved as the two equations above, and the report gives each function.
+- `kj.d(Theta)/kj.d(t)` is the vector of the elements' derivatives.
+- The elements can have units of their own, and they can be expressions of the functions: `kj.vector([x, kj.d(x)/kj.d(t)])` is a position and its velocity, for a second-order equation written as two of the first order.
+- `kj.at(Theta, t=t_0) == kj.vector([T_10, T_20])` is a condition for each function, on one line.
+- Once the functions are solved, `Theta` is the vector of their solutions: `kj.at(Theta, t=t_1)` is its value at a point.
+- The uncertainty of the matrix's elements is followed, as it is in the equations written out.
+
+The steps aren't shown for an equation written with vectors, and the report says so. Write an equation for each function to see them.
+
+Each function needs its own name and `of=`. The derivative of a vector of plain unknowns, such as `Unknown("K", size=2)` or a name nothing declares, is an error that says how to declare the functions. So is `kj.d(x)/kj.d(t)` when `x` was declared without `of=`: taken as a number, its derivative would be 0, and the equation would be solved as if the derivative weren't in it.
+
 ### Equations with no derivative
 
 A name given an expression of unknown functions is an unknown function too, of the same variable, with no declaration:

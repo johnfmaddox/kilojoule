@@ -665,9 +665,9 @@ def array_latex(value: Quantity | Cartesian | MixedArray | np.ndarray, indices: 
     for index, item in _matrix.elements(array):
         if unknowns.is_unknown(item):
             text = unknowns.value_latex(item, _package.significant_figures)
-            if len(getattr(item, "free_symbols", None) or getattr(item.magnitude, "free_symbols", ())) == 1 and (
-                    getattr(item, "magnitude", item).is_Symbol):
-                text = unknowns.value_latex(getattr(item, "magnitude", item), _package.significant_figures)
+            magnitude = getattr(item, "magnitude", item)  # (a function's value at a point has no free symbol)
+            if len(getattr(magnitude, "free_symbols", ())) == 1 and magnitude.is_Symbol:
+                text = unknowns.value_latex(magnitude, _package.significant_figures)
         elif hasattr(item, "units"):
             text = numeric_to_string(item).strip()
         elif _calculus.of_variables(item):

@@ -229,6 +229,17 @@ class Relation:
     arrays with a symbol for each unknown element"""
     residuals: list | None = None
     """for sides that are arrays, ``(index, residual)`` of each element"""
+    element_changes: dict | None = None
+    """for sides that are arrays, index -> how that element's residual
+    changes with each cause of the uncertainty of the values in it, as
+    `changes` has them for the whole"""
+    stands: bool = False
+    """whether it says what a vector of unknown functions is made of,
+    ``X = kj.vector([x_1, x_2])``: not an equation of the functions, but
+    what gives the vector once they're solved"""
+    standing: dict = field(default_factory=dict)
+    """name -> the relation (`stands`) that says what it's made of, for
+    each vector of unknown functions the sides read"""
     changes: object = None
     """how `residual` changes with each cause of the uncertainty of the
     values in it, ``{cause: expression}`` (:mod:`kilojoule._uncertainty._symbolic`)"""
@@ -288,7 +299,7 @@ def _load(node):
 def relation(lhs: ast.expr, rhs: str | ast.expr, variables: list[str | Cell | Indexed], namespace: dict[str, Any],
              registry: Registry, line: int, statement: str,
              values: tuple[Quantity | MixedArray | sympy.Basic | float, Any] | None = None,
-             target: str | Cell | Indexed | None = None, op: str | None = None) -> Relation:
+             target: str | Cell | Indexed | None = None, op: str | None = None, stands: bool = False) -> Relation:
     """A :class:`Relation` ``lhs == rhs``, with the unknowns `variables`
 
     :param lhs: the left side, an expression (an assignment's target)
@@ -296,17 +307,23 @@ def relation(lhs: ast.expr, rhs: str | ast.expr, variables: list[str | Cell | In
     :param values: the sides worked out with the unknowns as symbols, if
         they could be: ``(lhs, rhs)``
     :param op: for a limit, ``lhs op rhs``, its operator (``"<="``)
+    :param stands: whether it says what `target`, a vector of unknown
+        functions, is made of (:attr:`Relation.stands`)
     """
     if isinstance(rhs, str):
         rhs = ast.parse(rhs, mode="eval").body
     lhs = _load(lhs) if lhs is not None else None
-    symbols, vectors = {}, {}
+    symbols, vectors, standing = {}, {}, {}
     for name in variables:
         entry = registry.entries.get(name)
         if entry is None:
             continue
         if _unknowns._is_vector_entry(entry):
             vectors[name] = entry.value
+            if entry.stands and not (stands and name == target):
+                made_of = next((rel for rel in reversed(registry.relations) if rel.stands and rel.target == name), None)
+                if made_of is not None:
+                    standing[name] = made_of
             continue
         magnitude = _unknowns._magnitude(entry.value)
         symbols[name] = (magnitude, getattr(entry.value, "units", None))
@@ -317,9 +334,12 @@ def relation(lhs: ast.expr, rhs: str | ast.expr, variables: list[str | Cell | In
     bindings = {name: namespace[name] for name in read if name in namespace}
     found = Relation(lhs, rhs, tuple(variables), symbols, bindings=bindings, line=line, statement=statement,
                      source=f"{ast.unparse(lhs)} {op or '=='} {ast.unparse(rhs)}" if lhs is not None
-                     else ast.unparse(rhs), target=target, op=op, vectors=vectors)
+                     else ast.unparse(rhs), target=target, op=op, vectors=vectors, stands=stands,
+                     standing=standing)
+    if stands:
+        return found
     if values is not None and any(_matrix.is_array(side) for side in values):
-        found.residuals, found.problem = _element_residuals(*values)
+        found.residuals, found.element_changes, found.problem = _element_residuals(*values)
     elif values is not None:
         try:
             found.residual = _difference(*values)
@@ -338,21 +358,68 @@ def relation(lhs: ast.expr, rhs: str | ast.expr, variables: list[str | Cell | In
             found.problem = f"it can't be worked out ({error})"
         except Exception as error:
             logger.debug("%s isn't worked out with trial values: %s", found.source, error)
+    if found.problem is None and found.residual is None and found.residuals is None:
+        _check_derivatives(found, namespace, registry)
     return found
 
 
+def _check_derivatives(rel, namespace, registry):
+    """Raise :class:`~.calculus.NotAFunctionError` for `rel`, whose sides
+    weren't worked out with symbols, if it has the derivative of an unknown
+    that isn't a function, ``kj.d(x)/kj.d(t)`` with ``x = Unknown("K")``:
+    worked out with a number tried for ``x``, the derivative would be 0,
+    and the equation solved as if it weren't there. Working the sides out
+    with symbols raises it where the derivative is taken."""
+    for side in (rel.lhs, rel.rhs):
+        for node in ast.walk(side) if side is not None else ():
+            if not (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div)):
+                continue
+            variable = _calculus._differential_of(node.right, namespace)
+            if variable is None:
+                continue
+            symbol = _unknowns._magnitude(namespace.get(variable))
+            for call in ast.walk(node.left):
+                if not (isinstance(call, ast.Call) and _calculus._is_d(call.func, namespace) and call.args):
+                    continue
+                names = [n.id for n in ast.walk(call.args[0]) if isinstance(n, ast.Name)]
+                unknown = [n for n in names if n in rel.variables and n in registry.entries]
+                if not unknown or any(_changes_with(n, symbol, rel, namespace, registry) for n in names):
+                    continue
+                entry = registry.entries[unknown[0]]
+                raise _calculus.NotAFunctionError(_calculus.not_a_function(
+                    unknown[0], variable, vector=_unknowns._is_vector_entry(entry)))
+
+
+def _changes_with(name, symbol, rel, namespace, registry) -> bool:
+    """Whether what `name` holds in `rel` can change with the variable
+    whose symbol is `symbol`: the variable, an unknown function, a vector
+    of them, a solved function, or a known expression of the variable"""
+    entry = registry.entries.get(name)
+    if entry is not None:
+        return _calculus.is_function(entry.value) or _unknowns.holds_functions(entry.value)
+    value = rel.bindings.get(name, namespace.get(name))
+    if isinstance(value, _calculus.SolvedFunction):
+        return True
+    magnitude = _unknowns._magnitude(value)
+    items = [m for _, item in _matrix.elements(magnitude) if (m := _unknowns._magnitude(item)) is not None] \
+        if _unknowns._holds_objects(magnitude) else [magnitude]
+    return any(symbol in getattr(item, "free_symbols", ()) for item in items)
+
+
 def _element_residuals(lhs, rhs) -> tuple:
-    """``(residuals, problem)``: for each element of a matrix equation
-    ``lhs == rhs``, its index and ``lhs - rhs`` (:func:`_difference`),
-    but for those with nothing unknown, which only have to hold; or why
-    the equation can't be used"""
+    """``(residuals, changes, problem)``: for each element of a matrix
+    equation ``lhs == rhs``, its index and ``lhs - rhs``
+    (:func:`_difference`), but for those with nothing unknown, which only
+    have to hold; how each of those residuals changes with the causes of
+    its values' uncertainty, by its index; or why the equation can't be
+    used"""
     from .. import display
 
     shapes = [_matrix.shape(side) for side in (lhs, rhs)]
     if all(shapes) and shapes[0] != shapes[1]:
         texts = [" by ".join(str(n) for n in s) if len(s) > 1 else f"a vector of {s[0]}" for s in shapes]
-        return None, f"its sides have different sizes ({texts[0]} and {texts[1]})"
-    found = []
+        return None, None, f"its sides have different sizes ({texts[0]} and {texts[1]})"
+    found, changes = [], {}
     for index, _ in _matrix.elements(lhs if shapes[0] else rhs):
         a, b = (side.items[index] if isinstance(side, _matrix.MixedArray) else side[index] if s else side
                 for side, s in zip((lhs, rhs), shapes))
@@ -361,16 +428,20 @@ def _element_residuals(lhs, rhs) -> tuple:
             residual = _difference(a, b)
             if _unknowns.is_unknown(residual):
                 found.append((index, residual))
+                with _expressions.guarded("an equation"):
+                    changes[index] = _residual_changes(a, b)
                 continue
+            if _is_zero(residual):
+                continue  # the same on both sides: the derivative of x, in a vector of x and its derivative
             difference, size = _sized(a, b)
         except Exception as error:
             if _is_dimension_error(error):
-                return None, f"its sides' units don't match in element {where} ({error})"
-            return None, f"element {where} can't be worked out ({error})"
+                return None, None, f"its sides' units don't match in element {where} ({error})"
+            return None, None, f"element {where} can't be worked out ({error})"
         if abs(difference) > max(display.check_tolerance*size, 1e-12):
-            return None, (f"its element {where} has no unknown in it and doesn't hold: "
-                          f"{_number_text(a)} isn't {_number_text(b)}")
-    return found, None
+            return None, None, (f"its element {where} has no unknown in it and doesn't hold: "
+                                f"{_number_text(a)} isn't {_number_text(b)}")
+    return found, changes, None
 
 
 def _number_text(value) -> str:
@@ -411,6 +482,8 @@ def expand(rel: Relation, namespace: dict[str, Any]) -> list:
     vector in it is as it is, unless its unknowns are fitted to it
     (``#[fit]``) and its sides are arrays of measurements: then it's an
     equation for each."""
+    if rel.stands:
+        return []
     if not rel.vectors and rel.residuals is None:
         indices = _trial_indices(rel, namespace) if rel.fit else [None]
         if indices == [None]:
@@ -433,10 +506,20 @@ def expand(rel: Relation, namespace: dict[str, Any]) -> list:
         else:
             free = residual.free_symbols
             symbols = {name: (symbol, units) for name, (symbol, units) in {**scalars, **elements}.items()
-                       if symbol in free or not getattr(symbol, "is_Symbol", False)}
+                       if _is_in(symbol, residual, free)}
+        changes = (rel.element_changes or {}).get(index) if rel.residuals is not None else rel.changes
         found.append(replace(rel, variables=tuple(symbols), symbols=symbols, residual=residual, residuals=None,
-                             parent=rel, index=index))
+                             changes=changes, element_changes=None, parent=rel, index=index))
     return found
+
+
+def _is_in(symbol, residual, free) -> bool:
+    """Whether an element's equation, with `residual`, has unknown `symbol`
+    in it: a symbol, or an unknown function applied to its variable"""
+    if getattr(symbol, "is_Symbol", False):
+        return symbol in free
+    function = getattr(symbol, "func", None)
+    return residual.has(function) if getattr(function, "kilojoule", None) is True else True
 
 
 def _trial_sides(rel, namespace) -> list:
@@ -445,7 +528,7 @@ def _trial_sides(rel, namespace) -> list:
     trials = {name: _unknowns._with_units(1.0, units) if units is not None else 1.0
               for name, (_, units) in {**rel.symbols, **_vector_elements(rel.vectors)}.items()}
     with _uncertainty.trials():
-        return evaluate_codes(rel.codes(), rel.bindings, namespace, {}, trials, rel.vectors)
+        return evaluate_codes(rel.codes(), rel.bindings, namespace, {}, trials, rel.vectors, rel.standing)
 
 
 def _trial_indices(rel, namespace) -> list:
@@ -580,7 +663,8 @@ def _gathered(tried, registry, namespace, known) -> list:
             method = "numeric" if "numeric" in methods else "linear" if "linear" in methods else "symbolic"
             out.append(Block(of(r for b in solved for r in b.relations), list(values), values, method,
                              "; ".join(notes) or None, of(r for b in solved for r in b.checks),
-                             records=[r for b in solved for r in b.records]))
+                             records=[r for b in solved for r in b.records],
+                             no_steps=next((b.no_steps for b in solved if b.no_steps), None)))
         for block in failed:
             missing = {}
             for v in block.variables:
@@ -1607,7 +1691,31 @@ def _calls_only(rel, name) -> bool:
     condition, not a differential equation"""
     applied = rel.symbols[name][0] if name in rel.symbols else None
     variables = tuple(str(a) for a in applied.args) if applied is not None else None
-    return all(called_only(side, name, variables) for side in (rel.lhs, rel.rhs) if side is not None)
+    # a vector the function is an element of, X = kj.vector([x_1, x_2]), is a use of it too
+    names = [name] + [vector for vector, value in rel.vectors.items() if _holds_function(value, applied)]
+    return all(called_only(side, n, variables) for n in names for side in (rel.lhs, rel.rhs) if side is not None)
+
+
+def _holds_function(vector, applied) -> bool:
+    """Whether an element of `vector` has unknown function `applied`
+    (``x_1(t)``) in it, as a function: not only its values at points"""
+    if applied is None:
+        return False
+    return any(hasattr(part := _unknowns._magnitude(item), "has") and part.has(applied)
+               and not part.free_symbols.isdisjoint(applied.args)
+               for _, item in _matrix.elements(_unknowns._magnitude(vector)))
+
+
+def is_function_vector(name: str | Element | Cell | Indexed, registry: Registry) -> bool:
+    """Whether unknown `name` is a vector of unknown functions, ``X =
+    kj.vector([x_1, x_2])``, with one of them in it as a function: a line
+    with ``X`` in it is a differential equation's, as one with ``x_1`` is"""
+    entry = registry.entries.get(name)
+    if entry is None or not entry.stands:
+        return False
+    return any(hasattr(part := _unknowns._magnitude(item), "free_symbols") and any(
+        not part.free_symbols.isdisjoint(f.args) for f in _unknowns._unknown_functions(part))
+        for _, item in _matrix.elements(_unknowns._magnitude(entry.value)))
 
 
 def is_condition(rel: Relation, registry: Registry) -> bool:
@@ -2224,7 +2332,31 @@ def solve(registry: Registry, namespace: dict[str, Any], method: str = "auto", c
     for block in tried:
         if block.solved:
             _write(block, namespace, registry, known, cell, add_column)
+    _give_vectors(registry, namespace, known, cell)
     return tried
+
+
+def _give_vectors(registry, namespace, known, cell):
+    """Give each vector of unknown functions its value, once everything
+    it's made of has one: the vector of their solutions, made as its line
+    makes it (:attr:`Relation.stands`). The report doesn't list it: it has
+    the functions."""
+    for rel in list(registry.relations):
+        if not rel.stands or rel.closed or rel.target not in registry.entries:
+            continue
+        others = [v for v in rel.variables if v != rel.target]
+        if any(is_open(v, registry) or current(v, namespace) is _MISSING for v in others):
+            continue
+        try:
+            value = _made_again(rel, namespace)
+        except Exception as error:
+            logger.debug("%s isn't made of its functions' solutions: %s", rel.target, error, exc_info=True)
+            continue
+        if _unknowns.contains_unknown(value):
+            continue
+        methods = {solved.method for v in others if (solved := registry.solved.get(v)) is not None}
+        method = "numeric" if "numeric" in methods else next(iter(methods), "symbolic")
+        _write(Block([rel], [rel.target], {rel.target: value}, method), namespace, registry, known, cell)
 
 
 @contextlib.contextmanager
@@ -2444,6 +2576,12 @@ def _add_steps(block, namespace, registry, known):
         return
     if block.group is not None:
         if block.method != "symbolic":
+            return
+        if any(rel.index is not None and not rel.fit for rel in block.relations):
+            # an equation of vectors: its steps would be those of each element's equation
+            # (a fitted one with an index is a measurement, which the steps leave out)
+            block.no_steps = ("the steps of an equation written with vectors aren't shown: each element's "
+                              "equation, written out, has them")
             return
     elif not any("Integral" in rel.source for rel in block.relations):
         return
@@ -3992,13 +4130,13 @@ def _magnitude_in(value, units):
 def _evaluate(rel, namespace, registry, known, trials):
     """The relation's sides, with `trials` (variable -> value) for its
     unknowns and `known` for values solved so far"""
-    sides = evaluate_codes(rel.codes(), rel.bindings, namespace, known, trials, rel.vectors)
+    sides = evaluate_codes(rel.codes(), rel.bindings, namespace, known, trials, rel.vectors, rel.standing)
     return sides if rel.index is None else [side[rel.index] if _matrix.is_array(side) else side for side in sides]
 
 
 def evaluate_codes(codes: Sequence[types.CodeType], bindings: dict[str, Any], namespace: dict[str, Any],
                    known: dict[str | Element | Cell, Any], trials: dict[Any, Any] | None = None,
-                   vectors: dict[str, Quantity] | None = None) -> list:
+                   vectors: dict[str, Quantity] | None = None, standing: dict[str, Relation] | None = None) -> list:
     """The values of compiled expressions `codes` (``None`` for none),
     with `bindings` (the names they read that had values when written),
     and the values of unknowns `known` and `trials` (variable -> value)
@@ -4006,6 +4144,10 @@ def evaluate_codes(codes: Sequence[types.CodeType], bindings: dict[str, Any], na
     :param vectors: the unknown vectors they read, name -> value: each is
         put together from its elements' values, one without a value being 0
         (an equation doesn't depend on it)
+    :param standing: those of them that are vectors of unknown functions,
+        name -> the relation that says what each is made of
+        (:attr:`Relation.stands`): each is made again of the functions'
+        values
     """
     globals_ = dict(namespace)
     globals_.update(bindings)
@@ -4020,12 +4162,18 @@ def evaluate_codes(codes: Sequence[types.CodeType], bindings: dict[str, Any], na
             families.setdefault(name.base, {})[name.index] = value
         else:
             globals_[name] = value
+    given = {name for name in (*known, *(trials or {})) if isinstance(name, str)}
     for base, value in (vectors or {}).items():
-        if base not in namespace:
-            found = {name: 0.0 for name in _vector_elements({base: value})}
-            found.update({name: v for name, v in known.items()})
-            found.update(trials or {})
-            globals_[base] = assembled(value, found)
+        if base in namespace:
+            continue
+        made_of = (standing or {}).get(base)
+        if made_of is not None:
+            globals_[base] = _made_again(made_of, globals_, given)
+            continue
+        found = {name: 0.0 for name in _vector_elements({base: value})}
+        found.update({name: v for name, v in known.items()})
+        found.update(trials or {})
+        globals_[base] = assembled(value, found)
     for base, values in families.items():
         if base not in namespace:
             globals_[base] = _Family(base, values)
@@ -4042,6 +4190,22 @@ def evaluate_codes(codes: Sequence[types.CodeType], bindings: dict[str, Any], na
         return _index.aligned([None if code is None else eval(code, globals_) for code in codes])
     finally:
         _TRIAL.reset(token)
+
+
+def _made_again(made_of, values, given=()):
+    """A vector of unknown functions, made again of what the relation
+    `made_of` says it's made of (:attr:`Relation.stands`), with `values`
+    for the names: the functions' solutions, or the values tried for them
+
+    :param given: the names among `values` that are unknowns' values, which
+        the names the relation read when it was written don't replace
+    """
+    scope = dict(values)
+    scope.update((name, value) for name, value in made_of.bindings.items() if name not in given)
+    for name, inner in made_of.standing.items():
+        if name not in scope:
+            scope[name] = _made_again(inner, values, given)
+    return eval(made_of.codes()[1], scope)
 
 
 def _numeric(block, variables, namespace, registry, known, relations=None, trials=None):

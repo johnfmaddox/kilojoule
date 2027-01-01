@@ -89,6 +89,12 @@ class Evaluator:
             code = compile(ast.Expression(expr), _infer.cell_filename(), "eval")
             result = Outcome(value=formulas.in_its_units(node, self._eval(code)))
         except Exception as error:
+            from .calculus import NotAFunctionError
+
+            if isinstance(error, NotAFunctionError):
+                # not a line that can't be worked out with symbols and is solved with numbers tried: with a
+                # number for the unknown, its derivative is 0
+                raise
             result = Outcome(error=error)
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(
