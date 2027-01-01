@@ -404,8 +404,20 @@ article mjx-container[display="true"] {
    sections at the right, so they take that room: two columns of an example,
    or a wide line of one, need it */
 .content:has(.kj-landing) {
-  width: 62em;
-  max-width: 100%;
+  flex: 1 1 auto;
+  width: auto;
+  max-width: 62em;
+  min-width: 0;
+}
+/* ...and no more than the window has beside the contents: without this the
+   page is as wide as its widest example, and runs off a window narrower
+   than the two together */
+.main:has(.kj-landing) {
+  min-width: 0;
+}
+/* How wide the page's own column is decides its layout, not the window */
+.content:has(.kj-landing) article {
+  container-type: inline-size;
 }
 /* Its examples and cards take the width; its sentences keep a line a
    reader can follow */
@@ -436,9 +448,9 @@ article mjx-container[display="true"] {
   align-items: stretch;
   margin: 1.2em 0 1.6em;
 }
-.kj-pair > .kj-code,
-.kj-pair > .kj-output {
-  margin: 0;
+.docutils.container.kj-pair > .kj-code,
+.docutils.container.kj-pair > .kj-output {
+  margin: 0;      /* the two panels end on one line */
   min-width: 0;
 }
 .docutils.container.kj-code {
@@ -484,6 +496,11 @@ article mjx-container[display="true"] {
   font-size: 0.92em;
 }
 @media (max-width: 58em) {
+  .docutils.container.kj-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 52em) {
   .docutils.container.kj-pair {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -585,6 +602,11 @@ article mjx-container[display="true"] {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 @media (max-width: 76em) {
+  .kj-four ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 52em) {
   .kj-four ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
