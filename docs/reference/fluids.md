@@ -187,3 +187,40 @@ The velocity field of a flow in a plane, the potential flows that add up to the 
 .. autoclass:: kilojoule.rheology.PipeFlow
    :members: solve, Q, V, pressure_drop, head_loss, wall_shear_stress, wall_shear_rate, Re, f, regime, plug_radius, plug_velocity, hedstrom_number, critical_reynolds, formulas, velocity, plot, steps, table
 ```
+
+## The velocity near a wall
+
+[The velocity near a wall](../wall.md) is the guide.
+
+| Name | What it does | Guide |
+| --- | --- | --- |
+| `kj.wall.Wall` | a smooth wall in a turbulent flow, by its shear stress: `.u_tau`, `.y_plus()`, `.y()`, `.u()`, `.layer()`, `.plot()`; `Wall.of_plate()`, `Wall.of_pipe()` | [A wall](../wall.md#a-wall) |
+| `kj.wall.PipeProfile` | the velocity across a pipe in turbulent flow, by the law of the wall and by the power law: `.u()`, `.U_max`, `.f`, `.plot()` | [Across a pipe](../wall.md#across-a-pipe) |
+
+```{eval-rst}
+.. autoclass:: kilojoule.wall.Wall
+   :members: of_plate, of_pipe, tau_w, u_tau, viscous_length, sublayer_thickness, formulas, y_plus, y, u_plus, u, layer, plot, steps, table
+
+.. autoclass:: kilojoule.wall.PipeProfile
+   :members: Re, u_tau, f, U_max, U_max_power, formulas, u, plot, table
+```
+
+## Dimensional analysis
+
+[Dimensional analysis](../dimensional.md) is the guide.
+
+| Name | What it does | Guide |
+| --- | --- | --- |
+| `kj.dimensional.pi_groups` | the dimensionless groups of a problem's variables, by the Buckingham Pi theorem | [The groups](../dimensional.md#the-groups) |
+| `kj.dimensional.Groups` | the groups found: `.count`, `.rank`, `.matrix`, `.repeating`, `.steps()`, `.table()` | [The groups](../dimensional.md#the-groups) |
+| `kj.dimensional.Group` | one group: `.expression`, `.latex`, `.powers`, `.name`, `.value()`, `.solve()` | [A model and its prototype](../dimensional.md#a-model-and-its-prototype) |
+
+```{eval-rst}
+.. autofunction:: kilojoule.dimensional.pi_groups
+
+.. autoclass:: kilojoule.dimensional.Groups
+   :members: count, dimensions, matrix, formulas, table, steps
+
+.. autoclass:: kilojoule.dimensional.Group
+   :members: expression, latex, name, value, solve
+```

@@ -1,0 +1,29 @@
+schema = 1
+name = "Friction velocity"
+aliases = ["shear velocity", "wall shear velocity", "u star", "u tau"]
+kind = "definition"
+description = "Shear stress on a wall as a velocity: the scale of the velocities next to the wall in a turbulent flow"
+equation = "u_tau = sqrt(tau_w/rho)"
+output = "u_tau"
+note = "It is a few percent of the stream's velocity. With the kinematic viscosity it makes the viscous length, nu/u_tau, the scale of distances from the wall."
+instructions = "`kj.wall.Wall(tau_w, rho, mu).u_tau` gives it; `Wall.of_plate(...)` and `Wall.of_pipe(...)` find the shear stress first."
+see_also = ["wall_coordinate", "log_law_of_the_wall", "spalding_law_of_the_wall"]
+
+[applies_to]
+flow = ["external"]
+regime = ["turbulent"]
+
+[symbols]
+u_tau = { quantity = "friction velocity", units = "m/s", latex = 'u_\tau' }
+tau_w = { quantity = "shear stress on the wall", units = "Pa", latex = '\tau_w', positive = true }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+
+[[examples]]
+given = { tau_w = "0.78 Pa", rho = "1.2 kg/m^3" }
+expect = { u_tau = 0.806226 }
+
+[[figures]]
+file = "figures/law_of_the_wall.svg"
+symbols = ["u_tau"]
+caption = "The law of the wall: velocity against distance from a smooth wall, both in wall units, through the viscous sublayer, the buffer layer and the logarithmic layer"
+credit = "Drawn for kiloJoule, MIT license"

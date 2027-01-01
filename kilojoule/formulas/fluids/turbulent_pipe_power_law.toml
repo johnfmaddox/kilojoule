@@ -1,0 +1,36 @@
+schema = 1
+name = "Power-law velocity profile of turbulent pipe flow"
+aliases = ["one-seventh power law", "1/7 power law", "turbulent velocity profile", "blunt profile"]
+kind = "correlation"
+description = "Mean velocity across a pipe in turbulent flow, as the distance from the wall to a power"
+equation = "u = U_max*(1 - r/R)**(1/n)"
+output = "u"
+note = "A stand-in for the law of the wall that is easy to integrate. The exponent n is 7 at Reynolds numbers near 100,000 and rises slowly with the Reynolds number. It fails at the wall, where its slope is without limit, and on the axis, where its slope isn't zero, so it isn't for the wall's shear stress."
+instructions = "`kj.wall.PipeProfile(V, D, rho, mu, n=7).u(r, law='power')` gives it, and `.plot()` draws it beside the law of the wall's profile."
+references = [{ key = "Schlichting2000" }]
+see_also = ["power_law_mean_velocity", "log_law_of_the_wall", "spalding_law_of_the_wall"]
+
+[applies_to]
+flow = ["internal"]
+regime = ["turbulent"]
+geometry = ["circular tube"]
+
+[symbols]
+u = { quantity = "mean velocity at the radius", units = "m/s" }
+U_max = { quantity = "velocity on the pipe's axis", units = "m/s", latex = 'U_{max}' }
+r = { quantity = "distance from the pipe's axis", units = "m" }
+R = { quantity = "radius of the pipe", units = "m", positive = true }
+n = { quantity = "the power law's exponent", default = "7", positive = true }
+
+[[uncertainty]]
+unstated = "none is given with it; it is a fit to measured profiles at each Reynolds number"
+
+[[examples]]
+given = { U_max = "2.449 m/s", r = "2.5 cm", R = "5 cm" }
+expect = { u = 2.21812 }
+
+[[figures]]
+file = "figures/turbulent_pipe_profile.svg"
+symbols = ["u", "U_max", "r", "R"]
+caption = "Velocity across a pipe at one flow rate: a laminar flow's parabola and a turbulent flow's blunt profile"
+credit = "Drawn for kiloJoule, MIT license"

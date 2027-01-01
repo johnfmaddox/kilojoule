@@ -128,7 +128,7 @@ hand or in results:
 
 **Formulas and properties**
 
-- A library of 730 formulas in heat transfer, fluid mechanics,
+- A library of 738 formulas in heat transfer, fluid mechanics,
   thermodynamics and mass transfer, each with its source and range, most
   with a figure (``kj.formulas``, docs/formulas.md).
 - The formulas' docs teach as well as list. Each topic's page opens with
@@ -513,6 +513,18 @@ makes them with ``--write`` (docs/migrating.md).
   power-law fluid, turbulent by Dodge and Metzner's equation, with the
   velocity across the pipe. Thirteen formulas go with them, five
   snippets, and two entries in the extensions' Plots view.
+- ``kj.wall`` has the velocity next to a wall in turbulent flow
+  (docs/wall.md): a ``Wall``, made from its shear stress, a flat plate's
+  boundary layer or a pipe, gives the friction velocity, the velocity at
+  a distance by the law of the wall, the layer a distance is in, and the
+  distance that is at a value of y+, which is a mesh's first cell
+  height. A ``PipeProfile`` is the velocity across a pipe by the law of
+  the wall and by the power law. ``kj.dimensional.pi_groups`` finds the
+  dimensionless groups of a problem's variables by the Buckingham Pi
+  theorem (docs/dimensional.md), names the familiar ones, shows the
+  dimensional matrix, and scales a model to its prototype. Eight
+  formulas go with them, seven snippets, and two entries in the
+  extensions' Plots view.
 - Fourteen snippets for fluid flow, in a category of their own
   (``kj.snippets``, and the extensions' Snippets views): a flow field, a
   stream function with its steps, a streamline, potential flows added

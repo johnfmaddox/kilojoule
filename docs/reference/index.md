@@ -29,7 +29,7 @@ from kilojoule.symbols import *
 | [Matrices, index notation and vector calculus](matrices.md) | `kj.matrix`, `kj.vector`, `kj.Index`, `kj.grad`, `kj.div`, `kj.curl` |
 | [Formulas and sources](formulas.md) | `kj.formulas`, `kj.Formula`, `kj.Sources`, references |
 | [Conduction, radiation and heat exchangers](models.md) | `kj.conduction.Grid`, `kj.radiation.Enclosure`, view factors, `kj.exchangers.HeatExchanger`, `kj.devices.Compressor` |
-| [Flow fields, compressible flow, pipes and channels](fluids.md) | `kj.flow.Field`, `kj.flow.source`, `kj.flow.Cylinder`, `kj.flow.Panels`, `kj.compressible.Nozzle`, `kj.compressible.ObliqueShock`, `kj.pipes.System`, `kj.pipes.Pump`, `kj.pipes.Network`, `kj.channels.Channel` |
+| [Flow fields, compressible flow, pipes and channels](fluids.md) | `kj.flow.Field`, `kj.flow.source`, `kj.flow.Cylinder`, `kj.flow.Panels`, `kj.compressible.Nozzle`, `kj.compressible.ObliqueShock`, `kj.pipes.System`, `kj.pipes.Pump`, `kj.pipes.Network`, `kj.channels.Channel`, `kj.rheology.PipeFlow`, `kj.wall.Wall`, `kj.dimensional.pi_groups` |
 | [Figures, parts and snippets](figures.md) | `kj.figures`, `kj.gallery`, `kj.snippets` |
 | [Exporting, homework and teaching](teaching.md) | `export_html`, `export_pdf`, answer checks, and the tools a course is built with |
 

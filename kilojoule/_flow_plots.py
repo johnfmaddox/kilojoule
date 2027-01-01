@@ -4,12 +4,13 @@ from its two velocity components, a nozzle at a back pressure, the curve
 of deflection against shock angle, a duct's Fanno or Rayleigh line, a
 pump on a pipe line (its curve over the line's, and the grade lines), an
 open channel's water surface and its specific energy, the force on a
-pipe bend, and the velocity across a pipe of a liquid that isn't
-Newtonian. Each is drawn in the view from what's typed there, by the
-tool of :mod:`kilojoule.flow`, :mod:`kilojoule.compressible`,
-:mod:`kilojoule.pipes`, :mod:`kilojoule.channels` or
-:mod:`kilojoule.rheology` whose plot it is, and written into a notebook
-as the lines that make that tool and draw it.
+pipe bend, the velocity across a pipe of a liquid that isn't Newtonian,
+the law of the wall, and the velocity across a pipe in turbulent flow.
+Each is drawn in the view from what's typed there, by the tool of
+:mod:`kilojoule.flow`, :mod:`kilojoule.compressible`,
+:mod:`kilojoule.pipes`, :mod:`kilojoule.channels`,
+:mod:`kilojoule.rheology` or :mod:`kilojoule.wall` whose plot it is, and
+written into a notebook as the lines that make that tool and draw it.
 
 A flow field's components are typed as numbers: expressions of x and y,
 the numbers of the two coordinates in their units, that give the numbers
@@ -140,6 +141,24 @@ PLOTS = {
                          ("D", "pipe diameter", "5 cm", "The pipe's inner diameter, with its units"),
                          ("L", "pipe length", "20 m", "The length the pressure drop is over, with its units"),
                          ("Q", "flow rate", "1 L/s", "The volume flow rate, with its units"))),
+    "wall_law": ("Law of the wall", "The velocity near a smooth wall in turbulent flow against the distance from it, in "
+                 "wall units and in millimeters, with distances marked on it. The wall is a flat plate's, a distance from "
+                 "its leading edge, or a pipe's.", (
+                     ("wall", "wall", "flat plate", "Whose wall it is", ("flat plate", "pipe")),
+                     ("U", "velocity", "20 m/s", "The stream's velocity over the plate, or the pipe's mean velocity"),
+                     ("size", "distance or diameter", "1.5 m", "The distance from the plate's leading edge, or the pipe's "
+                      "diameter, with its units"),
+                     ("rho", "density", "1.2 kg/m^3", "The fluid's density, with its units"),
+                     ("mu", "viscosity", "18 uPa*s", "The fluid's dynamic viscosity, with its units"),
+                     ("y", "mark at", "0.05, 2 mm", "Distances from the wall to mark, with their units after the last; "
+                      "blank for none"))),
+    "turbulent_pipe": ("Velocity across a pipe in turbulent flow", "The mean velocity across a smooth pipe by the law of "
+                       "the wall and by the power law, beside a laminar flow's parabola at the same flow rate.", (
+                           ("V", "mean velocity", "2 m/s", "The pipe's mean velocity, with its units"),
+                           ("D", "pipe diameter", "10 cm", "The pipe's inner diameter, with its units"),
+                           ("rho", "density", "998 kg/m^3", "The fluid's density, with its units"),
+                           ("mu", "viscosity", "1 mPa*s", "The fluid's dynamic viscosity, with its units"),
+                           ("n", "power law's n", "7", "The power law's exponent: 7 suits Reynolds numbers near 100,000"))),
     "grade_lines": ("Grade lines of a pipe line", "The energy and hydraulic grade lines along a pipe line with a pump at "
                     "its start: the head the liquid has at each place, and that head less its velocity head.", _LINE),
 }
@@ -302,6 +321,41 @@ def _liquid(typed):
     return flow
 
 
+def _marks(text):
+    """The distances typed to mark on the law of the wall: ``(number texts, units)``, or none"""
+    if not text.strip():
+        return [], ""
+    found = re.fullmatch(r"\s*([-+0-9.eE,\s]+?)\s*([^\d\s,][^,]*)\s*", text)
+    parts = [part for part in re.split(r"[,\s]+", found.group(1).strip()) if part] if found else []
+    if not parts:
+        raise ValueError(f"mark at: {text!r} isn't distances with their units, such as 0.05, 2 mm")
+    for part in parts:
+        _number(part, "mark at")
+    _quantity(f"{parts[0]} {found.group(2)}", "mark at", "m")
+    return parts, found.group(2).strip()
+
+
+def _wall(typed):
+    """The wall typed, and the distances to mark on it"""
+    from . import wall
+    from .units import Quantity
+
+    fluid = dict(rho=_quantity(typed["rho"], "density", "kg/m^3"), mu=_quantity(typed["mu"], "viscosity", "Pa*s"))
+    speed, size = _quantity(typed["U"], "velocity", "m/s"), _quantity(typed["size"], "distance or diameter", "m")
+    made = wall.Wall.of_plate(U=speed, x=size, **fluid) if typed["wall"] == "flat plate" else wall.Wall.of_pipe(V=speed, D=size, **fluid)
+    parts, units = _marks(typed["y"])
+    return made, (Quantity([float(part) for part in parts], units) if parts else None)
+
+
+def _pipe_profile(typed):
+    """The turbulent pipe profile typed"""
+    from . import wall
+
+    return wall.PipeProfile(V=_quantity(typed["V"], "mean velocity", "m/s"), D=_quantity(typed["D"], "pipe diameter", "m"),
+                            rho=_quantity(typed["rho"], "density", "kg/m^3"), mu=_quantity(typed["mu"], "viscosity", "Pa*s"),
+                            n=_number(typed["n"], "power law's n"))
+
+
 def _written(text, what):
     """A typed value as a notebook writes it: ``Quantity(300, "K")``, or a plain number"""
     number, units = _valued(text, what)
@@ -455,6 +509,18 @@ def figure(id: str, typed: dict[str, str], Figure: Any, size: tuple) -> tuple[An
             said = [] if field.is_incompressible else ["Its velocity has a divergence, so it has no stream function."]
             said.append("It has no vorticity." if field.is_irrotational else "It has vorticity.")
             return made, " ".join(said)
+        if id == "wall_law":
+            wall, marks = _wall(typed)
+            made = Figure(figsize=(size[0], size[1]*1.12))
+            wall.plot(y=marks, ax=_styled(made.add_subplot(1, 1, 1)))
+            return made, (f"The friction velocity is {_said(wall.u_tau)}. A y+ of 1 is {_said(wall.y(1))} from the wall, and the "
+                          f"logarithmic layer starts {_said(wall.y(30))} from it.")
+        if id == "turbulent_pipe":
+            profile = _pipe_profile(typed)
+            made = Figure(figsize=size)
+            profile.plot(ax=_styled(made.add_subplot(1, 1, 1)))
+            return made, (f"At a Reynolds number of {float(profile.Re.magnitude):.4g}, the velocity on the axis is "
+                          f"{_said(profile.U_max)} by the law of the wall and {_said(profile.U_max_power)} by the power law.")
         if id == "bend_force":
             bend = _bend(typed)
             made = Figure(figsize=size)
@@ -550,6 +616,21 @@ def code(id: str, typed: dict[str, str], kj: str = "kj", cells: Collection[str] 
                   f"u = Quantity({u}, '{typed['velocity']}')", f"v = Quantity({v}, '{typed['velocity']}')",
                   f"flow = {kj}.flow.Field({kj}.vector([u, v]), {kj}.Cartesian(x, y))",
                   f"flow.plot(x=({_plain(x[0])}, {_plain(x[1])}), y=({_plain(y[0])}, {_plain(y[1])}){more})"]
+        return escape("\n".join(lines)) + "$0"
+    if id == "wall_law":
+        _wall(typed)  # (what's typed is checked as it's drawn)
+        fluid = f"rho={_written(typed['rho'], 'density')}, mu={_written(typed['mu'], 'viscosity')}"
+        speed, size = _written(typed["U"], "velocity"), _written(typed["size"], "distance or diameter")
+        lines.append(f"wall = {kj}.wall.Wall.of_plate(U={speed}, x={size}, {fluid})" if typed["wall"] == "flat plate" else
+                     f"wall = {kj}.wall.Wall.of_pipe(V={speed}, D={size}, {fluid})")
+        parts, units = _marks(typed["y"])
+        lines.append(f'wall.plot(y=Quantity([{", ".join(parts)}], "{units}"))' if parts else "wall.plot()")
+        return escape("\n".join(lines)) + "$0"
+    if id == "turbulent_pipe":
+        _pipe_profile(typed)
+        power = "" if typed["n"].strip() == "7" else f", n={typed['n'].strip()}"
+        lines += [f"profile = {kj}.wall.PipeProfile(V={_written(typed['V'], 'mean velocity')}, D={_written(typed['D'], 'pipe diameter')}, "
+                  f"rho={_written(typed['rho'], 'density')}, mu={_written(typed['mu'], 'viscosity')}{power})", "profile.plot()"]
         return escape("\n".join(lines)) + "$0"
     if id == "bend_force":
         _bend(typed)  # (what's typed is checked as it's drawn)

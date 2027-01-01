@@ -1,0 +1,30 @@
+schema = 1
+name = "Mean velocity of a power-law turbulent profile"
+aliases = ["ratio of mean to maximum velocity", "turbulent pipe flow centerline velocity"]
+kind = "law"
+description = "Mean velocity of a pipe flow whose profile is the power law, from the velocity on the axis"
+equation = "V = U_max*2*n**2/((n + 1)*(2*n + 1))"
+output = "V"
+note = "It is the power-law profile integrated over the pipe's area. With n = 7 the mean is 0.817 of the velocity on the axis; a laminar flow's is half."
+instructions = "`kj.wall.PipeProfile(V, D, rho, mu, n=7).U_max_power` is the velocity on the axis that goes with a mean velocity."
+see_also = ["turbulent_pipe_power_law"]
+
+[applies_to]
+flow = ["internal"]
+regime = ["turbulent"]
+geometry = ["circular tube"]
+
+[symbols]
+V = { quantity = "mean velocity", units = "m/s" }
+U_max = { quantity = "velocity on the pipe's axis", units = "m/s", latex = 'U_{max}' }
+n = { quantity = "the power law's exponent", default = "7", positive = true }
+
+[[examples]]
+given = { U_max = "2.449 m/s" }
+expect = { V = 2.00002 }
+
+[[figures]]
+file = "figures/turbulent_pipe_profile.svg"
+symbols = ["V", "U_max"]
+caption = "Velocity across a pipe at one flow rate: a laminar flow's parabola and a turbulent flow's blunt profile"
+credit = "Drawn for kiloJoule, MIT license"

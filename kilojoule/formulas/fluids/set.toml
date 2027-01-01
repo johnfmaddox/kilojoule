@@ -19,13 +19,14 @@ equipment = ["heat exchanger", "pump", "turbine", "flow meter"]
 [[pages]]
 name = "basics"
 title = "Basic relations and dimensionless groups"
-description = "Bernoulli's equation, the Reynolds number and the other dimensionless groups, and simple laminar flows."
+description = "Bernoulli's equation, the Reynolds number and the other dimensionless groups, the Buckingham Pi theorem, and simple laminar flows."
 ids = [
     "bernoulli", "torricelli", "jet_force_on_vane", "pressure_coefficient",
     "reynolds_number", "skin_friction_coefficient",
     "archimedes_number", "capillary_number", "cavitation_number", "froude_number", "knudsen_number",
     "ohnesorge_number", "strouhal_number", "weber_number",
     "couette_shear_stress", "falling_film_thickness",
+    "buckingham_pi_theorem",
 ]
 
 [[pages]]
@@ -56,7 +57,7 @@ description = "Pump power, head and similarity, cavitation margin, turbines, and
 [[pages]]
 name = "external-flow"
 title = "External flow: drag, lift and boundary layers"
-description = "Flat plates, cylinders, spheres, bluff bodies, airfoils and tube banks."
+description = "Flat plates, cylinders, spheres, bluff bodies, airfoils and tube banks, and the law of the wall."
 
 [[pages]]
 name = "open-channel"

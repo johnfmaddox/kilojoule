@@ -1,0 +1,16 @@
+name = "Velocity across a pipe in turbulent flow"
+category = "Fluid flow"
+order = 38
+description = "The mean velocity across a smooth pipe by the law of the wall and by the power law, beside a laminar flow's parabola at the same flow rate."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+rho = Quantity(998, 'kg/m^3')
+mu = Quantity(1, 'mPa*s')
+'''
+code = '''
+profile = kj.wall.PipeProfile(V=Quantity(${1:2}, '${2:m/s}'), D=Quantity(${3:10}, '${4:cm}'), rho=${5:rho}, mu=${6:mu}, n=${7:7})
+profile.plot()
+plt.show()
+profile   # its results as a table; each is also a value: profile.U_max, profile.f, profile.u(r)$0
+'''

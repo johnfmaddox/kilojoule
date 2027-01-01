@@ -1,0 +1,14 @@
+name = "First cell height for a y+"
+category = "Fluid flow"
+order = 35
+description = "The distance from a wall that is at a value of y+, for a mesh: about 1 to resolve the wall, 30 or more for a wall function. The wall's shear stress is from a flat plate's friction here; `kj.wall.Wall.of_pipe(V=, D=, rho=, mu=)` is a pipe's wall, and `kj.wall.Wall(tau_w, rho, mu)` takes the shear stress itself."
+preset = "fluids"
+before = '''
+rho = Quantity(1.2, 'kg/m^3')
+mu = Quantity(18, 'uPa*s')
+'''
+code = '''
+wall = kj.wall.Wall.of_plate(U=Quantity(${1:20}, '${2:m/s}'), x=Quantity(${3:1.5}, '${4:m}'), rho=${5:rho}, mu=${6:mu})
+print(wall.y(${7:1}))       # the distance at that y+
+wall   # its scales as a table; each is also a value: wall.u_tau, wall.viscous_length, wall.sublayer_thickness$0
+'''

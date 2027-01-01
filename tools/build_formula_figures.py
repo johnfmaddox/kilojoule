@@ -1546,6 +1546,71 @@ def non_newtonian_profiles(ax):
     ax.set_ylim(-1.05, 1.05)
 
 
+@plot("fluids", 4.4, 3.1)
+def law_of_the_wall(ax):
+    """The law of the wall: velocity against distance from a smooth wall, both in wall units, through the viscous sublayer, the buffer layer and the logarithmic layer"""
+    kappa, B = 0.41, 5.0
+    u = np.linspace(0, 24, 400)
+    y = u + math.exp(-kappa*B)*(np.exp(kappa*u) - 1 - kappa*u - (kappa*u)**2/2 - (kappa*u)**3/6)
+    keep = (y >= 0.6) & (y <= 1500)
+    ax.semilogx(y[keep], u[keep], color=fs.SERIES[0], lw=fs.LW["data"])
+    near = np.geomspace(0.6, 13, 30)
+    ax.semilogx(near, near, color=fs.INK2, lw=fs.LW["thin"], ls=(0, (4, 3)))
+    far = np.geomspace(5, 1500, 30)
+    ax.semilogx(far, np.log(far)/kappa + B, color=fs.INK2, lw=fs.LW["thin"], ls=(0, (4, 3)))
+    for edge in (5, 30):
+        ax.plot([edge, edge], [0, 25], color=fs.INK2, lw=fs.LW["thin"], ls=(0, (1, 2)))
+    for place, name in ((1.7, "viscous\nsublayer"), (12.2, "buffer\nlayer"), (210, "logarithmic layer")):
+        ax.text(place, 24.2, name, fontsize=fs.FONT["small"], color=fs.INK2, ha="center", va="top")
+    ax.text(2.6, 1.3, "$u^+ = y^+$", fontsize=fs.FONT["small"], color=fs.INK2, ha="left")
+    ax.text(140, 14.3, r"$u^+ = \ln y^+/\kappa + B$", fontsize=fs.FONT["small"], color=fs.INK2, ha="left", va="top")
+    ax.set_xlim(0.6, 1500)
+    ax.set_ylim(0, 25)
+    ax.set_xticks([1, 5, 30, 100, 1000])
+    ax.set_xticklabels(["1", "5", "30", "100", "1000"])
+    ax.set_xlabel("distance from the wall, $y^+ = y\\,u_\\tau/\\nu$", fontsize=fs.FONT["small"])
+    ax.set_ylabel("velocity, $u^+ = u/u_\\tau$", fontsize=fs.FONT["small"])
+    ax.grid(False)
+
+
+@plot("fluids", 4.0, 3.0)
+def turbulent_pipe_profile(ax):
+    """Velocity across a pipe at one flow rate: a laminar flow's parabola and a turbulent flow's blunt profile"""
+    r = np.linspace(-1, 1, 401)
+    n = 7
+    peak = (n + 1)*(2*n + 1)/(2*n*n)
+    ax.plot(2*(1 - r**2), r, color=fs.INK2, lw=fs.LW["data"], ls=(0, (5, 3)))
+    ax.plot(peak*(1 - np.abs(r))**(1/n), r, color=fs.SERIES[0], lw=fs.LW["data"])
+    ax.plot([1, 1], [-1, 1], color=fs.INK2, lw=fs.LW["thin"], ls=(0, (1, 2)))
+    ax.text(1.03, -0.92, "mean, $V$", fontsize=fs.FONT["small"], color=fs.INK2, ha="left")
+    ax.text(1.62, 0.5, "laminar", fontsize=fs.FONT["small"], color=fs.INK2, ha="left")
+    ax.text(0.55, 0.1, "turbulent,\n$u = U_{max}(1 - r/R)^{1/n}$", fontsize=fs.FONT["small"], color=fs.SERIES[0], ha="center", va="center")
+    for wall in (1, -1):
+        ax.plot([0, 2.3], [wall, wall], color=fs.INK, lw=fs.LW["outline"])
+    _bare(ax, "velocity over its mean, $u/V$", "across the pipe, $r/R$")
+    ax.set_xlim(0, 2.3)
+    ax.set_ylim(-1.05, 1.05)
+
+
+@figure("fluids", 11.4, 4.4)
+def model_and_prototype(ax):
+    """A prototype and its model: geometrically alike, they behave alike where their dimensionless groups are equal"""
+    for cx, cy, size, name, tag in ((3.5, 2.5, 0.8, "prototype", "p"), (9.0, 2.5, 0.36, "model", "m")):
+        wide, tall = 2.6*size, 0.9*size
+        body = [(cx - wide, cy), (cx - 0.55*wide, cy + tall), (cx + 0.5*wide, cy + 0.8*tall), (cx + wide, cy),
+                (cx + 0.5*wide, cy - 0.8*tall), (cx - 0.55*wide, cy - tall)]
+        poly(ax, body, fc=SOLID, ec=fs.INK)
+        line(ax, *body, body[0])
+        flow(ax, (cx - wide - 1.0, cy), (cx - wide - 0.15, cy))
+        sym(ax, (cx - wide - 0.6, cy + 0.32), f"V_{tag}", size="small")
+        dim(ax, (cx - wide, cy - tall - 0.35), (cx + wide, cy - tall - 0.35), 0, f"L_{tag}", label_pad=0.28, label_side=-1)
+        vector(ax, (cx + wide + 0.1, cy), (cx + wide + 0.75, cy), lw=1.5)
+        sym(ax, (cx + wide + 0.45, cy + 0.32), f"F_{tag}", size="small")
+        note(ax, (cx, cy + tall + 0.45), name)
+    note(ax, (5.7, 0.3), r"alike where $\left(\rho V L/\mu\right)_m = \left(\rho V L/\mu\right)_p$: "
+         r"then $\left(F/\rho V^2 L^2\right)_m = \left(F/\rho V^2 L^2\right)_p$")
+
+
 # ================================================================== thermo
 
 def _bare(ax, xlabel, ylabel):

@@ -1702,6 +1702,17 @@ REFERENCES = (
         doi="10.1029/2010GL045777", access="free to read (AGU)",
         note="the solar constant, 1360.8 W/m^2",
     ),
+    # ---- the law of the wall, and dimensional analysis (kilojoule.formulas, fluids)
+    Reference(
+        key="Spalding1961", authors=("D. B. Spalding",), year=1961,
+        title="A Single Formula for the \"Law of the Wall\"",
+        publication="J. Appl. Mech.", volume="28", pages="455-458", doi="10.1115/1.3641728", access=_PAYWALLED,
+    ),
+    Reference(
+        key="Buckingham1914", authors=("E. Buckingham",), year=1914,
+        title="On Physically Similar Systems; Illustrations of the Use of Dimensional Equations",
+        publication="Phys. Rev.", volume="4", pages="345-376", doi="10.1103/PhysRev.4.345", access=_PAYWALLED,
+    ),
     # ---- liquids that aren't Newtonian (kilojoule.formulas, fluids)
     Reference(
         key="MetznerReed1955", authors=("A. B. Metzner", "J. C. Reed"), year=1955,

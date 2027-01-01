@@ -1,0 +1,37 @@
+schema = 1
+name = "Logarithmic law of the wall"
+aliases = ["log law", "law of the wall", "logarithmic velocity profile", "von Karman constant", "overlap layer"]
+kind = "correlation"
+description = "Velocity near a smooth wall in a turbulent flow, in wall units, in the layer where the turbulent stresses carry the wall's shear stress"
+equation = "u_plus = ln(y_plus)/kappa + B"
+output = "u_plus"
+range = ["y_plus >= 30"]
+note = "It holds from about 30 wall units out to a fifth or so of the boundary layer's thickness or the pipe's radius, and is the basis of the wall functions of turbulence models. The constants are fitted to measurements and differ a little between authors."
+instructions = "`kj.wall.Wall(...).u(y)` gives the velocity in any layer, and `.plot()` draws the law with its layers."
+references = [{ key = "White2006" }]
+see_also = ["viscous_sublayer", "spalding_law_of_the_wall", "wall_coordinate", "friction_velocity"]
+
+[applies_to]
+flow = ["external"]
+regime = ["turbulent"]
+
+[constants]
+kappa = "0.41"
+B = "5.0"
+
+[symbols]
+u_plus = { quantity = "velocity over the friction velocity", latex = 'u^+' }
+y_plus = { quantity = "distance from the wall in wall units", latex = 'y^+', positive = true }
+
+[[uncertainty]]
+unstated = "none is given with the constants; authors' values of them differ by a few percent"
+
+[[examples]]
+given = { y_plus = 100 }
+expect = { u_plus = 16.2321 }
+
+[[figures]]
+file = "figures/law_of_the_wall.svg"
+symbols = ["u_plus", "y_plus"]
+caption = "The law of the wall: velocity against distance from a smooth wall, both in wall units, through the viscous sublayer, the buffer layer and the logarithmic layer"
+credit = "Drawn for kiloJoule, MIT license"

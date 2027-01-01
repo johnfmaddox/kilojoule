@@ -135,7 +135,7 @@ def test_a_curves_code_runs_and_draws_what_the_view_drew():
 # -------------------------------------------------------------- fluid flow
 
 FLOW = ("flow_field", "nozzle", "oblique_chart", "fanno_line", "rayleigh_line", "pump_system", "grade_lines", "water_profile",
-        "channel_energy", "bend_force", "pipe_profile")
+        "channel_energy", "bend_force", "pipe_profile", "wall_law", "turbulent_pipe")
 
 
 @pytest.mark.parametrize("id", FLOW)
@@ -156,11 +156,32 @@ def test_a_fluid_flow_plot_is_drawn_and_its_code_draws_the_same_tool(id):
         plt.close(figure)
     tool = made[{"flow_field": "flow", "nozzle": "nozzle", "oblique_chart": "shock", "fanno_line": "pipe", "rayleigh_line": "duct",
                  "pump_system": "line", "grade_lines": "line", "water_profile": "profile", "channel_energy": "canal",
-                 "bend_force": "bend", "pipe_profile": "flow"}[id]]
+                 "bend_force": "bend", "pipe_profile": "flow", "wall_law": "wall", "turbulent_pipe": "profile"}[id]]
     assert type(tool).__name__ == {"flow_field": "Field", "nozzle": "Nozzle", "oblique_chart": "ObliqueShock", "fanno_line": "Fanno",
                                    "rayleigh_line": "Rayleigh", "pump_system": "System", "grade_lines": "System",
                                    "water_profile": "Profile", "channel_energy": "Channel", "bend_force": "Bend",
-                                   "pipe_profile": "PipeFlow"}[id]
+                                   "pipe_profile": "PipeFlow", "wall_law": "Wall", "turbulent_pipe": "PipeProfile"}[id]
+
+
+def test_the_law_of_the_wall_is_drawn_for_a_plate_or_a_pipe():
+    law, pipe = plots.get("wall_law"), plots.get("turbulent_pipe")
+    told = plots.draw(law)
+    assert picture(told) and told["message"].startswith("The friction velocity is 0.80644 m/s. A y+ of 1 is 0.0186 mm from the wall")
+    assert "friction velocity is 0.088" in plots.draw(law, {"wall": "pipe", "U": "2 m/s", "size": "10 cm", "rho": "998 kg/m^3",
+                                                           "mu": "1 mPa*s", "y": ""})["message"]
+    code = text_of(plots.code(law, None, "kilo"))
+    assert code == ('wall = kilo.wall.Wall.of_plate(U=Quantity(20, "m/s"), x=Quantity(1.5, "m"), rho=Quantity(1.2, "kg/m^3"), '
+                    'mu=Quantity(18, "uPa*s"))\nwall.plot(y=Quantity([0.05, 2], "mm"))')
+    assert text_of(plots.code(law, {"wall": "pipe", "y": ""})).endswith("mu=Quantity(18, \"uPa*s\"))\nwall.plot()")
+    assert "by the law of the wall and 2.449 m/s by the power law" in plots.draw(pipe)["message"]
+    assert text_of(plots.code(pipe)).startswith('profile = kj.wall.PipeProfile(V=Quantity(2, "m/s"), D=Quantity(10, "cm"), ')
+    assert ", n=9)" in text_of(plots.code(pipe, {"n": "9"})) and ", n=" not in text_of(plots.code(pipe))
+    for plot, typed, why in ((law, {"y": "2"}, "isn't distances with their units"), (law, {"U": "20"}, "isn't in units such as m/s"),
+                             (pipe, {"V": "1 cm/s"}, "isn't turbulent"), (law, {"y": "2 kg"}, "isn't in units such as m")):
+        told = plots.draw(plot, typed)
+        assert told["picture"] == "" and why in told["message"], told
+        with pytest.raises(ValueError, match=why):
+            plots.code(plot, typed)
 
 
 def test_a_bend_and_a_liquid_that_isn_t_newtonian_are_drawn_from_what_s_typed():

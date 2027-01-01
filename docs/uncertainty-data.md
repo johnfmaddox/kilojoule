@@ -3229,7 +3229,7 @@ Seen at: <https://iifiir.org/en/fridoc/a-generalized-model-for-viscosity-and-the
 
 ## Correlations
 
-What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 216, 65 have a published figure, for 106 none was found, and 45 add none.
+What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 219, 65 have a published figure, for 109 none was found, and 45 add none.
 
 **Used** is the interval that holds about 95 % of the data, worked out from what's **stated** ([how](uncertainty-theory.md#correlations)). **Source** is where the figure was read, which is often a textbook or a review and not the paper the correlation comes from.
 
@@ -3338,9 +3338,15 @@ These add nothing, and say so where they're used.
 
 **None is given in the text read; the original papers may state one:** Inclined plate, free convection (`heat_transfer.inclined_plate_free_convection`).
 
+**None is given with it; it is a blend of the sublayer's line and the logarithmic law:** Law of the wall in one formula (Spalding) (`fluids.spalding_law_of_the_wall`).
+
+**None is given with the constants; authors' values of them differ by a few percent:** Logarithmic law of the wall (`fluids.log_law_of_the_wall`).
+
 **The paper gives a figure only for the equation that joins it to turbulent flow (meyer_tube):** Meyer et al., laminar flow in a horizontal tube with free convection (`heat_transfer.meyer_laminar_mixed_convection`).
 
 **The report gives confidence intervals of the fitted constants (5% on a), not a scatter of the data about the fit:** Nusselt number of a screen or felt matrix (`heat_transfer.matrix_nusselt_number`).
+
+**None is given with it; it is a fit to measured profiles at each Reynolds number:** Power-law velocity profile of turbulent pipe flow (`fluids.turbulent_pipe_power_law`).
 
 **The authors found a largest error hard to estimate, since not every combination of the shapes was measured; their friction factors are measured within 6.1 %:** Ribbed channel, friction factor (Han, Glicksman and Rohsenow) (`fluids.ribbed_channel_friction`).
 

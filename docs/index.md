@@ -398,6 +398,8 @@ Compressible flow <compressible>
 Pipe systems <pipes>
 Open channels <channels>
 Liquids that aren't Newtonian <rheology>
+The velocity near a wall <wall>
+Dimensional analysis <dimensional>
 Sources <sources>
 How uncertainty is calculated <uncertainty-theory>
 Uncertainty data <uncertainty-data>
