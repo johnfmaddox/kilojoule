@@ -516,7 +516,7 @@ by_hand
 > $$
 <!-- kj:end -->
 
-The two differ by 0.2 % here. Which one a pump uses is said in any of four places, and the nearest one decides:
+The two differ by 0.2 % here. The ± of a pump solved this way carries the uncertainty of its inputs, not the error of taking the liquid as incompressible, so it can be far smaller than that difference. Which one a pump uses is said in any of four places, and the nearest one decides:
 
 | Where | How | For |
 | --- | --- | --- |

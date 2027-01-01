@@ -139,6 +139,74 @@ def test_generation_comes_out_through_the_surfaces():
     assert grid.heat_rate("left").to("W/m").magnitude == pytest.approx(left.heat_rate.to("W/m").magnitude)
 
 
+def test_a_heat_rate_by_side_adds_up_the_boundaries_on_it():
+    grid = kj.conduction.Grid(width=Q(40, "mm"), height=Q(20, "mm"), dx=DX, k=K)
+    hot = grid.fix(Q(400, "K"), "left")
+    cold = grid.fix(Q(300, "K"), ["top", "right"])
+    heater = grid.heat_flux(Q(500, "W/m^2"), "bottom")
+    grid.solve()
+
+    def rate(where):
+        return grid.heat_rate(where).to("W/m").magnitude
+
+    whole = cold.heat_rate.to("W/m").magnitude
+    assert rate(["top", "right"]) == pytest.approx(whole)
+    assert rate(["right", "top"]) == pytest.approx(whole)
+    # a side of a boundary given on two: the two add up to the whole of it
+    assert rate("top") < 0 and rate("right") < 0
+    assert rate("top") + rate("right") == pytest.approx(whole)
+    assert rate("left") == hot.heat_rate.to("W/m").magnitude
+    assert rate("bottom") == pytest.approx(500 * 0.04)
+    assert rate("outside") == pytest.approx(0, abs=1e-9)  # steady, with no generation
+    assert rate(["left", "bottom"]) == pytest.approx(rate("left") + rate("bottom"))
+
+
+def test_a_heat_rate_by_side_takes_a_side_out_of_outside_and_of_a_list():
+    grid = kj.conduction.Grid(width=Q(40, "mm"), height=Q(20, "mm"), dx=DX, k=K)
+    grid.generation(Q(1e6, "W/m^3"))
+    sides = grid.fix(Q(300, "K"), "outside")
+    grid.solve()
+    parts = [grid.heat_rate(side).to("W/m").magnitude for side in ("left", "right", "bottom", "top")]
+    assert parts[0] == pytest.approx(parts[1]) and parts[2] == pytest.approx(parts[3])
+    assert sum(parts) == pytest.approx(sides.heat_rate.to("W/m").magnitude) == pytest.approx(-1e6 * 0.04 * 0.02)
+
+    grid = kj.conduction.Grid(width=Q(40, "mm"), height=Q(20, "mm"), dx=DX, k=K)
+    grid.fix(Q(400, "K"), "left")
+    air = grid.convection(H, T_INF, ["top", "right"])
+    grid.solve()
+    top, right = (grid.heat_rate(side).to("W/m").magnitude for side in ("top", "right"))
+    assert top < 0 and right < 0
+    assert top + right == pytest.approx(air.heat_rate.to("W/m").magnitude)
+
+
+def test_a_heat_rate_needs_a_boundary_on_each_side_named():
+    grid = kj.conduction.Grid(width=Q(40, "mm"), height=Q(20, "mm"), dx=DX, k=K)
+    grid.fix(Q(400, "K"), "left")
+    grid.fix(Q(300, "K"), ["top", "right"])
+    grid.solve()
+    with pytest.raises(ValueError, match="no boundary was given on 'bottom'$"):
+        grid.heat_rate("bottom")
+    with pytest.raises(ValueError, match="no boundary was given on 'bottom'$"):
+        grid.heat_rate(["top", "bottom"])
+    with pytest.raises(ValueError, match="no boundary was given on 'inside'"):
+        grid.heat_rate("inside")
+    with pytest.raises(ValueError, match="isn't a side"):
+        grid.heat_rate("rihgt")
+    with pytest.raises(ValueError, match="no boundary was given on"):
+        grid.heat_rate(lambda x, y: x > Q(0, "mm"))
+
+
+def test_reprs_are_short_and_warn_of_nothing():
+    grid = kj.conduction.Grid(width=Q(20, "cm"), height=Q(10, "cm"), dx=Q(1, "cm"), k=K,
+                              rho=Q(2000, "kg/m^3"), c_p=Q(850, "J/kg/K"))
+    grid.convection(H, T_INF, "right")
+    result = grid.transient(Q(20, "degC"), dt=Q(1, "min"), t_end=Q(2, "hr"))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert repr(grid) == "Grid(20 x 10 elements of 1 cm, 231 nodes, 1 boundaries)"
+        assert repr(result) == "Transient(121 times from 0 s to 7200 s, 21 x 11 nodes)"
+
+
 def test_a_second_material():
     # two layers in series: the interface temperature follows their resistances
     grid = kj.conduction.Grid(width=Q(40, "mm"), height=DX, dx=DX, k=K)

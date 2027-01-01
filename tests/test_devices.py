@@ -502,6 +502,19 @@ def test_the_steps_of_a_turbine_a_nozzle_and_a_diffuser_reach_their_answers():
     assert float(steps.values["eta_D"]) == pytest.approx(0.9, rel=1e-6)
 
 
+def test_a_nozzles_velocity_and_area_carry_the_uncertainty_their_steps_show():
+    found = Nozzle(AIR).inlet(T=Quantity(500, "K"), p=Quantity(300, "kPa")).solve(
+        p_out=Quantity(200, "kPa"), efficiency=0.95, m_dot=Quantity(2, "kg/s"))
+    steps = found.steps()
+    steps.markdown()
+    for name, value, units in (("Vel_e", found.V_out, "m/s"), ("A_e", found.A_out, "cm^2")):
+        step = steps.values[name]
+        assert SI(value, units) == pytest.approx(SI(step, units), rel=1e-9)
+        assert SI(step.uncertainty, units) > 0.004*SI(step, units)      # the enthalpy drop is known to about 1 %
+        assert SI(value.uncertainty, units) == pytest.approx(SI(step.uncertainty, units), rel=1e-6)
+    assert SI(found.V_out_s.uncertainty, "m/s") > SI(found.V_out.uncertainty, "m/s") > 1
+
+
 # ---------------------------------------------------------------------- fan
 
 def test_a_fan_by_its_energy_balance():
@@ -553,6 +566,8 @@ def test_an_ideal_gas_leaves_a_valve_at_the_temperature_it_entered_at():
     import math
     assert SI(found.entropy_generated, "J/kg/K") == pytest.approx(287.0*math.log(2.5), rel=2e-3)
     assert "quality" not in found.table()
+    # the table writes a unit mass one way: kg, as the states table does, on every line
+    assert "kJ/K/kg" in found.table().splitlines()[-1] and "kg_" not in found.table()
     with pytest.raises(ValueError, match="lowers the pressure"):
         Valve(AIR).inlet(T=Quantity(300.0, "K"), p=Quantity(5e5, "Pa")).solve(p_out=Quantity(6e5, "Pa"))
     with pytest.raises(ValueError, match="lowers the pressure"):

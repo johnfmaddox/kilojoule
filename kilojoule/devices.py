@@ -808,7 +808,9 @@ class Pump(_Device):
     :param incompressible: whether the liquid is taken as incompressible
         (default: as the ``devices.incompressible`` setting says, which is
         off unless a notebook, a course or a ``%%kilojoule`` cell's
-        ``--incompressible`` turns it on)
+        ``--incompressible`` turns it on). The ± of a result then carries
+        the uncertainty of the inputs, not the error of taking the liquid
+        as incompressible
     """
 
     _NOUN = "pump"
@@ -873,7 +875,9 @@ class Pump(_Device):
         :param V_dot: in place of that, the volume flow rate at the inlet
         :param incompressible: whether the liquid is taken as
             incompressible, for this solution (default: as the pump was
-            made, or else as the ``devices.incompressible`` setting says)
+            made, or else as the ``devices.incompressible`` setting says).
+            The ± of a result then carries the uncertainty of the inputs,
+            not the error of taking the liquid as incompressible
         :returns: the pump
         """
         if (p_out is None) == (pressure_rise is None):
@@ -1281,8 +1285,8 @@ class Nozzle(_Device):
             nozzle = kj.devices.Nozzle(air)
             nozzle.inlet(T=Quantity(500, "K"), p=Quantity(300, "kPa"))
             nozzle.solve(p_out=Quantity(200, "kPa"), efficiency=0.95, m_dot=Quantity(2, "kg/s"))
-            nozzle.V_out            # 323.31 m/s
-            nozzle.A_out            # (39.86476 ± 0.00015) cm²
+            nozzle.V_out            # (323.3 ± 1.6) m/s
+            nozzle.A_out            # (39.86 ± 0.20) cm²
             nozzle.solve(p_out=Quantity(200, "kPa"), V_out=Quantity(310, "m/s"))
             nozzle.efficiency       # 0.873
 
@@ -1306,12 +1310,17 @@ class Nozzle(_Device):
         h_s = self._look_up("h", p=p_2, s=start["s"])
         most = (h_1 - h_s).to("J/kg").magnitude
         fast = arriving.to("m/s").magnitude
+        from . import formulas
+
+        # the formula the steps use, so that a velocity has the uncertainty they show
+        exit_velocity = formulas.get("thermo.nozzle_exit_velocity")
+
         if efficiency is not None:
             efficiency = _number(efficiency, "the efficiency")
             if not 0 < efficiency <= 1:
                 raise ValueError("the efficiency must be above 0 and at most 1")
             h_2 = h_1 - efficiency*(h_1 - h_s)
-            leaving = Quantity(math.sqrt(fast**2 + 2*efficiency*most), "m/s")
+            leaving = exit_velocity(Vel_i=arriving, h_i=h_1, h_e=h_2).to("m/s")
         else:
             leaving = _speed(V_out, "the outlet velocity")
             gained = (leaving.to("m/s").magnitude**2 - fast**2)/2
@@ -1324,7 +1333,7 @@ class Nozzle(_Device):
         flow = None if m_dot is None else _positive(m_dot, "kg/s", "the mass flow rate")
         self._solution = dict(
             p_out=p_2, h_out=h_2, h_s=h_s, efficiency=efficiency, m_dot=flow, V_in=arriving, V_out=leaving,
-            V_s=Quantity(math.sqrt(fast**2 + 2*most), "m/s"), rated=V_out is not None,
+            V_s=exit_velocity(Vel_i=arriving, h_i=h_1, h_e=h_s).to("m/s"), rated=V_out is not None,
             T_out=self._look_up("T", h=h_2, p=p_2), s_out=self._look_up("s", h=h_2, p=p_2),
             x_out=_quality(self.fluid, h_2, p_2), celsius=_celsius(start["T"]),
             v_out=None if flow is None else self._look_up("v", h=h_2, p=p_2))
@@ -1746,5 +1755,5 @@ class Valve(_Device):
                 ("outlet", f"{_said(self.p_out, 'kPa')}, {_said(self.T_out)}, h = {_said(self.h_out, 'kJ/kg')}")]
         if solution["x_out"] is not None:
             rows.append(("quality at the outlet", f"{solution['x_out']:.4f}"))
-        rows.append(("entropy generated", _said(self.entropy_generated)))
+        rows.append(("entropy generated", _said(self.entropy_generated, "kJ/K/kg")))
         return rows

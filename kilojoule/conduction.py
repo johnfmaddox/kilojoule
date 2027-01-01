@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import styles
+from ._tools import said
 from ._uncertainty import _digits
 from .references import _sources
 from .units import Quantity
@@ -129,6 +130,10 @@ class Transient:
     t: object
     T: object
     grid: "Grid" = field(repr=False)
+
+    def __repr__(self):
+        return (f"Transient({len(self.t)} times from {said(self.t[0])} to {said(self.t[-1])}, "
+                f"{self.grid.nx + 1} x {self.grid.ny + 1} nodes)")
 
     def at(self, i: int, j: int) -> Quantity:
         """One node's temperature at every time
@@ -609,7 +614,7 @@ class Grid:
             raise ValueError("not solved yet: call solve()")
         return self._shaped(self._T)
 
-    def heat_rate(self, where: Boundary | str | Callable) -> Quantity:
+    def heat_rate(self, where: Boundary | str | Sequence[str] | Callable) -> Quantity:
         """The heat passed into the material, per unit depth, at the latest
         solution
 
@@ -623,31 +628,72 @@ class Grid:
             grid.heat_rate(hot)         # 46.154 W/m, into the wall on its left side
             grid.heat_rate("right")     # -46.154 W/m: the same heat leaves to the air on the right
 
-        :param where: a boundary condition; or the nodes and surfaces to add
-            up every boundary condition on, as a side's name or a function of
-            x and y
+        A side's name adds up what the boundary conditions given by side
+        pass in on that side, whether each was given on it alone, in a
+        list or as ``"outside"``. Where two sides of one fixed temperature
+        meet, the node on the corner counts half for each, so the sides of
+        a boundary condition add up to the whole of it.
+
+        :param where: a boundary condition; a side's name or a list of
+            them, as :meth:`fix` takes them, for the boundary conditions
+            given on those sides; or the function of x and y a boundary
+            condition was given with, for that one
         :returns: the heat rate, in W/m; negative when it leaves
+        :raises ValueError: for a side no boundary condition was given on,
+            and for a function none was given with
         """
         if self._T is None:
             raise ValueError("not solved yet: call solve()")
         G, rhs, fixed, terms = self._assemble()
         T = np.where(np.isnan(self._T), 0.0, self._T)
-        boundaries = ([where] if isinstance(where, Boundary)
-                      else [b for b in self._boundaries if _same_where(b.where, where)] or None)
-        if boundaries is None:
-            raise ValueError(f"no boundary was given on {where!r}")
+        named = None  # the sides to add up on; none for one boundary condition, all of it
+        if isinstance(where, Boundary):
+            boundaries = [where]
+        elif callable(where):
+            boundaries = [b for b in self._boundaries if b.where is where]
+            if not boundaries:
+                raise ValueError(f"no boundary was given on {where!r}")
+        else:
+            a, b, _, exposed, side = self._edges()
+            self._side_match(side, where)  # a name that isn't a side's is an error
+            named = _sides(where)
+            boundaries = [one for one in self._boundaries if _sides(one.where) & named]
+            bare = [name for name in ([where] if isinstance(where, str) else where)
+                    if not any(_sides(one.where) & _sides(name) for one in boundaries)]
+            if bare:
+                raise ValueError(f"no boundary was given on {' or '.join(repr(name) for name in bare)}")
         balance = G @ T - rhs  # what each node needs from outside, conduction and sources counted
         total = 0.0
         for boundary in boundaries:
             term = terms[id(boundary)]
             if term[0] == "fixed":
-                total += balance[term[1] == term[2]].sum()
-            elif term[0] == "convection":
-                _, ends, hA, T_inf = term
-                total += (hA * (T_inf - T[ends])).sum()
+                held = term[1] == term[2]
+                if named is None:
+                    total += balance[held].sum()
+                else:  # a node's share: of the boundary's sides it is on, how many are named
+                    own = _sides(boundary.where)
+                    on, of = (self._side_count(sides, a, b, exposed, side)[held] for sides in (own & named, own))
+                    total += (balance[held] * on / of).sum()
+                continue
+            ends = term[1]
+            if named is not None:  # the surfaces on the named sides, each with its two ends
+                edges = self._edge_mask(boundary.where, a, b, exposed, side)
+                ends = ends[np.tile(np.isin(side[edges], sorted(named)), 2)]
+            if term[0] == "convection":
+                total += (term[2] * (term[3] - T[ends])).sum()
             else:
-                total += term[2] * len(term[1])
+                total += term[2] * len(ends)
         return Quantity(total, "W/m")
+
+    def _side_count(self, sides, a, b, exposed, side):
+        """For each node, how many of `sides` it is on"""
+        count = np.zeros((self.ny + 1) * (self.nx + 1))
+        for name in sides:
+            on = np.zeros(count.shape, bool)
+            chosen = exposed & (side == name)
+            on[a[chosen]] = on[b[chosen]] = True
+            count += on
+        return count
 
     # ------------------------------------------------------------ transient
 
@@ -785,11 +831,14 @@ class Grid:
         return ax
 
     def __repr__(self):
-        return (f"Grid({self.nx} x {self.ny} elements of {self._length(self.dx):~P}, "
+        return (f"Grid({self.nx} x {self.ny} elements of {said(self._length(self.dx))}, "
                 f"{int(self.nodes.sum())} nodes, {len(self._boundaries)} boundaries)")
 
 
-def _same_where(a, b):
-    if isinstance(a, str) or isinstance(b, str):
-        return a == b
-    return a is b
+def _sides(where):
+    """The sides `where` names, ``"outside"`` as the four it stands for;
+    none for a function of x and y"""
+    if callable(where):
+        return set()
+    names = [where] if isinstance(where, str) else where
+    return {side for name in names for side in (SIDES[:4] if name == "outside" else (name,))}

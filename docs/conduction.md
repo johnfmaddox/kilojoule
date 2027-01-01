@@ -65,7 +65,7 @@ If two `fix` calls pick the same node, the later one holds it.
 | `solve()` | Solves for the steady temperatures and returns them. |
 | `T` | The latest temperatures: a 2-D array, `T[j, i]` at `x[i]`, `y[j]`, as `contourf(x, y, T)` takes it; `nan` where there's no material. In the units of the first temperature given (°C here). |
 | `x`, `y` | The nodes' coordinates, in `dx`'s units. |
-| `boundary.heat_rate` | The heat a boundary passes into the material per unit depth; `fix`, `convection` and `heat_flux` return the boundary. `grid.heat_rate(where)` does the same for every boundary given with that `where`. |
+| `boundary.heat_rate` | The heat a boundary passes into the material per unit depth; `fix`, `convection` and `heat_flux` return the boundary. `grid.heat_rate(where)` adds up the boundaries given on a side or a list of sides, whether each side was given by itself, in a list or as `"outside"`: `grid.heat_rate("right")`. Where two sides of one fixed temperature meet, the node on the corner counts half for each, so the sides of a boundary add up to the whole of it. |
 | `unknown_count` | How many nodes' temperatures are unknown. |
 | `plot(ax=None, levels=None, nodes=True)` | Filled contours of `T`, with the nodes as dots; returns the axes. |
 
