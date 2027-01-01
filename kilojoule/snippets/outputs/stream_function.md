@@ -27,12 +27,14 @@ The velocity, with its components along x and y:
 
 A flow of constant density conserves mass where its velocity has no divergence:
 
+Continuity of a flow of constant density:
+
 \begin{align}
   \frac{ \partial u }{ \partial x } + \frac{ \partial v }{ \partial y } &= 0
 \end{align}
 
 
-Continuity of a flow of constant density. The left side is the rate at which a fluid element's volume grows, for a unit of its volume: the sum of the rates at which it stretches along $x$ and along $y$. A velocity field that satisfies it has a stream function.
+where $u$ is $x$ component of the velocity, $x$ is the position along $x$, $v$ is $y$ component of the velocity, and $y$ is the position along $y$. The left side is the rate at which a fluid element's volume grows, for a unit of its volume: the sum of the rates at which it stretches along $x$ and along $y$. A velocity field that satisfies it has a stream function.
 
 \begin{align}
   \mathrm{div}_{V} &=  \nabla \cdot V  = 0.0\ \frac{1}{\mathrm{s}} 
@@ -40,12 +42,14 @@ Continuity of a flow of constant density. The left side is the rate at which a f
 
 It is zero, so a stream function exists, whose derivatives are the velocity's components:
 
+Stream function:
+
 \begin{align}
   u &= \frac{ \partial \psi }{ \partial y }
 \end{align}
 
 
-Stream function. With $v = -\partial\psi/\partial x$ for the $y$ component, the velocity it gives conserves mass whatever the function is. It is constant along each streamline, and its difference between two streamlines is the volume flow rate between them for a unit of depth.
+where $u$ is $x$ component of the velocity, $\psi$ is the stream function, and $y$ is the position along $y$. With $v = -\partial\psi/\partial x$ for the $y$ component, the velocity it gives conserves mass whatever the function is. It is constant along each streamline, and its difference between two streamlines is the volume flow rate between them for a unit of depth.
 
 \begin{align}
   v &= -\frac{ \partial \psi }{ \partial x }
