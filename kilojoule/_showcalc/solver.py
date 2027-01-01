@@ -4121,10 +4121,13 @@ def _numeric(block, variables, namespace, registry, known, relations=None, trial
             last_error = error
             continue
 
+        beyond = []  # the points where an equation couldn't be worked out, each with its error
+
         def residuals(x):
             try:
                 return differences(sides(x), scales)
-            except Exception:
+            except Exception as error:
+                beyond.append((np.array(x, dtype=float), error))
                 return np.full(n * (1 + both), 1e3)
 
         try:
@@ -4140,12 +4143,21 @@ def _numeric(block, variables, namespace, registry, known, relations=None, trial
             continue
         # A side that is zero (d(theta)/d(x) == 0 at a fin's tip) says nothing
         # of how large the equation's terms are: how far the unknowns move it
-        # does. Only rounding is allowed for: 1e-6 of 300 K would be too much
-        terms = np.max((np.abs(result.jac) @ np.abs(result.x)).reshape(n, 1 + both), axis=1) * scales
+        # does. Only rounding is allowed for: 1e-6 of 300 K would be too much.
+        # Where the search stops at the end of a property's data, the small step
+        # that measures it can't be worked out, and says nothing of that either:
+        # counted, it would let any difference pass
+        moves, stopped = np.abs(result.jac), None
+        for x, error in beyond:
+            moved = np.flatnonzero(x != result.x)
+            if len(moved) == 1 and abs(x - result.x)[moved[0]] <= 1e-6*max(1.0, abs(result.x[moved[0]])):
+                moves[:, moved[0]], stopped = 0.0, error
+        terms = np.max((moves @ np.abs(result.x)).reshape(n, 1 + both), axis=1) * scales
         if all(abs(d) <= max(display.check_tolerance * size, 1e-10 * term, 1e-300) or abs(d) < 1e-12
                for (d, size), term in zip(final, terms)):
             _sources.record_software("SciPy", "solving equations")
             return trials(values_at(result.x)), several
+        last_error = stopped or last_error
     if nowhere is not None:
         return None, _Exact(nowhere)
     if last_error is not None:

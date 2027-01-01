@@ -119,6 +119,25 @@ def test_a_property_call_is_solved_numerically():
     assert unknowns.registry(namespace).solved["T[1]"].method == "numeric"
 
 
+@pytest.mark.parametrize("guess", [3.0, 4.9])
+def test_the_end_of_a_propertys_data_is_no_solution(guess):
+    """A search that can go no further because the data end there hasn't
+    solved the equations. These meet at 5.53 and at -5.43"""
+    def limited(x):
+        if abs(x) > 5:
+            raise ValueError("the data go to 5")
+        return x**2
+
+    namespace = _namespace(limited=limited, x=Unknown(guess=guess), y=Unknown(guess=guess**2))
+    output = _calc("y = limited(x)\ny = 30 + x/10\n", namespace).cell_output
+    assert "**Not solved:**" in output and "the data go to 5" in output
+    assert not {"x", "y"} & set(unknowns.registry(namespace).solved)
+    # where they meet within the data, they're solved
+    namespace = _namespace(limited=limited, x=Unknown(guess=guess), y=Unknown(guess=guess**2))
+    _calc("y = limited(x)\ny = 24 + x/10\n", namespace)
+    assert float(namespace["x"]) == pytest.approx(4.94923, rel=1e-5)
+
+
 def test_symbolic_only_leaves_a_property_call_unsolved():
     kilojoule.setup("thermo", units="kSI", T="degC", quiet=True)
     states = kilojoule.states
