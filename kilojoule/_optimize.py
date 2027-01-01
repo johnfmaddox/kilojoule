@@ -132,7 +132,18 @@ class Front:
 
     def to_pandas(self) -> pd.DataFrame:
         """The front as a pandas DataFrame of numbers, with each column's
-        units in its name: ``"p_2 [kPa]"``"""
+        units in its name: ``"p_2 [kPa]"``::
+
+            c_p, T_1, T_3 = Quantity(1005, "J/kg/K"), Quantity(300, "K"), Quantity(1400, "K")
+            r_p = kj.Design(bounds=(2, 30))       # a gas turbine's pressure ratio
+            front = kj.tradeoff("eta_th = 1 - r_p**(-2/7)", "w_net = c_p*T_3*eta_th - c_p*T_1*(r_p**(2/7) - 1)",
+                                maximize=["eta_th", "w_net"], points=5)
+            table = front.to_pandas()             # 5 rows: a design on each
+            list(table.columns)                   # ['r_p', 'eta_th', 'w_net [kJ/kg]']
+            table["w_net [kJ/kg]"].max()          # 405.87, the most net work, where r_p is 14.8
+
+        :returns: the DataFrame, a row for each design
+        """
         import pandas as pd
 
         data = {}

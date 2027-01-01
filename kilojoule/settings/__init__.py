@@ -114,7 +114,15 @@ class _Notes:
 
 
 def check(path: str | Path, text: str | None = None) -> List[Finding]:
-    """What's wrong with a settings file
+    """What's wrong with a settings file::
+
+        from kilojoule import settings
+
+        text = '[profiles.me325]\\nunits = { system = "metric", T = "degC" }'
+        for finding in settings.check("kilojoule.toml", text):
+            print(finding)
+        # line 2: 'metric' isn't a unit system. The choices are 'SI', 'kSI', 'USCS'.
+        settings.check("kilojoule.toml")   # the file in this folder, as saved: [] if nothing is wrong
 
     It reads a ``kilojoule.toml``, ``bank.toml``, ``problem.toml`` or
     ``grading.toml``, or a course or assignment file.
@@ -588,7 +596,14 @@ class SettingsFile:
 
 
 def files(folder: str | Path | None = None) -> List[SettingsFile]:
-    """The ``kilojoule.toml`` files that apply to a folder's notebooks
+    """The ``kilojoule.toml`` files that apply to a folder's notebooks::
+
+        from kilojoule import settings
+
+        for file in settings.files():   # for the folder the notebook is in
+            print(file.path, [section.name for section in file.sections])
+        # the course's kilojoule.toml, with ['profiles.me325', 'homework'], say
+        settings.files("Homework 3")    # for another folder
 
     :param folder: the folder (default: the one you're working in)
     :returns: the files, the nearest to the folder first and your own
@@ -1180,7 +1195,12 @@ units = { system = "kSI", T = "degC" }
 
 
 def template(own: bool = False) -> str:
-    """The text of a new ``kilojoule.toml``, with its settings explained
+    """The text of a new ``kilojoule.toml``, with its settings explained::
+
+        from kilojoule import settings
+
+        print(settings.template())           # a course's: a profile, with the usual settings
+        print(settings.template(own=True))   # your own: how results look in every notebook
 
     :param own: ``True`` for your own settings file, ``False`` for a
         course's

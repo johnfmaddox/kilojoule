@@ -518,6 +518,17 @@ def check(path: str | Path, *, timeout: float = 300, quiet: bool = False) -> lis
 
     The notebook itself isn't changed.
 
+    For a homework notebook with part (a) done and part (b) still to
+    do::
+
+        from kilojoule.homework import check
+        found = check("HW 3.2 Cooling a plate.ipynb")    # prints the notebook's name, and:
+        #   It runs from the top without an error.
+        #   Answers: 1 of 2 right
+        #     h_bar      7.827 W/K/m²  right
+        #     Qdot_conv                still to do
+        found[0].right    # 1
+
     :param path: the notebook, or a folder of them
     :param timeout: how many seconds a cell may take
     :param quiet: ``True`` doesn't print what it found
@@ -547,6 +558,14 @@ def export(path: str | Path, *, handwork: str | Path | None = None, format: str 
 
     They go in a folder named ``Submission``: the notebook as it ran, and
     a web page or a PDF of it.
+
+    For one notebook, and then for it with the pages of the homework's
+    worksheet that were written on and scanned::
+
+        from kilojoule.homework import export
+        made = export("HW 3.2 Cooling a plate.ipynb")    # prints what check() does, and the files it made
+        [file.name for file in made.files]    # ['HW 3.2 Cooling a plate.ipynb', 'HW 3.2 Cooling a plate.html']
+        made = export("HW 3.2 Cooling a plate.ipynb", handwork="HW 3 pages.pdf")    # this problem's pages go in
 
     :param path: the notebook; or a folder of them, for an assignment,
         whose files all go in one ``Submission`` folder. Notebooks that
@@ -622,6 +641,13 @@ def turn_in(path: str | Path, *, show: bool = True, quiet: bool = False) -> tupl
     to
 
     Nothing is uploaded: you do that on the page, signed in as yourself.
+
+    After :func:`export` has made the files::
+
+        from kilojoule.homework import turn_in
+        files, page = turn_in("HW 3.2 Cooling a plate.ipynb")    # lists the files, opens their folder and the page
+        [file.name for file in files]    # ['HW 3.2 Cooling a plate.html', 'HW 3.2 Cooling a plate.ipynb']
+        page                             # the page's address, as the course gives it
 
     :param path: the notebook, or the assignment's folder, as
         :func:`export` was given it

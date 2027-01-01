@@ -374,7 +374,13 @@ class Calibration:
         return _core.attach(Quantity(converted._magnitude, ""), _core.spread_of(converted))
 
     def __call__(self, reading: Quantity | float | Sequence[float] | np.ndarray) -> Quantity:
-        """The value a reading stands for
+        """The value a reading stands for::
+
+            thermometer = kj.Calibration("linear", [0.0, 1.000], uncertainties=[0.2, 0.005],
+                                         reading_units="degC", units="degC")
+            T_hot = thermometer(Quantity(80, "degC"))      # (80.00 ± 0.45) °C
+            T_hot = thermometer(80)                        # the same: a number is in the reading's units
+            thermometer(Quantity([20, 50, 80], "degC"))    # three readings at once: [20 50 80] °C
 
         :param reading: the reading, or an array of them: a quantity, or
             numbers in the calibration's `reading_units`
@@ -431,6 +437,15 @@ class Calibration:
         points scatter about the fit. With it, from the uncertainty given
         for each point. The readings are taken as they are: an uncertainty
         they have isn't used.
+
+        A pressure transducer's voltage at five known pressures, and the
+        pressure that a later reading stands for::
+
+            volts = Quantity([1.02, 2.01, 2.98, 4.03, 5.00], "V")
+            pressures = Quantity([0, 50, 100, 150, 200], "kPa")
+            transducer = kj.Calibration.fit("linear", volts, pressures, name="transducer")
+            p = transducer(Quantity(3.50, "V"))        # (124.6 ± 1.7) kPa
+            transducer.scatter                         # 1.0976: the points are about 1 kPa off the line
 
         :param form: as for :class:`Calibration`
         :param readings: the instrument's readings at the calibration

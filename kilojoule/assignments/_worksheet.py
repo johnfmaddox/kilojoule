@@ -1025,6 +1025,14 @@ def export_worksheet(notebook: str | Path | None = None, output: str | Path | No
     it: the answer lines' units and the Given's tables come from its
     outputs.
 
+    For a homework problem with parts (a) and (b), and one sheet more
+    for extra work::
+
+        from kilojoule.assignments import export_worksheet
+        sheet = export_worksheet("HW 3.2 Cooling a plate.ipynb", extra=1)
+        print(sheet.report())    # the files written, and the pages: Statement, (a), (b), Extra 1
+        sheet.pdf.name           # 'HW 3.2 Cooling a plate-Worksheet.pdf'
+
     :param notebook: the solution notebook (default: the notebook this runs
         in)
     :param output: the folder to write in (default: ``Instructor/Rubric/`` for

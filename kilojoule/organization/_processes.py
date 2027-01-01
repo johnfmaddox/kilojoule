@@ -118,6 +118,14 @@ class ProcessColumn(Column):
     same entry as ``q["2-3"]``. ``Wdot["comp"]`` is the entry of a process
     named for its equipment. :meth:`net` adds the entries around a cycle.
 
+    The heat transfers of a cycle, and its compressor's power::
+
+        q[2, 3] = Quantity(1200, "kJ/kg")     # heat added from state 2 to state 3
+        q[4, 1] = Quantity(-750, "kJ/kg")     # heat given off from 4 to 1: out is negative
+        q[2, 3]                               # 1200 kJ/kg
+        (1, 2) in q                           # False: no heat transfer from 1 to 2
+        Wdot["comp"] = Quantity(-15, "kW")    # work in is negative
+
     :param property_symbol: the column's name, such as ``"q"``
     :param units: the units its values are kept in (default: the unit
         system's for its name)
@@ -180,6 +188,10 @@ class ProcessColumn(Column):
         back to the first: ``q.cycle(1, 2, 3)`` is ``["1-2", "2-3",
         "3-1"]``
 
+        The four processes of a cycle with four states::
+
+            q.cycle(1, 2, 3, 4)               # ['1-2', '2-3', '3-4', '4-1']
+
         :param *states: the cycle's states, in order
         :returns: the processes' names
         """
@@ -196,6 +208,14 @@ class ProcessColumn(Column):
         Each entry keeps its sign, so heat transfer out is negative. A
         process with no entry adds nothing, and a ``%%kilojoule`` cell
         shows it as a 0 in the sum.
+
+        The net work of a cycle, and its thermal efficiency::
+
+            w[1, 2] = Quantity(-250, "kJ/kg")     # work in, at the compressor
+            w[3, 4] = Quantity(700, "kJ/kg")      # work out, at the turbine
+            q[2, 3] = Quantity(1200, "kJ/kg")     # heat added
+            w_net = w.net(1, 2, 3, 4)             # 450 kJ/kg
+            eta_th = w_net/q[2, 3]                # 0.375
 
         :param *states: the cycle's states, in order; the last process
             goes from the last state back to the first
@@ -390,6 +410,16 @@ class DifferenceColumn(ProcessColumn):
     hand (``Delta_u[1, 2] = q[1, 2] - w[1, 2]``) is kept until both states
     have the property; then their difference replaces it.
 
+    The rise in enthalpy through a compressor, and the work it takes with
+    no heat transfer::
+
+        h[1] = Quantity(300, "kJ/kg")
+        h[2] = Quantity(520, "kJ/kg")
+        Delta_h[1, 2]                     # 220 kJ/kg
+        w[1, 2] = -Delta_h[1, 2]          # -220 kJ/kg: work in is negative
+        h[2] = Quantity(540, "kJ/kg")
+        Delta_h[1, 2]                     # 240 kJ/kg: it follows the states
+
     :param source: the states column it's the change in, by name:
         ``"h"``
     :param units: the units its values are kept in (default: the unit
@@ -548,6 +578,17 @@ class FlowColumn(DifferenceColumn):
     or a flow rate (``mdot_a``, ``mdot_w``, ``mdot``). With each state's
     own amount, ``Delta_U[1, 2]`` is ``m[2]*u[2] - m[1]*u[1]``, as a
     closed system or a tank being filled needs.
+
+    The heat transfer of a mixing chamber, from its streams' enthalpies::
+
+        kj.processes.add("mix", [1, 2], 3)    # two inlets, states 1 and 2, and one outlet
+        mdot[1] = Quantity(2, "kg/s")
+        mdot[2] = Quantity(3, "kg/s")
+        mdot[3] = Quantity(5, "kg/s")
+        h[1] = Quantity(100, "kJ/kg")
+        h[2] = Quantity(400, "kJ/kg")
+        h[3] = Quantity(270, "kJ/kg")
+        Qdot["mix"] = Hdot_out["mix"] - Hdot_in["mix"]    # 1350 kW - 1400 kW = -50 kW
 
     :param name: the column's name, such as ``"Delta_H"``
     :param flow: what it adds up: the value that's weighted, whether by
@@ -735,6 +776,16 @@ class ProcessTable(QuantityTable):
     ``kj.processes[2, 3, "path"] = "isentropic"`` says how it goes.
     :meth:`add` gives a named process its states.
 
+    Three processes of a gas turbine cycle::
+
+        q[2, 3] = Quantity(1200, "kJ/kg")             # heat added from state 2 to state 3
+        w[3, 4] = Quantity(700, "kJ/kg")              # the turbine's work, from 3 to 4
+        kj.processes[3, 4, "path"] = "isentropic"     # how 3 to 4 goes, for a plot
+        kj.processes.add("comp", 1, 2)                # the compressor, named for what it is
+        Wdot["comp"] = Quantity(-15, "kW")
+        kj.processes.rows                             # ['2-3', '3-4', 'comp']
+        kj.processes.display()                        # shows the table
+
     :param properties: the columns to start with, as for
         :class:`QuantityTable`
     :param states: the states table whose states the processes join
@@ -848,6 +899,14 @@ class ProcessTable(QuantityTable):
     def reaction(self, process: str | tuple) -> Reaction | None:
         """The reaction a process was given with :meth:`add`
 
+        A burner that takes in fuel (F) and air (A) and gives off products
+        (P)::
+
+            kj.processes.add("burner", ["F", "A"], "P",
+                             reaction="CH4 + 2 (O2 + 3.76 N2) -> CO2 + 2 H2O + 7.52 N2")
+            kj.processes.reaction("burner")   # Reaction('CH4 + 2 (O2 + 3.76 N2) -> CO2 + 2 H2O + 7.52 N2')
+            kj.processes.reaction((1, 2))     # None: the process from 1 to 2 has no reaction
+
         :param process: the process: ``(2, 3)``, ``"2-3"`` or its name
         :returns: the reaction, or ``None`` if it has none
         """
@@ -930,6 +989,13 @@ class ProcessTable(QuantityTable):
     def streams(self, process: str | tuple) -> tuple[tuple[str, ...], tuple[str, ...]] | None:
         """The states a process joins: its inlets, then its outlets
 
+        A mixing chamber with two inlets, and a process named by its two
+        states::
+
+            kj.processes.add("mix", [1, 2], 3)
+            kj.processes.streams("mix")       # (('1', '2'), ('3',))
+            kj.processes.streams((3, 4))      # (('3',), ('4',))
+
         :param process: the process: ``(2, 3)``, ``"2-3"`` or its name
         :returns: the inlets' names and the outlets' names, such as
             ``(("1", "2"), ("3",))``; ``None`` for a named process that
@@ -944,6 +1010,14 @@ class ProcessTable(QuantityTable):
 
     def state_ids(self, process: str | tuple) -> tuple[str, str] | None:
         """The first and last states of a process
+
+        A compressor from state 1 to state 2, and a mixing chamber, which
+        has two inlets and so no first state::
+
+            kj.processes.add("comp", 1, 2)
+            kj.processes.state_ids("comp")    # ('1', '2')
+            kj.processes.add("mix", [2, 3], 4)
+            kj.processes.state_ids("mix")     # None
 
         :param process: the process: ``(2, 3)``, ``"2-3"`` or its name
         :returns: the two states' names, such as ``("2", "3")``; ``None``
@@ -976,6 +1050,12 @@ class ProcessTable(QuantityTable):
 
         A name that starts with ``Delta_`` makes the change in the states
         column of that name over each process: ``Delta_h`` from ``h``.
+
+        A column for the heat each process loses to the surroundings::
+
+            Qdot_loss = kj.processes.add_property("Qdot_loss", "kW")
+            Qdot_loss[2, 3] = Quantity(1500, "W")
+            Qdot_loss[2, 3]                   # 1.5 kW: converted to the column's units
 
         :param property: the column's name
         :param units: the column's units (default: the unit system's for
@@ -1023,6 +1103,15 @@ class ProcessTable(QuantityTable):
         The table does this itself before it's read or shown. It does
         nothing unless the table fills these columns in, as the one
         ``kj.setup("thermo")`` makes does.
+
+        A compressor's two states and its work, and then the change in
+        enthalpy that the table works out::
+
+            h[1] = Quantity(300, "kJ/kg")
+            h[2] = Quantity(520, "kJ/kg")
+            w[1, 2] = Quantity(-220, "kJ/kg")     # the table now has the process from 1 to 2
+            kj.processes.refresh()
+            "Delta_h" in kj.processes.columns     # True: the column is filled in, and shown
         """
         if not self.differences or self.states_table is None:
             return
@@ -1095,7 +1184,16 @@ class ProcessTable(QuantityTable):
         self._reaction_rows.pop(pid, None)
 
     def clear(self) -> None:
-        """Empty every column, and forget which states each process joins"""
+        """Empty every column, and forget which states each process joins::
+
+            q[2, 3] = Quantity(1200, "kJ/kg")
+            kj.processes.add("comp", 1, 2)
+            len(kj.processes)                 # 2
+            kj.processes.clear()              # to start a problem over
+            len(kj.processes)                 # 0
+
+        The columns stay, with no values in them.
+        """
         for column in self.dict.values():
             column.dict.clear()
             if isinstance(column, DifferenceColumn):
@@ -1105,7 +1203,13 @@ class ProcessTable(QuantityTable):
         self._reaction_rows.clear()
 
     def to_dict(self) -> dict[str, dict[str, Any]]:
-        """The table's values as a dict of dicts
+        """The table's values as a dict of dicts::
+
+            q[2, 3] = Quantity(1200, "kJ/kg")
+            w[3, 4] = Quantity(700, "kJ/kg")
+            values = kj.processes.to_dict()
+            values["w"]["3-4"]                # 700 kJ/kg
+            list(values["q"])                 # ['2-3']: the processes q has a value for
 
         :returns: each column's values by process, by the column's name
         """
@@ -1115,6 +1219,14 @@ class ProcessTable(QuantityTable):
     def to_pandas(self, *args: Any, **kwargs: Any) -> pd.DataFrame:
         """The table as a pandas DataFrame of numbers, with a row for each
         process
+
+        Headings as plain text, to pick a column out by::
+
+            q[2, 3] = Quantity(1200, "kJ/kg")
+            w[3, 4] = Quantity(700, "kJ/kg")
+            df = kj.processes.to_pandas(plainstr=True)
+            list(df.columns)                  # ['q [kJ/kg]', 'w [kJ/kg]']
+            df.loc["2-3", "q [kJ/kg]"]        # 1200.0, a plain number
 
         :param *args: as for :meth:`QuantityTable.to_pandas`
         :param **kwargs: as for :meth:`QuantityTable.to_pandas`
@@ -1127,7 +1239,13 @@ class ProcessTable(QuantityTable):
         return df
 
     def display(self, *args: Any, row: str | tuple | None = None, **kwargs: Any) -> str:
-        """Show the table, or one process's row
+        """Show the table, or one process's row::
+
+            q[2, 3] = Quantity(1200, "kJ/kg")
+            w[3, 4] = Quantity(700, "kJ/kg")
+            kj.processes.display()                    # every process
+            kj.processes.display(row=(2, 3))          # the process from 2 to 3 alone
+            kj.processes.display(caption="Brayton cycle")   # with a caption of your own
 
         :param *args: as for :meth:`QuantityTable.display`
         :param row: a process, to show its row alone: ``(2, 3)``,

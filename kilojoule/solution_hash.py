@@ -91,6 +91,12 @@ def name_and_date(Name: str) -> None:
     """Show a name with the date and the time, as the heading of a
     notebook that's turned in
 
+    In the notebook's first cell, with your own name in place of the
+    placeholder::
+
+        Name = "Jane Student"
+        kj.name_and_date(Name)    # shows Jane Student, and under it the date and the time the cell ran
+
     :param Name: the name to show
     :raises ValueError: if the name is still the placeholder, "Jane Doe"
     """
@@ -478,6 +484,13 @@ def store_solutions(
     check a value against it and can't read the value from it. A name
     with no value, such as the quality of a compressed liquid, is left
     out with a warning, and the others are still stored.
+
+    In the solution notebook, after the cells that find the answers::
+
+        h_bar = Quantity(7.83, "W/m^2/K")
+        Qdot_conv = Quantity(234.8, "W")
+        kj.store_solutions(["h_bar", "Qdot_conv"])    # writes .solution_hashes, and a copy of it in student/
+        kj.check_solutions(["h_bar", "Qdot_conv"])    # what a student's notebook runs: both have a check mark here
 
     :param sol_list: the answers to store: a list of their names, the
         names in one piece of text separated by commas, or a range of a

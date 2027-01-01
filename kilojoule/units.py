@@ -158,7 +158,20 @@ _ADD_NOTE = (
 class AmbiguousTemperatureError(pint.OffsetUnitCalculusError):
     """A value in K (°R), or in units that reduce to K, subtracted from a
     temperature in °C (°F), when kiloJoule can't tell whether it is a
-    temperature or a temperature difference"""
+    temperature or a temperature difference
+
+    The drop in temperature through a wall is a difference, and
+    ``.to("delta_degC")`` says so::
+
+        T_s = Quantity(80, "degC")                        # the wall's hot side
+        drop = Quantity(2, "kW")*Quantity(5, "K/kW")      # the heat flow times the wall's resistance: 10 K
+        T_s - drop
+        # AmbiguousTemperatureError: ... 80 °C − 10 K: kiloJoule can't tell whether 10 K is a
+        # temperature or a temperature difference. ...
+        T_s - drop.to("delta_degC")                       # 70 °C
+
+    The message gives the result read each way, and how to write each.
+    """
 
 
 def _ambiguous_subtraction(offset, other):

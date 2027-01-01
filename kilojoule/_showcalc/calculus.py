@@ -667,7 +667,15 @@ _DIFFERENTIAL = ("a differential is divided by another to make a derivative: kj.
 
 def d(x: Any, n: int = 1) -> Differential:
     """A differential, to write a derivative with: ``kj.d(T)/kj.d(t)`` is
-    dT/dt, and ``kj.d(T, 2)/kj.d(t)**2`` is the second derivative
+    dT/dt, and ``kj.d(T, 2)/kj.d(t)**2`` is the second derivative::
+
+        %%kilojoule --solve
+        m, c_p, UA = Quantity(1, "kg"), Quantity(4200, "J/kg/K"), Quantity(7, "W/K")    # hot water, cooling
+        T_inf, T_0 = Quantity(20, "degC"), Quantity(90, "degC")
+        t = kj.Variable("min")
+        T = Unknown("degC", of=t)
+        m*c_p*kj.d(T)/kj.d(t) == -UA*(T - T_inf)      # its energy balance
+        T(Quantity(0, "min")) == T_0                  # solved: T(t) = 20 + 70 exp(-0.1 t) °C, t in min
 
     It's shown with an upright d, which the ``display.differential``
     setting changes.
@@ -723,7 +731,16 @@ def derivative(of: Quantity | SolvedFunction | Indexed, variable: Quantity | Ind
 
 def at(f: Any, *args: Any, **point: Any) -> Any:
     """A function, or a derivative, at one point, as a boundary condition
-    needs: ``kj.at(kj.d(T)/kj.d(x), x=L)``
+    needs: ``kj.at(kj.d(T)/kj.d(x), x=L)``::
+
+        %%kilojoule --solve
+        k, qdot, L = Quantity(15, "W/m/K"), Quantity(60, "kW/m^3"), Quantity(20, "mm")    # half a heated plate
+        h, T_inf = Quantity(50, "W/m^2/K"), Quantity(25, "degC")
+        x = kj.Variable("mm")
+        T = Unknown("degC", of=x)
+        k*kj.d(T, 2)/kj.d(x)**2 + qdot == 0
+        kj.at(kj.d(T)/kj.d(x), x=Quantity(0, "mm")) == 0       # no heat crosses the middle of the plate
+        -k*kj.at(kj.d(T)/kj.d(x), x=L) == h*(T(L) - T_inf)     # solved: T(x) = 49.8 - 0.002 x² °C, x in mm
 
     For a field, give a value of each coordinate, ``kj.at(q, x=L,
     y=0*m)``, or arrays of them. It's shown as the function with a bar

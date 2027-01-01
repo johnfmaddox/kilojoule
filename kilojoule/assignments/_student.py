@@ -1152,6 +1152,13 @@ def export_student(notebook: str | Path | None = None, output: str | Path | None
 
     Reads the notebook as saved on disk, so save it first.
 
+    For a homework problem's solution::
+
+        from kilojoule.assignments import export_student
+        made = export_student("HW 3.2 Cooling a plate.ipynb")
+        print(made.report())    # each cell kept or removed and why, and the cell added for each part's answers
+        made.path               # the student version: student/HW 3.2 Cooling a plate.ipynb, beside the solution
+
     :param notebook: the solution notebook (default: the notebook this runs
         in)
     :param output: where to write it: a ``.ipynb`` path, or a folder (default:

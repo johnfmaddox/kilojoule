@@ -207,6 +207,13 @@ def render_rubric(path: str | Path, output: str | Path | None = None, author: st
     assignment manifest (combined on the fly, see :func:`combine_rubrics`),
     a combined rubric, or a copy with scores typed in. The totals are added up when it renders. Needs ``pandoc`` and ``pdflatex`` on ``PATH``.
 
+    For a problem's blank rubric, and for a student's copy of it::
+
+        from kilojoule.rubric import render_rubric
+        pdf, warnings = render_rubric("HW 3.2 Cooling a plate-Rubric.md")
+        pdf.name    # 'HW 3.2 Cooling a plate-Rubric.pdf', written beside it
+        render_rubric("Rubrics_Graded/Roe, Rick-Rubric.md", author="Roe, Rick")    # with the scores typed into it
+
     :param path: the rubric ``.md`` file
     :param output: PDF path (default: `path` with ``.pdf``)
     :param author: student name for the header, such as ``"Last, First"``

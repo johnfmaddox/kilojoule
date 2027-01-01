@@ -647,7 +647,14 @@ class Field:
     def at(self, **point: Any) -> Point:
         """The flow at one point: its velocity, speed, vorticity and
         acceleration there, and its stream function and potential where
-        it has them
+        it has them::
+
+            x, y = kj.Variable("m", name="x"), kj.Variable("m", name="y")
+            a = Quantity(3, "1/s")
+            flow = kj.flow.Field(kj.vector([a*x, -a*y]), kj.Cartesian(x, y))
+            there = flow.at(x=Quantity(2, "m"), y=Quantity(1, "m"))
+            there.V, there.speed        # [6 -3] m/s and 6.7082 m/s
+            print(there)                # every value there, each with its name
 
         :param **point: a value of each coordinate, by the variable's
             name: ``flow.at(x=Quantity(2, "m"), y=Quantity(1, "m"))``
@@ -757,6 +764,13 @@ class Field:
         equations. Otherwise, and always with `within`, they're searched
         for with Newton's method from a grid of starting points in the
         window.
+
+        A uniform stream and a source's flow cancel at one point, ahead
+        of the source::
+
+            flow = kj.flow.uniform(Quantity(10, "m/s")) + kj.flow.source(Quantity(4, "m^2/s"))
+            flow.stagnation_points()            # one point: x = -0.063662 m, y = 0 m
+            flow.stagnation_points(within={"x": (-1, 1), "y": (-1, 1)})     # the same point, by searching a window
 
         :param within: the window to search, a range for each coordinate
             by its name: ``{"x": (-2, 2), "y": (-2, 2)}``, in the
@@ -927,7 +941,14 @@ class Field:
 
     def streamline(self, t: Any = None, **point: Any) -> Streamline:
         """The streamline through a point: the curve that has the
-        velocity's direction everywhere, at one instant
+        velocity's direction everywhere, at one instant::
+
+            x, y = kj.Variable("m", name="x"), kj.Variable("m", name="y")
+            a = Quantity(3, "1/s")
+            flow = kj.flow.Field(kj.vector([a*x, -a*y]), kj.Cartesian(x, y))
+            line = flow.streamline(x=Quantity(2, "m"), y=Quantity(1, "m"))
+            line.psi                    # 6 m²/s
+            line.equation               # one branch, 2/x in meters: the curve y = 2/x
 
         :param t: the time, for a flow that changes with it
         :param **point: a value of each coordinate, by the variable's name
@@ -945,6 +966,16 @@ class Field:
         The particle's position is followed through the changing velocity
         with a Runge-Kutta method.
 
+        In a stream whose cross velocity swings back and forth, the
+        particle that starts at the origin::
+
+            x, y, t = kj.Variable("m", name="x"), kj.Variable("m", name="y"), kj.Variable("s", name="t")
+            V = kj.vector([Quantity(1, "m/s"), Quantity(1, "m/s")*sin(Quantity(2, "1/s")*t)])
+            flow = kj.flow.Field(V, kj.Cartesian(x, y), time=t)
+            path = flow.pathline((Quantity(0, "s"), Quantity(2, "s")), x=Quantity(0, "m"), y=Quantity(0, "m"))
+            path.x, path.y              # its points, two arrays, to plot
+            path.x[-1], path.y[-1]      # where it is at 2 s: 2 m and 0.82682 m
+
         :param t: when the particle is at the point and how long it is
             followed: ``(t_0, t_1)``, two quantities
         :param **point: where it is at t_0, a value of each coordinate
@@ -959,6 +990,16 @@ class Field:
         Each of `n` particles let out at even times between ``t_0`` and
         ``t_1`` is followed to ``t_1`` with a Runge-Kutta method.
 
+        Dye let out at the origin of a stream whose cross velocity swings
+        back and forth, as it lies 2 s after it starts::
+
+            x, y, t = kj.Variable("m", name="x"), kj.Variable("m", name="y"), kj.Variable("s", name="t")
+            V = kj.vector([Quantity(1, "m/s"), Quantity(1, "m/s")*sin(Quantity(2, "1/s")*t)])
+            flow = kj.flow.Field(V, kj.Cartesian(x, y), time=t)
+            streak = flow.streakline((Quantity(0, "s"), Quantity(2, "s")), x=Quantity(0, "m"), y=Quantity(0, "m"))
+            streak.x, streak.y              # its 60 points, two arrays, to plot
+            streak.x[-1], streak.y[-1]      # the oldest dye, let out at 0 s: at 2 m and 0.82682 m
+
         :param t: from when the fluid is let out, and when the line is
             seen: ``(t_0, t_1)``, two quantities
         :param n: how many particles make the line
@@ -971,7 +1012,14 @@ class Field:
     def flow_rate(self, start: dict, end: dict) -> Quantity:
         """The volume flow rate between two points, for a unit of depth:
         the difference of the stream function, positive for a flow that
-        crosses from left to right of the line from `start` to `end`
+        crosses from left to right of the line from `start` to `end`::
+
+            x, y = kj.Variable("m", name="x"), kj.Variable("m", name="y")
+            a = Quantity(3, "1/s")
+            flow = kj.flow.Field(kj.vector([a*x, -a*y]), kj.Cartesian(x, y))
+            on_wall = {"x": Quantity(2, "m"), "y": Quantity(0, "m")}
+            above = {"x": Quantity(2, "m"), "y": Quantity(1, "m")}
+            flow.flow_rate(on_wall, above)      # 6 m²/s, toward +x
 
         :param start: the first point, a value of each coordinate by name
         :param end: the second point
@@ -989,6 +1037,16 @@ class Field:
 
         Give a circle, or the corners of a polygon in counterclockwise
         order. The integral is worked out numerically along the curve.
+
+        Fluid that turns as a solid body has the same vorticity
+        everywhere, here 6 1/s::
+
+            x, y = kj.Variable("m", name="x"), kj.Variable("m", name="y")
+            omega = Quantity(3, "1/s")
+            flow = kj.flow.Field(kj.vector([-omega*y, omega*x]), kj.Cartesian(x, y))
+            flow.circulation(radius=Quantity(1, "m"))       # 18.85 m²/s: 6 1/s times the circle's area
+            square = [{"x": Quantity(a, "m"), "y": Quantity(b, "m")} for a, b in [(0, 0), (1, 0), (1, 1), (0, 1)]]
+            flow.circulation(points=square)                 # 6 m²/s: 6 1/s times 1 m²
 
         :param center: the circle's center, a value of each coordinate
             (default: the origin)
@@ -1057,6 +1115,16 @@ class Field:
         integrating ``∇p = -ρa``, if a pressure exists that balances the
         acceleration.
 
+        The pressure around a stagnation point in water, above the
+        pressure at that point::
+
+            x, y = kj.Variable("m", name="x"), kj.Variable("m", name="y")
+            a = Quantity(3, "1/s")
+            flow = kj.flow.Field(kj.vector([a*x, -a*y]), kj.Cartesian(x, y))
+            p_gage = flow.pressure(Quantity(1000, "kg/m^3"), at={"x": Quantity(0, "m"), "y": Quantity(0, "m")})
+            p_gage                                                  # -4500.0*x**2 - 4500.0*y**2 Pa
+            kj.at(p_gage, x=Quantity(2, "m"), y=Quantity(1, "m"))   # -22500 Pa
+
         :param rho: the fluid's density
         :param p_ref: the pressure at the reference (default: zero, for a
             gage pressure above the reference's)
@@ -1105,6 +1173,16 @@ class Field:
         pressure above the free stream's over the free stream's dynamic
         pressure: ``1 - (V/V_ref)²``
 
+        Around a cylinder of radius 2 m, a stream and a doublet::
+
+            x, y = kj.Variable("m", name="x"), kj.Variable("m", name="y")
+            xy = kj.Cartesian(x, y)
+            U, R = Quantity(10, "m/s"), Quantity(2, "m")
+            flow = kj.flow.uniform(U, coordinates=xy) + kj.flow.doublet(U*R**2, coordinates=xy)
+            C_p = flow.pressure_coefficient(U)
+            kj.at(C_p, x=Quantity(-2, "m"), y=Quantity(0, "m"))     # 1 at the front, where the flow stops
+            kj.at(C_p, x=Quantity(0, "m"), y=Quantity(2, "m"))      # -3 on top, where the speed is twice the stream's
+
         :param V_ref: the free stream's speed
         :returns: the pressure coefficient, a field
         """
@@ -1124,6 +1202,13 @@ class Field:
         pressure on the circle and the momentum carried through it,
         integrated numerically around it. The flow is steady, without
         friction and without vorticity, so the pressure is Bernoulli's.
+
+        A vortex in a stream of air is pushed across the stream, and not
+        along it::
+
+            flow = kj.flow.uniform(Quantity(10, "m/s")) + kj.flow.vortex(Quantity(-25, "m^2/s"))
+            flow.force(Quantity(1.2, "kg/m^3"), radius=Quantity(1, "m"))
+            # [-5.5806e-15 300] N/m: no drag, to rounding, and a lift of 300 N/m
 
         :param rho: the fluid's density
         :param radius: the circle's radius: any circle that holds the body
@@ -1157,7 +1242,11 @@ class Field:
 
     def polar(self, r: Any = None, theta: Any = None) -> Field:
         """The same flow in polar coordinates about the origin: its
-        components along r and θ, as functions of r and θ
+        components along r and θ, as functions of r and θ::
+
+            flow = kj.flow.source(Quantity(4, "m^2/s"))
+            around = flow.polar()
+            around.V_r, around.V_theta      # 0.636619772367582/r m/s and 0 m/s: straight out, at m/(2 pi r)
 
         :param r: the variable for r (default: one named r, in the
             lengths' units)
@@ -1198,7 +1287,12 @@ class Field:
 
     def cartesian(self, x: Any = None, y: Any = None) -> Field:
         """The same flow in Cartesian coordinates: its components along x
-        and y, as functions of x and y
+        and y, as functions of x and y::
+
+            r, theta = kj.Variable("m", name="r"), kj.Variable("rad", name="theta")
+            omega = Quantity(3, "1/s")
+            flow = kj.flow.Field(kj.vector([Quantity(0, "m/s"), omega*r]), kj.Cylindrical(r, theta))
+            flow.cartesian().V          # [-3*y 3*x] m/s: fluid that turns as a solid body
 
         :param x: the variable for x (default: one named x, in the
             lengths' units)
@@ -1313,7 +1407,11 @@ class Field:
     def plot(self, x: tuple | None = None, y: tuple | None = None, **options: Any) -> Any:
         """Draw the flow in a window: its streamlines, its stagnation
         points and the streamlines through them, and any of the velocity
-        vectors and filled contours of a field
+        vectors and filled contours of a field::
+
+            flow = kj.flow.uniform(Quantity(10, "m/s")) + kj.flow.source(Quantity(4, "m^2/s"))
+            flow.plot(x=(-0.4, 0.8), y=(-0.4, 0.4))     # the streamlines, and the half body they divide off
+            flow.plot(x=(-0.4, 0.8), y=(-0.4, 0.4), streamlines=11, vectors=True, color="speed")
 
         :param x: the window's range of x, ``(low, high)``, in the
             lengths' units or as quantities
@@ -1333,6 +1431,15 @@ class Field:
 
         In a ``%%kilojoule`` cell, a line that ends in the field shows
         them all, with the stages that line shows.
+
+        For the stream function of the flow toward a wall at a
+        stagnation point::
+
+            x, y = kj.Variable("m", name="x"), kj.Variable("m", name="y")
+            a = Quantity(3, "1/s")
+            flow = kj.flow.Field(kj.vector([a*x, -a*y]), kj.Cartesian(x, y))
+            print(flow.steps("psi").source)     # the lines, to copy into a %%kilojoule cell
+            flow.steps("psi")                   # as a cell's last line: those lines, worked out and shown
 
         :param what: ``"psi"`` (the stream function), ``"vorticity"``,
             ``"phi"`` (the velocity potential), ``"acceleration"`` or
@@ -1355,7 +1462,13 @@ class Field:
 
 
 class Point:
-    """A flow at one point: what :meth:`Field.at` gives
+    """A flow at one point: what :meth:`Field.at` gives::
+
+        flow = kj.flow.uniform(Quantity(10, "m/s")) + kj.flow.source(Quantity(4, "m^2/s"))
+        there = flow.at(x=Quantity(0, "m"), y=Quantity(1, "m"))
+        there.V                     # [10 0.63662] m/s
+        there.speed, there.psi      # 10.02 m/s and 11 m²/s
+        print(there)                # every value there, each with its name
 
     :param field: the flow
     :param point: a value of each coordinate, by the variable's name
@@ -1442,7 +1555,15 @@ def _followed(velocity, start, window, direction, closes=True, limit=4000.0, avo
 
 
 class Streamline:
-    """The streamline through a point: what :meth:`Field.streamline` gives
+    """The streamline through a point: what :meth:`Field.streamline` gives::
+
+        x, y = kj.Variable("m", name="x"), kj.Variable("m", name="y")
+        a = Quantity(3, "1/s")
+        flow = kj.flow.Field(kj.vector([a*x, -a*y]), kj.Cartesian(x, y))
+        line = flow.streamline(x=Quantity(2, "m"), y=Quantity(1, "m"))
+        line.psi                    # 6 m²/s
+        line.equation               # one branch, 2/x in meters: the curve y = 2/x
+        xs, ys = line.points(x=(0, 4), y=(0, 4))    # its points in a window, to plot
 
     :param field: the flow
     :param point: a value of each coordinate, by the variable's name
@@ -1510,6 +1631,17 @@ class Streamline:
         a stagnation point or closes on itself. With a stream function
         whose values have an uncertainty, each point carries how far the
         streamline moves across the flow.
+
+        In the flow toward a wall at a stagnation point, the streamline
+        through one point::
+
+            x, y = kj.Variable("m", name="x"), kj.Variable("m", name="y")
+            a = Quantity(3, "1/s")
+            flow = kj.flow.Field(kj.vector([a*x, -a*y]), kj.Cartesian(x, y))
+            line = flow.streamline(x=Quantity(2, "m"), y=Quantity(1, "m"))
+            xs, ys = line.points(x=(0, 4), y=(0, 4))
+            xs[0], ys[0]                # where it comes into the window: 0.5 m and 4 m
+            xs[-1], ys[-1]              # where it leaves: 4 m and 0.5 m
 
         :param x: the window's range of x, ``(low, high)``
         :param y: the window's range of y
@@ -1582,7 +1714,14 @@ def _with_band(field, xs, ys, anchor, t=None):
 
 class Pathline:
     """The path of a fluid particle, or a streakline: what
-    :meth:`Field.pathline` and :meth:`Field.streakline` give
+    :meth:`Field.pathline` and :meth:`Field.streakline` give::
+
+        x, y, t = kj.Variable("m", name="x"), kj.Variable("m", name="y"), kj.Variable("s", name="t")
+        V = kj.vector([Quantity(1, "m/s"), Quantity(1, "m/s")*sin(Quantity(2, "1/s")*t)])
+        flow = kj.flow.Field(V, kj.Cartesian(x, y), time=t)
+        path = flow.pathline((Quantity(0, "s"), Quantity(2, "s")), x=Quantity(0, "m"), y=Quantity(0, "m"))
+        path.x, path.y, path.t      # 241 points of the path, and the time at each
+        path.x[-1], path.y[-1]      # where the particle is at 2 s: 2 m and 0.82682 m
 
     :param field: the flow
     :param point: where the particle starts, or where the dye is let out
@@ -1717,7 +1856,11 @@ def _logarithm(square, coordinates):
 
 
 def uniform(U: Any, angle: Any = 0.0, coordinates: Any = None) -> Field:
-    """A uniform stream: the same velocity everywhere
+    """A uniform stream: the same velocity everywhere::
+
+        flow = kj.flow.uniform(Quantity(10, "m/s"), angle=Quantity(30, "deg"))
+        flow.V                      # [8.6603 5] m/s
+        flow.psi                    # -5.0*x + 8.66025403784439*y m²/s
 
     Its stream function is ``U (y cos α - x sin α)`` and its potential
     ``U (x cos α + y sin α)``.
@@ -1745,7 +1888,10 @@ def uniform(U: Any, angle: Any = 0.0, coordinates: Any = None) -> Field:
 
 def source(m: Any, at: Any = None, coordinates: Any = None) -> Field:
     """A line source: fluid leaves a point evenly in every direction of
-    the plane, at the volume flow rate m for a unit of depth
+    the plane, at the volume flow rate m for a unit of depth::
+
+        flow = kj.flow.source(Quantity(4, "m^2/s"), at=(Quantity(1, "m"), Quantity(0, "m")))
+        flow.at(x=Quantity(3, "m"), y=Quantity(0, "m")).V       # [0.31831 0] m/s, away from it: m/(2 pi r) at r = 2 m
 
     Its stream function is ``m θ/(2π)`` and its potential
     ``(m/2π) ln r``, with r and θ measured from the source, and θ
@@ -1774,7 +1920,11 @@ def source(m: Any, at: Any = None, coordinates: Any = None) -> Field:
 
 def sink(m: Any, at: Any = None, coordinates: Any = None) -> Field:
     """A line sink: fluid arrives at a point evenly from every direction
-    of the plane. A source of strength -m
+    of the plane. A source of strength -m::
+
+        flow = kj.flow.sink(Quantity(4, "m^2/s"))
+        flow.at(x=Quantity(2, "m"), y=Quantity(0, "m")).V       # [-0.31831 0] m/s, toward the sink
+        drain = flow + kj.flow.vortex(Quantity(10, "m^2/s"))    # with a vortex: the swirl over a drain
 
     :param m: its strength, the volume flow rate it takes for a unit of
         depth (m²/s)
@@ -1788,7 +1938,11 @@ def sink(m: Any, at: Any = None, coordinates: Any = None) -> Field:
 
 def vortex(Gamma: Any, at: Any = None, coordinates: Any = None) -> Field:
     """A free vortex: fluid circles a point at a speed that falls as
-    1/r, with no vorticity anywhere but at the point
+    1/r, with no vorticity anywhere but at the point::
+
+        flow = kj.flow.vortex(Quantity(10, "m^2/s"))
+        flow.at(x=Quantity(2, "m"), y=Quantity(0, "m")).V       # [0 0.79577] m/s, counterclockwise: Gamma/(2 pi r)
+        flow.circulation(radius=Quantity(1, "m"))               # 10 m²/s, around any circle that holds it
 
     Its stream function is ``-(Γ/2π) ln r`` and its potential
     ``Γ θ/(2π)``, with r and θ measured from the vortex.
@@ -1815,7 +1969,12 @@ def vortex(Gamma: Any, at: Any = None, coordinates: Any = None) -> Field:
 
 def doublet(K: Any, at: Any = None, angle: Any = 0.0, coordinates: Any = None) -> Field:
     """A doublet: a source and a sink of equal strength brought together,
-    their strength growing as their distance shrinks
+    their strength growing as their distance shrinks::
+
+        U, R = Quantity(10, "m/s"), Quantity(2, "m")
+        flow = kj.flow.uniform(U) + kj.flow.doublet(U*R**2)     # the flow around a cylinder of radius 2 m
+        flow.stagnation_points()                                # x = -2 m and x = 2 m, its front and its back
+        flow.at(x=Quantity(0, "m"), y=Quantity(2, "m")).V       # [20 0] m/s on top: twice the stream's speed
 
     Its stream function is ``-K sin θ/r`` and its potential
     ``K cos θ/r``, with r and θ measured from the doublet and from its
@@ -1853,7 +2012,11 @@ def doublet(K: Any, at: Any = None, angle: Any = 0.0, coordinates: Any = None) -
 
 def corner(A: Any, n: float = 2, r_ref: Any = None, coordinates: Any = None) -> Field:
     """The flow in a corner: the potential flow between two walls that
-    meet at the angle π/n, one of them along the x axis
+    meet at the angle π/n, one of them along the x axis::
+
+        flow = kj.flow.corner(Quantity(3, "m^2/s"), n=2)        # between walls at a right angle
+        flow.psi                                                # 6*x*y m²/s
+        flow.plot(x=(0, 2), y=(0, 2))
 
     Its stream function is ``A (r/r_ref)ⁿ sin nθ`` and its potential
     ``A (r/r_ref)ⁿ cos nθ``. With n = 2 it is the flow toward a wall at a
@@ -1918,7 +2081,17 @@ class _Body(Field):
         raise NotImplementedError
 
     def table(self) -> str:
-        """The body's dimensions, as text to print"""
+        """The body's dimensions, as text to print::
+
+            nose = kj.flow.HalfBody(U=Quantity(10, "m/s"), m=Quantity(4, "m^2/s"))
+            print(nose.table())         # b = 0.063662 m, width far downstream = 0.4 m
+            oval = kj.flow.Oval(U=Quantity(5, "m/s"), m=Quantity(8, "m^2/s"), a=Quantity(1, "m"))
+            print(oval.table())         # length = 2.4571 m, width = 1.0912 m
+            cylinder = kj.flow.Cylinder(U=Quantity(10, "m/s"), R=Quantity(2, "m"), Gamma=Quantity(-50, "m^2/s"))
+            print(cylinder.table())     # radius = 2 m, doublet strength = 40 m³/s, circulation = -50 m²/s
+
+        :returns: the text, a line for each dimension
+        """
         return "\n".join([repr(self)] + [f"{name} = {_said(value)}" for name, value in self._rows()])
 
     def _repr_html_(self):
@@ -1976,7 +2149,11 @@ class HalfBody(_Body):
 
     def surface(self, theta: Any) -> Quantity:
         """The distance from the source to the body's surface at an
-        angle, measured from the downstream direction
+        angle, measured from the downstream direction::
+
+            nose = kj.flow.HalfBody(U=Quantity(10, "m/s"), m=Quantity(4, "m^2/s"))
+            nose.surface(Quantity(90, "deg"))       # 0.1 m, straight above the source
+            nose.surface(Quantity(45, "deg"))       # 0.21213 m
 
         :param theta: the angle, a quantity in degrees or radians, between
             0 and 180° (and the same below the centerline)
@@ -1987,7 +2164,11 @@ class HalfBody(_Body):
 
     def steps(self, what: str = "body") -> Steps:
         """How the body's dimensions are reached, as the lines of a
-        ``%%kilojoule`` cell that find them by hand
+        ``%%kilojoule`` cell that find them by hand::
+
+            nose = kj.flow.HalfBody(U=Quantity(10, "m/s"), m=Quantity(4, "m^2/s"))
+            print(nose.steps().source)      # the lines, to copy into a %%kilojoule cell
+            nose.steps()                    # as a cell's last line: those lines, worked out and shown
 
         :param what: ``"body"``, or a result of the field, as
             :meth:`Field.steps` takes them
@@ -2058,7 +2239,11 @@ class Oval(_Body):
 
     def steps(self, what: str = "body") -> Steps:
         """How the oval's dimensions are reached, as the lines of a
-        ``%%kilojoule`` cell that find them by hand
+        ``%%kilojoule`` cell that find them by hand::
+
+            oval = kj.flow.Oval(U=Quantity(5, "m/s"), m=Quantity(8, "m^2/s"), a=Quantity(1, "m"))
+            print(oval.steps().source)      # the lines, to copy into a %%kilojoule cell
+            oval.steps()                    # as a cell's last line: those lines, worked out and shown
 
         :param what: ``"body"``, or a result of the field, as
             :meth:`Field.steps` takes them
@@ -2122,7 +2307,11 @@ class Cylinder(_Body):
 
     def surface_velocity(self, theta: Any) -> Quantity:
         """The velocity along the surface at an angle, positive
-        counterclockwise
+        counterclockwise::
+
+            cylinder = kj.flow.Cylinder(U=Quantity(10, "m/s"), R=Quantity(2, "m"), Gamma=Quantity(-50, "m^2/s"))
+            cylinder.surface_velocity(Quantity(90, "deg"))      # -23.979 m/s on top: clockwise, with the circulation
+            cylinder.surface_velocity(Quantity(-90, "deg"))     # 16.021 m/s underneath, against it
 
         :param theta: the angle around the cylinder from the downstream
             direction, a quantity in degrees or radians
@@ -2133,7 +2322,11 @@ class Cylinder(_Body):
 
     def surface_pressure_coefficient(self, theta: Any) -> Quantity:
         """The pressure coefficient on the surface at an angle, on the
-        stream's dynamic pressure
+        stream's dynamic pressure::
+
+            cylinder = kj.flow.Cylinder(U=Quantity(10, "m/s"), R=Quantity(2, "m"), Gamma=Quantity(-50, "m^2/s"))
+            cylinder.surface_pressure_coefficient(Quantity(90, "deg"))      # -4.7499 on top
+            cylinder.surface_pressure_coefficient(Quantity(-90, "deg"))     # -1.5668 underneath: less suction there
 
         :param theta: the angle around the cylinder from the downstream
             direction, a quantity in degrees or radians
@@ -2160,7 +2353,10 @@ class Cylinder(_Body):
     def lift(self, rho: Any) -> Quantity:
         """The lift on the cylinder for a unit of its length, toward +y,
         by the Kutta-Joukowski theorem. A potential flow puts no drag on
-        it
+        it::
+
+            cylinder = kj.flow.Cylinder(U=Quantity(10, "m/s"), R=Quantity(2, "m"), Gamma=Quantity(-50, "m^2/s"))
+            cylinder.lift(Quantity(1.2, "kg/m^3"))      # (600 ± 28) N/m in air
 
         :param rho: the fluid's density
         :returns: the lift for a unit of length
@@ -2170,7 +2366,11 @@ class Cylinder(_Body):
 
     def steps(self, what: str = "body") -> Steps:
         """How the cylinder's flow is reached, as the lines of a
-        ``%%kilojoule`` cell that find it by hand
+        ``%%kilojoule`` cell that find it by hand::
+
+            cylinder = kj.flow.Cylinder(U=Quantity(10, "m/s"), R=Quantity(2, "m"), Gamma=Quantity(-50, "m^2/s"))
+            print(cylinder.steps().source)      # the lines, to copy into a %%kilojoule cell
+            cylinder.steps()                    # as a cell's last line: those lines, worked out and shown
 
         :param what: ``"body"``, or a result of the field, as
             :meth:`Field.steps` takes them

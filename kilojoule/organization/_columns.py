@@ -88,6 +88,15 @@ class Column:
     them in °C or °F: ``T[1]`` is then 303.15 K, shown as 30 °C, so
     ``T[2]/T[1]`` needs no conversion.
 
+    A table makes its own columns. One more, for each state's altitude::
+
+        Alt = kj.states.add_property("Alt", "ft")
+        Alt[1] = Quantity(1200, "m")
+        Alt[1]                            # 3937 ft: converted to the column's units
+        Alt[2] = 5000                     # a plain number is in the column's units
+        2 in Alt                          # True
+        max(Alt)                          # 5000 ft
+
     :param property_symbol: the column's name, such as ``"T"``
     :param units: the units its values are kept in (default: the unit
         system's for its name)
@@ -134,6 +143,15 @@ class Column:
         A temperature column always holds absolute temperatures: with
         ``"degC"`` it keeps K and shows °C, and with ``"degF"`` it keeps
         °R and shows °F.
+
+        A table in kPa and °C, changed to psi and °F::
+
+            p[1] = Quantity(100, "kPa")
+            T[1] = Quantity(30, "degC")
+            p.set_units("psi")
+            p[1]                          # 14.504 psi
+            T.set_units("degF")
+            T[1]                          # 545.67 °R, which the table shows as 86 °F
 
         :param units: the units (default: the unit system's for the
             column's name; for a name it doesn't know, values are kept as
@@ -444,6 +462,15 @@ class ColumnRange:
     ``KeyError``, as ``h[3]`` does. ``kj.Summary`` and
     ``kj.check_solutions`` take one in place of a list of names:
     ``kj.Summary(h[1:4])`` shows ``h[1]`` to ``h[4]``.
+
+    The enthalpies of three states of a cycle::
+
+        h[1] = Quantity(250, "kJ/kg")
+        h[2] = Quantity(420, "kJ/kg")
+        h[3] = Quantity(1500, "kJ/kg")
+        max(h[1:3])                       # 1500 kJ/kg
+        len(h[2:])                        # 2: from state 2 to the last one
+        kj.Summary(h[1:3])                # shows h[1], h[2] and h[3]
 
     :param column: the column
     :param states: the states' names, in order

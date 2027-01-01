@@ -184,7 +184,12 @@ def _has(cls: type) -> frozenset:
 
 def canonical(name: str, aliases: dict[str, str | None] | None = None,
               among: Collection[str] | None = None) -> str | None:
-    """The full name of the property that a name stands for
+    """The full name of the property that a name stands for::
+
+        kj.aliases.canonical("k")              # 'thermal_conductivity', by its symbol
+        kj.aliases.canonical("cp")             # 'isobaric_specific_heat', another spelling
+        kj.aliases.canonical("conductivity")   # 'thermal_conductivity', a shortcut
+        kj.aliases.canonical("k", aliases={"k": "heat_capacity_ratio"})   # 'heat_capacity_ratio'
 
     A name is looked up in this order: a full name, the object's own
     shortcuts, the notebook's shortcuts, the nomenclature's symbols and
@@ -217,7 +222,13 @@ def canonical(name: str, aliases: dict[str, str | None] | None = None,
 
 
 def set(**shortcuts: str | None) -> None:  # noqa: A001 -- aliases.set(...) reads as intended
-    """Set shortcuts for every property object in the notebook
+    """Set shortcuts for every property object in the notebook::
+
+        kj.aliases.set(lam="thermal_conductivity")
+        air = kj.realfluid.Properties("Air")
+        T_1 = Quantity(300, "K")
+        p_1 = Quantity(1, "atm")
+        air.lam(T=T_1, p=p_1)   # 0.0264 W/(m K), as air.thermal_conductivity(...) gives
 
     ``kj.aliases.set(conductivity="electrical_conductivity")`` makes
     ``conductivity`` the electrical conductivity, and
@@ -240,13 +251,25 @@ def set(**shortcuts: str | None) -> None:  # noqa: A001 -- aliases.set(...) read
 
 
 def reset() -> None:
-    """Put kiloJoule's own shortcuts back (:data:`DEFAULTS`)"""
+    """Put kiloJoule's own shortcuts back (:data:`DEFAULTS`)::
+
+        kj.aliases.set(lam="thermal_conductivity")
+        kj.aliases.reset()
+        kj.aliases.current()   # conductivity and emissivity only: lam is gone
+
+    ``kj.setup()`` does this each time it runs.
+    """
     _session.clear()
     _session.update(DEFAULTS)
 
 
 def current() -> dict[str, str]:
-    """The shortcuts in effect in the notebook
+    """The shortcuts in effect in the notebook::
+
+        kj.aliases.set(lam="thermal_conductivity")
+        kj.aliases.current()
+        # {'conductivity': 'thermal_conductivity',
+        #  'emissivity': 'total_hemispherical_emissivity', 'lam': 'thermal_conductivity'}
 
     :returns: each shortcut's full name, by shortcut
     """

@@ -556,7 +556,11 @@ def _write(pages: List[ScanPage], path: Path, pypdf, readers: dict) -> None:
 
 def sort_scans(scans: PathLike | Sequence[PathLike], maps: Any, output: Optional[PathLike] = None, stack: bool = False,
                dpi: int = 200, blank: float = 0.0002, write: bool = True) -> ScanSort:
-    """Sort scanned worksheets by their QR codes, one PDF per student
+    """Sort scanned worksheets by their QR codes, one PDF per student::
+
+        from kilojoule.assignments import sort_scans
+        result = sort_scans(["Scans/Doe, Jane.pdf", "Scans/Roe, Rick.pdf"], maps="HW 3-Worksheet.json")
+        print(result.report())    # each student's PDF, in Scans/sorted, with its pages missing, added or guessed
 
     :param scans: a scanned PDF, or a list of them
     :param maps: the worksheets' page maps: a ``-Worksheet.json``, a student

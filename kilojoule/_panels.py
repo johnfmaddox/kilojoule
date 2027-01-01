@@ -317,7 +317,11 @@ class Panels:
         return self._solution["C_m"]
 
     def lift(self, rho: Any) -> Quantity:
-        """The lift for a unit of span, at right angles to the stream
+        """The lift for a unit of span, at right angles to the stream::
+
+            x, y = kj.flow.naca4("2412", n=160, chord=Quantity(1, "m"))
+            wing = kj.flow.Panels(x, y, U=Quantity(40, "m/s"), alpha=Quantity(4, "deg"))
+            wing.lift(Quantity(1.2, "kg/m^3"))      # (708 ± 33) N/m in air
 
         :param rho: the fluid's density
         :returns: the lift for a unit of span
@@ -327,7 +331,12 @@ class Panels:
 
     def velocity(self, x: Any, y: Any) -> Any:
         """The velocity at points of the flow: the stream's plus what
-        every panel gives
+        every panel gives::
+
+            x, y = kj.flow.naca4("2412", n=160, chord=Quantity(1, "m"))
+            wing = kj.flow.Panels(x, y, U=Quantity(40, "m/s"), alpha=Quantity(4, "deg"))
+            u, v = wing.velocity(Quantity(25, "cm"), Quantity(20, "cm"))    # above the wing
+            print(u, v)                                                     # 50.728 m/s 4.1193 m/s
 
         :param x: the points' x, a quantity
         :param y: the points' y
@@ -369,7 +378,12 @@ class Panels:
     def plot(self, x: tuple | None = None, y: tuple | None = None, *, streamlines: int = 25,
              color: str | None = None, ax: Any = None) -> Any:
         """Draw the flow around the body: its streamlines, with the same
-        flow between each two, and the body
+        flow between each two, and the body::
+
+            x, y = kj.flow.naca4("2412", n=160, chord=Quantity(1, "m"))
+            wing = kj.flow.Panels(x, y, U=Quantity(40, "m/s"), alpha=Quantity(4, "deg"))
+            wing.plot()                                                 # the streamlines around the wing
+            wing.plot(x=(-0.4, 1.4), y=(-0.5, 0.5), color="pressure")   # in a window, over the pressure coefficient
 
         Each streamline is followed from the window's edge with a
         Runge-Kutta method.
@@ -444,7 +458,11 @@ class Panels:
     def plot_pressure(self, ax: Any = None) -> Any:
         """Plot the pressure coefficient along the body, with suction up
         as is usual for an airfoil: the upper surface's and the lower's,
-        the lift being the area between them
+        the lift being the area between them::
+
+            x, y = kj.flow.naca4("2412", n=160, chord=Quantity(1, "m"))
+            wing = kj.flow.Panels(x, y, U=Quantity(40, "m/s"), alpha=Quantity(4, "deg"))
+            wing.plot_pressure()        # a curve for the upper surface and one for the lower, against x/c
 
         Where the stream's speed or angle has an uncertainty, each curve
         has its band.
@@ -492,6 +510,13 @@ class Panels:
 
         In a ``%%kilojoule`` cell, a line that ends in the solved body
         shows them, with the stages that line shows.
+
+        For a NACA 2412 airfoil at an angle of attack of 4 degrees::
+
+            x, y = kj.flow.naca4("2412", n=160, chord=Quantity(1, "m"))
+            wing = kj.flow.Panels(x, y, U=Quantity(40, "m/s"), alpha=Quantity(4, "deg"))
+            print(wing.steps().source)      # the lines, to copy into a %%kilojoule cell
+            wing.steps()                    # as a cell's last line: those lines, worked out and shown
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -550,7 +575,21 @@ class Panels:
         return rows
 
     def table(self) -> str:
-        """The solution, as text to print"""
+        """The solution, as text to print::
+
+            x, y = kj.flow.naca4("2412", n=160, chord=Quantity(1, "m"))
+            wing = kj.flow.Panels(x, y, U=Quantity(40, "m/s"), alpha=Quantity(4, "deg"))
+            print(wing.table())
+            # Panels(160 panels, U=40 m/s, alpha=4 deg)
+            # panels = 160
+            # chord = 1 m
+            # circulation = -14.748 m²/s
+            # lift coefficient = 0.73738
+            # moment coefficient about the quarter chord = -0.059799
+            # lowest pressure coefficient = -1.442
+
+        :returns: the text, a line for each result
+        """
         return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
 
     def _repr_html_(self):

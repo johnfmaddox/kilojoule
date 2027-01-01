@@ -404,7 +404,12 @@ def matrix(rows: Any, units: str | None = None) -> Any:
     stiffness matrix has them, in kN/m, kN and kN·m. They must belong
     together, the way a matrix that multiplies a vector needs: the units
     of each row times those of each column. A 0 with no units takes the
-    ones that fit.
+    ones that fit. The forces that give a structure's two joints their
+    displacements, from its stiffness matrix::
+
+        K = kj.matrix([[2, -1], [-1, 2]], "kN/mm")
+        d = kj.vector([2, 1], "mm")
+        F = K @ d                         # [3 0] kN
 
     :param rows: a list of rows, or an array with two dimensions
     :param units: the units of the numbers, and the units to convert
@@ -483,6 +488,13 @@ def _square(matrix, name):
 def inv(matrix: Any) -> Any:
     """The inverse of a matrix, in one over its units
 
+    The displacements of a structure's two joints, from its stiffness
+    matrix and the forces on them::
+
+        K = kj.matrix([[2, -1], [-1, 2]], "kN/mm")
+        F = kj.vector([3, 0], "kN")
+        d = kj.inv(K) @ F                 # [2 1] mm
+
     :param matrix: a square matrix
     :returns: its inverse
     """
@@ -516,6 +528,12 @@ def _inv(matrix):
 def det(matrix: Any) -> Any:
     """The determinant of a matrix, with its units
 
+    A stiffness matrix with a determinant of 0 has no inverse: the
+    structure it stands for isn't held in place. This one's isn't 0::
+
+        K = kj.matrix([[2, -1], [-1, 2]], "kN/mm")
+        kj.det(K)                         # 3 kN²/mm²
+
     :param matrix: a square matrix
     :returns: its determinant
     """
@@ -542,6 +560,11 @@ def norm(vector: Any) -> Any:
     """The length of a vector: the square root of the sum of its elements
     squared
 
+    The size of a force, from its components::
+
+        F = kj.vector([3, 4], "kN")
+        kj.norm(F)                        # 5 kN
+
     :param vector: the vector
     :returns: its length, in its units
     """
@@ -551,6 +574,12 @@ def norm(vector: Any) -> Any:
 
 def dot(a: Any, b: Any) -> Any:
     """The dot product of two vectors
+
+    The work a force does over a displacement::
+
+        F = kj.vector([30, 40], "N")
+        d = kj.vector([2, 1], "m")
+        W = kj.dot(F, d).to("J")          # 100 J
 
     :param a: one vector
     :param b: the other
@@ -563,6 +592,13 @@ def dot(a: Any, b: Any) -> Any:
 
 def cross(a: Any, b: Any) -> Any:
     """The cross product of two vectors of three elements
+
+    The moment of a force about a point, from where the force acts and
+    its components::
+
+        r = kj.vector([400, 300, 0], "mm")
+        F = kj.vector([0, 0, -200], "N")
+        M = kj.cross(r, F).to("N*m")      # [-60 80 0] m⋅N
 
     :param a: the first vector
     :param b: the second

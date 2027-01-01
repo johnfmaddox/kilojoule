@@ -137,6 +137,15 @@ class Cartesian(Coordinates):
     """Cartesian coordinates: ``kj.Cartesian(x, y, z)``, or two or one of
     them for a field that depends on no other
 
+    The heat flux in a plate, from its temperature::
+
+        x, y = kj.Variable("m"), kj.Variable("m")
+        xy = kj.Cartesian(x, y)
+        T = Quantity(300, "K") + Quantity(50, "K/m^2")*x**2 + Quantity(20, "K/m^2")*x*y
+        k = Quantity(15, "W/m/K")
+        q = -k*kj.grad(T, xy)                               # a vector: the flux along x, and along y
+        kj.at(q, x=Quantity(1, "m"), y=Quantity(2, "m"))    # [-2100 -300] W/m² at that point
+
     :param *variables: the independent variables, from ``kj.Variable()``,
         in the system's order
     :param **named: a variable by its coordinate's name, to leave out the
@@ -151,7 +160,13 @@ class Cylindrical(Coordinates):
     """Cylindrical coordinates: ``kj.Cylindrical(r, theta, z)``
 
     For a field that depends on r alone, ``kj.Cylindrical(r)``; on r and
-    z, ``kj.Cylindrical(r, z=z)``.
+    z, ``kj.Cylindrical(r, z=z)``. The temperature in a rod that's heated
+    evenly all through depends on r alone::
+
+        r = kj.Variable("m")
+        rod = kj.Cylindrical(r)
+        T = Quantity(400, "K") - Quantity(20000, "K/m^2")*r**2
+        kj.laplacian(T, rod)              # -80000 K/m², the same at every r
 
     :param *variables: the independent variables, from ``kj.Variable()``,
         in the system's order
@@ -175,7 +190,14 @@ class Spherical(Coordinates):
     """Spherical coordinates: ``kj.Spherical(r, theta, phi)``, with θ the
     angle from the z axis and φ the angle around it
 
-    For a field that depends on r alone, ``kj.Spherical(r)``.
+    For a field that depends on r alone, ``kj.Spherical(r)``. The steady
+    temperature in the wall of a hollow sphere, with no heating in it::
+
+        r = kj.Variable("m")
+        shell = kj.Spherical(r)
+        T = Quantity(300, "K") + Quantity(20, "K*m")/r
+        kj.laplacian(T, shell)            # 0 K/m²: this T satisfies the heat equation
+        kj.grad(T, shell)                 # a vector of one component, -20/r² K/m
 
     :param *variables: the independent variables, from ``kj.Variable()``,
         in the system's order
@@ -376,6 +398,14 @@ def grad(f: Any, coordinates: Coordinates | None = None) -> Any:
     """The gradient of a scalar field, ∇f: a vector with a component for
     each coordinate
 
+    How fast the temperature in a plate changes along x and along y::
+
+        x, y = kj.Variable("m"), kj.Variable("m")
+        xy = kj.Cartesian(x, y)
+        T = Quantity(300, "K") + Quantity(50, "K/m^2")*x**2 + Quantity(20, "K/m^2")*x*y
+        dT = kj.grad(T, xy)                                 # the vector (100 x + 20 y, 20 x), in K/m
+        kj.at(dT, x=Quantity(1, "m"), y=Quantity(2, "m"))   # [140 20] K/m at that point
+
     :param f: the field: an expression of the coordinates' variables
     :param coordinates: the coordinates the field is a function of:
         ``kj.Cartesian(x, y)``, ``kj.Cylindrical(...)`` or
@@ -415,7 +445,14 @@ def div(field: Any, coordinates: Coordinates | None = None) -> Any:
     """The divergence of a vector field, ∇·F: a scalar
 
     Of a tensor field, in Cartesian coordinates, it's the vector
-    ∂σ_ji/∂x_j.
+    ∂σ_ji/∂x_j. A velocity field whose divergence is 0 is one an
+    incompressible fluid can have::
+
+        x, y = kj.Variable("m"), kj.Variable("m")
+        xy = kj.Cartesian(x, y)
+        a = Quantity(3, "1/s")
+        V = kj.vector([a*x, -a*y])        # a flow that meets a wall at y = 0
+        kj.div(V, xy)                     # 0 1/s
 
     :param field: the field: a vector, or a matrix for a tensor field
     :param coordinates: the coordinates the field is a function of:
@@ -475,7 +512,15 @@ def curl(field: Any, coordinates: Coordinates | None = None) -> Any:
     """The curl of a vector field, ∇×F: a vector of three components,
     however many coordinates there are
 
-    For a field in a plane, only the third component isn't 0.
+    For a field in a plane, only the third component isn't 0. A fluid
+    that turns as a solid body does has a curl of twice its rate of
+    rotation::
+
+        x, y = kj.Variable("m"), kj.Variable("m")
+        xy = kj.Cartesian(x, y)
+        omega = Quantity(3, "rad/s")
+        V = kj.vector([-omega*y, omega*x])
+        kj.curl(V, xy)                    # [0 0 6] rad/s
 
     :param field: the field, a vector
     :param coordinates: the coordinates the field is a function of:
@@ -494,7 +539,15 @@ def laplacian(f: Any, coordinates: Coordinates | None = None) -> Any:
     """The Laplacian of a field, ∇²f
 
     Of a scalar it's ∇·∇f. Of a vector it's ∇(∇·F) − ∇×(∇×F), which in
-    Cartesian coordinates is the Laplacian of each component.
+    Cartesian coordinates is the Laplacian of each component. The heat
+    that must be generated in a plate for its temperature to stay as it
+    is::
+
+        x, y = kj.Variable("m"), kj.Variable("m")
+        xy = kj.Cartesian(x, y)
+        T = Quantity(300, "K") - Quantity(50, "K/m^2")*x**2
+        k = Quantity(15, "W/m/K")
+        qdot = -k*kj.laplacian(T, xy)     # 1500 W/m³
 
     :param f: the field: a scalar or a vector
     :param coordinates: the coordinates the field is a function of:

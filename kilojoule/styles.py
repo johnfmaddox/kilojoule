@@ -226,7 +226,12 @@ def _not_one_of(what, value, choices):
 class Style:
     """How a role is highlighted: a mark ahead of the symbol or under
     it, a color, a decoration, any of them together, or none (no
-    highlight)
+    highlight)::
+
+        kj.params["styles.unknown"] = kj.Style(mark="?", color="red")   # a red ? under each unknown
+        kj.params["styles.result"] = kj.Style(decoration="boxed")       # each result in a box
+        kj.params["styles.emphasis"] = kj.Style("yellow", "shaded")     # #[emph] lines highlighted
+        kj.setup("thermo", styles={"unknown": {"mark": "circle"}})      # a style as a dict, in setup
 
     :param color: a color name from :data:`COLORS`, any color as
         ``"#RRGGBB"``, or ``None``; it colors the symbol, and its mark

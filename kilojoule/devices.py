@@ -235,7 +235,19 @@ class _Device:
         raise NotImplementedError
 
     def table(self) -> str:
-        """The solution, as text to print"""
+        """The solution, as text to print
+
+        Each device has its own lines. A compressor's::
+
+            r134a = kj.realfluid.Properties("R134a")
+            compressor = kj.devices.Compressor(r134a)
+            compressor.inlet(p=Quantity(200, "kPa"), x=1)
+            compressor.solve(p_out=Quantity(1, "MPa"), efficiency=0.8, m_dot=Quantity(0.05, "kg/s"))
+            print(compressor.table())       # "Compressor(R134a)", then a line for each result:
+                                            # "inlet = 200 kPa, 263.07 K, h = 392.62 kJ/kg", ...
+
+        :returns: the device, then a line for each of its results
+        """
         return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
 
     def _repr_html_(self):
@@ -334,6 +346,15 @@ class Compressor(_Device):
     def inlet(self, **known: Quantity | float) -> Compressor:
         """Say what the fluid is as it enters: two of its properties
 
+        Saturated vapor at 200 kPa, as it leaves a refrigerator's
+        evaporator::
+
+            r134a = kj.realfluid.Properties("R134a")
+            compressor = kj.devices.Compressor(r134a)
+            compressor.inlet(p=Quantity(200, "kPa"), x=1)
+            compressor.T_in.to("degC")      # (-10.0763 ± 0.0051) °C
+            compressor.h_in                 # (392.6 ± 3.9) kJ/kg_R134a
+
         :param known: two of ``T``, ``p``, ``h``, ``s``, ``x``, ``v``,
             ``rho`` and ``u`` that fix the state, such as ``T=`` and
             ``p=``, or ``p=`` and ``x=1`` for saturated vapor
@@ -347,7 +368,17 @@ class Compressor(_Device):
         """Find the outlet state, the work and the power
 
         Give `p_out` or `pressure_ratio`, and one of `efficiency`, `T_out`
-        and `h_out`.
+        and `h_out`. From its efficiency, and then from an outlet measured
+        at 60 °C::
+
+            r134a = kj.realfluid.Properties("R134a")
+            compressor = kj.devices.Compressor(r134a)
+            compressor.inlet(p=Quantity(200, "kPa"), x=1)
+            compressor.solve(p_out=Quantity(1, "MPa"), efficiency=0.8, m_dot=Quantity(0.05, "kg/s"))
+            compressor.T_out.to("degC")     # (53.397 ± 0.073) °C
+            compressor.power_in             # (2.10 ± 0.24) kW
+            compressor.solve(pressure_ratio=5, T_out=Quantity(60, "degC"))
+            compressor.efficiency           # 0.686
 
         :param p_out: the pressure at the outlet
         :param pressure_ratio: in place of that, the outlet pressure over
@@ -446,7 +477,17 @@ class Compressor(_Device):
         calculations
 
         In a ``%%kilojoule`` cell, a line that ends in the solved
-        compressor shows them, with the stages that line shows.
+        compressor shows them, with the stages that line shows. As the last
+        line of any notebook cell the steps are shown too, and their source
+        is the lines themselves::
+
+            r134a = kj.realfluid.Properties("R134a")
+            compressor = kj.devices.Compressor(r134a)
+            compressor.inlet(p=Quantity(200, "kPa"), x=1)
+            compressor.solve(p_out=Quantity(1, "MPa"), efficiency=0.8, m_dot=Quantity(0.05, "kg/s"))
+            compressor.steps()                  # each step with its equation, its numbers and its result, from the
+                                                # inlet's enthalpy to h_e = 434.5 kJ/kg and Wdot_in = 2.10 kW
+            print(compressor.steps().source)    # the 11 lines themselves, to copy into a cell and change
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -526,6 +567,14 @@ class Turbine(_Device):
     def inlet(self, **known: Quantity | float) -> Turbine:
         """Say what the fluid is as it enters: two of its properties
 
+        Steam at 450 °C and 8 MPa, as it leaves a power plant's boiler::
+
+            water = kj.realfluid.Properties("Water")
+            turbine = kj.devices.Turbine(water)
+            turbine.inlet(T=Quantity(450, "degC"), p=Quantity(8, "MPa"))
+            turbine.h_in        # (3273.3 ± 6.5) kJ/kg_water
+            turbine.s_in        # (6.558 ± 0.013) kJ/K/kg_water
+
         :param known: two of ``T``, ``p``, ``h``, ``s``, ``x``, ``v``,
             ``rho`` and ``u`` that fix the state, such as ``T=`` and ``p=``
         :returns: the turbine
@@ -539,7 +588,17 @@ class Turbine(_Device):
         """Find the outlet state, the work and the power
 
         Give `p_out` or `pressure_ratio`, and one of `efficiency`, `T_out`,
-        `h_out` and `x_out`.
+        `h_out` and `x_out`. From its efficiency, and then from an outlet
+        measured at a quality of 0.9::
+
+            water = kj.realfluid.Properties("Water")
+            turbine = kj.devices.Turbine(water)
+            turbine.inlet(T=Quantity(450, "degC"), p=Quantity(8, "MPa"))
+            turbine.solve(p_out=Quantity(10, "kPa"), efficiency=0.87, m_dot=Quantity(20, "kg/s"))
+            turbine.x_out           # 0.853: the steam leaves wet
+            turbine.power_out       # (20826 ± 42) kW
+            turbine.solve(p_out=Quantity(10, "kPa"), x_out=0.9)
+            turbine.efficiency      # 0.776
 
         :param p_out: the pressure at the outlet
         :param pressure_ratio: in place of that, the inlet pressure over
@@ -653,7 +712,17 @@ class Turbine(_Device):
         calculations
 
         In a ``%%kilojoule`` cell, a line that ends in the solved turbine
-        shows them, with the stages that line shows.
+        shows them, with the stages that line shows. As the last line of
+        any notebook cell the steps are shown too, and their source is the
+        lines themselves::
+
+            water = kj.realfluid.Properties("Water")
+            turbine = kj.devices.Turbine(water)
+            turbine.inlet(T=Quantity(450, "degC"), p=Quantity(8, "MPa"))
+            turbine.solve(p_out=Quantity(10, "kPa"), efficiency=0.87, m_dot=Quantity(20, "kg/s"))
+            turbine.steps()                 # each step with its equation, its numbers and its result, from the
+                                            # inlet's enthalpy to x_e = 0.8529 and Wdot_out = 20826 kW
+            print(turbine.steps().source)   # the 12 lines themselves, to copy into a cell and change
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -760,6 +829,15 @@ class Pump(_Device):
     def inlet(self, **known: Quantity | float) -> Pump:
         """Say what the liquid is as it enters: two of its properties
 
+        Saturated liquid at 10 kPa, as it leaves a power plant's
+        condenser::
+
+            water = kj.realfluid.Properties("Water")
+            pump = kj.devices.Pump(water)
+            pump.inlet(p=Quantity(10, "kPa"), x=0)
+            pump.T_in.to("degC")        # (45.8063 ± 0.0049) °C
+            pump.h_in                   # (191.81 ± 0.38) kJ/kg_water
+
         :param known: two of ``T``, ``p``, ``h``, ``s``, ``x``, ``v``,
             ``rho`` and ``u`` that fix the state, such as ``p=`` and
             ``x=0`` for saturated liquid, or ``T=`` and ``p=``
@@ -774,7 +852,17 @@ class Pump(_Device):
         outlet state
 
         Give `p_out` or `pressure_rise`; a pump made with a density takes
-        `pressure_rise`.
+        `pressure_rise`. A power plant's feed pump, with its isentropic
+        work looked up, and then with the water taken as incompressible::
+
+            water = kj.realfluid.Properties("Water")
+            pump = kj.devices.Pump(water)
+            pump.inlet(p=Quantity(10, "kPa"), x=0)
+            pump.solve(p_out=Quantity(8, "MPa"), efficiency=0.85, m_dot=Quantity(20, "kg/s"))
+            pump.w_in           # (9.480 ± 0.019) kJ/kg_water
+            pump.power_in       # (189.61 ± 0.38) kW
+            pump.solve(p_out=Quantity(8, "MPa"), efficiency=0.85, m_dot=Quantity(20, "kg/s"), incompressible=True)
+            pump.power_in       # (189.9310 ± 0.0057) kW
 
         :param efficiency: its efficiency, above 0 and at most 1: the
             isentropic work over the work it takes
@@ -904,7 +992,17 @@ class Pump(_Device):
         shows calculations
 
         In a ``%%kilojoule`` cell, a line that ends in the solved pump
-        shows them, with the stages that line shows.
+        shows them, with the stages that line shows. As the last line of
+        any notebook cell the steps are shown too, and their source is the
+        lines themselves::
+
+            water = kj.realfluid.Properties("Water")
+            pump = kj.devices.Pump(water)
+            pump.inlet(p=Quantity(10, "kPa"), x=0)
+            pump.solve(p_out=Quantity(8, "MPa"), efficiency=0.85, m_dot=Quantity(20, "kg/s"))
+            pump.steps()                    # each step with its equation, its numbers and its result, from the
+                                            # inlet's specific volume to H = 823.1 m and Wdot_in = 189.61 kW
+            print(pump.steps().source)      # the 14 lines themselves, to copy into a cell and change
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -1005,7 +1103,13 @@ class Fan(_Device):
               m_dot: Quantity | None = None) -> Fan:
         """Find the power, and the air's temperature rise
 
-        Give `V_dot` or `m_dot`.
+        Give `V_dot` or `m_dot`. A fan that adds 500 Pa to 2 m³/s of air::
+
+            fan = kj.devices.Fan(rho=Quantity(1.2, "kg/m^3"), c_p=Quantity(1.006, "kJ/kg/K"))
+            fan.solve(pressure_rise=Quantity(500, "Pa"), efficiency=0.6, V_dot=Quantity(2, "m^3/s"))
+            fan.air_power           # 1000 W
+            fan.power_in            # 1666.7 W
+            fan.temperature_rise    # (0.690 ± 0.033) Δ°C
 
         :param pressure_rise: the pressure the fan adds
         :param efficiency: its efficiency, above 0 and at most 1: the power
@@ -1080,7 +1184,15 @@ class Fan(_Device):
         ``%%kilojoule`` cell shows calculations
 
         In a ``%%kilojoule`` cell, a line that ends in the solved fan
-        shows them, with the stages that line shows.
+        shows them, with the stages that line shows. As the last line of
+        any notebook cell the steps are shown too, and their source is the
+        lines themselves::
+
+            fan = kj.devices.Fan(rho=Quantity(1.2, "kg/m^3"), c_p=Quantity(1.006, "kJ/kg/K"))
+            fan.solve(pressure_rise=Quantity(500, "Pa"), efficiency=0.6, V_dot=Quantity(2, "m^3/s"))
+            fan.steps()                     # each step with its equation, its numbers and its result:
+                                            # Wdot_air = 1000 W, Wdot_in = 1666.7 W and Delta_T = 0.690 K
+            print(fan.steps().source)       # the 5 lines themselves, to copy into a cell and change
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -1143,6 +1255,14 @@ class Nozzle(_Device):
     def inlet(self, **known: Quantity | float) -> Nozzle:
         """Say what the fluid is as it enters: two of its properties
 
+        Air at 500 K and 300 kPa::
+
+            air = kj.idealgas.Properties("Air")
+            nozzle = kj.devices.Nozzle(air)
+            nozzle.inlet(T=Quantity(500, "K"), p=Quantity(300, "kPa"))
+            nozzle.h_in         # (230.2 ± 2.0) kJ/kg_a
+            nozzle.s_in         # (0.3013 ± 0.0030) kJ/K/kg_a
+
         :param known: two of ``T``, ``p``, ``h``, ``s``, ``x``, ``v``,
             ``rho`` and ``u`` that fix the state, such as ``T=`` and ``p=``
         :returns: the nozzle
@@ -1154,7 +1274,17 @@ class Nozzle(_Device):
               m_dot: Quantity | None = None) -> Nozzle:
         """Find the outlet's velocity and state
 
-        Give `efficiency` or `V_out`.
+        Give `efficiency` or `V_out`. From its efficiency, and then from a
+        velocity measured at the outlet::
+
+            air = kj.idealgas.Properties("Air")
+            nozzle = kj.devices.Nozzle(air)
+            nozzle.inlet(T=Quantity(500, "K"), p=Quantity(300, "kPa"))
+            nozzle.solve(p_out=Quantity(200, "kPa"), efficiency=0.95, m_dot=Quantity(2, "kg/s"))
+            nozzle.V_out            # 323.31 m/s
+            nozzle.A_out            # (39.86476 ± 0.00015) cm²
+            nozzle.solve(p_out=Quantity(200, "kPa"), V_out=Quantity(310, "m/s"))
+            nozzle.efficiency       # 0.873
 
         :param p_out: the pressure at the outlet
         :param efficiency: its isentropic efficiency, above 0 and at most 1
@@ -1248,7 +1378,17 @@ class Nozzle(_Device):
         calculations
 
         In a ``%%kilojoule`` cell, a line that ends in the solved nozzle
-        shows them, with the stages that line shows.
+        shows them, with the stages that line shows. As the last line of
+        any notebook cell the steps are shown too, and their source is the
+        lines themselves::
+
+            air = kj.idealgas.Properties("Air")
+            nozzle = kj.devices.Nozzle(air)
+            nozzle.inlet(T=Quantity(500, "K"), p=Quantity(300, "kPa"))
+            nozzle.solve(p_out=Quantity(200, "kPa"), efficiency=0.95)
+            nozzle.steps()                  # each step with its equation, its numbers and its result, from the
+                                            # inlet's enthalpy to Vel_e = 323.3 m/s and T_e = 449.0 K
+            print(nozzle.steps().source)    # the 10 lines themselves, to copy into a cell and change
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -1321,6 +1461,14 @@ class Diffuser(_Device):
     def inlet(self, **known: Quantity | float) -> Diffuser:
         """Say what the fluid is as it enters: two of its properties
 
+        Air at 250 K and 60 kPa, as it meets an aircraft engine's intake::
+
+            air = kj.idealgas.Properties("Air")
+            diffuser = kj.devices.Diffuser(air)
+            diffuser.inlet(T=Quantity(250, "K"), p=Quantity(60, "kPa"))
+            diffuser.h_in       # (-22.95 ± 0.48) kJ/kg_a: below the zero its enthalpy is counted from
+            diffuser.s_in       # (0.06242 ± 0.00062) kJ/K/kg_a
+
         :param known: two of ``T``, ``p``, ``h``, ``s``, ``x``, ``v``,
             ``rho`` and ``u`` that fix the state, such as ``T=`` and ``p=``
         :returns: the diffuser
@@ -1331,7 +1479,17 @@ class Diffuser(_Device):
               p_out: Quantity | None = None) -> Diffuser:
         """Find the outlet's pressure and state
 
-        Give `efficiency` or `p_out`.
+        Give `efficiency` or `p_out`. From its efficiency, and then from a
+        pressure measured at the outlet::
+
+            air = kj.idealgas.Properties("Air")
+            diffuser = kj.devices.Diffuser(air)
+            diffuser.inlet(T=Quantity(250, "K"), p=Quantity(60, "kPa"))
+            diffuser.solve(V_in=Quantity(220, "m/s"), efficiency=0.9)
+            diffuser.p_out          # (80.27 ± 0.22) kPa
+            diffuser.T_out          # (274.12 ± 0.24) K
+            diffuser.solve(V_in=Quantity(220, "m/s"), p_out=Quantity(78, "kPa"))
+            diffuser.efficiency     # 0.808
 
         :param V_in: the velocity at the inlet
         :param V_out: the velocity at the outlet (default: negligible)
@@ -1407,7 +1565,17 @@ class Diffuser(_Device):
         calculations
 
         In a ``%%kilojoule`` cell, a line that ends in the solved diffuser
-        shows them, with the stages that line shows.
+        shows them, with the stages that line shows. As the last line of
+        any notebook cell the steps are shown too, and their source is the
+        lines themselves::
+
+            air = kj.idealgas.Properties("Air")
+            diffuser = kj.devices.Diffuser(air)
+            diffuser.inlet(T=Quantity(250, "K"), p=Quantity(60, "kPa"))
+            diffuser.solve(V_in=Quantity(220, "m/s"), efficiency=0.9)
+            diffuser.steps()                    # each step with its equation, its numbers and its result, from the
+                                                # inlet's enthalpy to p_e = 80.27 kPa and T_e = 274.12 K
+            print(diffuser.steps().source)      # the 9 lines themselves, to copy into a cell and change
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -1465,6 +1633,15 @@ class Valve(_Device):
     def inlet(self, **known: Quantity | float) -> Valve:
         """Say what the fluid is as it enters: two of its properties
 
+        Saturated liquid at 1 MPa, as it leaves a refrigerator's
+        condenser::
+
+            r134a = kj.realfluid.Properties("R134a")
+            valve = kj.devices.Valve(r134a)
+            valve.inlet(p=Quantity(1, "MPa"), x=0)
+            valve.T_in.to("degC")       # (39.3876 ± 0.0074) °C
+            valve.h_in                  # (255.5 ± 2.6) kJ/kg_R134a
+
         :param known: two of ``T``, ``p``, ``h``, ``s``, ``x``, ``v``,
             ``rho`` and ``u`` that fix the state, such as ``p=`` and
             ``x=0`` for saturated liquid, or ``T=`` and ``p=``
@@ -1476,7 +1653,15 @@ class Valve(_Device):
               pressure_drop: Quantity | None = None) -> Valve:
         """Find the outlet state
 
-        Give `p_out` or `pressure_drop`.
+        Give `p_out` or `pressure_drop`. A refrigerator's expansion valve::
+
+            r134a = kj.realfluid.Properties("R134a")
+            valve = kj.devices.Valve(r134a)
+            valve.inlet(p=Quantity(1, "MPa"), x=0)
+            valve.solve(p_out=Quantity(200, "kPa"))
+            valve.T_out.to("degC")      # -10.076 °C
+            valve.x_out                 # 0.334: a third of it, by mass, has flashed to vapor
+            valve.solve(pressure_drop=Quantity(800, "kPa"))     # the same outlet, from the drop in pressure
 
         :param p_out: the pressure at the outlet
         :param pressure_drop: in place of that, the inlet pressure less
@@ -1523,7 +1708,17 @@ class Valve(_Device):
         by hand, shown as a ``%%kilojoule`` cell shows calculations
 
         In a ``%%kilojoule`` cell, a line that ends in the solved valve
-        shows them, with the stages that line shows.
+        shows them, with the stages that line shows. As the last line of
+        any notebook cell the steps are shown too, and their source is the
+        lines themselves::
+
+            r134a = kj.realfluid.Properties("R134a")
+            valve = kj.devices.Valve(r134a)
+            valve.inlet(p=Quantity(1, "MPa"), x=0)
+            valve.solve(p_out=Quantity(200, "kPa"))
+            valve.steps()                   # each step with its equation, its numbers and its result, from the
+                                            # inlet's enthalpy to x_e = 0.3344 and s_gen = 0.02457 kJ/K/kg
+            print(valve.steps().source)     # the 9 lines themselves, to copy into a cell and change
 
         :returns: the steps; ``.source`` has the lines, to copy
         """

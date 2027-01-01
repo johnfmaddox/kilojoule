@@ -274,7 +274,11 @@ def _check_pairs(mixture):
 
 def fluids() -> list[str]:
     """The names of the fluids ``kj.realfluid.Properties`` opens with
-    CoolProp's equations of state
+    CoolProp's equations of state::
+
+        kj.realfluid.fluids()              # ['1-Butene', 'Acetone', 'Air', 'Ammonia', ...]
+        "R134a" in kj.realfluid.fluids()   # True
+        refrigerant = kj.realfluid.Properties("R134a")   # a name opens its properties
 
     :returns: the names. :func:`liquids` lists the liquids kiloJoule adds
     """

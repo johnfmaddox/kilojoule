@@ -73,7 +73,16 @@ class Boundary:
     :meth:`Grid.convection` and :meth:`Grid.heat_flux` give back
 
     After the grid is solved, :attr:`heat_rate` is the heat the boundary
-    passes into the material.
+    passes into the material. A wall 20 cm thick, held at 100 °C on its
+    left side and at 20 °C on its right::
+
+        grid = kj.conduction.Grid(width=Quantity(20, "cm"), height=Quantity(10, "cm"),
+                                  dx=Quantity(1, "cm"), k=Quantity(1.5, "W/m/K"))
+        hot = grid.fix(Quantity(100, "degC"), "left")       # a Boundary
+        cold = grid.fix(Quantity(20, "degC"), "right")
+        grid.solve()
+        hot.heat_rate       # 60 W/m, into the material
+        cold.heat_rate      # -60 W/m: the same heat leaves on the right
 
     :ivar grid: the grid it's on
     :ivar kind: what it is: a fixed temperature, convection, or a heat
@@ -100,6 +109,17 @@ class Boundary:
 class Transient:
     """Temperatures in time, as :meth:`Grid.transient` gives them
 
+    A wall at 20 °C, with gas at 260 °C on its right side for two hours::
+
+        grid = kj.conduction.Grid(width=Quantity(20, "cm"), height=Quantity(10, "cm"),
+                                  dx=Quantity(1, "cm"), k=Quantity(1.5, "W/m/K"),
+                                  rho=Quantity(2000, "kg/m^3"), c_p=Quantity(850, "J/kg/K"))
+        grid.convection(Quantity(35, "W/m^2/K"), Quantity(260, "degC"), "right")
+        result = grid.transient(Quantity(20, "degC"), dt=Quantity(1, "min"), t_end=Quantity(2, "hr"))
+        result.t[-1]            # 7200 s, the last of the 121 times
+        result.T.shape          # (121, 11, 21): at each time, 11 rows of nodes along y and 21 along x
+        result.T[-1].max()      # 194.84 °C, the hottest node at the end
+
     :ivar t: the times
     :ivar T: the nodes' temperatures at each time: ``T[n][j, i]`` is the
         temperature at ``x[i]``, ``y[j]`` at time ``t[n]``
@@ -112,6 +132,18 @@ class Transient:
 
     def at(self, i: int, j: int) -> Quantity:
         """One node's temperature at every time
+
+        The middle of the side that gas at 260 °C heats, on a wall that
+        starts at 20 °C::
+
+            grid = kj.conduction.Grid(width=Quantity(20, "cm"), height=Quantity(10, "cm"),
+                                      dx=Quantity(1, "cm"), k=Quantity(1.5, "W/m/K"),
+                                      rho=Quantity(2000, "kg/m^3"), c_p=Quantity(850, "J/kg/K"))
+            grid.convection(Quantity(35, "W/m^2/K"), Quantity(260, "degC"), "right")
+            result = grid.transient(Quantity(20, "degC"), dt=Quantity(1, "min"), t_end=Quantity(2, "hr"))
+            surface = result.at(20, 5)      # the node at x[20] = 20 cm, y[5] = 5 cm
+            surface[60]                     # 174.62 °C after an hour, when result.t[60] is 3600 s
+            surface[-1]                     # 194.84 °C after two
 
         :param i: the node's place along x: it's at ``x[i]``
         :param j: the node's place along y: it's at ``y[j]``
@@ -205,6 +237,19 @@ class Grid:
         """Take elements away, for a flue or a notch: their edges become
         surfaces
 
+        A bar with its upper right quarter cut away, held at 100 °C on its
+        left side and at 20 °C on the surfaces the cut left::
+
+            grid = kj.conduction.Grid(width=Quantity(20, "cm"), height=Quantity(10, "cm"),
+                                      dx=Quantity(1, "cm"), k=Quantity(1.5, "W/m/K"))
+            grid.remove(lambda x, y: (x > Quantity(10, "cm")) & (y > Quantity(5, "cm")))
+            grid.nodes.sum()            # 181 of the 231 nodes are left
+            cut = grid.fix(Quantity(20, "degC"), "inside")
+            grid.fix(Quantity(100, "degC"), "left")
+            T = grid.solve()
+            T[8, 15]                    # nan °C: no material there
+            cut.heat_rate               # -111.44 W/m: the heat that leaves through the cut's surfaces
+
         :param where: a function of x and y that's true at the centers of
             the elements to take away
         :returns: the grid
@@ -216,6 +261,17 @@ class Grid:
     def material(self, where: Callable, k: Quantity | None = None, rho: Quantity | None = None,
                  c_p: Quantity | None = None) -> Grid:
         """Give some elements other properties, for a second material
+
+        A wall whose right half conducts a third as well as its left half::
+
+            grid = kj.conduction.Grid(width=Quantity(20, "cm"), height=Quantity(10, "cm"),
+                                      dx=Quantity(1, "cm"), k=Quantity(1.5, "W/m/K"))
+            grid.material(lambda x, y: x > Quantity(10, "cm"), k=Quantity(0.5, "W/m/K"))
+            grid.fix(Quantity(100, "degC"), "left")
+            grid.fix(Quantity(20, "degC"), "right")
+            T = grid.solve()
+            T[5, 10]                    # 80 °C where the two materials meet
+            grid.heat_rate("left")      # 30 W/m; the first material all the way across passes 60 W/m
 
         :param where: a function of x and y that's true at the centers of
             those elements
@@ -236,6 +292,17 @@ class Grid:
 
     def generation(self, q_dot: Quantity, where: Callable | None = None) -> Grid:
         """Generate heat in some elements
+
+        A wall that generates heat all through it, and is held at 20 °C on
+        both sides::
+
+            grid = kj.conduction.Grid(width=Quantity(20, "cm"), height=Quantity(10, "cm"),
+                                      dx=Quantity(1, "cm"), k=Quantity(1.5, "W/m/K"))
+            grid.generation(Quantity(50, "kW/m^3"))
+            sides = grid.fix(Quantity(20, "degC"), ["left", "right"])
+            grid.solve()
+            grid.T.max()            # 186.67 °C, halfway between the sides
+            sides.heat_rate         # -1000 W/m: all the heat generated leaves through them
 
         :param q_dot: the heat generated per unit volume
         :param where: a function of x and y that's true at the centers of
@@ -343,6 +410,19 @@ class Grid:
     def fix(self, T: Quantity, where: str | Sequence[str] | Callable) -> Boundary:
         """Hold some nodes at a temperature
 
+        A slab held at 20 °C on all four sides, with a pipe at 80 °C
+        through its middle. The sides are picked by name, and the nodes
+        inside the pipe by a function::
+
+            grid = kj.conduction.Grid(width=Quantity(20, "cm"), height=Quantity(10, "cm"),
+                                      dx=Quantity(1, "cm"), k=Quantity(1.5, "W/m/K"))
+            sides = grid.fix(Quantity(20, "degC"), "outside")
+            x_0, y_0, r = Quantity(10, "cm"), Quantity(5, "cm"), Quantity(2.5, "cm")
+            pipe = grid.fix(Quantity(80, "degC"), lambda x, y: (x - x_0)**2 + (y - y_0)**2 < r**2)
+            grid.solve()
+            pipe.heat_rate          # 534.04 W/m, from the pipe into the slab
+            sides.heat_rate         # -534.04 W/m: it leaves through the sides
+
         :param T: the temperature
         :param where: the nodes: a side's name (``"left"``, ``"right"``, ``"bottom"``, ``"top"``;
             ``"outside"`` for all four; ``"inside"`` for the surfaces of what
@@ -358,6 +438,17 @@ class Grid:
     def convection(self, h: Quantity, T_inf: Quantity, where: str | Sequence[str] | Callable) -> Boundary:
         """Put convection to a fluid on some surfaces
 
+        A wall held at 100 °C on its left side, with air at 20 °C on its
+        right::
+
+            grid = kj.conduction.Grid(width=Quantity(20, "cm"), height=Quantity(10, "cm"),
+                                      dx=Quantity(1, "cm"), k=Quantity(1.5, "W/m/K"))
+            grid.fix(Quantity(100, "degC"), "left")
+            air = grid.convection(Quantity(25, "W/m^2/K"), Quantity(20, "degC"), "right")
+            grid.solve()
+            grid.T[5, 20]       # 38.462 °C, on the side the air cools
+            air.heat_rate       # -46.154 W/m: negative, since the heat leaves the wall
+
         :param h: the convection coefficient
         :param T_inf: the fluid's temperature
         :param where: the surfaces: a side's name, as :meth:`fix` takes it,
@@ -372,6 +463,17 @@ class Grid:
 
     def heat_flux(self, q: Quantity, where: str | Sequence[str] | Callable) -> Boundary:
         """Put a heat flux into the material on some surfaces
+
+        A heater that puts 600 W/m² into a wall's left side, with its right
+        side held at 20 °C::
+
+            grid = kj.conduction.Grid(width=Quantity(20, "cm"), height=Quantity(10, "cm"),
+                                      dx=Quantity(1, "cm"), k=Quantity(1.5, "W/m/K"))
+            heater = grid.heat_flux(Quantity(600, "W/m^2"), "left")
+            grid.fix(Quantity(20, "degC"), "right")
+            grid.solve()
+            heater.heat_rate    # 60 W/m: the flux over the side's 10 cm
+            grid.T[5, 0]        # 100 °C, the temperature the heated side comes to
 
         :param q: the heat flux, positive into the material
         :param where: the surfaces, as :meth:`convection` takes them
@@ -460,7 +562,15 @@ class Grid:
     # -------------------------------------------------------------- solving
 
     def solve(self) -> Quantity:
-        """Find the steady temperatures
+        """Find the steady temperatures::
+
+            grid = kj.conduction.Grid(width=Quantity(20, "cm"), height=Quantity(10, "cm"),
+                                      dx=Quantity(1, "cm"), k=Quantity(1.5, "W/m/K"))
+            grid.fix(Quantity(100, "degC"), "left")
+            grid.fix(Quantity(20, "degC"), "right")
+            T = grid.solve()
+            T.shape         # (11, 21): 11 rows of nodes along y, 21 along x
+            T[5, 10]        # 60 °C at x[10] = 10 cm and y[5] = 5 cm, the middle
 
         :returns: the nodes' temperatures, which :attr:`T` has afterward
         """
@@ -503,6 +613,16 @@ class Grid:
         """The heat passed into the material, per unit depth, at the latest
         solution
 
+        For a boundary condition, and for the side one was given on::
+
+            grid = kj.conduction.Grid(width=Quantity(20, "cm"), height=Quantity(10, "cm"),
+                                      dx=Quantity(1, "cm"), k=Quantity(1.5, "W/m/K"))
+            hot = grid.fix(Quantity(100, "degC"), "left")
+            grid.convection(Quantity(25, "W/m^2/K"), Quantity(20, "degC"), "right")
+            grid.solve()
+            grid.heat_rate(hot)         # 46.154 W/m, into the wall on its left side
+            grid.heat_rate("right")     # -46.154 W/m: the same heat leaves to the air on the right
+
         :param where: a boundary condition; or the nodes and surfaces to add
             up every boundary condition on, as a side's name or a function of
             x and y
@@ -543,7 +663,19 @@ class Grid:
         """Find the temperatures in time, from a starting temperature
 
         The explicit method warns when `dt` is above :attr:`dt_max`, and goes
-        on: its errors then grow.
+        on: its errors then grow. A block at 20 °C, with gas at 260 °C on
+        its top and its right side for two hours::
+
+            grid = kj.conduction.Grid(width=Quantity(20, "cm"), height=Quantity(10, "cm"),
+                                      dx=Quantity(1, "cm"), k=Quantity(1.5, "W/m/K"),
+                                      rho=Quantity(2000, "kg/m^3"), c_p=Quantity(850, "J/kg/K"))
+            grid.convection(Quantity(35, "W/m^2/K"), Quantity(260, "degC"), ["top", "right"])
+            result = grid.transient(Quantity(20, "degC"), dt=Quantity(1, "min"), t_end=Quantity(2, "hr"))
+            result.T[-1].max()      # 244.82 °C at the end, at the corner the gas heats on two sides
+            grid.dt_max             # 22.973 s: the explicit method needs a step no longer than this
+            result = grid.transient(Quantity(20, "degC"), dt=Quantity(20, "s"), t_end=Quantity(2, "hr"),
+                                    method="explicit")
+            result.T[-1].max()      # 244.97 °C with the explicit method and that shorter step
 
         :param T_initial: the starting temperature: one for every node, or
             an array of the nodes'
@@ -611,7 +743,15 @@ class Grid:
     def plot(self, ax: Any = None, levels: int | Sequence[float] | None = None, nodes: bool = True,
              cmap: str | None = None, label: str = "Temperature") -> Any:
         """Plot the latest temperatures as filled contours, with the nodes as
-        dots
+        dots::
+
+            grid = kj.conduction.Grid(width=Quantity(20, "cm"), height=Quantity(10, "cm"),
+                                      dx=Quantity(1, "cm"), k=Quantity(1.5, "W/m/K"))
+            grid.fix(Quantity(100, "degC"), "left")
+            grid.convection(Quantity(25, "W/m^2/K"), Quantity(20, "degC"), ["top", "right"])
+            grid.solve()
+            ax = grid.plot(levels=8)        # x and y in cm, and a color bar for the temperature in °C
+            ax.set_title("A wall cooled on two sides")      # the axes are Matplotlib's, to add to
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :param levels: how many contour levels, or the levels themselves, as

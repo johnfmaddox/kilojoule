@@ -55,7 +55,12 @@ __all__ = ["Reference", "Correlation", "get", "cite", "all_references"]
 @dataclass(frozen=True)
 class Reference:
     """A source of data or of a correlation: a paper, a book, a report or
-    a database
+    a database::
+
+        ref = kj.references.Reference(key="Cengel2020", authors=("Y. A. Çengel", "A. J. Ghajar"), year=2020,
+                                      title="Heat and Mass Transfer, 6th ed.", publication="McGraw-Hill")
+        ref.short       # 'Çengel and Ghajar (2020)'
+        print(ref)      # Y. A. Çengel and A. J. Ghajar (2020). Heat and Mass Transfer, 6th ed. McGraw-Hill.
 
     :param key: a short name no other source has: the first author's
         surname and the year (``"Assael2012"``), a standard's designation
@@ -142,7 +147,20 @@ class Reference:
         return text
 
     def bibtex(self) -> str:
-        """The reference as a BibTeX entry, for a ``.bib`` file"""
+        """The reference as a BibTeX entry, for a ``.bib`` file::
+
+            ref = kj.references.Reference(key="Cengel2020", authors=("Y. A. Çengel", "A. J. Ghajar"), year=2020,
+                                          title="Heat and Mass Transfer, 6th ed.", publication="McGraw-Hill")
+            print(ref.bibtex())
+            # @misc{Cengel2020,
+            #   author = {Y. A. Çengel and A. J. Ghajar},
+            #   title = {{Heat and Mass Transfer, 6th ed.}},
+            #   year = {2020},
+            #   howpublished = {McGraw-Hill}
+            # }
+
+        :returns: the entry, as text
+        """
         if self._is_article:
             kind = "article"
             where = {"journal": self.publication, "volume": self.volume, "pages": self.pages}
@@ -167,7 +185,15 @@ class Reference:
 
 @dataclass(frozen=True)
 class Correlation:
-    """How one property is computed from a source
+    """How one property is computed from a source::
+
+        viscosity = kj.references.Correlation("viscosity", kj.references.get("Assael2012"), where="Eq. (2)",
+                                              T_min=234, T_max=600, uncertainty="2.1 %")
+        print(viscosity)      # viscosity: Assael et al. (2012), Eq. (2), 234 K to 600 K, uncertainty 2.1 %
+        viscosity.reference.link      # 'https://doi.org/10.1063/1.4729873', where to read the paper
+
+    This one is liquid mercury's, as ``kj.realfluid.Properties("mercury").source``
+    lists it.
 
     :param quantity: the property, such as ``"viscosity"``
     :param reference: the source it comes from
@@ -220,7 +246,11 @@ def _registry():
 
 
 def get(key: str) -> Reference:
-    """A source kiloJoule cites, by its key
+    """A source kiloJoule cites, by its key::
+
+        ref = kj.references.get("Churchill1977")
+        ref.short       # 'Churchill and Bernstein (1977)'
+        ref.link        # 'https://doi.org/10.1115/1.3450685'
 
     :param key: the key, such as ``"Assael2012"``
     :returns: the reference
@@ -233,7 +263,13 @@ def get(key: str) -> Reference:
 
 
 def cite(key: str, style: str = "text") -> str:
-    """A citation for a source kiloJoule cites
+    """A citation for a source kiloJoule cites::
+
+        kj.references.cite("Churchill1977", style="short")      # 'Churchill and Bernstein (1977)'
+        print(kj.references.cite("Churchill1977"))
+        # S. W. Churchill and M. Bernstein (1977). A Correlating Equation for Forced Convection From
+        # Gases and Liquids to a Circular Cylinder in Crossflow. J. Heat Transfer 99, 300-306.
+        # https://doi.org/10.1115/1.3450685 [paywalled]
 
     :param key: the source's key, such as ``"Assael2012"``
     :param style: ``"text"`` for a full citation, ``"short"`` for
@@ -251,7 +287,10 @@ def cite(key: str, style: str = "text") -> str:
 
 
 def all_references() -> list[Reference]:
-    """Every source kiloJoule cites
+    """Every source kiloJoule cites::
+
+        [ref.short for ref in kj.references.all_references() if ref.year == 1930]
+        # ['Dittus and Boelter (1930)']
 
     :returns: the references, in the order of their keys
     """

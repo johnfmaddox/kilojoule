@@ -61,7 +61,16 @@ def _positive(value: Any, units: str, what: str) -> Quantity:
 class Section:
     """The cross-section of a channel: its flow area, wetted perimeter
     and top width at a depth; :class:`Rectangle`, :class:`Trapezoid`,
-    :class:`Triangle` and :class:`Circle` are the ones to make"""
+    :class:`Triangle` and :class:`Circle` are the ones to make::
+
+        section = kj.channels.Trapezoid(b=Quantity(3, "m"), z=2)     # a 3 m bed, and sides that go out 2 m for each 1 m up
+        section.area(Quantity(2, "m"))                # 14 m² of water where it is 2 m deep
+        section.wetted_perimeter(Quantity(2, "m"))    # 11.944 m of bed and sides under it
+        section.top_width(Quantity(2, "m"))           # 11 m across the surface
+
+    Each of these takes the depth of the flow as a quantity, measured up
+    from the section's lowest point.
+    """
 
     #: what the section is called, and its formulas' option
     shape = ""
@@ -89,7 +98,10 @@ class Section:
         return self._geometry(depth, *self._numbers())
 
     def area(self, y: Any) -> Quantity:
-        """The flow area at a depth
+        """The flow area at a depth::
+
+            section = kj.channels.Trapezoid(b=Quantity(3, "m"), z=2)
+            section.area(Quantity(2, "m"))      # 14 m²: 2 m deep, 3 m wide at the bed and 11 m at the surface
 
         :param y: the depth of the flow
         :returns: the area
@@ -97,7 +109,10 @@ class Section:
         return _q(self._at(y)[0], "m^2")
 
     def wetted_perimeter(self, y: Any) -> Quantity:
-        """The length of the section's wall under water at a depth
+        """The length of the section's wall under water at a depth::
+
+            section = kj.channels.Trapezoid(b=Quantity(3, "m"), z=2)
+            section.wetted_perimeter(Quantity(2, "m"))      # 11.944 m: the 3 m bed, and 4.4721 m up each side
 
         :param y: the depth of the flow
         :returns: the wetted perimeter
@@ -105,7 +120,10 @@ class Section:
         return _q(self._at(y)[1], "m")
 
     def top_width(self, y: Any) -> Quantity:
-        """The width of the water surface at a depth
+        """The width of the water surface at a depth::
+
+            section = kj.channels.Trapezoid(b=Quantity(3, "m"), z=2)
+            section.top_width(Quantity(2, "m"))      # 11 m: the 3 m bed, and 4 m out on each side
 
         :param y: the depth of the flow
         :returns: the top width
@@ -113,7 +131,10 @@ class Section:
         return _q(self._at(y)[2], "m")
 
     def hydraulic_radius(self, y: Any) -> Quantity:
-        """The flow area over the wetted perimeter at a depth
+        """The flow area over the wetted perimeter at a depth::
+
+            section = kj.channels.Trapezoid(b=Quantity(3, "m"), z=2)
+            section.hydraulic_radius(Quantity(2, "m"))      # 1.1721 m: 14 m² over 11.944 m
 
         :param y: the depth of the flow
         :returns: the hydraulic radius
@@ -123,7 +144,10 @@ class Section:
 
     def hydraulic_depth(self, y: Any) -> Quantity:
         """The flow area over the top width at a depth: the depth of a
-        rectangular channel with the same area and surface
+        rectangular channel with the same area and surface::
+
+            section = kj.channels.Trapezoid(b=Quantity(3, "m"), z=2)
+            section.hydraulic_depth(Quantity(2, "m"))      # 1.2727 m: 14 m² over 11 m
 
         :param y: the depth of the flow
         :returns: the hydraulic depth
@@ -383,7 +407,19 @@ class _Result:
                 for name, label in self._names.items() if name in self._values]
 
     def table(self) -> str:
-        """The results, as text to print"""
+        """The results, as text to print::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            state = canal.at(Quantity(2, "m"))
+            print(state.table())          # "State(y=2 m, subcritical)", then "depth = 2 m", "flow area = 8 m²", ...
+            jump = canal.jump(Quantity(0.4, "m"))
+            print(jump.table())           # "Jump(0.4 m to 1.9514 m, oscillating)", then "depth before = 0.4 m", ...
+            backwater = canal.profile(Quantity(3, "m"))
+            print(backwater.table())      # "Profile(M1, 3 m to 1.5355 m over 3886.7 m)", then "profile = M1", ...
+
+        :returns: a line that names the result, then a line for each of its values
+        """
         return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
 
     def _repr_html_(self):
@@ -398,7 +434,13 @@ class State(_Result):
     """The flow at one depth of a channel, from :meth:`Channel.at`:
     ``y``, ``A``, ``P`` (the wetted perimeter), ``B`` (the top width),
     ``R_h``, ``V``, ``Fr``, ``E`` (the specific energy), ``S_f`` (the
-    friction slope), ``M`` (the momentum function) and ``regime``
+    friction slope), ``M`` (the momentum function) and ``regime``::
+
+        canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                    slope=0.0008)
+        state = canal.at(Quantity(2, "m"))      # where the water is 2 m deep
+        state.V, state.Fr, state.regime         # 1.5 m/s, 0.3387 and "subcritical"
+        state.E                                 # 2.1147 m: the depth and the velocity head
 
     :param channel: the channel it is of
     :param values: its values, by name
@@ -411,7 +453,14 @@ class State(_Result):
 
     def steps(self) -> Steps:
         """How the state is worked out, as the lines of a
-        ``%%kilojoule`` cell
+        ``%%kilojoule`` cell::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            state = canal.at(Quantity(2, "m"))
+            state.steps()                   # at the end of a cell: the area, the velocity, the Froude number, the specific
+                                            # energy and the friction slope, each with its formula and its numbers
+            print(state.steps().source)     # the lines themselves, to copy
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -427,7 +476,13 @@ class Jump(_Result):
     """A hydraulic jump, from :meth:`Channel.jump`: ``y_1`` and ``y_2``
     (the depths before and after), ``Fr_1``, ``Fr_2``, ``V_1``, ``V_2``,
     ``head_loss``, ``power`` (what it dissipates, with a density) and
-    ``kind`` (how strong it is)
+    ``kind`` (how strong it is)::
+
+        canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                    slope=0.0008)
+        jump = canal.jump(Quantity(0.4, "m"), rho=Quantity(998, "kg/m^3"))      # from a fast flow of water 0.4 m deep
+        jump.y_2, jump.Fr_1, jump.kind      # (1.95 ± 0.18) m, 3.79 ± 0.83 and "oscillating"
+        jump.head_loss, jump.power          # (1.20 ± 0.63) m and (140 ± 74) kW
 
     :param channel: the channel it is of
     :param values: its values, by name
@@ -440,7 +495,14 @@ class Jump(_Result):
 
     def steps(self) -> Steps:
         """How the jump is worked out, as the lines of a
-        ``%%kilojoule`` cell
+        ``%%kilojoule`` cell::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            jump = canal.jump(Quantity(0.4, "m"), rho=Quantity(998, "kg/m^3"))
+            jump.steps()                   # at the end of a cell: the momentum function, the Froude number before, then
+                                           # the depth after, the head lost and the power, each with its formula
+            print(jump.steps().source)     # the lines themselves, to copy
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -450,7 +512,12 @@ class Jump(_Result):
 
     def plot(self, ax: Any = None) -> Any:
         """Plot the channel's specific energy against depth, with the
-        jump's two depths and the head lost between them
+        jump's two depths and the head lost between them::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            jump = canal.jump(Quantity(0.4, "m"))
+            jump.plot()      # the curve, with 0.4 m marked 1, 1.95 m marked 2, and the 1.2 m of head lost between them
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :returns: the Matplotlib axes
@@ -468,7 +535,14 @@ class Profile(_Result):
     :meth:`Channel.profile`: ``x`` and ``y`` (positions along the
     channel, positive downstream from where the depth was given, and
     the depth at each), ``length`` (how far it reaches), ``y_start``,
-    ``y_end``, and ``kind``, its name: M1, S2 and so on
+    ``y_end``, and ``kind``, its name: M1, S2 and so on::
+
+        canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                    slope=0.0008)
+        backwater = canal.profile(Quantity(3, "m"))      # the surface upstream of a dam that holds the water 3 m deep
+        backwater.kind, backwater.length      # "M1" and -3886.7 m: it reaches 3886.7 m upstream
+        backwater.y_end                       # 1.5355 m there, within 1 % of the normal depth
+        backwater.x, backwater.y              # 81 positions along it, and the depth at each
 
     :param channel: the channel it is of
     :param values: its values, by name
@@ -479,7 +553,12 @@ class Profile(_Result):
               "direction": "it runs"}
 
     def at(self, x: Any) -> Quantity:
-        """The depth at a position along the profile
+        """The depth at a position along the profile::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            backwater = canal.profile(Quantity(3, "m"))      # upstream of a dam that holds the water 3 m deep
+            backwater.at(Quantity(-1, "km"))                 # 2.3511 m: the depth 1 km upstream of the dam
 
         :param x: the position, positive downstream from where the depth
             was given
@@ -499,7 +578,12 @@ class Profile(_Result):
     def plot(self, ax: Any = None) -> Any:
         """Plot the water surface over the bed, with the normal and
         critical depths; with an uncertainty, the band the surface's
-        end may be in
+        end may be in::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            backwater = canal.profile(Quantity(3, "m"))
+            backwater.plot()      # the surface from 3 m deep at the right to 3886.7 m upstream, over the sloping bed
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :returns: the Matplotlib axes
@@ -511,7 +595,15 @@ class Profile(_Result):
     def steps(self, rows: int = 8) -> Steps:
         """The profile worked by hand, by the direct step method: the
         depth range divided into steps, and the length of each from the
-        change of specific energy across it
+        change of specific energy across it::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            backwater = canal.profile(Quantity(3, "m"))
+            backwater.steps()                   # at the end of a cell: the first of 8 steps in full, then a table of them
+                                                # all; they add up to -3547.9 m, within 8.7 % of the profile's -3886.7 m
+            backwater.steps(20)                 # in 20 steps: -3728.7 m, within 4.1 %
+            print(backwater.steps().source)     # the lines themselves, to copy
 
         :param rows: how many steps to divide it into
         :returns: the steps; ``.source`` has the lines, to copy
@@ -636,7 +728,13 @@ class Channel:
         return [formulas.get(name) for name in ("fluids.manning", "fluids.critical_flow", "fluids.hydraulic_radius")]
 
     def at(self, y: Any) -> State:
-        """The flow at a depth
+        """The flow at a depth::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            state = canal.at(Quantity(2, "m"))
+            state.A, state.V            # 8 m² and 1.5 m/s
+            state.Fr, state.regime      # 0.3387 and "subcritical"
 
         :param y: the depth
         :returns: the state there: its area, velocity, Froude number,
@@ -672,7 +770,11 @@ class Channel:
 
     def alternate_depth(self, y: Any) -> Quantity:
         """The other depth with the same specific energy: the depth the
-        flow takes past a gate or a smooth step that loses no head
+        flow takes past a gate or a smooth step that loses no head::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            canal.alternate_depth(Quantity(2, "m"))      # 0.53978 m: the depth past a gate with 2 m of water behind it
 
         :param y: a depth
         :returns: the depth on the other side of the critical depth
@@ -682,7 +784,11 @@ class Channel:
 
     def sequent_depth(self, y: Any) -> Quantity:
         """The other depth with the same momentum function: the depth on
-        the other side of a hydraulic jump
+        the other side of a hydraulic jump::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            canal.sequent_depth(Quantity(0.4, "m"))      # (1.95 ± 0.18) m: the depth after a jump from 0.4 m
 
         :param y: a depth
         :returns: the depth on the other side of the critical depth
@@ -691,7 +797,15 @@ class Channel:
         return self._paired(y, "M", "the sequent depth")
 
     def jump(self, y_1: Any, rho: Any = None) -> Jump:
-        """A hydraulic jump from a supercritical depth
+        """A hydraulic jump from a supercritical depth::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            jump = canal.jump(Quantity(0.4, "m"), rho=Quantity(998, "kg/m^3"))      # water, 0.4 m deep before it
+            jump.y_2, jump.kind      # (1.95 ± 0.18) m after it, and "oscillating"
+            jump.head_loss           # (1.20 ± 0.63) m
+            jump.power               # (140 ± 74) kW, which the density is for
+            # each ± follows from 0.4 m, a number taken as rounded to its last digit
 
         :param y_1: the depth before the jump, below the critical depth
         :param rho: the liquid's density, for the power dissipated
@@ -729,7 +843,14 @@ class Channel:
         return Jump(self, values, _tools.used(*names))
 
     def profile(self, y: Any, to: Any = None, length: Any = None, points: int = 81) -> Profile:
-        """The water surface from a place where the depth is known
+        """The water surface from a place where the depth is known::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            backwater = canal.profile(Quantity(3, "m"))      # upstream of a dam that holds the water 3 m deep
+            backwater.kind, backwater.length                 # "M1" and -3886.7 m: negative is upstream
+            canal.profile(Quantity(3, "m"), to=Quantity(2, "m")).length          # -1651.8 m: where the depth is 2 m
+            canal.profile(Quantity(3, "m"), length=Quantity(-1, "km")).y_end     # 2.3511 m: the depth 1 km upstream
 
         The depth changes along the channel as the bed's slope less the
         friction slope, over 1 less the Froude number squared. The
@@ -836,7 +957,13 @@ class Channel:
 
     def plot(self, depths: Any = None, ax: Any = None) -> Any:
         """Plot the specific energy against depth for this flow, with
-        the critical depth and the normal depth marked
+        the critical depth and the normal depth marked::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            deep = Quantity(2, "m")
+            shallow = canal.alternate_depth(deep)      # 0.53978 m, with the same specific energy, 2.1147 m
+            canal.plot(depths=[deep, shallow])         # the curve, with the two depths marked 1 and 2
 
         :param depths: depths to mark on the curve, a quantity or a list
             of them
@@ -856,7 +983,12 @@ class Channel:
         return specific_energy(self, marks, ax)
 
     def plot_section(self, y: Any = None, ax: Any = None) -> Any:
-        """Draw the cross-section with the water in it
+        """Draw the cross-section with the water in it::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            canal.plot_section()                      # the 4 m rectangle with water to the normal depth, 1.52 m
+            canal.plot_section(Quantity(2, "m"))      # with water 2 m deep: a flow area of 8 m², in the title
 
         :param y: the depth to draw (default: the normal depth, or the
             critical depth of a channel without one)
@@ -869,7 +1001,13 @@ class Channel:
 
     def steps(self) -> Steps:
         """How the normal and critical depths are found, as the lines of
-        a ``%%kilojoule`` cell
+        a ``%%kilojoule`` cell::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            canal.steps()                   # at the end of a cell: Manning's equation and the normal depth, 1.5203 m, then
+                                            # critical flow and the critical depth, 0.97179 m, each shown to give 12 m³/s
+            print(canal.steps().source)     # the lines themselves, to copy
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -890,7 +1028,14 @@ class Channel:
         return [*rows, ("critical slope", _tools.said(found["S_c"])), ("slope", self.kind)]
 
     def table(self) -> str:
-        """The channel's depths, as text to print"""
+        """The channel's depths, as text to print::
+
+            canal = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(4, "m")), Q=Quantity(12, "m^3/s"), n=0.013,
+                                        slope=0.0008)
+            print(canal.table())      # the channel, then "critical depth = 0.97179 m", "normal depth = 1.5203 m", ...
+
+        :returns: a line that names the channel, then a line for each result
+        """
         return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
 
     def _repr_html_(self):

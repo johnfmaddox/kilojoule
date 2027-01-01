@@ -258,6 +258,13 @@ def write_score_sheet(rubric: str | Path, students: Sequence[str], output: str |
     a row of its own below, with no id; those rows take no entries. Problems
     and parts are shaded bands; white cells are the ones to fill in.
 
+    For a class of two and one problem's rubric::
+
+        from kilojoule.rubric import write_score_sheet
+        students = ["Doe, Jane", "Roe, Rick"]
+        rows = write_score_sheet("HW 3.2 Cooling a plate-Rubric.md", students, "Scores.xlsx", codes="Codes.csv")
+        [row.id for row in rows]    # ['P1', 'P1 codes', 'P1.a', 'P1.a.1', 'P1.a.2', 'P1.a.3', 'P1.b', 'P1.b.1']
+
     :param rubric: a problem rubric, or an assignment rubric listing several
         (see :func:`combine_rubrics`)
     :param students: student names, such as ``["Doe, Jane", ...]``; each becomes
@@ -875,6 +882,13 @@ def fill_rubrics(rubric: str | Path, scores: str | Path, output: str | Path, cod
     When the rubric is an assignment whose numbered copies have different
     versions or problems, each copy's rubric has its own
     problems, with its versions' values, as its page map says.
+
+    Once the scores are entered in ``Scores.xlsx`` and it's saved::
+
+        from kilojoule.rubric import fill_rubrics
+        result = fill_rubrics("HW 3.2 Cooling a plate-Rubric.md", "Scores.xlsx",
+                              "Rubrics_Graded/{student}-Rubric.md", totals="Totals.csv")
+        print(result.report())    # each student's total, such as "Roe, Rick  8.5 / 10"
 
     :param rubric: the rubric the sheet was made from
     :param scores: the score sheet ``.xlsx`` (as last saved)

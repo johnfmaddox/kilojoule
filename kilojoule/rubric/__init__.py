@@ -194,6 +194,13 @@ def export_rubric(filename: str | Path | None = None, pdf: bool = False, output:
     Prints what it wrote and anything to check (points that don't add up,
     duplicate or skipped part letters, cells edited since they last ran).
 
+    For a solution notebook whose steps are marked with points::
+
+        from kilojoule.rubric import export_rubric
+        export_rubric("HW 3.2 Cooling a plate.ipynb")    # writes HW 3.2 Cooling a plate-Rubric.md, and prints:
+        #   Cooling a plate: 10 points
+        #   (a) 8  (b) 2
+
     :param filename: notebook to read (default: the current notebook)
     :param pdf: also render the rubric to PDF
     :param output: where to write the ``.md`` (default: next to the notebook,

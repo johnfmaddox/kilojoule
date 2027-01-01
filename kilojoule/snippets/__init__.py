@@ -72,7 +72,14 @@ class Snippet:
     """Code to start from: its name, what it's for, its code and what it
     gives
 
-    ``kj.snippets.get()`` gives one, and a cell that ends with it shows it.
+    ``kj.snippets.get()`` gives one, and a cell that ends with it shows
+    it::
+
+        snippet = kj.snippets.get("line_plot")
+        snippet.name, snippet.category      # ('Line plot', 'Plots')
+        print(snippet.text)                 # its code: five lines that plot T_fin against x
+        print(snippet.before)               # the data its example uses: two lines that make x and T_fin
+        snippet                             # what it's for, its imports, its code and that data, to copy
 
     :param id: its ID
     :param name: its name, as people write it
@@ -142,7 +149,14 @@ class Snippet:
         return None
 
     def markdown(self) -> str:
-        """The snippet as Markdown: what it's for, and its code to copy"""
+        """The snippet as Markdown: what it's for, and its code to copy::
+
+            snippet = kj.snippets.get("line_plot")
+            print(snippet.markdown())       # its name, category and ID, what it's for, its imports,
+                                            # its code, and the data to try it with
+
+        :returns: the Markdown text
+        """
         lines = [f"**{self.name}** · {self.category} · `{self.id}`", "", self.description, ""]
         if self.imports:
             lines += ["```python", *self.import_lines(), "```", ""]
@@ -226,7 +240,11 @@ def load(start: Path | None = None) -> SnippetList:
 
 
 def search(text: str = "") -> SnippetList:
-    """Find snippets by words
+    """Find snippets by words::
+
+        kj.snippets.search("plot")              # a table: each snippet's ID, name, category and what it's for
+        kj.snippets.search("error bars").ids    # ['data_and_model']: the one with both words
+        kj.snippets.search()                    # every snippet
 
     :param text: the words to look for, in a snippet's name, category,
         description or code (default: every snippet)
@@ -238,7 +256,10 @@ def search(text: str = "") -> SnippetList:
 
 
 def get(id: str) -> Snippet:
-    """A snippet, by its ID
+    """A snippet, by its ID::
+
+        kj.snippets.get("line_plot")                # as a cell's last line: what it's for, and its code to copy
+        print(kj.snippets.get("line_plot").text)    # the code alone, five lines
 
     :param id: the snippet's ID, such as ``"line_plot"``
     :returns: the snippet, which a cell that ends with it shows with its
@@ -255,5 +276,10 @@ def get(id: str) -> Snippet:
 
 
 def ids() -> list[str]:
-    """Every snippet's ID"""
+    """Every snippet's ID::
+
+        kj.snippets.ids()       # ['line_plot', 'compare_curves', 'data_and_model', 'parametric_study', ...]
+
+    :returns: the IDs, by category
+    """
     return load().ids

@@ -383,7 +383,14 @@ def arrangement_effectiveness(arrangement: str, NTU_1: Quantity | float, R_1: Qu
     temperatures
 
     Fluid 1 is the shell fluid of a shell-and-tube exchanger, and either
-    fluid of the others.
+    fluid of the others. Oil in a shell with two tube passes has 2
+    transfer units and 0.8 of the heat capacity rate of the water in the
+    tubes. It enters at 150 °C, and the water at 20 °C::
+
+        P_1 = kj.exchangers.arrangement_effectiveness("shell and tube", 2.0, 0.8, shell="E", tube_passes=2)
+        P_1                                 # 0.607
+        T_out = 150 - P_1*(150 - 20)        # the oil leaves at 71.1 °C
+        kj.exchangers.arrangement_effectiveness("counterflow", 2.0, 0.8)    # 0.711 in counterflow
 
     :param arrangement: ``"counterflow"``, ``"parallel flow"``, ``"cross flow"``
         or ``"shell and tube"``
@@ -411,7 +418,12 @@ def transfer_units(arrangement: str, P_1: Quantity | float, R_1: Quantity | floa
     temperature effectiveness: :func:`arrangement_effectiveness`, inverted
 
     Where two sizes give the same effectiveness (cross flow with both
-    fluids mixed, past its peak), it is the smaller.
+    fluids mixed, past its peak), it is the smaller. The size a cross-flow
+    exchanger needs for a fluid with 0.8 of the other's heat capacity rate
+    to change by 0.6 of the difference between the two inlet temperatures::
+
+        NTU_1 = kj.exchangers.transfer_units("cross flow", 0.6, 0.8)    # 1.514
+        UA = NTU_1*Quantity(4.2, "kW/K")    # 6.36 kW/K, when that fluid's heat capacity rate is 4.2 kW/K
 
     :param arrangement: the flow arrangement, as for :func:`arrangement_effectiveness`
     :param P_1: fluid 1's temperature effectiveness
@@ -441,6 +453,14 @@ def correction_factor(arrangement: str, P_1: Quantity | float, R_1: Quantity | f
     """The LMTD correction factor F of a flow arrangement: the transfer
     units counterflow needs for the same duty, over the number this
     arrangement needs
+
+    A shell with two tube passes cools its shell fluid from 150 °C to
+    80 °C with a tube fluid that enters at 20 °C. Their heat capacity
+    rates are 4.2 kW/K and 6.27 kW/K::
+
+        P_1 = (150 - 80)/(150 - 20)         # 0.538
+        F = kj.exchangers.correction_factor("shell and tube", P_1, 4.2/6.27, shell="E", tube_passes=2)
+        F                                   # 0.879
 
     :param arrangement: the flow arrangement, as for :func:`arrangement_effectiveness`
     :param P_1: fluid 1's temperature effectiveness
@@ -1109,6 +1129,18 @@ class HeatExchanger:
         the clean exchanger's, and solves the exchanger as it is in
         service, with its deposits.
 
+        What an exchanger of a known size does, and then the size a heat
+        rate of 294 kW needs::
+
+            hx = kj.exchangers.HeatExchanger("shell and tube", shell="E", tube_passes=2)
+            hx.hot(C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
+            hx.cold(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
+            hx.solve(UA=Quantity(9, "kW/K"))
+            hx.q.to("kW")                       # 355.58 kW
+            hx.hot.T_out.to("degC")             # 65.337 °C
+            hx.solve(q=Quantity(294, "kW"))
+            hx.UA.to("kW/K")                    # 4.7158 kW/K
+
         :param UA: its overall conductance, the overall coefficient times the area
         :param effectiveness: its heat rate over the most that is possible
         :param q: its heat rate
@@ -1401,6 +1433,19 @@ class HeatExchanger:
         stream's convection, whose coefficient goes with the flow rate to
         the power `flow_exponent`.
 
+        An exchanger as its cold stream's flow rate goes from a third of
+        the design value to a third more, and the same with 40 % of the
+        resistance on that stream's side, in turbulent flow in tubes::
+
+            hx = kj.exchangers.HeatExchanger("shell and tube", shell="E", tube_passes=2)
+            hx.hot(C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
+            hx.cold(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
+            hx.solve(UA=Quantity(9, "kW/K"))            # the design point
+            flows = Quantity([0.5, 1.0, 1.5, 2.0], "kg/s")
+            hx.off_design("cold", m_dot=flows)["hot.T_out"].to("degC")      # 100.86, 77.072, 65.337 and 58.62 °C
+            curves = hx.off_design("cold", m_dot=flows, resistance_share=0.4, flow_exponent=0.8)
+            curves["UA"]                                # 5757.1, 7803.9, 9000 and 9806.4 W/K
+
         :param stream: the stream whose input changes: ``"hot"`` or ``"cold"``
         :param resistance_share: the share of the design resistance
             ``1/UA`` on that stream's side, 0 to 1, with `flow_exponent`
@@ -1470,6 +1515,16 @@ class HeatExchanger:
         get every step. Fluids whose properties are looked up are followed
         through many short parts, so their steps are the equations of a
         part and a table of the exchanger's zones.
+
+        As the last line of any notebook cell the steps are shown, and
+        printed they are the lines themselves::
+
+            hx = kj.exchangers.HeatExchanger("shell and tube", shell="E", tube_passes=2)
+            hx.hot(C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
+            hx.cold(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
+            hx.solve(UA=Quantity(9, "kW/K"))
+            print(hx.steps())       # 11 lines, from C_c = (m_dot_c*c_p_c).to('kW/K') to T_c_out, to copy into a cell
+            hx.steps()              # each of those lines with its equation, its numbers and its result
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -1567,7 +1622,14 @@ class HeatExchanger:
 
         It has the same streams and the same size (its area, or its clean
         conductance). An exchanger sized with a fouling allowance transfers
-        more than its duty while it is clean.
+        more than its duty while it is clean::
+
+            hx = kj.exchangers.HeatExchanger("shell and tube", shell="E", tube_passes=2)
+            hx.hot(C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"), T_out=Quantity(80, "degC"))
+            hx.cold(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
+            hx.solve(U=Quantity(1200, "W/m^2/K"), fouling=Quantity(0.0004, "m^2*K/W"))
+            hx.q.to("kW")               # 294 kW in service, with its deposits
+            hx.clean().q.to("kW")       # 335.98 kW when it is new
 
         :returns: a new exchanger, solved
         """
@@ -1659,7 +1721,14 @@ class HeatExchanger:
     def plot(self, ax: Any = None, *, y_units: str = "degC") -> Any:
         """Plot the two temperatures against the heat rate transferred, from
         the hot stream's inlet to its outlet (counterflow and parallel
-        flow), in the colors and line weights of :mod:`kilojoule.figures`
+        flow), in the colors and line weights of :mod:`kilojoule.figures`::
+
+            hx = kj.exchangers.HeatExchanger("counterflow")
+            hx.hot(C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
+            hx.cold(C=Quantity(6.27, "kW/K"), T_in=Quantity(20, "degC"))
+            hx.solve(UA=Quantity(9, "kW/K"))
+            ax = hx.plot()                  # the two temperatures in °C, over the 413 kW transferred
+            ax.set_title("Counterflow")     # the axes are Matplotlib's, to add to
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :param y_units: the temperature axis's units, such as ``"K"``
@@ -1722,7 +1791,16 @@ class HeatExchanger:
         return f"HeatExchanger({self._arrangement.describe()})"
 
     def table(self) -> str:
-        """The streams and the solution, as text to print"""
+        """The streams and the solution, as text to print::
+
+            hx = kj.exchangers.HeatExchanger("shell and tube", shell="E", tube_passes=2)
+            hx.hot(C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
+            hx.cold(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
+            hx.solve(UA=Quantity(9, "kW/K"))
+            print(hx.table())       # the arrangement, each stream in and out in K, then q, UA, effectiveness and F
+
+        :returns: the text, a line for each stream and for each result
+        """
         rows, facts = self._rows()
         lines = [self._arrangement.describe(), f"{'stream':<8} {'':<26} {'T in (K)':>10} {'T out (K)':>10}"]
         lines += [f"{side:<8} {what:<26} {T_in:>10.2f} {T_out:>10.2f}" for side, what, T_in, T_out in rows]
@@ -1841,6 +1919,14 @@ class Passage:
         nor fully turbulent, and the friction factor there comes with a
         warning.
 
+        Water at 40 °C through 40 tubes in two passes, with a pump whose
+        efficiency is 0.7::
+
+            tubes = kj.exchangers.Passage(D=Quantity(16, "mm"), L=Quantity(3, "m"), tubes=40, tube_passes=2, K_pass=1.5)
+            tubes.solve(m_dot=Quantity(6, "kg/s"), rho=Quantity(992, "kg/m^3"), mu=Quantity(0.00065, "Pa*s"), efficiency=0.7)
+            tubes.pressure_drop.to("kPa")       # 12.794 kPa
+            tubes.shaft_power                   # 110.55 W
+
         :param m_dot: the stream's mass flow rate
         :param rho: its density
         :param mu: its dynamic viscosity
@@ -1897,6 +1983,14 @@ class Passage:
         In a ``%%kilojoule`` cell, a line that ends in the solved passage
         (``tubes.solve(m_dot=..., rho=..., mu=...)``, or ``tubes``) shows
         them, with the stages that line shows.
+
+        As the last line of any notebook cell the steps are shown, and
+        printed they are the lines themselves::
+
+            tubes = kj.exchangers.Passage(D=Quantity(16, "mm"), L=Quantity(3, "m"), tubes=40, tube_passes=2, K_pass=1.5)
+            tubes.solve(m_dot=Quantity(6, "kg/s"), rho=Quantity(992, "kg/m^3"), mu=Quantity(0.00065, "Pa*s"))
+            print(tubes.steps())    # 7 lines, from A_c = (pi*D**2/4).to('mm**2') to Wdot_pump, to copy into a cell
+            tubes.steps()           # each of those lines with its equation, its numbers and its result
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -2008,7 +2102,14 @@ class Passage:
         return f"Passage({self.describe()})"
 
     def table(self) -> str:
-        """The passage and the solution, as text to print"""
+        """The passage and the solution, as text to print::
+
+            tubes = kj.exchangers.Passage(D=Quantity(16, "mm"), L=Quantity(3, "m"), tubes=40, tube_passes=2, K_pass=1.5)
+            tubes.solve(m_dot=Quantity(6, "kg/s"), rho=Quantity(992, "kg/m^3"), mu=Quantity(0.00065, "Pa*s"))
+            print(tubes.table())    # the velocity, Reynolds number and friction factor, then the pressure drop and power
+
+        :returns: the text, a line for the passage and for each result
+        """
         return "\n".join([self.describe()] + [f"{name} = {value}" for name, value in self._rows()])
 
     def _repr_html_(self):
@@ -2140,7 +2241,13 @@ class TowerWater(_ToolStream):
     """The water a :class:`CoolingTower` cools: ``tower.water``
 
     Call it to say what the water is; once the tower is solved,
-    :attr:`T_out` is the temperature it leaves at.
+    :attr:`T_out` is the temperature it leaves at::
+
+        tower = kj.exchangers.CoolingTower()
+        tower.water(m_dot=Quantity(10, "kg/s"), T_in=Quantity(40, "degC"))
+        tower.air(m_dot=Quantity(9, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+        tower.solve(NTU=1.5)
+        tower.water.T_out.to("degC")        # 29.215 °C
 
     :param tool: the tower
     :param name: ``"water"``
@@ -2172,7 +2279,13 @@ class Coolant(_CapacityStream):
     """The coolant of a :class:`CoolingCoil`: ``coil.coolant``
 
     Call it to say what the coolant is; once the coil is solved,
-    :attr:`T_out` is the temperature it leaves at.
+    :attr:`T_out` is the temperature it leaves at::
+
+        coil = kj.exchangers.CoolingCoil()
+        coil.air(m_dot=Quantity(2, "kg/s"), T_in=Quantity(27, "degC"), relative_humidity=0.5)
+        coil.coolant(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.19, "kJ/kg/K"), T_in=Quantity(6, "degC"))
+        coil.solve(hA_air=Quantity(8, "kW/K"), hA_coolant=Quantity(12, "kW/K"))
+        coil.coolant.T_out.to("degC")       # 13.382 °C
 
     :param tool: the coil
     :param name: ``"coolant"``
@@ -2209,7 +2322,15 @@ class TubeFluid(_CapacityStream):
     ``cooler.fluid``
 
     Call it to say what the fluid is; once the cooler is solved,
-    :attr:`T_out` is the temperature it leaves at.
+    :attr:`T_out` is the temperature it leaves at. Water from a process,
+    cooled in the tubes::
+
+        cooler = kj.exchangers.EvaporativeCooler()
+        cooler.fluid(m_dot=Quantity(2.8, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(50, "degC"))
+        cooler.air(m_dot=Quantity(6, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+        cooler.water(m_dot=Quantity(4.5, "kg/s"))
+        cooler.solve(UA=Quantity(30, "kW/K"), KA=Quantity(5.4, "kg/s"))
+        cooler.fluid.T_out.to("degC")       # 34.611 °C
 
     :param tool: the cooler
     :param name: ``"fluid"``
@@ -2265,7 +2386,15 @@ class SprayWater(_ToolStream):
 
     Call it to say how much water there is; once the cooler is solved,
     :attr:`T` is its temperature at the sprays and :attr:`T_max` the
-    warmest it gets.
+    warmest it gets::
+
+        cooler = kj.exchangers.EvaporativeCooler()
+        cooler.fluid(m_dot=Quantity(2.8, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(50, "degC"))
+        cooler.air(m_dot=Quantity(6, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+        cooler.water(m_dot=Quantity(4.5, "kg/s"))
+        cooler.solve(UA=Quantity(30, "kW/K"), KA=Quantity(5.4, "kg/s"))
+        cooler.water.T.to("degC")           # 31.789 °C, at the sprays and in the sump
+        cooler.water.T_max.to("degC")       # 35.011 °C, the warmest it gets on its way down
 
     :param tool: the cooler
     :param name: ``"water"``
@@ -2370,7 +2499,16 @@ class CoolingTower(_AirTool):
         """Find the cooled water's temperature from the tower's size, or the
         size from the temperature
 
-        Give one of `NTU`, `T_out` and `approach`.
+        Give one of `NTU`, `T_out` and `approach`. What a tower of a known
+        size does, and then the size that cools the water to 28 °C::
+
+            tower = kj.exchangers.CoolingTower()
+            tower.water(m_dot=Quantity(10, "kg/s"), T_in=Quantity(40, "degC"))
+            tower.air(m_dot=Quantity(9, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+            tower.solve(NTU=1.5)
+            tower.water.T_out.to("degC")            # 29.215 °C
+            tower.solve(T_out=Quantity(28, "degC"))
+            tower.NTU                               # 2.146
 
         :param NTU: its number of transfer units on the water, K a V/m_dot_w
         :param T_out: the temperature the water leaves at
@@ -2439,6 +2577,16 @@ class CoolingTower(_AirTool):
         are that product over the water's flow rate, change when the
         water's flow rate does.
 
+        The cooled water's temperature as the weather changes the air's
+        wet-bulb temperature::
+
+            tower = kj.exchangers.CoolingTower()
+            tower.water(m_dot=Quantity(10, "kg/s"), T_in=Quantity(40, "degC"))
+            tower.air(m_dot=Quantity(9, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+            tower.solve(NTU=1.5)                    # the design point
+            curves = tower.off_design("air", wet_bulb_temperature=Quantity([16, 20, 24, 28], "degC"))
+            curves["water.T_out"].to("degC")        # 25.731, 27.344, 29.215 and 31.386 °C
+
         :param stream: the stream whose input changes: ``"water"`` or ``"air"``
         :param flow_exponent: with a flow rate that changes, the power of it
             that the mass transfer coefficient goes with, from the fill's
@@ -2481,7 +2629,13 @@ class CoolingTower(_AirTool):
         for the outlet temperature, so there is no line of numbers to
         substitute: the steps are the equation and the results. In a
         ``%%kilojoule`` cell, a line that ends in the solved tower shows
-        them.
+        them. As the last line of any notebook cell they are shown too::
+
+            tower = kj.exchangers.CoolingTower()
+            tower.water(m_dot=Quantity(10, "kg/s"), T_in=Quantity(40, "degC"))
+            tower.air(m_dot=Quantity(9, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+            tower.solve(NTU=1.5)
+            tower.steps()       # Merkel's integral, then a table: water outlet 29.22 °C, range, approach, heat rate
 
         :returns: the steps; ``.source`` has the lines
         """
@@ -2543,7 +2697,16 @@ class CoolingTower(_AirTool):
         return "CoolingTower(counterflow)"
 
     def table(self) -> str:
-        """The streams and the solution, as text to print"""
+        """The streams and the solution, as text to print::
+
+            tower = kj.exchangers.CoolingTower()
+            tower.water(m_dot=Quantity(10, "kg/s"), T_in=Quantity(40, "degC"))
+            tower.air(m_dot=Quantity(9, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+            tower.solve(NTU=1.5)
+            print(tower.table())    # each stream in and out in K, then q, NTU, range, approach and evaporation
+
+        :returns: the text, a line for each stream and for each result
+        """
         solution = self._solved()
         m_w, T_in, air = self.water._flow, self.water._T_in, self.air
         return "\n".join([
@@ -2596,7 +2759,15 @@ class CoolingCoil(_AirTool):
         self.coolant = Coolant(self, "coolant")
 
     def solve(self, *, hA_air: Quantity, hA_coolant: Quantity) -> CoolingCoil:
-        """Find the heat rate, the leaving air and the condensate
+        """Find the heat rate, the leaving air and the condensate::
+
+            coil = kj.exchangers.CoolingCoil()
+            coil.air(m_dot=Quantity(2, "kg/s"), T_in=Quantity(27, "degC"), relative_humidity=0.5)
+            coil.coolant(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.19, "kJ/kg/K"), T_in=Quantity(6, "degC"))
+            coil.solve(hA_air=Quantity(8, "kW/K"), hA_coolant=Quantity(12, "kW/K"))
+            coil.q.to("kW")                 # 46.397 kW
+            coil.air.T_out.to("degC")       # 11.374 °C
+            coil.condensate                 # 0.0057583 kg/s
 
         :param hA_air: the air side's conductance: its convection coefficient
             times its surface, fins counted at their efficiency
@@ -2674,6 +2845,17 @@ class CoolingCoil(_AirTool):
         for the coolant, or for the air ``wet_bulb_temperature=``,
         ``relative_humidity=`` or ``humidity_ratio=``. The coil keeps its two conductances.
 
+        What the coil takes from the air as its chilled water arrives
+        warmer::
+
+            coil = kj.exchangers.CoolingCoil()
+            coil.air(m_dot=Quantity(2, "kg/s"), T_in=Quantity(27, "degC"), relative_humidity=0.5)
+            coil.coolant(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.19, "kJ/kg/K"), T_in=Quantity(6, "degC"))
+            coil.solve(hA_air=Quantity(8, "kW/K"), hA_coolant=Quantity(12, "kW/K"))     # the design point
+            curves = coil.off_design("coolant", T_in=Quantity([4, 6, 8, 10], "degC"))
+            curves["q"].to("kW")            # 52.46, 46.397, 40.326 and 34.308 kW
+            curves["q_latent"].to("kW")     # 17.657, 14.287, 10.809 and 7.278 kW of it from drying the air
+
         :param stream: the stream whose input changes: ``"air"`` or ``"coolant"``
         :param flow_exponent: with a flow rate that changes, the power of it
             that the stream's own conductance goes with (the library's
@@ -2717,7 +2899,14 @@ class CoolingCoil(_AirTool):
         equations solved together at each point, so there is no one line
         of numbers to substitute: the steps are the equations and the
         results. In a ``%%kilojoule`` cell, a line that ends in the solved
-        coil shows them.
+        coil shows them. As the last line of any notebook cell they are
+        shown too::
+
+            coil = kj.exchangers.CoolingCoil()
+            coil.air(m_dot=Quantity(2, "kg/s"), T_in=Quantity(27, "degC"), relative_humidity=0.5)
+            coil.coolant(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.19, "kJ/kg/K"), T_in=Quantity(6, "degC"))
+            coil.solve(hA_air=Quantity(8, "kW/K"), hA_coolant=Quantity(12, "kW/K"))
+            coil.steps()        # the two equations, then a table: heat rate 46.397 kW, sensible, latent, condensate
 
         :returns: the steps; ``.source`` has the lines
         """
@@ -2776,7 +2965,16 @@ class CoolingCoil(_AirTool):
         return "CoolingCoil(counterflow)"
 
     def table(self) -> str:
-        """The streams and the solution, as text to print"""
+        """The streams and the solution, as text to print::
+
+            coil = kj.exchangers.CoolingCoil()
+            coil.air(m_dot=Quantity(2, "kg/s"), T_in=Quantity(27, "degC"), relative_humidity=0.5)
+            coil.coolant(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.19, "kJ/kg/K"), T_in=Quantity(6, "degC"))
+            coil.solve(hA_air=Quantity(8, "kW/K"), hA_coolant=Quantity(12, "kW/K"))
+            print(coil.table())     # each stream in and out in K, then q, the condensate and the wet fraction
+
+        :returns: the text, a line for each stream and for each result
+        """
         solution = self._solved()
         air, coolant, leaving = self.air, self.coolant, solution["out"]["air"]
         return "\n".join([
@@ -2837,7 +3035,16 @@ class EvaporativeCooler(_AirTool):
               hA_air: Quantity | None = None) -> EvaporativeCooler:
         """Find the heat rate, the water's temperature and the leaving air
 
-        Give `UA`, and one of `KA` and `hA_air`.
+        Give `UA`, and one of `KA` and `hA_air`. A condenser for refrigerant
+        at 35 °C::
+
+            condenser = kj.exchangers.EvaporativeCooler()
+            condenser.fluid(T=Quantity(35, "degC"))
+            condenser.air(m_dot=Quantity(6, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+            condenser.water(m_dot=Quantity(4.5, "kg/s"))
+            condenser.solve(UA=Quantity(30, "kW/K"), KA=Quantity(5.4, "kg/s"))
+            condenser.q.to("kW")                # 119.11 kW
+            condenser.water.T.to("degC")        # 30.599 °C
 
         :param UA: the conductance from the fluid in the tubes to the water
             film: the overall coefficient between them times the tubes'
@@ -2945,6 +3152,17 @@ class EvaporativeCooler(_AirTool):
         condenser), or for the air ``wet_bulb_temperature=``,
         ``relative_humidity=`` or ``humidity_ratio=``. The cooler keeps its two conductances, ``UA`` and ``KA``.
 
+        The heat a condenser rejects as the weather changes the air's
+        wet-bulb temperature::
+
+            condenser = kj.exchangers.EvaporativeCooler()
+            condenser.fluid(T=Quantity(35, "degC"))
+            condenser.air(m_dot=Quantity(6, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+            condenser.water(m_dot=Quantity(4.5, "kg/s"))
+            condenser.solve(UA=Quantity(30, "kW/K"), KA=Quantity(5.4, "kg/s"))      # the design point
+            curves = condenser.off_design("air", wet_bulb_temperature=Quantity([18, 21, 24, 27], "degC"))
+            curves["q"].to("kW")                # 166.11, 143.94, 119.11 and 91.279 kW
+
         :param stream: the stream whose input changes: ``"air"``,
             ``"water"`` or ``"fluid"``
         :param flow_exponent: with the air's flow rate changing, the power of
@@ -2990,7 +3208,15 @@ class EvaporativeCooler(_AirTool):
         The balances are solved together along the coil, so there is no
         line of numbers to substitute: the steps are the equations and the
         results. In a ``%%kilojoule`` cell, a line that ends in the solved
-        cooler shows them.
+        cooler shows them. As the last line of any notebook cell they are
+        shown too::
+
+            condenser = kj.exchangers.EvaporativeCooler()
+            condenser.fluid(T=Quantity(35, "degC"))
+            condenser.air(m_dot=Quantity(6, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+            condenser.water(m_dot=Quantity(4.5, "kg/s"))
+            condenser.solve(UA=Quantity(30, "kW/K"), KA=Quantity(5.4, "kg/s"))
+            condenser.steps()       # the two balances, then a table: heat rate 119.11 kW, the water, the leaving air
 
         :returns: the steps; ``.source`` has the lines
         """
@@ -3054,7 +3280,15 @@ class EvaporativeCooler(_AirTool):
     def plot(self, ax: Any = None, *, y_units: str = "degC") -> Any:
         """Plot the fluid's and the water's temperatures down the coil,
         with the temperature of saturated air that has the air's enthalpy,
-        in the colors and line weights of :mod:`kilojoule.figures`
+        in the colors and line weights of :mod:`kilojoule.figures`::
+
+            condenser = kj.exchangers.EvaporativeCooler()
+            condenser.fluid(T=Quantity(35, "degC"))
+            condenser.air(m_dot=Quantity(6, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+            condenser.water(m_dot=Quantity(4.5, "kg/s"))
+            condenser.solve(UA=Quantity(30, "kW/K"), KA=Quantity(5.4, "kg/s"))
+            ax = condenser.plot()       # three curves in °C, from the top of the coil to the bottom
+            ax.set_title("Evaporative condenser")       # the axes are Matplotlib's, to add to
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :param y_units: the temperature axis's units, such as ``"K"``
@@ -3094,7 +3328,17 @@ class EvaporativeCooler(_AirTool):
         return "EvaporativeCooler(condenser)" if not math.isfinite(self.fluid._C) else "EvaporativeCooler(fluid cooler)"
 
     def table(self) -> str:
-        """The streams and the solution, as text to print"""
+        """The streams and the solution, as text to print::
+
+            condenser = kj.exchangers.EvaporativeCooler()
+            condenser.fluid(T=Quantity(35, "degC"))
+            condenser.air(m_dot=Quantity(6, "kg/s"), T_in=Quantity(30, "degC"), wet_bulb_temperature=Quantity(24, "degC"))
+            condenser.water(m_dot=Quantity(4.5, "kg/s"))
+            condenser.solve(UA=Quantity(30, "kW/K"), KA=Quantity(5.4, "kg/s"))
+            print(condenser.table())    # the fluid, the water and the air in K, then q, UA, KA and the evaporation
+
+        :returns: the text, a line for each stream and for each result
+        """
         solution = self._solved()
         air, C, T_in, flow = self.air, self.fluid._C, self.fluid._T_in, self.fluid._direction
         fluid = (f"fluid  condensing at {T_in:.2f} K" if not math.isfinite(C)
@@ -3152,6 +3396,16 @@ class EnthalpyWheel(_AirTool):
         A leaving stream that comes out past saturation gets a warning:
         water would condense, or frost form, in the wheel, which the rated
         effectivenesses don't describe.
+
+        Outdoor air at 35 °C on a summer day, cooled and dried by a
+        building's return air at 24 °C::
+
+            wheel = kj.exchangers.EnthalpyWheel()
+            wheel.supply(m_dot=Quantity(1.2, "kg/s"), T_in=Quantity(35, "degC"), relative_humidity=0.5)
+            wheel.exhaust(m_dot=Quantity(1.0, "kg/s"), T_in=Quantity(24, "degC"), relative_humidity=0.5)
+            wheel.solve(sensible=0.75, latent=0.70)
+            wheel.supply.T_out.to("degC")       # 28.125 °C
+            wheel.q.to("kW")                    # 23.783 kW
 
         :param sensible: its sensible effectiveness, on the temperatures
         :param latent: its latent effectiveness, on the humidity ratios
@@ -3217,6 +3471,17 @@ class EnthalpyWheel(_AirTool):
         ``humidity_ratio=``. The wheel keeps its two rated
         effectivenesses.
 
+        The energy a wheel recovers as the outdoor air gets hotter, its
+        relative humidity staying at 50 %::
+
+            wheel = kj.exchangers.EnthalpyWheel()
+            wheel.supply(m_dot=Quantity(1.2, "kg/s"), T_in=Quantity(35, "degC"), relative_humidity=0.5)
+            wheel.exhaust(m_dot=Quantity(1.0, "kg/s"), T_in=Quantity(24, "degC"), relative_humidity=0.5)
+            wheel.solve(sensible=0.75, latent=0.70)         # the design point
+            curves = wheel.off_design("supply", T_in=Quantity([28, 32, 36, 40], "degC"))
+            curves["supply.T_out"].to("degC")   # 25.5, 27, 28.5 and 30 °C
+            curves["q"].to("kW")                # 7.6192, 16.356, 26.448 and 38.182 kW
+
         :param stream: the stream whose input changes: ``"supply"`` or
             ``"exhaust"``
         :param size: a function of the changed input's value that gives
@@ -3256,6 +3521,16 @@ class EnthalpyWheel(_AirTool):
         them, with the stages that line shows. The stations are numbered
         as the standard numbers them: 1 and 2 the supply air entering and
         leaving, 3 and 4 the exhaust air.
+
+        As the last line of any notebook cell the steps are shown, and
+        printed they are the lines themselves::
+
+            wheel = kj.exchangers.EnthalpyWheel()
+            wheel.supply(m_dot=Quantity(1.2, "kg/s"), T_in=Quantity(35, "degC"), relative_humidity=0.5)
+            wheel.exhaust(m_dot=Quantity(1.0, "kg/s"), T_in=Quantity(24, "degC"), relative_humidity=0.5)
+            wheel.solve(sensible=0.75, latent=0.70)
+            print(wheel.steps())    # 16 lines, from m_dot_min = m_dot_e to epsilon_t, to copy into a cell
+            wheel.steps()           # those lines with their equations, their numbers and their results
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -3327,7 +3602,16 @@ class EnthalpyWheel(_AirTool):
         return "EnthalpyWheel()"
 
     def table(self) -> str:
-        """The streams and the solution, as text to print"""
+        """The streams and the solution, as text to print::
+
+            wheel = kj.exchangers.EnthalpyWheel()
+            wheel.supply(m_dot=Quantity(1.2, "kg/s"), T_in=Quantity(35, "degC"), relative_humidity=0.5)
+            wheel.exhaust(m_dot=Quantity(1.0, "kg/s"), T_in=Quantity(24, "degC"), relative_humidity=0.5)
+            wheel.solve(sensible=0.75, latent=0.70)
+            print(wheel.table())    # each stream's temperature (K) and humidity ratio in and out, then the results
+
+        :returns: the text, a line for each stream and for each result
+        """
         solution = self._solved()
         supply, exhaust = self.supply, self.exhaust
         out = solution["out"]
@@ -3616,7 +3900,15 @@ class OffDesign:
         return columns
 
     def table(self, *results: str) -> str:
-        """The results at each value, as text to print
+        """The results at each value, as text to print::
+
+            hx = kj.exchangers.HeatExchanger("shell and tube", shell="E", tube_passes=2)
+            hx.hot(C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
+            hx.cold(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
+            hx.solve(UA=Quantity(9, "kW/K"))
+            curves = hx.off_design("cold", m_dot=Quantity([0.5, 1.0, 1.5, 2.0], "kg/s"))
+            print(curves.table())               # a row for each flow rate: q, the two outlets, the effectiveness
+            print(curves.table("q", "NTU"))     # the heat rate and the transfer units alone
 
         :param results: the results to list, by name (default: the tool's
             main ones)
@@ -3652,7 +3944,15 @@ class OffDesign:
     def plot(self, *results: str, ax: Any = None, x_units: str | None = None, y_units: str | None = None) -> Any:
         """Plot results against the input that changes, in the colors and
         line weights of :mod:`kilojoule.figures`, with the design point
-        marked
+        marked::
+
+            hx = kj.exchangers.HeatExchanger("shell and tube", shell="E", tube_passes=2)
+            hx.hot(C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
+            hx.cold(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
+            hx.solve(UA=Quantity(9, "kW/K"))
+            curves = hx.off_design("cold", m_dot=Quantity([0.5, 1.0, 1.5, 2.0], "kg/s"))
+            curves.plot("hot.T_out", "cold.T_out")      # the two outlets in °C against the cold stream's flow rate
+            curves.plot("q", y_units="W")               # another figure: the heat rate, in W in place of kW
 
         :param results: the results to plot, by name; they share one axis,
             so they need the same units (default: the tool's first result)
@@ -3715,7 +4015,17 @@ class OffDesign:
 
         In a ``%%kilojoule`` cell, a line that ends in the curves shows
         them. ``curves.points[k].steps()`` has every step of the tool at
-        one value.
+        one value. As the last line of any notebook cell they are shown
+        too::
+
+            hx = kj.exchangers.HeatExchanger("shell and tube", shell="E", tube_passes=2)
+            hx.hot(C=Quantity(4.2, "kW/K"), T_in=Quantity(150, "degC"))
+            hx.cold(m_dot=Quantity(1.5, "kg/s"), c_p=Quantity(4.18, "kJ/kg/K"), T_in=Quantity(20, "degC"))
+            hx.solve(UA=Quantity(9, "kW/K"))
+            curves = hx.off_design("cold", m_dot=Quantity([0.5, 1.0, 1.5, 2.0], "kg/s"),
+                                   resistance_share=0.4, flow_exponent=0.8)
+            curves.steps()      # the conductance worked at 2 kg/s, 9806.4 W/K, then the results at each flow rate
+            curves.steps(0)     # the same worked at the first value, 0.5 kg/s
 
         :param point: which value the lines are worked at, by its place
             in the values (default: the last)

@@ -38,7 +38,12 @@ def __getattr__(name):
 
 
 def themes() -> Dict[str, str]:
-    """The colors a walkthrough can have, of those that come with kiloJoule
+    """The colors a walkthrough can have, of those that come with kiloJoule::
+
+        from kilojoule import walkthrough
+        for name, looks in walkthrough.themes().items():
+            print(name, "|", looks)    # cobalt | Bright blue, with black titles, and so on
+        walkthrough.themes()["forest"]    # 'Dark green, with ochre marks'
 
     :returns: what each looks like, by its name:
         ``{"forest": "Dark green, with ochre marks", ...}``
@@ -72,7 +77,11 @@ def output_path(source: str | Path, output: str | Path | None = None) -> Path:
 def build(source: str | Path, output: str | Path | None = None, *, pdf: bool = True, gif: bool = False,
           paper: str = "letter", theme: Optional[str] = None, browser: Optional[str] = None,
           log: Callable[[str], None] = print) -> List[Path]:
-    """Build a walkthrough's page
+    """Build a walkthrough's page::
+
+        from kilojoule import walkthrough
+        made = walkthrough.build("Cooling a plate.md", "out", theme="forest")    # says each step as it runs it
+        [file.name for file in made]    # ['Cooling a plate.html', 'Cooling a plate.pdf'], in the folder out
 
     :param source: a notebook (``.ipynb``) whose cells and lines are marked
         with ``walkthrough=``, or a walkthrough's Markdown file

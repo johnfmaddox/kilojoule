@@ -279,6 +279,14 @@ def read_questions(source: Union[str, Path]) -> QuestionSet:
     Raises :class:`QuestionError`, listing everything wrong, if any
     question couldn't be asked or scored as it's written.
 
+    To read a file and go through its questions::
+
+        from kilojoule import questions
+        quiz = questions.read_questions("Convection concepts.md")
+        quiz.points     # 27.0, what all its questions are worth
+        for question in quiz.questions:
+            print(question.label, question.type, question.points)    # 1 choice 2.0, and so on
+
     :param source: the file's path, or its text
     """
     path = None

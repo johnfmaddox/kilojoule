@@ -77,7 +77,16 @@ class Surface:
     gives back
 
     After the enclosure is solved, :attr:`T`, :attr:`q` and :attr:`J` are
-    its temperature, the net radiation leaving it and its radiosity.
+    its temperature, the net radiation leaving it and its radiosity::
+
+        room = kj.radiation.Enclosure()
+        heater = room.surface("heater", A=Quantity(1, "m^2"), epsilon=0.9, T=Quantity(500, "K"))
+        wall = room.surface("wall", A=Quantity(1, "m^2"), epsilon=0.8, T=Quantity(300, "K"))
+        insulated = room.surface("insulated", A=Quantity(2, "m^2"), q=0)
+        room.view_factor("heater", "wall", 0.4)
+        room.solve()
+        heater.q            # 1723.6 W
+        insulated.T         # 439.79 K
 
     :param enclosure: the enclosure it's in
     :param name: its name
@@ -143,7 +152,13 @@ class Enclosure:
 
     def surface(self, name: str, A: Quantity | float, epsilon: float | None = None, T: Quantity | float | None = None,
                 q: Quantity | float | None = None) -> Surface:
-        """Add a surface, with its temperature or its net radiation rate
+        """Add a surface, with its temperature or its net radiation rate::
+
+            room = kj.radiation.Enclosure()
+            room.surface("heater", A=Quantity(1, "m^2"), epsilon=0.9, T=Quantity(500, "K"))    # held at 500 K
+            room.surface("wall", A=Quantity(1, "m^2"), epsilon=0.8, T=Quantity(300, "K"))
+            room.surface("insulated", A=Quantity(2, "m^2"), q=0)        # reradiating: it needs no emissivity
+            room.surfaces["wall"]           # Surface('wall', A=1 m², T=300 K, epsilon=0.8)
 
         :param name: its name
         :param A: its area
@@ -177,7 +192,14 @@ class Enclosure:
         """Set the view factor from one surface to another
 
         The ones you don't give are found from the ones you do, by reciprocity
-        and by each surface's factors adding to 1.
+        and by each surface's factors adding to 1::
+
+            room = kj.radiation.Enclosure()
+            room.surface("heater", A=Quantity(1, "m^2"), epsilon=0.9, T=Quantity(500, "K"))
+            room.surface("wall", A=Quantity(1, "m^2"), epsilon=0.8, T=Quantity(300, "K"))
+            room.surface("insulated", A=Quantity(2, "m^2"), q=0)
+            room.view_factor("heater", "wall", 0.4)
+            room.F          # all nine: wall to heater 0.4 by reciprocity, heater to insulated 0.6 by summation
 
         :param i: the surface the radiation leaves, by name
         :param j: the surface it reaches, by name
@@ -253,7 +275,16 @@ class Enclosure:
 
     def solve(self) -> Enclosure:
         """Find each surface's radiosity and net radiation rate, and the
-        temperature of each surface that was given its rate
+        temperature of each surface that was given its rate::
+
+            room = kj.radiation.Enclosure()
+            room.surface("heater", A=Quantity(1, "m^2"), epsilon=0.9, T=Quantity(500, "K"))
+            room.surface("wall", A=Quantity(1, "m^2"), epsilon=0.8, T=Quantity(300, "K"))
+            room.surface("insulated", A=Quantity(2, "m^2"), q=0)
+            room.view_factor("heater", "wall", 0.4)
+            room.solve()
+            room.q["heater"]            # 1723.6 W leaves the heater
+            room.T["insulated"]         # 439.79 K
 
         :returns: the enclosure
         """
@@ -328,6 +359,17 @@ class Enclosure:
     def exchange(self, i: str, j: str) -> Quantity:
         """The net radiation from one surface to another: A_i F_ij (J_i − J_j)
 
+        Where the 1723.6 W that leaves a heater goes::
+
+            room = kj.radiation.Enclosure()
+            room.surface("heater", A=Quantity(1, "m^2"), epsilon=0.9, T=Quantity(500, "K"))
+            room.surface("wall", A=Quantity(1, "m^2"), epsilon=0.8, T=Quantity(300, "K"))
+            room.surface("insulated", A=Quantity(2, "m^2"), q=0)
+            room.view_factor("heater", "wall", 0.4)
+            room.solve()
+            room.exchange("heater", "wall")         # 984.91 W, straight to the wall
+            room.exchange("heater", "insulated")    # 738.68 W, which the insulated surface passes on to the wall
+
         :param i: the surface it leaves, by name
         :param j: the surface it reaches, by name
         :returns: the net rate, in W
@@ -350,7 +392,18 @@ class Enclosure:
         return f"Enclosure({len(self.surfaces)} surfaces: {', '.join(self.surfaces)})"
 
     def table(self) -> str:
-        """The surfaces and their solution, as text to print"""
+        """The surfaces and their solution, as text to print::
+
+            room = kj.radiation.Enclosure()
+            room.surface("heater", A=Quantity(1, "m^2"), epsilon=0.9, T=Quantity(500, "K"))
+            room.surface("wall", A=Quantity(1, "m^2"), epsilon=0.8, T=Quantity(300, "K"))
+            room.surface("insulated", A=Quantity(2, "m^2"), q=0)
+            room.view_factor("heater", "wall", 0.4)
+            room.solve()
+            print(room.table())     # a row for each surface: its area, emissivity, temperature, net rate and radiosity
+
+        :returns: the text, a line of headings and a line for each surface
+        """
         lines = [f"{'surface':<12} {'A (m²)':>9} {'ε':>6} {'T (K)':>9} {'q (W)':>11} {'J (W/m²)':>11}"]
         for name, A, epsilon, T, q, J in self._rows():
             lines.append(f"{name:<12} {A:>9} {epsilon:>6} {T:>9} {q:>11} {J:>11}")
@@ -443,7 +496,12 @@ def rectangle(corner: Sequence | Quantity, side_1: Sequence | Quantity, side_2: 
 
 
 def area(polygon: Sequence | Quantity) -> Quantity | float:
-    """The area of a flat polygon
+    """The area of a flat polygon::
+
+        floor = kj.radiation.rectangle((0, 0, 0), (4, 0, 0), (0, 3, 0))
+        kj.radiation.area(floor)            # 12.0
+        gable = Quantity([(0, 0, 3), (8, 0, 3), (4, 0, 5)], "m")       # a triangle, 8 m wide and 2 m high
+        kj.radiation.area(gable)            # 8 m²
 
     :param polygon: its corners in order, each as ``(x, y, z)``: quantities of length, or plain numbers in one unit
     :returns: the area: in m² when the corners have units, and otherwise

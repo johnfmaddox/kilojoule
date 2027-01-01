@@ -68,7 +68,16 @@ TOOL_SECTIONS = ("problems", "grading", "homework", "walkthrough")
 
 class ParameterError(ValueError):
     """A setting that doesn't exist, a value it can't take, or a
-    settings file kiloJoule can't use"""
+    settings file kiloJoule can't use::
+
+        try:
+            kj.setup("thermo", units="metric")
+        except kj.ParameterError as error:
+            print(error)
+            # 'metric' isn't a unit system. The choices are 'SI', 'kSI', 'USCS'.
+
+    The message says what's wrong, with the choices where there are some.
+    """
 
 
 class DefinitionNotFound(ParameterError):
@@ -1067,7 +1076,12 @@ _SECTIONS = {
 
 
 class Parameters:
-    """kiloJoule's settings, read and changed by name
+    """kiloJoule's settings, read and changed by name::
+
+        kj.params["display.significant_figures"]        # 'auto'
+        kj.params["display.significant_figures"] = 4    # until kj.setup() runs again
+        print(kj.params.describe("solver.time_limit"))  # what a setting is for
+        kj.params                                       # lists the settings that were changed
 
     ``kj.params`` is the one object of this class. A setting's name is
     its section, a dot and its key:
@@ -1103,7 +1117,12 @@ class Parameters:
 
     def keys(self) -> list[str]:
         """The name of every setting, then of each section that takes
-        entries of your own (``names``, ``abbreviations``, ``matplotlib``)
+        entries of your own (``names``, ``nomenclature``, ``abbreviations``,
+        ``matplotlib``)::
+
+            kj.params.keys()   # ['properties.aliases', 'properties.convention', ...]
+            [key for key in kj.params.keys() if key.startswith("optimize.")]
+            # ['optimize.grid_points', 'optimize.method', 'optimize.max_combinations']
 
         :returns: the names, in the order :meth:`describe` lists them
         """
@@ -1240,7 +1259,11 @@ class Parameters:
 
     def defaults(self) -> dict[str, Any]:
         """The value kiloJoule gives every setting before a notebook or a
-        settings file changes it
+        settings file changes it::
+
+            defaults = kj.params.defaults()
+            defaults["display.significant_figures"]   # 'auto'
+            defaults["solver.time_limit"]             # 5.0, in seconds
 
         :returns: each setting's value, by name; a section that takes
             entries of your own is a dict
@@ -1250,7 +1273,11 @@ class Parameters:
         return result
 
     def changed(self) -> dict[str, Any]:
-        """The settings that differ from kiloJoule's own values
+        """The settings that differ from kiloJoule's own values::
+
+            kj.setup("thermo", T="degC", display={"significant_figures": 4})
+            kj.params.changed()
+            # {'units.system': 'kSI', 'units.T': 'degC', 'display.significant_figures': 4}
 
         :returns: each changed setting's value, by name, what calculations
             show as ``display.show`` only. The entries of a
@@ -1267,7 +1294,11 @@ class Parameters:
         return result
 
     def update(self, settings: dict[str, Any] | None = None, /, **sections: dict[str, Any]) -> None:
-        """Change several settings at once
+        """Change several settings at once::
+
+            kj.params.update(display={"significant_figures": 4}, solver={"time_limit": 10})
+            kj.params.update({"display.significant_figures": 4, "solver.time_limit": 10})  # the same
+            kj.params.update(names={"eff": r"\\varepsilon"})   # one more symbol, beside the others
 
         A setting that holds a dict (``names``, ``properties.aliases``)
         is merged: its entries are added or replaced, and an entry set to
@@ -1301,7 +1332,11 @@ class Parameters:
 
     def reset(self, user_file: bool = True) -> Path | None:
         """Put every setting back to kiloJoule's own value, then apply the
-        display settings of your own ``kilojoule.toml``
+        display settings of your own ``kilojoule.toml``::
+
+            kj.params["solver.time_limit"] = 30
+            kj.params.reset()
+            kj.params["solver.time_limit"]   # 5.0 again, kiloJoule's own value
 
         ``kj.setup()`` does this each time it runs.
 
@@ -1359,7 +1394,12 @@ class Parameters:
             nomenclature.changed()
 
     def describe(self, key: str | None = None) -> str:
-        """What a setting is for, with its value now and kiloJoule's own
+        """What a setting is for, with its value now and kiloJoule's own::
+
+            print(kj.params.describe("solver.time_limit"))
+            # solver.time_limit: how long, in seconds, the solver tries for a symbolic
+            # solution of a group of equations before ... (now 5.0, default 5.0)
+            print(kj.params.describe())   # every setting, one a line
 
         :param key: the setting's name, such as ``"solver.time_limit"``
             (default: every setting, one a line)

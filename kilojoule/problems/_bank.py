@@ -232,7 +232,13 @@ class Bank:
 
 @dataclass
 class Problem:
-    """A problem in a bank, as its ``problem.toml`` describes it
+    """A problem in a bank, as its ``problem.toml`` describes it::
+
+        problem = kj.problems.get("HT-0142")
+        problem.title                     # 'Cylinder in Crossflow'
+        problem.kind                      # ('example', 'exam')
+        problem.applies_to["geometry"]    # 'circular cylinder'
+        print(problem)                    # all of it: what it's about, its facets, its folder, when it was used
 
     :ivar id: its ID, such as ``HT-0142``
     :ivar title: its title
@@ -282,7 +288,12 @@ class Problem:
     used: Tuple[Use, ...] = ()
 
     def uses(self, course: str | Sequence[str] | None = None, since: str | Term | None = None) -> List[Use]:
-        """The times the problem was used, oldest first
+        """The times the problem was used, oldest first::
+
+            problem = kj.problems.get("HT-0142")
+            len(problem.uses())     # 2: it has been used twice
+            for use in problem.uses(course="ME325", since="fa25"):
+                print(use)          # ME325 Summer 2026: Exam 2, 2026-07-10 (solutions handed out)
 
         :param course: one course's uses only, by name, or several courses'
             (default: every course)
@@ -297,7 +308,11 @@ class Problem:
         return sorted(found, key=lambda u: (u.term or Term(0, 0), u.date or datetime.date.min))
 
     def last_used(self, course: str | Sequence[str] | None = None) -> Optional[Use]:
-        """The latest time the problem was used
+        """The latest time the problem was used::
+
+            problem = kj.problems.get("HT-0142")
+            last = problem.last_used(course="ME325")
+            print(last.term, last.assignment)    # Summer 2026 Exam 2
 
         :param course: one course's uses only (default: every course)
         :returns: the use, or ``None`` if it hasn't been used
@@ -1136,10 +1151,23 @@ def _matches(value, wanted) -> bool:
 class ProblemList(list):
     """The problems a search found, shown as a table. :meth:`search`,
     :meth:`where` and :meth:`unused` narrow it
+
+    It's a list of the problems too, so it can be counted and gone
+    through::
+
+        found = kj.problems.search("convection", kind="exam")
+        found              # the table: each one's ID, title, kind, minutes and when it was last used
+        found.ids()        # ['HT-0142', 'HT-0150', 'HT-0163']
+        len(found)         # 3
+        for problem in found:
+            print(problem.id, problem.minutes)    # HT-0142 20, and so on
     """
 
     def search(self, text: str = "") -> "ProblemList":
-        """The problems of the list that match some words
+        """The problems of the list that match some words::
+
+            exams = kj.problems.all().where(kind="exam")
+            exams.search("cylinder drag")    # the exam problems with both words: HT-0142
 
         :param text: the words to look for, in a problem's ID, title,
             description, topics, kind, facets or formulas
@@ -1203,8 +1231,11 @@ class ProblemList(list):
         return ProblemList(found)
 
     def unused(self, since: str | Term | None = None, course: str | Sequence[str] | None = None) -> "ProblemList":
-        """The problems of the list that haven't been used:
-        ``found.unused(since="fa25", course="ME321")``
+        """The problems of the list that haven't been used::
+
+            found = kj.problems.search(kind="exam")
+            found.unused(since="fa25", course="ME325")    # not used in ME325 in Fall 2025 or since
+            found.unused()                                # never used in any course
 
         :param since: a term, for the problems not used in it or after
             (default: the problems never used)

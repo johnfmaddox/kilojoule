@@ -15,7 +15,11 @@ RULE = "\\_" * 12  # a line to write on, escaped so Markdown doesn't read it
 
 
 def write_student(questions: Union[QuestionSet, str, Path], path: Optional[Union[str, Path]] = None) -> Path:
-    """Write what students get, ``<name>-Student.md``: no answers, rubrics or feedback
+    """Write what students get, ``<name>-Student.md``: no answers, rubrics or feedback::
+
+        from kilojoule import questions
+        made = questions.write_student("Convection concepts.md")
+        made.name    # 'Convection concepts-Student.md', written beside the question file
 
     :param questions: a question file's path, or the questions read from it
     :param path: the file to write (default: beside the question file)
@@ -24,7 +28,11 @@ def write_student(questions: Union[QuestionSet, str, Path], path: Optional[Union
 
 
 def write_key(questions: Union[QuestionSet, str, Path], path: Optional[Union[str, Path]] = None) -> Path:
-    """Write the answer key, ``<name>-Key.md``
+    """Write the answer key, ``<name>-Key.md``::
+
+        from kilojoule import questions
+        made = questions.write_key("Convection concepts.md")
+        made.name    # 'Convection concepts-Key.md', written beside the question file
 
     :param questions: a question file's path, or the questions read from it
     :param path: the file to write (default: beside the question file)

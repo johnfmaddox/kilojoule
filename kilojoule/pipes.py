@@ -167,7 +167,11 @@ class Pipe:
         return tuple(_tools.number(value, units) for value, units in zip(source, ("m", "m", "m", "", "")))
 
     def head_loss(self, Q: Any, rho: Any, mu: Any) -> Quantity:
-        """Its head loss at a flow rate
+        """Its head loss at a flow rate::
+
+            rho, mu = Quantity(998.2, "kg/m^3"), Quantity(1.002e-3, "Pa*s")      # water at 20 °C
+            pipe = kj.pipes.Pipe(L=Quantity(120, "m"), D=Quantity(10, "cm"), roughness=Quantity(0.045, "mm"), K=4.5)
+            pipe.head_loss(Quantity(18, "L/s"), rho, mu)      # 7.131 m, ± 0.89 m for the friction factor's own uncertainty
 
         :param Q: the volume flow rate
         :param rho: the fluid's density
@@ -190,7 +194,12 @@ class Pipe:
     @classmethod
     def sized(cls, *, Q: Any, head_loss: Any, L: Any, rho: Any, mu: Any, roughness: Any = None, K: Any = 0.0,
               name: str | None = None) -> Pipe:
-        """The pipe whose diameter carries a flow rate at a head loss
+        """The pipe whose diameter carries a flow rate at a head loss::
+
+            rho, mu = Quantity(998.2, "kg/m^3"), Quantity(1.002e-3, "Pa*s")      # water at 20 °C
+            pipe = kj.pipes.Pipe.sized(Q=Quantity(18, "L/s"), head_loss=Quantity(5, "m"), L=Quantity(120, "m"),
+                                       rho=rho, mu=mu, roughness=Quantity(0.045, "mm"), K=2)
+            pipe.D      # 105.3 mm: the next standard size up is the one to use
 
         The diameter is in the friction factor, the velocity and the
         relative roughness at once, so it has no closed form. It is
@@ -244,7 +253,14 @@ class Pipe:
 
     def steps(self) -> Steps:
         """How a pipe made by :meth:`sized` got its diameter, as the
-        lines of a ``%%kilojoule`` cell
+        lines of a ``%%kilojoule`` cell::
+
+            rho, mu = Quantity(998.2, "kg/m^3"), Quantity(1.002e-3, "Pa*s")      # water at 20 °C
+            pipe = kj.pipes.Pipe.sized(Q=Quantity(18, "L/s"), head_loss=Quantity(5, "m"), L=Quantity(120, "m"),
+                                       rho=rho, mu=mu, roughness=Quantity(0.045, "mm"), K=2)
+            print(pipe.steps().source)     # the lines themselves, to copy
+            pipe.steps()                   # at the end of a cell: Swamee and Jain's estimate, 105.0 mm, the
+                                           # diameter found, 105.3 mm, and the check that it loses 5 m
 
         :returns: the steps; ``.source`` has the lines, to copy
         :raises ValueError: for a pipe whose diameter was given
@@ -433,7 +449,12 @@ class Pump:
 
     def at_speed(self, ratio: float) -> Pump:
         """The same pump at another speed, by the affinity laws: its
-        flows change as the speed, and its heads as the speed squared
+        flows change as the speed, and its heads as the speed squared::
+
+            pump = kj.pipes.Pump(Q=Quantity([0, 10, 20, 30], "L/s"), H=Quantity([40, 37, 28, 13], "m"))
+            slow = pump.at_speed(0.8)
+            slow.shutoff_head                 # 25.6 m: 0.64 of the 40 m at full speed
+            slow.head(Quantity(16, "L/s"))    # 17.92 m: the point at 20 L/s and 28 m, at 0.8 and 0.64 of them
 
         :param ratio: the new speed over the one its curve is for
         :returns: the pump at that speed
@@ -446,7 +467,11 @@ class Pump:
 
     def in_series(self, n: int = 2) -> Pump:
         """`n` of these pumps one after another: at each flow rate their
-        heads add
+        heads add::
+
+            pump = kj.pipes.Pump(Q=Quantity([0, 10, 20, 30], "L/s"), H=Quantity([40, 37, 28, 13], "m"))
+            two = pump.in_series(2)
+            two.head(Quantity(20, "L/s"))      # 56 m, twice the 28 m of one pump at that flow rate
 
         :param n: how many pumps
         :returns: the pumps together, as one
@@ -458,7 +483,11 @@ class Pump:
 
     def in_parallel(self, n: int = 2) -> Pump:
         """`n` of these pumps side by side: at each head their flow
-        rates add
+        rates add::
+
+            pump = kj.pipes.Pump(Q=Quantity([0, 10, 20, 30], "L/s"), H=Quantity([40, 37, 28, 13], "m"))
+            two = pump.in_parallel(2)
+            two.head(Quantity(40, "L/s"))      # 28 m, the head of one pump at 20 L/s: each carries half the flow
 
         :param n: how many pumps
         :returns: the pumps together, as one
@@ -469,7 +498,11 @@ class Pump:
         return self._like(float(n), 1.0, 1.0, f"{int(n)} in parallel")
 
     def head(self, Q: Any) -> Quantity:
-        """The head it gives at a flow rate, from its fitted curve
+        """The head it gives at a flow rate, from its fitted curve::
+
+            pump = kj.pipes.Pump(Q=Quantity([0, 10, 20, 30], "L/s"), H=Quantity([40, 37, 28, 13], "m"))
+            pump.head(Quantity(15, "L/s"))              # 33.25 m, between the points given at 10 and 20 L/s
+            pump.head(Quantity([5, 15, 25], "L/s"))     # [39.25 33.25 21.25] m
 
         :param Q: the volume flow rate, one or an array
         :returns: the head
@@ -478,7 +511,12 @@ class Pump:
         return Quantity(self._curves()[0](flow), "m")
 
     def efficiency(self, Q: Any) -> Quantity:
-        """Its efficiency at a flow rate, from its fitted curve
+        """Its efficiency at a flow rate, from its fitted curve::
+
+            pump = kj.pipes.Pump(Q=Quantity([0, 10, 20, 30], "L/s"), H=Quantity([40, 37, 28, 13], "m"),
+                                 efficiency=[0, 0.62, 0.78, 0.60])
+            pump.efficiency(Quantity(18, "L/s"))               # 0.7916
+            pump.efficiency(Quantity([10, 20, 30], "L/s"))     # [0.60105 0.79895 0.59368]: the fit, near the points given
 
         :param Q: the volume flow rate, one or an array
         :returns: the efficiency
@@ -707,7 +745,15 @@ class System:
         return found
 
     def solve(self, *, pump: Pump | None = None, Q: Any = None, head: Any = None) -> System:
-        """Solve the system one of three ways
+        """Solve the system one of three ways::
+
+            rho, mu = Quantity(998.2, "kg/m^3"), Quantity(1.002e-3, "Pa*s")      # water at 20 °C
+            pipe = kj.pipes.Pipe(L=Quantity(120, "m"), D=Quantity(10, "cm"), roughness=Quantity(0.045, "mm"), K=4.5)
+            line = kj.pipes.System(pipe, rho=rho, mu=mu, static_head=Quantity(12, "m"))
+            pump = kj.pipes.Pump(Q=Quantity([0, 10, 20, 30], "L/s"), H=Quantity([40, 37, 28, 13], "m"))
+            line.solve(pump=pump).Q                    # 23.29 L/s, where the pump runs on this line
+            line.solve(Q=Quantity(18, "L/s")).head     # 19.13 m, the head that flow needs
+            line.solve(head=Quantity(25, "m")).Q       # 24.56 L/s, the flow that head drives
 
         :param pump: a pump: where its curve meets the system's, the
             operating point
@@ -838,7 +884,13 @@ class System:
         return bool(_tools.number(self.NPSH_available, "m") < _tools.number(self.NPSH_required, "m"))
 
     def curve(self, Q: Any) -> Quantity:
-        """The system's head at each of several flow rates: its curve
+        """The system's head at each of several flow rates: its curve::
+
+            rho, mu = Quantity(998.2, "kg/m^3"), Quantity(1.002e-3, "Pa*s")      # water at 20 °C
+            pipe = kj.pipes.Pipe(L=Quantity(120, "m"), D=Quantity(10, "cm"), roughness=Quantity(0.045, "mm"), K=4.5)
+            line = kj.pipes.System(pipe, rho=rho, mu=mu, static_head=Quantity(12, "m"))
+            line.curve(Quantity([0, 10, 20, 30], "L/s"))      # [12 14.316 20.738 31.181] m: the static head at no
+                                                              # flow, and the pipe's loss above it
 
         :param Q: the volume flow rates, an array
         :returns: the head at each
@@ -858,7 +910,14 @@ class System:
 
     def plot(self, ax: Any = None) -> Any:
         """Plot the system's curve, and the pump's with the point where
-        they meet; with an uncertainty, that point's error bars
+        they meet; with an uncertainty, that point's error bars::
+
+            rho, mu = Quantity(998.2, "kg/m^3"), Quantity(1.002e-3, "Pa*s")      # water at 20 °C
+            pipe = kj.pipes.Pipe(L=Quantity(120, "m"), D=Quantity(10, "cm"), roughness=Quantity(0.045, "mm"), K=4.5)
+            line = kj.pipes.System(pipe, rho=rho, mu=mu, static_head=Quantity(12, "m"))
+            pump = kj.pipes.Pump(Q=Quantity([0, 10, 20, 30], "L/s"), H=Quantity([40, 37, 28, 13], "m"))
+            line.solve(pump=pump)
+            line.plot()      # the two curves, which cross at the operating point: 23.29 L/s and 23.73 m
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :returns: the Matplotlib axes
@@ -871,7 +930,14 @@ class System:
         """Plot the energy and hydraulic grade lines along the system:
         the head the liquid has at each place, and that head less its
         velocity head, from the surface it is taken from to where it is
-        delivered, with the pump's rise
+        delivered, with the pump's rise::
+
+            rho, mu = Quantity(998.2, "kg/m^3"), Quantity(1.002e-3, "Pa*s")      # water at 20 °C
+            pipe = kj.pipes.Pipe(L=Quantity(120, "m"), D=Quantity(10, "cm"), roughness=Quantity(0.045, "mm"), K=4.5)
+            line = kj.pipes.System(pipe, rho=rho, mu=mu, static_head=Quantity(12, "m"))
+            pump = kj.pipes.Pump(Q=Quantity([0, 10, 20, 30], "L/s"), H=Quantity([40, 37, 28, 13], "m"))
+            line.solve(pump=pump)
+            line.plot_grade_lines()      # up 23.73 m at the pump, then down along the 120 m of pipe to 12 m
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :returns: the Matplotlib axes
@@ -882,7 +948,15 @@ class System:
 
     def steps(self) -> Steps:
         """How the solution is reached, as the lines of a ``%%kilojoule``
-        cell that find it by hand
+        cell that find it by hand::
+
+            rho, mu = Quantity(998.2, "kg/m^3"), Quantity(1.002e-3, "Pa*s")      # water at 20 °C
+            pipe = kj.pipes.Pipe(L=Quantity(120, "m"), D=Quantity(10, "cm"), roughness=Quantity(0.045, "mm"), K=4.5)
+            line = kj.pipes.System(pipe, rho=rho, mu=mu, static_head=Quantity(12, "m"))
+            line.solve(Q=Quantity(18, "L/s"))
+            print(line.steps().source)     # the lines themselves, to copy
+            line.steps()                   # at the end of a cell: the energy balance, then the pipe's velocity,
+                                           # Reynolds number, friction factor and loss, and the head, 19.13 m
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -914,7 +988,15 @@ class System:
 
     def table(self) -> str:
         """The solution, as text to print: the system's values, then a
-        line for each pipe"""
+        line for each pipe::
+
+            rho, mu = Quantity(998.2, "kg/m^3"), Quantity(1.002e-3, "Pa*s")      # water at 20 °C
+            pipe = kj.pipes.Pipe(L=Quantity(120, "m"), D=Quantity(10, "cm"), roughness=Quantity(0.045, "mm"), K=4.5)
+            line = kj.pipes.System(pipe, rho=rho, mu=mu, static_head=Quantity(12, "m"))
+            line.solve(Q=Quantity(18, "L/s"))
+            print(line.table())      # "flow rate = 18 l/s", "head = 19.131 m", ..., then the pipe's flow rate,
+                                     # velocity, Reynolds number, friction factor and head loss
+        """
         self._value("Q")
         lines = [repr(self)] + [f"{name} = {value}" for name, value in self._rows()]
         lines.append(f"{'pipe':<12} {'Q (L/s)':>10} {'V (m/s)':>9} {'Re':>10} {'f':>8} {'h_L (m)':>9}")
@@ -973,7 +1055,10 @@ class Network:
 
     def reservoir(self, name: str, head: Any, at: tuple | None = None) -> Network:
         """Add a reservoir, or any place whose head is held: its water
-        surface's height, or a pressure head above a datum
+        surface's height, or a pressure head above a datum::
+
+            net = kj.pipes.Network(rho=Quantity(998.2, "kg/m^3"), mu=Quantity(1.002e-3, "Pa*s"))      # water at 20 °C
+            net.reservoir("A", head=Quantity(60, "m"))      # a tank whose water surface is 60 m above the datum
 
         :param name: its name
         :param head: the head it holds
@@ -984,7 +1069,12 @@ class Network:
         return self
 
     def junction(self, name: str, demand: Any = None, elevation: Any = None, at: tuple | None = None) -> Network:
-        """Add a junction, where pipes meet
+        """Add a junction, where pipes meet::
+
+            net = kj.pipes.Network(rho=Quantity(998.2, "kg/m^3"), mu=Quantity(1.002e-3, "Pa*s"))      # water at 20 °C
+            net.junction("B", demand=Quantity(20, "L/s"))                                 # 20 L/s is drawn off at B
+            net.junction("C", demand=Quantity(35, "L/s"), elevation=Quantity(10, "m"))    # C is 10 m up, for its pressure
+            net.junction("D")                                                             # pipes only meet at D
 
         :param name: its name
         :param demand: the flow taken out of the network there (default:
@@ -1006,7 +1096,14 @@ class Network:
     def pipe(self, start: str, end: str, *, L: Any, D: Any, roughness: Any = None, K: Any = 0.0,
              name: str | None = None) -> Network:
         """Add a pipe between two places; its flow is counted positive
-        from `start` to `end`
+        from `start` to `end`::
+
+            net = kj.pipes.Network(rho=Quantity(998.2, "kg/m^3"), mu=Quantity(1.002e-3, "Pa*s"))      # water at 20 °C
+            net.reservoir("A", head=Quantity(60, "m"))
+            net.junction("B", demand=Quantity(20, "L/s"))
+            net.pipe("A", "B", L=Quantity(600, "m"), D=Quantity(25, "cm"))                    # the pipe "A-B"
+            net.pipe("A", "B", L=Quantity(650, "m"), D=Quantity(15, "cm"), name="bypass")     # a second one beside it
+            net.solve().flows      # 16.1 L/s in "A-B" and 3.9 L/s in "bypass", both from A to B
 
         :param start: the name of the place it starts at
         :param end: the name of the place it ends at
@@ -1078,7 +1175,16 @@ class Network:
         return result
 
     def solve(self) -> Network:
-        """Find the flow in every pipe and the head at every junction
+        """Find the flow in every pipe and the head at every junction::
+
+            net = kj.pipes.Network(rho=Quantity(998.2, "kg/m^3"), mu=Quantity(1.002e-3, "Pa*s"))      # water at 20 °C
+            net.reservoir("A", head=Quantity(60, "m"))
+            net.junction("B", demand=Quantity(20, "L/s"))
+            net.junction("C", demand=Quantity(35, "L/s"))
+            net.pipe("A", "B", L=Quantity(600, "m"), D=Quantity(25, "cm"))
+            net.pipe("A", "C", L=Quantity(800, "m"), D=Quantity(20, "cm"))
+            net.pipe("B", "C", L=Quantity(500, "m"), D=Quantity(15, "cm"))
+            net.solve().flows["B-C"]      # 10.9 L/s, from B to C
 
         :returns: the network, solved
         :raises ValueError: for a network with no reservoir, or a junction
@@ -1166,7 +1272,16 @@ class Network:
     def plot(self, ax: Any = None) -> Any:
         """Draw the network: its places where they were put (``at=``), or
         around a circle, and on each pipe an arrow the way its flow goes,
-        with the flow rate
+        with the flow rate::
+
+            net = kj.pipes.Network(rho=Quantity(998.2, "kg/m^3"), mu=Quantity(1.002e-3, "Pa*s"))      # water at 20 °C
+            net.reservoir("A", head=Quantity(60, "m"), at=(0, 1))
+            net.junction("B", demand=Quantity(20, "L/s"), at=(2, 1))
+            net.junction("C", demand=Quantity(35, "L/s"), at=(1, 0))
+            net.pipe("A", "B", L=Quantity(600, "m"), D=Quantity(25, "cm"))
+            net.pipe("A", "C", L=Quantity(800, "m"), D=Quantity(20, "cm"))
+            net.pipe("B", "C", L=Quantity(500, "m"), D=Quantity(15, "cm"))
+            net.solve().plot()      # A at the left, B at the right, C below; 30.9, 24.1 and 10.9 L/s on the pipes
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :returns: the Matplotlib axes
@@ -1177,7 +1292,17 @@ class Network:
 
     def steps(self) -> Steps:
         """What was solved and how, with the flows and heads found and the
-        balance they satisfy
+        balance they satisfy::
+
+            net = kj.pipes.Network(rho=Quantity(998.2, "kg/m^3"), mu=Quantity(1.002e-3, "Pa*s"))      # water at 20 °C
+            net.reservoir("A", head=Quantity(60, "m"))
+            net.junction("B", demand=Quantity(20, "L/s"))
+            net.junction("C", demand=Quantity(35, "L/s"))
+            net.pipe("A", "B", L=Quantity(600, "m"), D=Quantity(25, "cm"))
+            net.pipe("A", "C", L=Quantity(800, "m"), D=Quantity(20, "cm"))
+            net.pipe("B", "C", L=Quantity(500, "m"), D=Quantity(15, "cm"))
+            net.solve().steps()      # at the end of a cell: the balances, how the heads were found, the flows and
+                                     # heads, and a check that pipe A-B loses the head between its ends
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -1191,7 +1316,17 @@ class Network:
 
     def table(self) -> str:
         """The solution, as text to print: a line for each pipe, then
-        one for each place"""
+        one for each place::
+
+            net = kj.pipes.Network(rho=Quantity(998.2, "kg/m^3"), mu=Quantity(1.002e-3, "Pa*s"))      # water at 20 °C
+            net.reservoir("A", head=Quantity(60, "m"))
+            net.junction("B", demand=Quantity(20, "L/s"))
+            net.junction("C", demand=Quantity(35, "L/s"))
+            net.pipe("A", "B", L=Quantity(600, "m"), D=Quantity(25, "cm"))
+            net.pipe("A", "C", L=Quantity(800, "m"), D=Quantity(20, "cm"))
+            net.pipe("B", "C", L=Quantity(500, "m"), D=Quantity(15, "cm"))
+            print(net.solve().table())      # pipe A-B: 30.9 L/s, 0.6295 m/s, 0.7907 m lost; ...; the head at B: 59.21 m
+        """
         self._solved()
         lines = [repr(self), f"{'pipe':<12} {'Q (L/s)':>10} {'V (m/s)':>9} {'h_L (m)':>9}"]
         flows, losses, velocities = self.flows, self.head_losses, self.velocities
@@ -1331,7 +1466,12 @@ class Bend:
         return list(self._formulas)
 
     def plot(self, ax: Any = None) -> Any:
-        """Draw the bend with the flow through it and the force on it
+        """Draw the bend with the flow through it and the force on it::
+
+            rho = Quantity(998.2, "kg/m^3")      # water at 20 °C
+            bend = kj.pipes.Bend(angle=Quantity(90, "deg"), D_in=Quantity(30, "cm"), D_out=Quantity(20, "cm"),
+                                 Q=Quantity(0.2, "m^3/s"), rho=rho, p_in=Quantity(150, "kPa"))
+            bend.plot()      # the velocity and the pressure at each end, and an arrow for the 12.44 kN on the bend
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :returns: the Matplotlib axes
@@ -1342,7 +1482,14 @@ class Bend:
 
     def steps(self) -> Steps:
         """How the force is worked out, as the lines of a
-        ``%%kilojoule`` cell
+        ``%%kilojoule`` cell::
+
+            rho = Quantity(998.2, "kg/m^3")      # water at 20 °C
+            bend = kj.pipes.Bend(angle=Quantity(90, "deg"), D_in=Quantity(30, "cm"), D_out=Quantity(20, "cm"),
+                                 Q=Quantity(0.2, "m^3/s"), rho=rho, p_in=Quantity(150, "kPa"))
+            print(bend.steps().source)     # the lines themselves, to copy
+            bend.steps()                   # at the end of a cell: the two velocities, the pressure where the flow
+                                           # leaves, 133.8 kPa, then F_x = 11.17 kN and F_y = -5.47 kN
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -1359,7 +1506,15 @@ class Bend:
             ("F_y", "force along y"), ("force", "force on the bend"), ("direction", "its direction, from x"))]
 
     def table(self) -> str:
-        """The results, as text to print"""
+        """The results, as text to print::
+
+            rho = Quantity(998.2, "kg/m^3")      # water at 20 °C
+            bend = kj.pipes.Bend(angle=Quantity(90, "deg"), D_in=Quantity(30, "cm"), D_out=Quantity(20, "cm"),
+                                 Q=Quantity(0.2, "m^3/s"), rho=rho, p_in=Quantity(150, "kPa"))
+            print(bend.table())      # "velocity in = 2.8294 m/s", ..., "force on the bend = 12.437 kN", ...
+
+        :returns: a line that names the bend, then a line for each result
+        """
         return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
 
     def _repr_html_(self):

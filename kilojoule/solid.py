@@ -203,7 +203,12 @@ def _find(name, kind="solids"):
 
 
 def materials(category: str | None = None) -> list[str]:
-    """The names of the solid materials there are
+    """The names of the solid materials there are::
+
+        kj.solid.materials()              # all 158: 'aluminum', 'copper', 'gold', ...
+        kj.solid.materials("insulation")  # 'glass fiber batt', ..., 'corkboard', ...
+        cork = kj.solid.Properties("corkboard")   # a name opens its properties
+        cork.thermal_conductivity(Quantity(24, "degC"))   # 0.0407 W/(m K)
 
     :param category: one kind only: ``"metal"``, ``"alloy"``,
         ``"ceramic"``, ``"glass"``, ``"polymer"``, ``"composite"``,
@@ -214,7 +219,12 @@ def materials(category: str | None = None) -> list[str]:
 
 
 def surfaces(category: str | None = None) -> list[str]:
-    """The names of the real surfaces there are
+    """The names of the real surfaces there are::
+
+        kj.solid.surfaces()                  # all 62: paints, coatings, metals, ...
+        kj.solid.surfaces("oxidized metal")  # 'aluminum, oxidized', 'steel, oxidized', ...
+        steel = kj.solid.Surface("steel, oxidized")   # a name opens its properties
+        steel.total_normal_emissivity()      # 0.95
 
     :param category: one kind only: ``"paint"``, ``"coating"``,
         ``"metal"``, ``"oxidized metal"`` or ``"building"`` (default:
@@ -379,7 +389,12 @@ class Properties(_Temperature, PropertyNames):
     def thermal_conductivity(self, *args: Quantity | float,
                              **kwargs: Quantity | float | list | np.ndarray) -> Quantity:
         """The thermal conductivity at a temperature; also ``k`` and
-        ``conductivity``
+        ``conductivity``::
+
+            copper = kj.solid.Properties("copper")
+            T_1 = Quantity(400, "K")
+            k_1 = copper.thermal_conductivity(T_1)   # 392 W/(m K)
+            k_1 = copper.k(T=T_1)                    # the same, by its short name
 
         :param *args: the temperature: a quantity, or a number in the
             object's temperature unit
@@ -396,7 +411,12 @@ class Properties(_Temperature, PropertyNames):
 
     def isobaric_specific_heat(self, *args: Quantity | float, **kwargs: Quantity | float) -> Quantity:
         """The specific heat at a temperature; also ``c_p``, ``cp`` and
-        ``c``
+        ``c``::
+
+            copper = kj.solid.Properties("copper")
+            T_1 = Quantity(400, "K")
+            c_1 = copper.isobaric_specific_heat(T_1)   # 399 J/(kg K), with SI units
+            c_1 = copper.c_p(T_1)                      # the same, by its short name
 
         :param *args: the temperature: a quantity, or a number in the
             object's temperature unit
@@ -412,7 +432,11 @@ class Properties(_Temperature, PropertyNames):
         return cp.to(self._units("specific heat"))
 
     def density(self, *args: Quantity | float, **kwargs: Quantity | float) -> Quantity:
-        """The density near 25 °C; also ``rho``
+        """The density near 25 °C; also ``rho``::
+
+            copper = kj.solid.Properties("copper")
+            rho = copper.density()   # 8932 kg/m^3
+            rho = copper.rho()       # the same, by its short name
 
         Thermal expansion is neglected, as textbook tables neglect it, so
         the value is the same at every temperature.
@@ -430,7 +454,12 @@ class Properties(_Temperature, PropertyNames):
 
     def total_hemispherical_emissivity(self, *args: Quantity | float, **kwargs: Quantity | float) -> Quantity:
         """The total hemispherical emissivity of an ideal surface of the
-        material, at a temperature; also ``emissivity`` and ``epsilon``
+        material, at a temperature; also ``emissivity`` and ``epsilon``::
+
+            copper = kj.solid.Properties("copper")
+            T_1 = Quantity(400, "K")
+            epsilon = copper.total_hemispherical_emissivity(T_1)   # 0.035, polished
+            epsilon = copper.emissivity(T_1)           # the same, by a short name
 
         The value is for a clean, optically smooth surface of the bulk
         material. A real surface (oxidized, rough, blasted, dirty) emits
@@ -451,7 +480,12 @@ class Properties(_Temperature, PropertyNames):
 
     def thermal_diffusivity(self, *args: Quantity | float, **kwargs: Quantity | float) -> Quantity:
         """The thermal diffusivity, k/(ρ c_p), at a temperature; also
-        ``alpha``
+        ``alpha``::
+
+            copper = kj.solid.Properties("copper")
+            T_1 = Quantity(400, "K")
+            alpha = copper.thermal_diffusivity(T_1)   # 1.10e-4 m^2/s
+            alpha = copper.alpha(T_1)                 # the same, by its short name
 
         :param *args: the temperature: a quantity, or a number in the
             object's temperature unit
@@ -551,7 +585,11 @@ class Surface(_Temperature, PropertyNames):
 
     def total_normal_emissivity(self, *args: Quantity | float, **kwargs: Quantity | float) -> Quantity:
         """The total normal emissivity; also ``emissivity`` and
-        ``epsilon``
+        ``epsilon``::
+
+            paint = kj.solid.Surface("black paint, Parsons")
+            epsilon = paint.total_normal_emissivity()   # 0.91
+            epsilon = paint.emissivity(Quantity(300, "K"))   # the same, and 300 K is in its range
 
         It's one value over the range of temperature ``source`` gives.
 
@@ -571,7 +609,11 @@ class Surface(_Temperature, PropertyNames):
 
     def solar_absorptivity(self) -> Quantity:
         """The solar absorptivity: the fraction of the sun's radiation the
-        surface absorbs, whatever its temperature; also ``alpha_s``
+        surface absorbs, whatever its temperature; also ``alpha_s``::
+
+            paint = kj.solid.Surface("white paint, Z-93")
+            alpha_s = paint.solar_absorptivity()   # 0.17: it absorbs 17% of the sunlight
+            alpha_s = paint.alpha_s()              # the same, by its short name
 
         :returns: the absorptivity, a number with no units
         """

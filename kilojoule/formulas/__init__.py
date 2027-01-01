@@ -76,7 +76,11 @@ __all__ = [
 
 
 def get(name: str) -> Formula:
-    """A formula, by its name or its ID
+    """A formula, by its name or its ID::
+
+        f = kj.formulas.get("Reynolds number")      # or by its ID, "reynolds_number"
+        f(V=Quantity(3, "m/s"), D=Quantity(25, "mm"), nu=Quantity(15, "mm^2/s"))
+        # 5000: air at 20 °C, at 3 m/s in a 25 mm tube
 
     :param name: the formula's full ID (``"heat_transfer.hilpert"``), its
         ID alone (``"hilpert"``), or one of its names
@@ -112,7 +116,10 @@ def search(text: str = "", **conditions: Any) -> FormulaList:
 
 
 def browse(text: str = "", **conditions: Any) -> Any:
-    """Search the formulas with boxes and lists, in a notebook
+    """Search the formulas with boxes and lists, in a notebook::
+
+        kj.formulas.browse()                              # every formula, to narrow down
+        kj.formulas.browse("Nusselt", flow="external")    # starting from a search
 
     There's a box for words, a list for each thing a formula can apply
     to, with the number of formulas each choice leaves, and boxes for the
@@ -134,7 +141,13 @@ def browse(text: str = "", **conditions: Any) -> Any:
 
 
 def add(formula: Formula) -> Formula:
-    """Add a formula defined in the notebook, until the kernel restarts
+    """Add a formula defined in the notebook, until the kernel restarts::
+
+        f = kj.formulas.add(kj.Formula("adiabatic_fin_efficiency", name="Fin efficiency, adiabatic tip",
+                                       kind="model", equation="eta_f = tanh(m*L)/(m*L)", output="eta_f",
+                                       symbols={"eta_f": {}, "m": {"units": "1/m"}, "L": {"units": "m"}},
+                                       set="mine"))
+        kj.formulas.mine.adiabatic_fin_efficiency(m=Quantity(14, "1/m"), L=Quantity(50, "mm"))   # 0.86338
 
     Adding one with the same set and ID again replaces it.
 
@@ -146,13 +159,22 @@ def add(formula: Formula) -> Formula:
 
 def reload() -> None:
     """Read every formula file again: after you add or change one, or
-    change the folder you're working in
+    change the folder you're working in::
+
+        kj.formulas.reload()      # after saving a course's formulas/me325/adiabatic_fin_efficiency.toml
+        kj.formulas.me325         # the course's set, with the new formula in it
+
+    A file that can't be read is left out, with a warning that names it
+    and says why.
     """
     _library.reload()
 
 
 def sets() -> dict[str, FormulaSet]:
-    """Every formula set there is
+    """Every formula set there is::
+
+        list(kj.formulas.sets())    # ['fluids', 'heat_transfer', 'mass_transfer', 'textbooks', ...]
+        kj.formulas.sets()["heat_transfer"].title      # 'Heat transfer'
 
     :returns: the sets, by name
     """
@@ -160,12 +182,22 @@ def sets() -> dict[str, FormulaSet]:
 
 
 def ids() -> list[str]:
-    """Every formula's full ID, such as ``"heat_transfer.hilpert"``"""
+    """Every formula's full ID, such as ``"heat_transfer.hilpert"``::
+
+        "heat_transfer.hilpert" in kj.formulas.ids()                    # True
+        [i for i in kj.formulas.ids() if i.endswith("biot_number")]     # ['heat_transfer.biot_number']
+
+    :returns: the IDs, one set's after another's
+    """
     return _library.ids()
 
 
 def problems() -> list[tuple]:
-    """The formula files that couldn't be read, and so were left out
+    """The formula files that couldn't be read, and so were left out::
+
+        kj.formulas.problems()      # [] when every file was read
+        # with kind = "rule" in a course's formulas/me325/adiabatic_fin_efficiency.toml, that file's
+        # path and "kind is one of law, definition, correlation, model, not 'rule'"
 
     :returns: each file with the reason, as ``(path, message)``
     """
@@ -173,7 +205,11 @@ def problems() -> list[tuple]:
 
 
 def validate(path: str | Path | None = None) -> list[str]:
-    """Check formula files, and say what's wrong with them
+    """Check formula files, and say what's wrong with them::
+
+        kj.formulas.validate("formulas")      # a course's folder of sets; [] when nothing is wrong
+        # with a wrong value in an example of one file, a message for it:
+        # ['...adiabatic_fin_efficiency.toml: example 1: eta_f is 0.863383, not 0.9 (within 0.10%)']
 
     Beyond reading each file, it checks that every reference is found,
     that what a formula applies to is something its set declares, that

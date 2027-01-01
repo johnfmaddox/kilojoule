@@ -436,7 +436,12 @@ class PropertyPlot:
         )
 
     def text(self, x: float, y: float, s: str, axcoor: bool = False, **kwargs: Any) -> Text:
-        """Put text on the diagram
+        """Put text on the diagram::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.text(4, 500, "liquid and vapor")        # at s = 4, T = 500, in the axes' units
+            Ts.text(0.05, 0.9, "water", axcoor=True)   # near the top left corner
 
         :param x: where it goes across, in the x axis's units
         :param y: where it goes up, in the y axis's units
@@ -454,7 +459,12 @@ class PropertyPlot:
 
     def plot(self, *args: Any, **kwargs: Any) -> list[Line2D]:
         """Draw a line of your own on the diagram, as Matplotlib's
-        ``Axes.plot`` does
+        ``Axes.plot`` does::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot([2, 7], [450, 450], "r--")   # dashed, in red: T = 450 from s = 2 to
+                                                 # s = 7, in the axes' units
 
         :param *args: the x values, the y values and a format, as
             ``Axes.plot`` takes them
@@ -468,7 +478,13 @@ class PropertyPlot:
 
     def annotate(self, *args: Any, **kwargs: Any) -> Annotation:
         """Put a note on the diagram, with an arrow if you ask for one, as
-        Matplotlib's ``Axes.annotate`` does
+        Matplotlib's ``Axes.annotate`` does::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.annotate("critical point", xy=(4.41, 647), xytext=(6, 660),
+                        arrowprops={"arrowstyle": "->"})
+            # the note at s = 6, T = 660 K, with an arrow to the top of the dome
 
         :param *args: the text and where it points, as ``Axes.annotate``
             takes them
@@ -513,7 +529,15 @@ class PropertyPlot:
         **kwargs: Any,
     ) -> Annotation:
         """Mark a point on the diagram, with a label and with lines to the
-        axes if you ask for them
+        axes if you ask for them::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            p_1 = Quantity(1, "MPa")
+            s_g = water.specific_entropy(pressure=p_1, quality=1)   # 6.585 kJ/(kg K)
+            T_sat = water.temperature(pressure=p_1, quality=1)      # 453.03 K
+            Ts.plot_point(s_g, T_sat, label="saturated vapor at 1 MPa", label_loc="east",
+                          gridlines=True)
 
         A point whose values have an uncertainty gets error bars. They
         lean where one value follows the other: a saturated state's lie
@@ -617,7 +641,15 @@ class PropertyPlot:
         self.plot_point(x, y, *args, **kwargs, **pointprops)
 
     def plot_states(self, key: slice | Iterable[Mapping[str, Any]], *args: Any, **kwargs: Any) -> None:
-        """Mark several states on the diagram
+        """Mark several states on the diagram::
+
+            water = kj.realfluid.Properties("water")
+            pressure[1], quality[1] = Quantity(10, "kPa"), 0                          # saturated liquid
+            pressure[2], temperature[2] = Quantity(3, "MPa"), Quantity(400, "degC")   # superheated steam
+            kj.states.fix(1, water)
+            kj.states.fix(2, water)
+            Ts = water.Ts_diagram()
+            Ts.plot_states(kj.states[1:2])   # states 1 to 2, each labeled with its name
 
         :param key: the states, as the states table gives them: a list of
             them, or a range
@@ -791,7 +823,16 @@ class PropertyPlot:
         **kwargs: Any,
     ) -> list[Line2D]:
         """Draw the path of a real compression or expansion between two
-        states
+        states::
+
+            water = kj.realfluid.Properties("water")
+            pressure[3], temperature[3] = Quantity(3, "MPa"), Quantity(400, "degC")   # into a turbine
+            pressure[4], quality[4] = Quantity(10, "kPa"), 0.90                       # out of it
+            kj.states.fix(3, water)
+            kj.states.fix(4, water)
+            Ts = water.Ts_diagram()
+            Ts.plot_isentropic_efficiency(kj.states[3], kj.states[4])
+            # the turbine's path, 85% efficient: a curve from 3 toward higher entropy at 4
 
         The isentropic efficiency is worked out from the two states: the
         actual change in enthalpy against the change an isentropic process
@@ -1109,7 +1150,12 @@ class PropertyPlot:
         self, line: Line2D | list[Line2D], pos: float | None = None, xcoor: float | None = None,
         ycoor: float | None = None, arrowprops: dict = {}, **kwargs: Any,
     ) -> Annotation:
-        """Put an arrowhead on a line, to show which way a process goes
+        """Put an arrowhead on a line, to show which way a process goes::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            line = Ts.plot_isobar(Quantity(1, "MPa"))
+            Ts.add_arrow(line, pos=0.3)   # 30% of the way along the 1 MPa line
 
         :param line: the line, as a ``plot_`` method returns it
         :param pos: where along the line it goes, as a fraction of its
@@ -1151,7 +1197,12 @@ class PropertyPlot:
         verbose: bool = False,
         **kwargs: Any,
     ) -> Text:
-        """Write a label along a line
+        """Write a label along a line::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            line = Ts.plot([2, 7], [450, 450], "r--")   # a line of your own, at T = 450
+            Ts.label_line(line, "450 K", pos=0.25)      # a quarter of the way along it
 
         :param line: the line, as a ``plot_`` method returns it
         :param label: the text
@@ -1239,7 +1290,11 @@ class PropertyPlot:
         **kwargs: Any,
     ) -> None:
         """Draw the saturated liquid and saturated vapor lines of a real
-        fluid, from its triple point to its critical point
+        fluid, from its triple point to its critical point::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.property_diagram(x="s", y="T", saturation=False)   # the axes alone
+            Ts.plot_saturation_lines(color="blue", linewidth=1)           # the dome, in blue
 
         With specific volume across the bottom, the x axis is made
         logarithmic.
@@ -1504,7 +1559,12 @@ class PropertyPlot:
         return isoline
 
     def plot_isobar(self, p: Quantity | None = None, **kwargs: Any) -> Line2D:
-        """Draw a line of constant pressure across the diagram
+        """Draw a line of constant pressure across the diagram::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_isobar(Quantity(1, "MPa"))                     # dashed, labeled with its value
+            Ts.plot_isobar(Quantity(100, "kPa"), label="1 bar")    # with a label of your own
 
         :param p: the pressure to hold constant
         :param **kwargs: ``label=`` for text along the line, and what
@@ -1514,7 +1574,11 @@ class PropertyPlot:
         return self._plot_iso_wrapper(iso_symb="p", iso_value=p, **kwargs)
 
     def plot_isotherm(self, T: Quantity | None = None, **kwargs: Any) -> Line2D:
-        """Draw a line of constant temperature across the diagram
+        """Draw a line of constant temperature across the diagram::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_isotherm(Quantity(100, "degC"), label="100 °C")   # level, on a T-s diagram
 
         :param T: the temperature to hold constant
         :param **kwargs: ``label=`` for text along the line, and what
@@ -1524,7 +1588,11 @@ class PropertyPlot:
         return self._plot_iso_wrapper(iso_symb="T", iso_value=T, **kwargs)
 
     def plot_isochor(self, v: Quantity | None = None, **kwargs: Any) -> Line2D:
-        """Draw a line of constant specific volume across the diagram
+        """Draw a line of constant specific volume across the diagram::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_isochor(Quantity(1, "m^3/kg"), label="1 m³/kg")
 
         :param v: the specific volume to hold constant
         :param **kwargs: ``label=`` for text along the line, and what
@@ -1534,7 +1602,12 @@ class PropertyPlot:
         return self._plot_iso_wrapper(iso_symb="v", iso_value=v, **kwargs)
 
     def plot_isenthalp(self, h: Quantity | None = None, **kwargs: Any) -> Line2D:
-        """Draw a line of constant specific enthalpy across the diagram
+        """Draw a line of constant specific enthalpy across the diagram::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_isenthalp(Quantity(2800, "kJ/kg"), label="2800 kJ/kg")   # the path steam
+                                                                            # takes through a valve
 
         :param h: the specific enthalpy to hold constant
         :param **kwargs: ``label=`` for text along the line, and what
@@ -1544,7 +1617,12 @@ class PropertyPlot:
         return self._plot_iso_wrapper(iso_symb="h", iso_value=h, **kwargs)
 
     def plot_isentrop(self, s: Quantity | None = None, **kwargs: Any) -> Line2D:
-        """Draw a line of constant specific entropy across the diagram
+        """Draw a line of constant specific entropy across the diagram::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_isentrop(Quantity(6.5, "kJ/kg/K"), label="6.5 kJ/(kg K)")   # upright, on a
+                                                                               # T-s diagram
 
         :param s: the specific entropy to hold constant
         :param **kwargs: ``label=`` for text along the line, and what
@@ -1555,7 +1633,11 @@ class PropertyPlot:
 
     def plot_triple_point(self, label: str = "TP", label_loc: str = "east", **kwargs: Any) -> None:
         """Mark and label the fluid's triple point, on a real fluid's
-        diagram
+        diagram::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_triple_point()   # a dot at the dome's lower left end, labeled TP
 
         :param label: the label
         :param label_loc: which side of the point the label goes, as a
@@ -1578,7 +1660,11 @@ class PropertyPlot:
 
     def plot_critical_point(self, label: str = "CP", label_loc: str = "northwest", **kwargs: Any) -> None:
         """Mark and label the fluid's critical point, on a real fluid's
-        diagram
+        diagram::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_critical_point(label="critical point", label_loc="north")   # at the dome's top
 
         :param label: the label
         :param label_loc: which side of the point the label goes, as a
@@ -1636,7 +1722,12 @@ class PropertyPlot:
 
     def show(self, caption: str | None = None) -> None:
         """Show the diagram, with a caption under it, in place of what the
-        cell showed before
+        cell showed before::
+
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_isobar(Quantity(1, "MPa"))
+            Ts.show(caption="The 1 MPa isobar of water")   # the picture, with this under it
 
         Call it again after adding to the diagram and the picture is
         drawn again. An exported PDF keeps the caption, and a screen

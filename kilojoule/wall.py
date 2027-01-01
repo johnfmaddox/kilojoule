@@ -104,7 +104,12 @@ class Wall:
     def of_plate(cls, *, U: Any, x: Any, rho: Any, mu: Any) -> Wall:
         """The wall of a flat plate in a turbulent boundary layer, a
         distance from its leading edge: the shear stress is from the
-        local friction coefficient
+        local friction coefficient::
+
+            rho, mu = Quantity(1.2, "kg/m^3"), Quantity(18, "uPa*s")        # air
+            wall = kj.wall.Wall.of_plate(U=Quantity(20, "m/s"), x=Quantity(1.5, "m"), rho=rho, mu=mu)
+            wall.tau_w          # (0.780 ± 0.030 ± 0.12_corr) Pa: the second ± is the friction correlation's
+            wall.u_tau          # (0.8064 ± 0.0049 ± 0.061_corr) m/s
 
         :param U: the velocity of the stream outside the boundary layer
         :param x: the distance from the plate's leading edge
@@ -138,7 +143,12 @@ class Wall:
     @classmethod
     def of_pipe(cls, *, V: Any, D: Any, rho: Any, mu: Any) -> Wall:
         """The wall of a smooth pipe in fully developed turbulent flow:
-        the shear stress is from the friction factor
+        the shear stress is from the friction factor::
+
+            rho, mu = Quantity(998, "kg/m^3"), Quantity(1, "mPa*s")         # water
+            wall = kj.wall.Wall.of_pipe(V=Quantity(2, "m/s"), D=Quantity(10, "cm"), rho=rho, mu=mu)
+            wall.tau_w                  # (7.7581 ± 1.2_corr) Pa: the ± is the friction correlation's
+            wall.sublayer_thickness     # (0.056823 ± 0.0043_corr) mm
 
         :param V: the mean velocity
         :param D: the pipe's inner diameter
@@ -206,7 +216,11 @@ class Wall:
         return list(dict.fromkeys(self._formulas))
 
     def y_plus(self, y: Any) -> Quantity:
-        """A distance from the wall in wall units
+        """A distance from the wall in wall units::
+
+            rho, mu = Quantity(1.2, "kg/m^3"), Quantity(18, "uPa*s")        # air
+            wall = kj.wall.Wall.of_plate(U=Quantity(20, "m/s"), x=Quantity(1.5, "m"), rho=rho, mu=mu)
+            wall.y_plus(Quantity(2, "mm"))      # 107.5 ± 4.6 ± 8.1_corr
 
         :param y: the distance from the wall, one or an array
         :returns: y⁺ there
@@ -221,7 +235,12 @@ class Wall:
     def y(self, y_plus: Any) -> Quantity:
         """The distance from the wall at a value of y⁺: the height of a
         mesh's first cell center for a wall-resolved simulation (y⁺ of
-        1), or the nearest a wall function's first point should be (30)
+        1), or the nearest a wall function's first point should be (30)::
+
+            rho, mu = Quantity(1.2, "kg/m^3"), Quantity(18, "uPa*s")        # air
+            wall = kj.wall.Wall.of_plate(U=Quantity(20, "m/s"), x=Quantity(1.5, "m"), rho=rho, mu=mu)
+            wall.y(1)           # (0.01860 ± 0.00080 ± 0.0014_corr) mm
+            wall.y(30)          # (0.558 ± 0.024 ± 0.042_corr) mm
 
         :param y_plus: the distance in wall units, one or an array
         :returns: the distance
@@ -234,7 +253,12 @@ class Wall:
     def u_plus(self, y_plus: Any) -> Quantity:
         """The velocity in wall units at a value of y⁺, by Spalding's
         formula, which holds from the wall out through the logarithmic
-        layer
+        layer::
+
+            rho, mu = Quantity(1.2, "kg/m^3"), Quantity(18, "uPa*s")        # air
+            wall = kj.wall.Wall.of_plate(U=Quantity(20, "m/s"), x=Quantity(1.5, "m"), rho=rho, mu=mu)
+            wall.u_plus(100)            # 16.077
+            wall.u_plus([1, 10, 100])   # [0.99984 8.2945 16.077]
 
         :param y_plus: the distance in wall units, one or an array
         :returns: u⁺ there
@@ -245,7 +269,11 @@ class Wall:
         return _q(np.vectorize(_spalding_u)(target), "")
 
     def u(self, y: Any) -> Quantity:
-        """The mean velocity at a distance from the wall
+        """The mean velocity at a distance from the wall::
+
+            rho, mu = Quantity(1.2, "kg/m^3"), Quantity(18, "uPa*s")        # air
+            wall = kj.wall.Wall.of_plate(U=Quantity(20, "m/s"), x=Quantity(1.5, "m"), rho=rho, mu=mu)
+            wall.u(Quantity(2, "mm"))       # (13.119 ± 0.064 ± 1.1_corr) m/s, of the stream's 20 m/s
 
         :param y: the distance from the wall, one or an array
         :returns: the velocity there
@@ -265,6 +293,13 @@ class Wall:
         sublayer"`` (y⁺ to 5), ``"buffer layer"`` (to 30) or
         ``"logarithmic layer"``
 
+        In air over a flat plate::
+
+            rho, mu = Quantity(1.2, "kg/m^3"), Quantity(18, "uPa*s")        # air
+            wall = kj.wall.Wall.of_plate(U=Quantity(20, "m/s"), x=Quantity(1.5, "m"), rho=rho, mu=mu)
+            wall.layer(Quantity(0.05, "mm"))    # "viscous sublayer"
+            wall.layer(Quantity(2, "mm"))       # "logarithmic layer"
+
         :param y: the distance from the wall
         :returns: the layer's name
         """
@@ -275,7 +310,11 @@ class Wall:
 
     def plot(self, y: Any = None, ax: Any = None) -> Any:
         """Plot the law of the wall, u⁺ against y⁺, with the sublayer's
-        line and the logarithmic law, and distances marked on it
+        line and the logarithmic law, and distances marked on it::
+
+            rho, mu = Quantity(1.2, "kg/m^3"), Quantity(18, "uPa*s")        # air
+            wall = kj.wall.Wall.of_plate(U=Quantity(20, "m/s"), x=Quantity(1.5, "m"), rho=rho, mu=mu)
+            wall.plot(y=Quantity([0.05, 2], "mm"))      # with 0.05 mm and 2 mm from the wall marked
 
         :param y: distances from the wall to mark, a quantity or an array
         :param ax: Matplotlib axes to draw on (default: a new figure)
@@ -287,7 +326,12 @@ class Wall:
 
     def steps(self, y: Any = None) -> Steps:
         """How the wall's scales are worked out, and with a distance the
-        velocity there, as the lines of a ``%%kilojoule`` cell
+        velocity there, as the lines of a ``%%kilojoule`` cell::
+
+            rho, mu = Quantity(1.2, "kg/m^3"), Quantity(18, "uPa*s")        # air
+            wall = kj.wall.Wall.of_plate(U=Quantity(20, "m/s"), x=Quantity(1.5, "m"), rho=rho, mu=mu)
+            print(wall.steps().source)          # the lines, to copy into a %%kilojoule cell
+            wall.steps(Quantity(2, "mm"))       # as a cell's last line: the scales, then the velocity 2 mm out, shown
 
         :param y: a distance from the wall, to find the velocity at
         :returns: the steps; ``.source`` has the lines, to copy
@@ -306,7 +350,21 @@ class Wall:
                 ("logarithmic layer, from y+ = 30", _tools.said(self.y(LOG_LAYER)))]
 
     def table(self) -> str:
-        """The wall's scales, as text to print"""
+        """The wall's scales, as text to print::
+
+            rho, mu = Quantity(1.2, "kg/m^3"), Quantity(18, "uPa*s")        # air
+            wall = kj.wall.Wall.of_plate(U=Quantity(20, "m/s"), x=Quantity(1.5, "m"), rho=rho, mu=mu)
+            print(wall.table())
+            # Wall(tau_w=0.78042 Pa of a flat plate)
+            # shear stress on the wall = 0.78042 Pa
+            # friction velocity = 0.80644 m/s
+            # viscous length = 18.6 μm
+            # distance at y+ = 1 = 0.0186 mm
+            # viscous sublayer, to y+ = 5 = 0.093001 mm
+            # logarithmic layer, from y+ = 30 = 0.55801 mm
+
+        :returns: the text, a line for each scale
+        """
         return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
 
     def _repr_html_(self):
@@ -417,7 +475,13 @@ class PipeProfile:
         return list(dict.fromkeys(self._formulas))
 
     def u(self, r: Any, law: str = "wall") -> Quantity:
-        """The mean velocity at a radius
+        """The mean velocity at a radius::
+
+            rho, mu = Quantity(998, "kg/m^3"), Quantity(1, "mPa*s")         # water
+            profile = kj.wall.PipeProfile(V=Quantity(2, "m/s"), D=Quantity(10, "cm"), rho=rho, mu=mu)
+            profile.u(Quantity(4, "cm"))                # 1.9793 m/s, 1 cm from the wall
+            profile.u(Quantity(4, "cm"), law="power")   # 1.946 m/s by the power law
+            profile.u(Quantity([0, 2, 4], "cm"))        # [2.339 2.225 1.9793] m/s
 
         :param r: the distance from the pipe's axis, one or an array
         :param law: ``"wall"`` for the law of the wall, ``"power"`` for
@@ -446,7 +510,11 @@ class PipeProfile:
 
     def plot(self, ax: Any = None) -> Any:
         """Plot the velocity across the pipe by both laws, beside the
-        parabola of a laminar flow at the same flow rate
+        parabola of a laminar flow at the same flow rate::
+
+            rho, mu = Quantity(998, "kg/m^3"), Quantity(1, "mPa*s")         # water
+            profile = kj.wall.PipeProfile(V=Quantity(2, "m/s"), D=Quantity(10, "cm"), rho=rho, mu=mu)
+            profile.plot()
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :returns: the Matplotlib axes
@@ -462,7 +530,21 @@ class PipeProfile:
                 ("viscous sublayer", _tools.said(self.wall.sublayer_thickness))]
 
     def table(self) -> str:
-        """The profile's results, as text to print"""
+        """The profile's results, as text to print::
+
+            rho, mu = Quantity(998, "kg/m^3"), Quantity(1, "mPa*s")         # water
+            profile = kj.wall.PipeProfile(V=Quantity(2, "m/s"), D=Quantity(10, "cm"), rho=rho, mu=mu)
+            print(profile.table())
+            # PipeProfile(V=2 m/s, D=10 cm, n=7)
+            # Reynolds number = 1.996e+05
+            # friction velocity = 0.091522 m/s
+            # Darcy friction factor = 0.016753
+            # velocity on the axis, law of the wall = 2.339 m/s
+            # velocity on the axis, power law = 2.449 m/s
+            # viscous sublayer = 0.054741 mm
+
+        :returns: the text, a line for each result
+        """
         return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
 
     def _repr_html_(self):

@@ -86,7 +86,15 @@ def _power(name: str, power: Fraction, latex: bool) -> str:
 
 
 class Group:
-    """One dimensionless group: the variables in it, each to a power
+    """One dimensionless group: the variables in it, each to a power::
+
+        groups = kj.dimensional.pi_groups({"F": "N", "rho": "kg/m^3", "V": "m/s", "D": "m", "mu": "Pa*s"},
+                                          repeating=["rho", "V", "D"])
+        group = groups[0]
+        group.expression            # "F/(rho*V**2*D**2)"
+        group.name                  # "force coefficient, as a drag or lift coefficient is"
+        group.value(F=Quantity(2, "N"), rho=Quantity(998, "kg/m^3"), V=Quantity(2, "m/s"),
+                    D=Quantity(5, "cm"))        # 0.2004, for a 5 cm sphere in water at 2 m/s
 
     :param powers: the power of each variable in the group, by name
     :param names: how each variable is written in mathematics, by name
@@ -142,7 +150,13 @@ class Group:
         return None
 
     def value(self, **values: Any) -> Quantity:
-        """The group's value for values of its variables
+        """The group's value for values of its variables::
+
+            groups = kj.dimensional.pi_groups({"F": "N", "rho": "kg/m^3", "V": "m/s", "D": "m", "mu": "Pa*s"},
+                                              repeating=["rho", "V", "D"])
+            drag = groups[0]            # F/(rho*V**2*D**2)
+            drag.value(F=Quantity(2, "N"), rho=Quantity(998, "kg/m^3"), V=Quantity(2, "m/s"),
+                       D=Quantity(5, "cm"))     # 0.2004: a 5 cm sphere in water at 2 m/s, with a drag of 2 N
 
         :param **values: a quantity for each variable in the group
         :returns: the group, which has no units
@@ -161,7 +175,15 @@ class Group:
 
     def solve(self, unknown: str, like: Any, **values: Any) -> Quantity:
         """The value of one variable that gives the group a value: a
-        model's speed that matches a prototype's Reynolds number, say
+        model's speed that matches a prototype's Reynolds number, say::
+
+            groups = kj.dimensional.pi_groups({"F": "N", "rho": "kg/m^3", "V": "m/s", "D": "m", "mu": "Pa*s"},
+                                              repeating=["rho", "V", "D"])
+            reynolds = groups[1]        # mu/(rho*V*D)
+            Pi_prototype = reynolds.value(rho=Quantity(1.2, "kg/m^3"), V=Quantity(30, "m/s"), D=Quantity(2, "m"),
+                                          mu=Quantity(18, "uPa*s"))     # a 2 m body in air at 30 m/s
+            reynolds.solve("V", like=Pi_prototype, rho=Quantity(998, "kg/m^3"), D=Quantity(20, "cm"),
+                           mu=Quantity(1, "mPa*s"))     # (20.04 ± 0.94) m/s: its tenth-scale model, in water
 
         :param unknown: the name of the variable to find
         :param like: the value the group is to have, such as
@@ -196,7 +218,14 @@ def _product_of(group: Group, values: Mapping[str, Any]) -> Any:
 
 class Groups:
     """The dimensionless groups of a problem, from :func:`pi_groups`: a
-    list of :class:`Group`, with how they were found
+    list of :class:`Group`, with how they were found::
+
+        groups = kj.dimensional.pi_groups({"F": "N", "rho": "kg/m^3", "V": "m/s", "D": "m", "mu": "Pa*s"},
+                                          repeating=["rho", "V", "D"])
+        groups.count, groups.rank       # 2 groups: 5 variables less the rank, 3
+        groups[1]                       # Group(mu/(rho*V*D)) (1 over the Reynolds number)
+        for group in groups:
+            print(group.expression, group.name)
 
     :param variables: each variable's dimensions, by name
     :param repeating: the repeating variables' names
@@ -250,7 +279,24 @@ class Groups:
         return "\n".join(lines)
 
     def table(self) -> str:
-        """The dimensional matrix and the groups, as text to print"""
+        """The dimensional matrix and the groups, as text to print::
+
+            groups = kj.dimensional.pi_groups({"F": "N", "rho": "kg/m^3", "V": "m/s", "D": "m", "mu": "Pa*s"},
+                                              repeating=["rho", "V", "D"])
+            print(groups.table())
+            # Groups(5 variables, rank 3, 2 groups)
+            # | | F | rho | V | D | mu |
+            # | --- | --- | --- | --- | --- | --- |
+            # | M | 1 | 1 | 0 | 0 | 1 |
+            # | L | 1 | -3 | 1 | 1 | -1 |
+            # | T | -2 | 0 | -1 | 0 | -1 |
+            # rank 3: 5 variables less 3 is 2 groups
+            # Pi_1 = F/(rho*V**2*D**2)   (force coefficient, as a drag or lift coefficient is)
+            # Pi_2 = mu/(rho*V*D)   (1 over the Reynolds number)
+
+        :returns: the text: the matrix as a table, then a line for its
+            rank and one for each group
+        """
         lines = [repr(self), self._matrix_table(), f"rank {self.rank}: {len(self.variables)} variables less {self.rank} is "
                  f"{self.count} group{'s' if self.count != 1 else ''}"]
         for number, group in enumerate(self.groups, start=1):
@@ -260,7 +306,12 @@ class Groups:
     def steps(self) -> Steps:
         """How the groups are found, as the lines of a ``%%kilojoule``
         cell: the dimensional matrix, its rank, the repeating variables,
-        and the powers that make each group dimensionless
+        and the powers that make each group dimensionless::
+
+            groups = kj.dimensional.pi_groups({"F": "N", "rho": "kg/m^3", "V": "m/s", "D": "m", "mu": "Pa*s"},
+                                              repeating=["rho", "V", "D"])
+            print(groups.steps().source)    # the lines, to copy into a %%kilojoule cell
+            groups.steps()                  # as a cell's last line: those lines, worked out and shown
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -308,6 +359,15 @@ def pi_groups(variables: Mapping[str, Any], repeating: Sequence[str] | None = No
     the repeating variables that cancel its dimensions, which makes one
     group for each. A variable with no dimensions, an angle or a ratio,
     is a group by itself.
+
+    The drag of a sphere depends on the fluid's density and viscosity,
+    its speed and the sphere's diameter::
+
+        groups = kj.dimensional.pi_groups({"F": "N", "rho": "kg/m^3", "V": "m/s", "D": "m", "mu": "Pa*s"},
+                                          repeating=["rho", "V", "D"])
+        groups                      # as a cell's last line: a table of the two groups
+        groups[0].expression        # "F/(rho*V**2*D**2)", a force coefficient
+        groups[1].name              # "1 over the Reynolds number"
 
     :param variables: the variables, by name: each with its units as
         text, or a quantity whose units are taken. The first is usually

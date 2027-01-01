@@ -130,6 +130,13 @@ def status(path: str | Path = ".") -> dict | None:
 
     Nothing is fetched, so it's quick enough for an editor to show.
 
+    For a course's files in the folder ``ME325-2027sp``::
+
+        from kilojoule.course import status
+        now = status("ME325-2027sp")
+        now["behind"], now["ahead"]    # (0, 0): nothing of the instructor's is missing, and nothing is committed here
+        now["fetched"] is None         # True if update() has never been run in it
+
     :param path: the course folder, or any folder inside it
     :returns: ``None`` if the folder isn't a copy of a course's files.
         Otherwise a dict: ``root``, the course folder; ``behind``, how many
@@ -153,6 +160,13 @@ def update(path: str | Path = ".", *, quiet: bool = False) -> UpdateResult:
 
     A file you changed and the instructor didn't stays as you left it. A
     file you both changed is updated, and your version is kept beside it.
+
+    In a notebook anywhere in the course folder::
+
+        from kilojoule.course import update
+        done = update()    # prints how many files it updated, and which of yours it kept beside the new ones
+        done.updated       # the files the instructor changed, such as 'Homework/HW 3/HW 3-Worksheet.pdf'
+        done.kept          # for each file you had changed too, the copy of yours: 'name (mine).ipynb'
 
     :param path: the course folder, or any folder inside it
     :param quiet: ``True`` doesn't print the summary
@@ -221,6 +235,14 @@ def publish(course_file: str | Path, on: Any = None, write: bool = True, commit:
     """Publish what a course file lists to the students' repository: into
     a local copy of it, committed and not pushed
 
+    To see what a date would hand out, and then to publish as of today::
+
+        from kilojoule.course import publish
+        result = publish("ME325-2027sp.md", on="2027-02-08", write=False)
+        print(result.report())    # the files it would add, update and remove, and what isn't released yet
+        result = publish("ME325-2027sp.md")
+        result.commit             # the commit it made in the local copy, for you to push
+
     :param course_file: the course file, Markdown with front matter
     :param on: the date to publish as of (default: today)
     :param write: ``False`` only reports what it would do
@@ -242,6 +264,14 @@ def publish(course_file: str | Path, on: Any = None, write: bool = True, commit:
 def build(course_file: str | Path, everything: bool = False, quiet: bool = False, **build_options: Any) -> list:
     """Build what a course file publishes that isn't built yet, or whose
     files have changed: problems, versions and assignments
+
+    Run and save the notebooks first, since a build uses their saved
+    outputs::
+
+        from kilojoule.course import build
+        done = build("ME325-2027sp.md")    # prints each thing it builds, and why it was out of date
+        len(done)                          # how many it built: 0 when everything was up to date
+        build("ME325-2027sp.md", pdf=False, exports=False)    # without the PDFs, which are the slow part
 
     :param course_file: the course file
     :param everything: ``True`` builds what's up to date too

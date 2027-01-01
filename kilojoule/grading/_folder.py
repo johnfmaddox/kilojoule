@@ -184,6 +184,13 @@ def new_grading(assignment: str | Path, folder: str | Path = ".", students: str 
     """Start a folder to grade an assignment in, by writing its
     ``grading.toml``
 
+    For homework 3, graded in a folder ``HW 3`` that's kept with the
+    class's records, apart from the course's files::
+
+        from kilojoule.grading import new_grading
+        made = new_grading("../ME325/Homework/HW 3/HW 3.md", "HW 3", students="Roster.csv")
+        print(made.read_text())    # HW 3/grading.toml: the assignment, the class list, and where the scans go
+
     :param assignment: the assignment's file, or a problem's folder
     :param folder: the folder to grade in, which is made if it isn't
         there

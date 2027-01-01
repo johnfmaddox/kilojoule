@@ -89,7 +89,14 @@ def _gases():
 
 def gases() -> tuple[str, ...]:
     """The names of the gases a reaction can include: every substance
-    kiloJoule has NASA's ideal-gas data for"""
+    kiloJoule has NASA's ideal-gas data for::
+
+        gases = kj.reactions.gases()
+        "carbon dioxide" in gases                          # True
+        [name for name in gases if "octane" in name]       # ['n-octane', 'isooctane']
+
+    :returns: the names, as the substance registry has them
+    """
     return tuple(_gases())
 
 
@@ -276,7 +283,11 @@ class Reaction:
 
     def delta_h(self, T: Quantity) -> Quantity:
         """The standard enthalpy of reaction at a temperature: the
-        products' less the reactants'
+        products' less the reactants'::
+
+            reaction = kj.reactions.Reaction("CH4 + 2 O2 -> CO2 + 2 H2O")
+            reaction.delta_h(Quantity(25, "degC"))
+            # -8.0256×10⁵ kJ/kmol: the heat 1 kmol of methane gives off, with the water left as vapor
 
         :param T: the temperature
         :returns: the enthalpy of reaction, in kJ/kmol
@@ -284,7 +295,10 @@ class Reaction:
         return _result(self._sum(self._kelvin(T), "h"), "kJ/kmol")  # J/mol is kJ/kmol
 
     def delta_s(self, T: Quantity) -> Quantity:
-        """The standard change in entropy at a temperature and 1 bar
+        """The standard change in entropy at a temperature and 1 bar::
+
+            reaction = kj.reactions.Reaction("CO2 <-> CO + 1/2 O2")
+            reaction.delta_s(Quantity(2500, "K"))      # 82.65 kJ/K/kmol
 
         :param T: the temperature
         :returns: the change in entropy, in kJ/(kmol·K)
@@ -293,7 +307,10 @@ class Reaction:
 
     def delta_g(self, T: Quantity) -> Quantity:
         """The standard change in the Gibbs function at a temperature and
-        1 bar
+        1 bar::
+
+            reaction = kj.reactions.Reaction("CO2 <-> CO + 1/2 O2")
+            reaction.delta_g(Quantity(2500, "K"))      # 68650 kJ/kmol, which is delta_h - T*delta_s
 
         :param T: the temperature
         :returns: the change in the Gibbs function, in kJ/kmol
@@ -303,7 +320,10 @@ class Reaction:
 
     def ln_Kp(self, T: Quantity) -> Quantity:
         """The natural logarithm of the equilibrium constant at a
-        temperature
+        temperature::
+
+            reaction = kj.reactions.Reaction("CO2 <-> CO + 1/2 O2")
+            reaction.ln_Kp(Quantity(2500, "K"))        # -3.3027
 
         :param T: the temperature
         :returns: ln Kp, for partial pressures relative to the standard
@@ -312,7 +332,11 @@ class Reaction:
         return _result(self._ln_kp(self._kelvin(T)), "dimensionless")
 
     def Kp(self, T: Quantity) -> Quantity:
-        """The equilibrium constant at a temperature
+        """The equilibrium constant at a temperature::
+
+            reaction = kj.reactions.Reaction("CO2 <-> CO + 1/2 O2")
+            reaction.Kp(Quantity(2500, "K"))                      # 0.036785
+            reaction.Kp(Quantity([2000, 2500, 3000], "K"))        # [0.0013199 0.036785 0.33119]
 
         :param T: the temperature
         :returns: Kp, for partial pressures relative to the standard
@@ -322,7 +346,11 @@ class Reaction:
 
     def T(self, Kp: float | None = None, ln_Kp: float | None = None) -> Quantity:
         """The temperature at which the reaction has a given equilibrium
-        constant
+        constant::
+
+            reaction = kj.reactions.Reaction("CO2 <-> CO + 1/2 O2")
+            reaction.T(Kp=0.1)        # 2704.6 K
+            reaction.T(ln_Kp=-5)      # 2216.7 K
 
         :param Kp: the equilibrium constant
         :param ln_Kp: its natural logarithm, in place of `Kp`
@@ -354,7 +382,9 @@ class Reaction:
 
 def ln_Kp(reaction: str, T: Quantity, p0: Quantity = P_STANDARD) -> Quantity:
     """The natural logarithm of a reaction's equilibrium constant at a
-    temperature: ``Reaction(reaction, p0).ln_Kp(T)`` in one call
+    temperature: ``Reaction(reaction, p0).ln_Kp(T)`` in one call::
+
+        kj.reactions.ln_Kp("O2 <-> 2 O", Quantity(3000, "K"))      # -4.358
 
     :param reaction: the reaction, as :class:`Reaction` takes it
     :param T: the temperature
@@ -366,7 +396,11 @@ def ln_Kp(reaction: str, T: Quantity, p0: Quantity = P_STANDARD) -> Quantity:
 
 def Kp(reaction: str, T: Quantity, p0: Quantity = P_STANDARD) -> Quantity:
     """A reaction's equilibrium constant at a temperature:
-    ``Reaction(reaction, p0).Kp(T)`` in one call
+    ``Reaction(reaction, p0).Kp(T)`` in one call::
+
+        kj.reactions.Kp("CO + H2O <-> CO2 + H2", Quantity(1000, "K"))      # 1.4339
+        kj.reactions.Kp("CO2 <-> CO + 1/2 O2", Quantity(2500, "K"), p0=Quantity(1, "atm"))
+        # 0.036543, for partial pressures in atm; 0.036785 for pressures in bar
 
     :param reaction: the reaction, as :class:`Reaction` takes it
     :param T: the temperature
@@ -378,7 +412,10 @@ def Kp(reaction: str, T: Quantity, p0: Quantity = P_STANDARD) -> Quantity:
 
 def T(reaction: str, Kp: float | None = None, ln_Kp: float | None = None, p0: Quantity = P_STANDARD) -> Quantity:
     """The temperature at which a reaction has a given equilibrium
-    constant: ``Reaction(reaction, p0).T(Kp=...)`` in one call
+    constant: ``Reaction(reaction, p0).T(Kp=...)`` in one call::
+
+        kj.reactions.T("CO2 <-> CO + 1/2 O2", Kp=0.1)      # 2704.6 K
+        kj.reactions.T("N2 <-> 2 N", ln_Kp=-5)             # 5417.2 K
 
     :param reaction: the reaction, as :class:`Reaction` takes it
     :param Kp: the equilibrium constant
@@ -543,7 +580,13 @@ def _candidates(elements, species, stacklevel):
 
 class Equilibrium:
     """What :func:`equilibrium` found, shown as the problem and the
-    composition by a ``%%kilojoule`` cell, or by a cell that ends with it
+    composition by a ``%%kilojoule`` cell, or by a cell that ends with it::
+
+        amount[1, "CO2"] = Quantity(1, "kmol")      # state 1: carbon dioxide, which splits up when it's hot
+        found = kj.equilibrium(1, p=Quantity(1, "atm"), T=Quantity(2500, "K"))
+        found.T, found.p                            # 2500 K and 1 atm
+        {substance.formula: round(float(y), 4) for substance, y in found.y.items() if y > 0.001}
+        # {'CO2': 0.8149, 'CO': 0.1222, 'O2': 0.0594, 'O': 0.0035}
 
     :ivar state: the state the mixture is in
     :ivar T: its temperature

@@ -456,7 +456,13 @@ def find(name: str | Mixture) -> _Liquid | None:
 
 def liquids() -> list[str]:
     """The names of the liquids kiloJoule computes itself, which CoolProp
-    doesn't have, such as glycols and engine oils
+    doesn't have, such as glycols and engine oils::
+
+        kj.realfluid.liquids()
+        # ['SAE 30 engine oil', 'SAE 40 engine oil', 'ethylene glycol', 'glycerin',
+        #  'mercury', 'sodium', 'solar salt']
+        oil = kj.realfluid.Properties("SAE 40 engine oil")   # a name opens its properties
+        oil.dynamic_viscosity(Quantity(80, "degC"))          # 0.0245 Pa s
 
     :returns: the names, each of which ``kj.realfluid.Properties`` opens
     """

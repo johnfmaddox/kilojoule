@@ -103,7 +103,18 @@ _recalled = contextvars.ContextVar("kilojoule_recalled_causes", default=None)
 
 
 class UncertaintyWarning(UserWarning):
-    """An uncertainty kiloJoule couldn't work out"""
+    """An uncertainty kiloJoule couldn't work out::
+
+        gap = Quantity(0.20, "mm", uncertainty=(+0.05, -0.02))
+        # UncertaintyWarning: An uncertainty that isn't even, +0.05 and -0.02 mm, is
+        # followed by Monte Carlo only. Here it's taken as ± 0.035 mm, ...
+        gap                               # (0.200 ± 0.035) mm
+
+    It's a warning, so the calculation goes on, and the message says what
+    was done in its place. Python's ``warnings`` module stops at the line
+    (``warnings.simplefilter("error", kj.UncertaintyWarning)``) or says
+    nothing (``"ignore"``).
+    """
 
 
 def tracking() -> bool:

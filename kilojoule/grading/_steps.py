@@ -17,7 +17,12 @@ if TYPE_CHECKING:
 
 
 def run(step: str, folder: str | Path | Grading = ".", **options: Any) -> Done:
-    """Do one step of grading
+    """Do one step of grading::
+
+        from kilojoule.grading import run
+        done = run("sort", "HW 3")     # the scans in HW 3/Scans, each student's pages put in order
+        print(done.report())           # Sorted 2 scans into 2 worksheets in Sorted
+        print(run("sheet", "HW 3").report())    # Made Scores.xlsx for 2 students
 
     :param step: the step's name, one of :data:`STEPS`
     :param folder: the grading folder

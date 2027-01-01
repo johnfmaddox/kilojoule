@@ -371,11 +371,13 @@ def build_assignment(manifest: str | Path, pdf: bool = True, overwrite: bool = F
     version that isn't made yet, or whose source changed since, is made
     first (:func:`kilojoule.problems.make_version`), which runs it.
 
-    , ``none`` neither (default: the file's
+    For a homework set whose file lists two problems::
 
-        ``checks:``, else ``none`` for numbered copies and for each
-
-        problem that's only for exams, and ``find`` otherwise)
+        from kilojoule.assignments import build_assignment
+        built = build_assignment("HW 3.md")
+        print(built.report())    # each problem with its points, the files written and the worksheet's pages
+        built.pdf.name           # 'HW 3-Worksheet.pdf', the worksheet to print
+        built.rubric.name        # 'HW 3-Rubric.pdf'
 
     :param manifest: the assignment file (Markdown; see the module's
         docstring)
@@ -406,7 +408,10 @@ def build_assignment(manifest: str | Path, pdf: bool = True, overwrite: bool = F
         roster, not with the course's files. Built again with names added,
         each student keeps their copy.
     :param checks: ``find`` gives students the hashes of the answers they're
-        asked for and a locked cell checking each part's answers
+        asked for and a locked cell checking each part's answers, ``none``
+        neither (default: the file's ``checks:``, else ``none`` for numbered
+        copies and for each problem that's only for exams, and ``find``
+        otherwise)
     :param versions: how many versions to deal to the copies, a list of their
         letters, or ``"unique"`` for a different exam on every copy (default:
         the file's ``versions:``, else version A for all)

@@ -39,7 +39,13 @@ class AmbiguousSubstanceWarning(UserWarning):
 
 class KilojouleDeprecationWarning(DeprecationWarning):
     """The warning for something kiloJoule will remove, with what to use
-    in its place
+    in its place::
+
+        from kilojoule.tables import Bergman     # an older notebook's line
+        oil = Bergman.Properties("engine_oil_unused")
+        # KilojouleDeprecationWarning: Bergman.Properties('engine_oil_unused') is
+        # deprecated and now opens realfluid.Properties("SAE 40 engine oil"), ...
+        oil = kj.realfluid.Properties("SAE 40 engine oil")   # what to write in its place
 
     Python hides most deprecation warnings. kiloJoule always shows this
     one, because the notebook's author is the one who has to act on it.
@@ -48,7 +54,11 @@ class KilojouleDeprecationWarning(DeprecationWarning):
 
 class ProfileNotFoundWarning(UserWarning):
     """The warning from ``kj.setup(profile=...)`` when no settings file
-    defines the profile
+    defines the profile::
+
+        kj.setup("thermo", profile="me321")   # in a folder with no kilojoule.toml
+        # ProfileNotFoundWarning: No profile named 'me321'. kiloJoule looked in: ...
+        # Going on with the preset's defaults instead.
 
     A notebook copied away from its course's ``kilojoule.toml`` gets it.
     ``kj.setup()`` goes on with the preset's own settings, and the message
@@ -58,7 +68,15 @@ class ProfileNotFoundWarning(UserWarning):
 
 class OutOfRangeWarning(UserWarning):
     """The warning for a state outside the range a substance's properties
-    were fitted to
+    were fitted to::
+
+        water = kj.realfluid.Properties("water")
+        T_1 = Quantity(2200, "K")
+        p_1 = Quantity(100, "kPa")
+        h_1 = water.specific_enthalpy(temperature=T_1, pressure=p_1)
+        # OutOfRangeWarning: Water at a temperature of 2200 K is beyond 2000 K, the
+        # highest its equation of state covers (T_max). ...
+        water.T_max   # 2000 K
 
     Above a fluid's highest temperature, say, the value is extrapolated
     and may be far off. The message names the limit.

@@ -54,7 +54,15 @@ def in_repository(folder: Path) -> Optional[Path]:
 
 
 def status(folder: str | Path | Grading = ".") -> List[Step]:
-    """How each step of grading stands, in order
+    """How each step of grading stands, in order::
+
+        from kilojoule.grading import status
+        for step in status("HW 3"):
+            print(step.label, "|", step.state, "|", step.note)
+        # Sort the scans | done | 2 scans
+        # Check the notebooks | todo | no notebooks yet
+        # Make the score sheet | todo | 2 students
+        # ... and so on, to the PDFs to return
 
     :param folder: the grading folder
     :returns: the steps, each with how it stands and what it's waiting for

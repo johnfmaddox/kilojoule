@@ -120,7 +120,15 @@ _NATIVE, _COOLPROP, _FORMATION = ("native",), ("coolprop",), ("formation",)
 
 @dataclass(frozen=True)
 class Convention:
-    """Where enthalpy and entropy are zero, for every substance
+    """Where enthalpy and entropy are zero, for every substance::
+
+        from kilojoule import conventions
+
+        formation = conventions.get("formation")
+        formation.name   # 'formation'
+        water = kj.realfluid.Properties("water", convention=formation)
+        water.specific_enthalpy(temperature=Quantity(25, "degC"), quality=0)
+        # -15866.48 kJ/kg_water, where the steam tables have 104.83
 
     A notebook chooses one by name, ``kj.setup(convention="formation")``,
     and a ``kilojoule.toml`` can define more.
@@ -168,7 +176,14 @@ _session = {}
 
 
 def get(name: str | Convention | None = None) -> Convention:
-    """A convention, by its name
+    """A convention, by its name::
+
+        from kilojoule import conventions
+
+        conventions.get().name      # 'standard': the notebook's
+        kj.setup("thermo", convention="formation")
+        conventions.get().name      # 'formation'
+        conventions.get("legacy")   # Convention(name='legacy', base='legacy', ...)
 
     :param name: a built-in name (``"standard"``, ``"formation"``,
         ``"legacy"``), a name a ``kilojoule.toml`` defines, or a
@@ -314,7 +329,15 @@ def parse(name: str, definition: dict[str, Any], path: Path | None = None) -> Co
 
 def describe(substance: Substance, convention: Convention) -> str:
     """Where a substance's enthalpy and entropy are zero under a
-    convention, in words
+    convention, in words::
+
+        from kilojoule import conventions, substances
+
+        water = substances.get("water")
+        conventions.describe(water, conventions.get("standard"))
+        # "CoolProp's reference state for Water"
+        conventions.describe(water, conventions.get("formation"))
+        # 'h includes the enthalpy of formation, s is absolute (1 bar)'
 
     :param substance: the substance, from :func:`kilojoule.substances.get`
     :param convention: the convention, from :func:`get`

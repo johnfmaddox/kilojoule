@@ -36,7 +36,14 @@ class Index:
     """An index, for index notation: ``i, j = kj.Index("i j")``
 
     An index that appears twice in a term is summed over:
-    ``sigma[i, j]*n[j]``. Two of the same name are the same index.
+    ``sigma[i, j]*n[j]``. Two of the same name are the same index. The
+    stress on a plane whose normal is n, from the stresses at a point::
+
+        i, j = kj.Index("i j")
+        sigma = kj.tensor([[80, 30, 0], [30, 40, 0], [0, 0, 0]], "MPa")
+        n = kj.vector([0.6, 0.8, 0])
+        t = kj.tensor(sigma[i, j]*n[j], i)        # [72 50 0] MPa: j is summed over, i is left
+        sigma[j, j]/3                             # 40 MPa, the mean stress: no index is left
 
     :param names: its name; or several names, separated by spaces or
         commas, for one index each

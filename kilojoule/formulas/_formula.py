@@ -227,17 +227,42 @@ def unknown_fields(extra: set[str]) -> str:
 class FormulaError(ValueError):
     """The error for a formula that isn't defined right: a field that's
     missing or of the wrong kind, an equation that can't be read, a symbol
-    that isn't declared
+    that isn't declared::
+
+        kj.Formula("newton_cooling", name="Newton's law of cooling", kind="law",
+                   equation="q = h*A_s*(T_s - T_inf)", output="q",
+                   symbols={"q": {"units": "W"}, "h": {"units": "W/m^2/K"}, "A_s": {"units": "m^2"},
+                            "T_s": {"units": "K"}})
+        # FormulaError: formula 'newton_cooling': the equation uses T_inf, which isn't declared; list
+        # each symbol under [symbols], a constant under [constants], or a coefficient in [[cases]]
+
+    The message names the formula, or the file it's in, and says what to
+    change.
     """
 
 
 class FormulaRangeWarning(UserWarning):
-    """The warning for a formula used outside the range its source states"""
+    """The warning for a formula used outside the range its source states::
+
+        Nu_D = kj.formulas.dittus_boelter(Re_D=5000, Pr=7, process="heating")
+        # FormulaRangeWarning: Dittus–Boelter is used outside its range (Re_D >= 1e4): Re_D = 5000
+
+    The value is still worked out. Setting
+    ``kj.params["formulas.out_of_range"]`` to ``"ignore"`` turns the
+    warning off, and ``"error"`` makes it a :class:`FormulaRangeError`.
+    """
 
 
 class FormulaRangeError(ValueError):
     """The error for a formula used outside its range, when the
-    ``formulas.out_of_range`` setting is ``"error"``
+    ``formulas.out_of_range`` setting is ``"error"``::
+
+        kj.params["formulas.out_of_range"] = "error"
+        kj.formulas.dittus_boelter(Re_D=5000, Pr=7, process="heating")
+        # FormulaRangeError: Dittus–Boelter is used outside its range (Re_D >= 1e4): Re_D = 5000
+
+    With the setting as it starts, ``"warn"``, the same call gives a
+    value and a :class:`FormulaRangeWarning`.
     """
 
 
@@ -1190,7 +1215,13 @@ class Formula:
                 if n]
 
     def related(self) -> list[Formula]:
-        """The formulas it names as related, those the library has"""
+        """The formulas it names as related, those the library has::
+
+            kj.formulas.moody_friction_factor.related()
+            # [<Formula fluids.haaland: Haaland>, <Formula fluids.swamee_jain: Swamee–Jain>]
+
+        :returns: the formulas, in the order it names them
+        """
         from ._sets import library
 
         found = []
@@ -1532,7 +1563,11 @@ class Formula:
         return options
 
     def case(self, **given: Any) -> Case:
-        """The case that applies to some values and options
+        """The case that applies to some values and options::
+
+            case = kj.formulas.hilpert.case(Re_D=20000)      # a cylinder in cross flow
+            case.when         # '4000 <= Re_D < 4e4'
+            case.params       # {'C': 0.193, 'm': 0.618}
 
         :param **given: the symbols' values and the options the cases depend
             on
@@ -1730,7 +1765,12 @@ class Formula:
         return not cases or any(name in self._missing(c, values.keys() | {self.output}) for c in cases)
 
     def function(self, target: str, of: str, variable: Any = None, /, **given: Any) -> Any:
-        """One of its symbols as a function of another, the rest given
+        """One of its symbols as a function of another, the rest given::
+
+            q = kj.formulas.newton_cooling.function("q", "T_s", h=Quantity(25, "W/m^2/K"),
+                                                    A_s=Quantity(2, "m^2"), T_inf=Quantity(20, "degC"))
+            q(Quantity(80, "degC"))                 # 3000 W
+            q(Quantity([40, 60, 80], "degC"))       # [1000 2000 3000] W
 
         Called with a value of `of`, or an array of them, the function gives
         `target` there. ``kj.d(f)/kj.d(x)`` and ``kj.Integral`` take it, and a
@@ -2134,7 +2174,12 @@ class Formula:
         return [FUNCTIONS[name][0] for name in names if name in FUNCTIONS]
 
     def balance(self, **given: Any) -> Balance:
-        """Check whether the two sides agree for a value of every symbol
+        """Check whether the two sides agree for a value of every symbol::
+
+            check = kj.formulas.ideal_gas_law.balance(p=Quantity(100, "kPa"), v=Quantity(0.861, "m^3/kg"),
+                                                      R=Quantity(0.287, "kJ/kg/K"), T=Quantity(300, "K"))
+            check           # Ideal gas law: 86.1 kPa⋅m³/kg = 86.1 kJ/kg ✓
+            bool(check)     # True: these are air's values
 
         :param **given: every symbol's value, and the options
         :returns: the two sides' values; it's true when they agree within the
@@ -2153,7 +2198,13 @@ class Formula:
         return Balance(self, lhs, rhs)
 
     def check(self, **given: Any) -> RangeCheck:
-        """Check some values against the formula's range
+        """Check some values against the formula's range::
+
+            print(kj.formulas.dittus_boelter.check(Re_D=5000, Pr=7))
+            # Dittus–Boelter:
+            #   Re_D >= 1e4: NOT MET
+            #   0.6 <= Pr <= 160: met
+            #   L/D >= 10: not checked (a value it needs wasn't given)
 
         :param **given: the symbols' values, and the options
         :returns: each condition of the range, with whether it's met, isn't
@@ -2307,7 +2358,12 @@ class Formula:
     # ----------------------------------------------------------- rearranging
 
     def solved_for(self, target: str) -> Formula | list[Formula]:
-        """The formula rearranged for another of its symbols, with algebra
+        """The formula rearranged for another of its symbols, with algebra::
+
+            f = kj.formulas.newton_cooling.solved_for("T_s")
+            f.equation                                    # 'T_s = T_inf + q/(A_s*h)'
+            f(q=Quantity(3, "kW"), h=Quantity(25, "W/m^2/K"), A_s=Quantity(2, "m^2"),
+              T_inf=Quantity(20, "degC")).to("degC")      # 80 °C
 
         The result has the same cases, range and sources.
 
@@ -2728,7 +2784,12 @@ class Formula:
     def markdown(self) -> str:
         """Everything about the formula, as Markdown: its general form, note,
         cases, figures, range, assumptions, symbols, instructions and sources,
-        and a link to its docs
+        and a link to its docs::
+
+            text = kj.formulas.reynolds_number.markdown()
+            text.splitlines()[0]      # '**Reynolds number** · definition · `fluids.reynolds_number`'
+
+        :returns: the Markdown, with the equation as LaTeX
         """
         head, tail = self._markdown_parts()
         figures = self.figures
@@ -2887,7 +2948,18 @@ class Formula:
         return f"{page}#{self.anchor}" if page else None
 
     def info(self) -> None:
-        """Print everything about the formula"""
+        """Print everything about the formula::
+
+            kj.formulas.reynolds_number.info()
+            # **Reynolds number** · definition · `fluids.reynolds_number`
+            #
+            # Reynolds number for flow past or through an object of characteristic length $D$
+            # ... then its equation, its note, a table of its symbols and a link to its docs
+
+        What's printed is the Markdown that :meth:`markdown` gives. In a
+        notebook, a cell that ends with the formula shows the same, laid
+        out.
+        """
         print(self.markdown())
 
     def __repr__(self):
@@ -2897,7 +2969,14 @@ class Formula:
 
     def code(self, target: str | None = None, names: dict[str, str] | None = None, style: str = "python",
              **options: Any) -> str:
-        """Code to paste that computes the formula without kiloJoule
+        """Code to paste that computes the formula without kiloJoule::
+
+            print(kj.formulas.newton_cooling.code())
+            # four comment lines (what it is, its note, its units, its inputs), then:
+            # q = h*A_s*(T_s - T_inf)
+            print(kj.formulas.newton_cooling.code(target="T_s", names={"T_inf": "T_air"}))
+            # the same comments, then:
+            # T_s = T_air + q/(A_s*h)
 
         It has comments with the formula's source, range and notes, its cases
         as ``if`` and ``elif``, then the equation.
@@ -2918,7 +2997,16 @@ class Formula:
 
     def template(self, target: str | None = None, prefix: str = "kj.formulas", **options: Any) -> str:
         """A call to the formula to paste into a notebook, with a line for
-        each argument
+        each argument::
+
+            print(kj.formulas.newton_cooling.template())
+            # # Newton's law of cooling
+            # q = kj.formulas.newton_cooling(
+            #     h=...,      # convection heat transfer coefficient (W/m^2/K)
+            #     A_s=...,    # surface area (m^2)
+            #     T_s=...,    # surface temperature (K)
+            #     T_inf=...,  # fluid temperature (K)
+            # )
 
         Each argument is a ``...`` to fill in, with what it is and its units
         in a comment. An option lists its choices. A symbol that has a

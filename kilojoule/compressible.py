@@ -169,7 +169,14 @@ class _Tool:
         raise NotImplementedError
 
     def table(self) -> str:
-        """The solution, as text to print"""
+        """The solution, as text to print, here a normal shock's::
+
+            air = kj.idealgas.Properties("Air")
+            shock = kj.compressible.NormalShock(air, Ma=2.0, T=Quantity(300, "K"), p=Quantity(100, "kPa"))
+            print(shock.table())      # "NormalShock(Air, Ma=2)", then "Mach number ahead = 2", "p_2/p_1 = 4.4999", ...
+
+        :returns: a line that names the tool, then a line for each result
+        """
         return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
 
     def _repr_html_(self):
@@ -314,7 +321,15 @@ class Flow(_Tool):
 
     def at(self, *, Ma: Any = None, A_ratio: Any = None, p: Any = None, supersonic: bool | None = None) -> Flow:
         """Another state of the same flow, reached without losses: the
-        same stagnation temperature and pressure, at another Mach number
+        same stagnation temperature and pressure, at another Mach number::
+
+            air = kj.idealgas.Properties("Air")
+            jet = kj.compressible.Flow(air, Ma=2.0, T=Quantity(220, "K"), p=Quantity(30, "kPa"))
+            throat = jet.at(Ma=1.0)                       # where the same flow is sonic
+            throat.T, throat.p                            # 330.3 K and 123.99 kPa
+            jet.at(A_ratio=3.0).Ma                        # 2.639: supersonic, as the jet is
+            jet.at(A_ratio=3.0, supersonic=False).Ma      # 0.1974, the subsonic flow through the same area
+            jet.at(p=Quantity(100, "kPa")).Ma             # 1.175, where its pressure has risen to 100 kPa
 
         :param Ma: the Mach number there
         :param A_ratio: in place of it, the area there over the sonic
@@ -343,7 +358,12 @@ class Flow(_Tool):
 
     def steps(self) -> Steps:
         """How the state is reached, as the lines of a ``%%kilojoule``
-        cell that find it by hand
+        cell that find it by hand::
+
+            air = kj.idealgas.Properties("Air")
+            jet = kj.compressible.Flow(air, Ma=2.0, T=Quantity(220, "K"), p=Quantity(30, "kPa"))
+            print(jet.steps().source)     # the lines themselves, to copy
+            jet.steps()                   # at the end of a cell, each step with its formula: T_0 = 396.5 K, ...
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -523,7 +543,12 @@ class NormalShock(_Sides):
 
     def steps(self) -> Steps:
         """How the shock's jump is reached, as the lines of a
-        ``%%kilojoule`` cell that find it by hand
+        ``%%kilojoule`` cell that find it by hand::
+
+            air = kj.idealgas.Properties("Air")
+            shock = kj.compressible.NormalShock(air, Ma=2.0, T=Quantity(300, "K"), p=Quantity(100, "kPa"))
+            print(shock.steps().source)     # the lines themselves, to copy
+            shock.steps()                   # at the end of a cell: the three balances, then Ma_2 = 0.5773, ...
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -551,7 +576,11 @@ class NormalShock(_Sides):
 
     def plot(self, ax: Any = None) -> Any:
         """Draw the shock in a duct, with the Mach number, the pressure
-        and the temperature on each side
+        and the temperature on each side::
+
+            air = kj.idealgas.Properties("Air")
+            shock = kj.compressible.NormalShock(air, Ma=2.0, T=Quantity(300, "K"), p=Quantity(100, "kPa"))
+            shock.plot()      # Mach 2, 100 kPa and 300 K ahead of the shock; Mach 0.5773, 450 kPa and 506.2 K behind
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :returns: the Matplotlib axes
@@ -655,7 +684,13 @@ class ObliqueShock(_Sides):
 
     def steps(self) -> Steps:
         """How the shock is reached, as the lines of a ``%%kilojoule``
-        cell that find it by hand
+        cell that find it by hand::
+
+            air = kj.idealgas.Properties("Air")
+            shock = kj.compressible.ObliqueShock(air, Ma=2.0, theta=Quantity(10, "deg"))
+            print(shock.steps().source)     # the lines themselves, to copy
+            shock.steps()                   # at the end of a cell: the largest turn, 22.97 degrees, then the
+                                            # shock's angle, 39.31 degrees, and the jump across it
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -692,7 +727,12 @@ class ObliqueShock(_Sides):
 
     def plot(self, ax: Any = None, *, chart: bool = False) -> Any:
         """Draw the shock on its wedge, at its own angles, with the Mach
-        number and the pressure on each side
+        number and the pressure on each side::
+
+            air = kj.idealgas.Properties("Air")
+            shock = kj.compressible.ObliqueShock(air, Ma=2.0, theta=Quantity(10, "deg"))
+            shock.plot()               # the 10 degree wedge, with its shock at 39.31 degrees to the flow
+            shock.plot(chart=True)     # every turn a Mach 2 flow can take, up to 22.97 degrees, with this shock marked
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :param chart: ``True`` for the curve of deflection against shock
@@ -802,7 +842,13 @@ class Expansion(_Sides):
 
     def steps(self) -> Steps:
         """How the expansion is reached, as the lines of a
-        ``%%kilojoule`` cell that find it by hand
+        ``%%kilojoule`` cell that find it by hand::
+
+            air = kj.idealgas.Properties("Air")
+            fan = kj.compressible.Expansion(air, Ma=2.0, theta=Quantity(15, "deg"))
+            print(fan.steps().source)     # the lines themselves, to copy
+            fan.steps()                   # at the end of a cell: the Prandtl-Meyer angle ahead, 26.38 degrees, and
+                                          # behind, 41.38 degrees, then Ma_2 = 2.598 and the ratios
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -835,7 +881,11 @@ class Expansion(_Sides):
 
     def plot(self, ax: Any = None) -> Any:
         """Draw the fan around its corner, at its own angles, with the
-        Mach number and the pressure on each side
+        Mach number and the pressure on each side::
+
+            air = kj.idealgas.Properties("Air")
+            fan = kj.compressible.Expansion(air, Ma=2.0, theta=Quantity(15, "deg"))
+            fan.plot()      # the 15 degree corner and its fan: Mach 2 ahead, Mach 2.598 at 0.3931 of the pressure behind
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :returns: the Matplotlib axes
@@ -933,7 +983,13 @@ class Cone(_Tool):
 
     def steps(self) -> Steps:
         """What was solved, and how: the cone's flow has no closed form,
-        so the steps say what was integrated and show what came of it
+        so the steps say what was integrated and show what came of it::
+
+            air = kj.idealgas.Properties("Air")
+            nose = kj.compressible.Cone(air, Ma=2.0, theta_c=Quantity(10, "deg"))
+            print(nose.steps().source)     # the lines themselves, to copy
+            nose.steps()                   # at the end of a cell: how it was integrated, then the shock's angle,
+                                           # 31.21 degrees, and the Mach number on the surface, 1.834
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -1155,7 +1211,15 @@ class Nozzle(_Tool):
 
     def steps(self) -> Steps:
         """How the nozzle's flow is reached, as the lines of a
-        ``%%kilojoule`` cell that find it by hand
+        ``%%kilojoule`` cell that find it by hand::
+
+            air = kj.idealgas.Properties("Air")
+            nozzle = kj.compressible.Nozzle(air, T_0=Quantity(300, "K"), p_0=Quantity(500, "kPa"),
+                                            A_throat=Quantity(10, "cm^2"), A_exit=Quantity(30, "cm^2"),
+                                            p_back=Quantity(250, "kPa"))
+            print(nozzle.steps().source)     # the lines themselves, to copy
+            nozzle.steps()                   # at the end of a cell: the back pressures between the regimes, 486.6,
+                                             # 188 and 23.65 kPa, then the shock, the exit and the flow rate
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -1170,7 +1234,17 @@ class Nozzle(_Tool):
 
         The results don't depend on the nozzle's shape between its
         throat and its exit, only where along it each area is. Without a
-        shape, a smooth one is drawn.
+        shape, a smooth one is drawn. A smooth nozzle, then one of a
+        shape that is given::
+
+            air = kj.idealgas.Properties("Air")
+            nozzle = kj.compressible.Nozzle(air, T_0=Quantity(300, "K"), p_0=Quantity(500, "kPa"),
+                                            A_throat=Quantity(10, "cm^2"), A_exit=Quantity(30, "cm^2"),
+                                            p_back=Quantity(250, "kPa"))
+            nozzle.plot()                                   # the shock stands where the area is 23.4 cm^2
+            x = Quantity([0, 5, 10, 20, 30], "cm")          # the nozzle's own shape: positions along it,
+            A = Quantity([25, 14, 10, 20, 30], "cm^2")      # and the area at each
+            nozzle.plot(x=x, A=A)                           # the shock is then 23.4 cm along the nozzle
 
         :param ax: three Matplotlib axes, one above another, to draw on
             (default: a new figure)
@@ -1362,7 +1436,14 @@ class Fanno(_Duct):
 
     def steps(self) -> Steps:
         """How the outlet's flow is reached, as the lines of a
-        ``%%kilojoule`` cell that find it by hand
+        ``%%kilojoule`` cell that find it by hand::
+
+            air = kj.idealgas.Properties("Air")
+            pipe = kj.compressible.Fanno(air, Ma=0.3, T=Quantity(300, "K"), p=Quantity(200, "kPa"),
+                                         f=0.02, L=Quantity(10, "m"), D=Quantity(5, "cm"))
+            print(pipe.steps().source)     # the lines themselves, to copy
+            pipe.steps()                   # at the end of a cell: the duct's friction length, 4, of the 5.3 that
+                                           # would choke the flow, then Ma_2 = 0.4744 and the ratios
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -1373,7 +1454,12 @@ class Fanno(_Duct):
     def plot(self, ax: Any = None) -> Any:
         """Plot the Fanno line, every state the flow can have in this
         duct, on temperature-entropy axes, with the inlet and the outlet
-        marked on it and the shock's jump where one stands
+        marked on it and the shock's jump where one stands::
+
+            air = kj.idealgas.Properties("Air")
+            pipe = kj.compressible.Fanno(air, Ma=0.3, T=Quantity(300, "K"), p=Quantity(200, "kPa"),
+                                         f=0.02, L=Quantity(10, "m"), D=Quantity(5, "cm"))
+            pipe.plot()      # the inlet, 1, at 300 K and the outlet, 2, at 292.25 K, both on the subsonic branch
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :returns: the Matplotlib axes
@@ -1487,7 +1573,14 @@ class Rayleigh(_Duct):
 
     def steps(self) -> Steps:
         """How the outlet's flow is reached, as the lines of a
-        ``%%kilojoule`` cell that find it by hand
+        ``%%kilojoule`` cell that find it by hand::
+
+            air = kj.idealgas.Properties("Air")
+            burner = kj.compressible.Rayleigh(air, Ma=0.2, T=Quantity(500, "K"), p=Quantity(400, "kPa"),
+                                              q=Quantity(600, "kJ/kg"))
+            print(burner.steps().source)     # the lines themselves, to copy
+            burner.steps()                   # at the end of a cell: the outlet's stagnation temperature, 1087 K,
+                                             # from the heat added, then Ma_2 = 0.3147 and the ratios
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -1498,7 +1591,12 @@ class Rayleigh(_Duct):
     def plot(self, ax: Any = None) -> Any:
         """Plot the Rayleigh line, every state the flow can have in this
         duct, on temperature-entropy axes, with the inlet and the outlet
-        marked on it
+        marked on it::
+
+            air = kj.idealgas.Properties("Air")
+            burner = kj.compressible.Rayleigh(air, Ma=0.2, T=Quantity(500, "K"), p=Quantity(400, "kPa"),
+                                              q=Quantity(600, "kJ/kg"))
+            burner.plot()      # the inlet, 1, at 500 K and the outlet, 2, at 1066 K, both on the subsonic branch
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :returns: the Matplotlib axes

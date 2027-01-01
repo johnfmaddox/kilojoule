@@ -202,7 +202,11 @@ def defaults() -> dict[str, str]:
 
 
 def current() -> dict[str, str]:
-    """The nomenclature in effect
+    """The nomenclature in effect::
+
+        symbols = kj.nomenclature.current()
+        symbols["density"]               # 'rho'
+        symbols["heat_capacity_ratio"]   # 'gamma', unless the course writes another
 
     :returns: each full name with its symbol, such as
         ``{"temperature": "T", "density": "rho", ...}``
@@ -211,7 +215,11 @@ def current() -> dict[str, str]:
 
 
 def symbol(name: str) -> str | None:
-    """The symbol of a full name
+    """The symbol of a full name::
+
+        kj.nomenclature.symbol("density")                # 'rho'
+        kj.nomenclature.symbol("thermal_conductivity")   # 'k'
+        kj.nomenclature.symbol("viscosity")   # None: the full name is dynamic_viscosity
 
     :param name: a full name, such as ``"density"``
     :returns: its symbol, such as ``"rho"``, or ``None`` if the
@@ -222,7 +230,12 @@ def symbol(name: str) -> str | None:
 
 
 def latex(name: str) -> str | None:
-    """The LaTeX the nomenclature gives a name
+    """The LaTeX the nomenclature gives a name::
+
+        kj.setup("thermo", nomenclature={"volume": {"symbol": "Vol", "latex": r"\\mathcal{V}"}})
+        print(kj.nomenclature.latex("volume"))   # \\mathcal{V}
+        print(kj.nomenclature.latex("Vol"))      # the same, by its symbol
+        print(kj.nomenclature.latex("density"))  # None: rho is written by the usual rules
 
     :param name: a full name, a symbol or an alias
     :returns: the LaTeX its entry has, or ``None`` where the usual
@@ -237,7 +250,11 @@ def latex(name: str) -> str | None:
 
 
 def aliases(name: str) -> tuple[str, ...]:
-    """The aliases of a full name: its short names other than its symbol
+    """The aliases of a full name: its short names other than its symbol::
+
+        kj.setup("thermo", nomenclature={"pressure": ["p", "P", "pres"]})
+        kj.nomenclature.aliases("pressure")   # ('P', 'pres')
+        kj.nomenclature.aliases("density")    # (): it has its symbol only
 
     :param name: a full name, such as ``"pressure"``
     :returns: its aliases, such as ``("P", "pres")``
@@ -320,7 +337,11 @@ def alias(**names: str | None) -> None:
 
 
 def short_names(name: str) -> tuple[str, ...]:
-    """Every short name of a full name
+    """Every short name of a full name::
+
+        kj.setup("thermo", nomenclature={"pressure": ["p", "P", "pres"]})
+        kj.nomenclature.short_names("pressure")   # ('p', 'P', 'pres')
+        kj.nomenclature.short_names("density")    # ('rho',)
 
     :param name: a full name, such as ``"pressure"``
     :returns: its symbol, then its aliases, such as ``("p", "P", "pres")``
@@ -330,7 +351,11 @@ def short_names(name: str) -> tuple[str, ...]:
 
 
 def full_names(short: str) -> tuple[str, ...]:
-    """The full names a short name stands for
+    """The full names a short name stands for::
+
+        kj.nomenclature.full_names("rho")    # ('density',)
+        kj.nomenclature.full_names("phi")    # ('relative_humidity', 'specific_exergy')
+        kj.nomenclature.full_names("zeta")   # (): no full name has it
 
     :param short: a symbol or an alias, such as ``"phi"``
     :returns: the full names: those it's the symbol of first, then the
@@ -432,7 +457,14 @@ def match(name: str) -> tuple[str, str, str | None] | None:
 
 
 def table() -> list[tuple]:
-    """The nomenclature as rows, for a page or a printed list
+    """The nomenclature as rows, for a page or a printed list::
+
+        kj.setup("thermo", nomenclature={"heat_capacity_ratio": "k", "thermal_conductivity": "kappa"})
+        for name, symbol, aliases, latex, changed in kj.nomenclature.table():
+            if changed:
+                print(name, symbol)
+        # heat_capacity_ratio k
+        # thermal_conductivity kappa
 
     :returns: a row for each full name: ``(full name, symbol, aliases,
         LaTeX of its own or None, changed)``, where ``changed`` says

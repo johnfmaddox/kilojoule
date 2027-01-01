@@ -33,6 +33,13 @@ class FixReport(str):
     properties it used and any it couldn't find
 
     A cell that ends with it shows it, and so does a ``%%kilojoule`` cell.
+    Kept under a name, it's shown where you like::
+
+        water = kj.realfluid.Properties("water")
+        T[1] = Quantity(50, "degC")
+        p[1] = Quantity(100, "kPa")
+        report = kj.states.fix(1, water)
+        report                            # "Fixing state 1 as water from T₁ and p₁", and state 1's row
     """
 
     def _repr_markdown_(self):
@@ -273,6 +280,17 @@ class QuantityTable:
     "K")``, ``h[2]``. A state's name is a number or text (``"2s"``).
     :meth:`fix` looks up a state's other properties from the ones it has,
     and :meth:`display` shows the table.
+
+    Water at the inlet of a pump, and the work to bring it to 2 MPa with
+    no change in entropy::
+
+        water = kj.realfluid.Properties("water")
+        T[1] = Quantity(50, "degC")
+        p[1] = Quantity(100, "kPa")
+        kj.states.fix(1, water)                                 # looks up v, u, h, s and the rest
+        kj.states.fix(2, water, p=Quantity(2, "MPa"), s=s[1])   # state 2, from its p and s
+        w_pump = h[1] - h[2]                                    # (-1.9222 ± 0.0039) kJ/kg_water
+        kj.states.display()                                     # shows the table: a row for each state
 
     :param properties: the columns to start with: a list of names, with
         units from `unit_system`, or a dict of name: units (default: no
@@ -687,6 +705,12 @@ class QuantityTable:
         Its values are kept, and :meth:`add_property` brings it back.
         Nothing happens if the table doesn't show the column.
 
+        A table of an ideal gas's states has no use for the quality, x::
+
+            kj.states.remove_property("x")
+            "x" in kj.states.columns          # False
+            kj.states.add_property("x")       # brings it back
+
         :param property: the column's name
         """
         property = self.dict.key(str(property))
@@ -721,7 +745,16 @@ class QuantityTable:
         uncertainty: bool | None = None,
         **kwargs: Any,
     ) -> str:
-        """Show the table, or one state's row
+        """Show the table, or one state's row::
+
+            water = kj.realfluid.Properties("water")
+            T[1] = Quantity(50, "degC")
+            p[1] = Quantity(100, "kPa")
+            kj.states.fix(1, water)
+            kj.states.display()                       # every state
+            kj.states.display(row=1)                  # state 1 alone, down the page
+            kj.states.display(decimals={"T": 1})      # T to one decimal place
+            kj.states.display(uncertainty=True)       # each value with its ±
 
         :param *args: passed on to :meth:`to_pandas`
         :param row: a state, to show its row alone (default: every state)
@@ -782,7 +815,13 @@ class QuantityTable:
         return result
 
     def to_dict(self) -> dict[str, dict[str, Any]]:
-        """The table's values as a dict of dicts
+        """The table's values as a dict of dicts::
+
+            T[1] = Quantity(50, "degC")
+            p[1] = Quantity(100, "kPa")
+            values = kj.states.to_dict()
+            values["p"]["1"]                  # 100 kPa
+            values["T"]["1"]                  # 323.15 K: a temperature is kept as an absolute one
 
         :returns: each column's values by state, by the column's name
         """
@@ -810,6 +849,16 @@ class QuantityTable:
     ) -> pd.DataFrame:
         """The table as a pandas DataFrame of numbers, with each column's
         units in its heading
+
+        Headings as plain text, to pick a column out by::
+
+            T[1] = Quantity(50, "degC")
+            p[1] = Quantity(100, "kPa")
+            T[2] = Quantity(120, "degC")
+            p[2] = Quantity(2, "MPa")
+            df = kj.states.to_pandas(plainstr=True)
+            list(df.columns)                  # ['T [°C]', 'p [kPa]']
+            df["p [kPa]"].max()               # 2000.0, a plain number
 
         :param *args: not used
         :param dropna: ``False`` keeps the columns that have no values

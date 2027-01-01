@@ -271,7 +271,12 @@ class Equation:
         )
 
     def markdown(self, show: str | None = None, box: bool | None = None, emph: bool | None = None) -> str:
-        """The equation as Markdown, as a notebook shows it
+        """The equation as Markdown, as a notebook shows it::
+
+            Qdot_in, Qdot_out = Quantity(500, "kW"), Quantity(300, "kW")
+            eq = kj.Equation("eta_th = 1 - Qdot_out/Qdot_in", hide=True)      # made, and not shown
+            print(eq.markdown(show="sn", box=True))
+            # LaTeX in an align block: a row in symbols, then a boxed row with 300 kW and 500 kW in place
 
         :param show: the forms to include, ``"s"``, ``"n"`` or ``"sn"``
             (default: the ones it shows)
@@ -308,7 +313,14 @@ class Equation:
 
     def display(self) -> None:
         """Show the equation as a cell's output; outside a notebook, print
-        its Markdown"""
+        its Markdown::
+
+            first_law = kj.Equation("Qdot - Wdot = mdot*(h_2 - h_1)", hide=True)      # made, and not shown
+            first_law.display()                                                       # shown here
+
+        It's for an equation made with ``hide=True``, or one to show a
+        second time: an equation made without it is shown where it's made.
+        """
         shell = _package.get_ipython()
         if shell is None:
             print(self.markdown())
@@ -446,7 +458,15 @@ class Text:
 
     def display(self) -> None:
         """Show the text as a cell's output; outside a notebook, print its
-        Markdown"""
+        Markdown::
+
+            T_max = Quantity(400, "degC")
+            limit = kj.Text(t"The steam must stay below {T_max=}.", hide=True)      # made, and not shown
+            limit.display()       # shown here: The steam must stay below T_max = 400 °C.
+
+        It's for text made with ``hide=True``, or text to show a second
+        time: text made without it is shown where it's made.
+        """
         shell = _package.get_ipython()
         if shell is None:
             print(self.markdown)

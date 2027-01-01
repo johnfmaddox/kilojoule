@@ -266,6 +266,13 @@ def build_problem(problem: str | Path, pdf: bool = True, exports: bool = True, r
     ``execute=True``): the worksheet's answer lines, the rubric, the
     answers and the exports come from its outputs.
 
+    For the folder that has ``HW 3.2 Cooling a plate.ipynb`` at its top::
+
+        from kilojoule.assignments import build_problem
+        built = build_problem("HW 3.2 Cooling a plate")
+        print(built.report())      # what it wrote in Student/, Solution/ and Instructor/, and what to check
+        built.student.path.name    # 'HW 3.2 Cooling a plate.ipynb', the student version, in Student/
+
     :param problem: the problem folder, one of its generated folders, or its
         source notebook
     :param pdf: compile the worksheet (needs a LaTeX engine and pandoc)

@@ -161,7 +161,16 @@ def hill(composition: Mapping, charge: int = 0) -> str:
 
 
 class Substance:
-    """A substance kiloJoule knows, with its names and its constants
+    """A substance kiloJoule knows, with its names and its constants::
+
+        from kilojoule import substances
+
+        propylene = substances.get("propylene")
+        propylene.formula      # 'C3H6'
+        propylene.synonyms     # ('R1270', 'propene')
+        propylene.M            # 42.08 kg_C3H6/kmol_C3H6, its molar mass
+        propylene.LHV          # 45770 kJ/kg_C3H6, its lower heating value
+        propylene.T_critical   # 364.21 K
 
     :func:`get` gives one; a notebook doesn't make them.
 
@@ -470,7 +479,15 @@ def isomers(substance: str) -> tuple[Substance, ...]:
 
 
 def get(substance: str | Substance, *, warn: bool | None = None, stacklevel: int = 1) -> Substance:
-    """The substance a name, a formula or an identifier stands for
+    """The substance a name, a formula or an identifier stands for::
+
+        from kilojoule import substances
+
+        propylene = substances.get("propylene")   # a name, whatever its case
+        substances.get("115-07-1")    # the same substance, by its CAS number
+        substances.get("C3H6")        # propylene again, with a warning:
+                                      # cyclopropane is C3H6 too
+        propylene.M                   # 42.08 kg_C3H6/kmol_C3H6, its molar mass
 
     :param substance: a name (``"propylene"``), a formula (``"C3H6"``), a
         CAS number, an InChI or InChIKey, or the name NASA's or CoolProp's
@@ -546,7 +563,14 @@ def _suggest(text):
 
 
 def search(text: str, kind: str | None = None) -> tuple[Substance, ...]:
-    """The substances with some text in a name or a formula
+    """The substances with some text in a name or a formula::
+
+        from kilojoule import substances
+
+        found = substances.search("octane")   # n-octane (C8H18) and isooctane (C8H18)
+        [fuel.name for fuel in found]         # ['n-octane', 'isooctane']
+        substances.search("butene")           # 1-butene, isobutene and five more
+        substances.search("air", kind="mixture")   # air and humid air
 
     Capitals and spaces don't matter.
 

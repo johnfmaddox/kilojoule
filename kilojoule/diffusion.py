@@ -60,7 +60,12 @@ def _data():
 
 
 def pairs(gas: str | None = None) -> list[tuple[str, str]]:
-    """The pairs of gases there are diffusion coefficients for
+    """The pairs of gases there are diffusion coefficients for::
+
+        kj.diffusion.pairs()          # all 64: ('helium', 'neon'), ('helium', 'argon'), ...
+        kj.diffusion.pairs("water")   # ('water', 'nitrogen'), ('water', 'oxygen'),
+                                      # ('water', 'air'), ('water', 'carbon dioxide')
+        vapor_in_air = kj.diffusion.Properties("water", "air")   # a pair opens its coefficient
 
     :param gas: the pairs with this gas only (default: every pair)
     :returns: the pairs, as two names each, which :class:`Properties`
@@ -161,7 +166,13 @@ class Properties(PropertyNames):
     def mass_diffusivity(self, T: Quantity | float | None = None, p: Quantity | float | None = None,
                          **kwargs: Quantity | float) -> Quantity:
         """The binary diffusion coefficient at a temperature and a
-        pressure; also ``D_AB``
+        pressure; also ``D_AB``::
+
+            vapor_in_air = kj.diffusion.Properties("water", "air")
+            T_1 = Quantity(25, "degC")
+            p_1 = Quantity(1, "atm")
+            D_AB = vapor_in_air.mass_diffusivity(T=T_1, p=p_1)   # 2.51e-5 m^2/s
+            D_AB = vapor_in_air.D_AB(T=T_1, p=p_1)               # the same, by its short name
 
         :param T: the temperature
         :param p: the total pressure

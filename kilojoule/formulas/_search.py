@@ -141,7 +141,11 @@ class FormulaList:
     # ------------------------------------------------------------ narrowing
 
     def search(self, text: str = "") -> FormulaList:
-        """The formulas of the list that match some words
+        """The formulas of the list that match some words::
+
+            found = kj.formulas.search("cylinder cross flow")
+            found.search("Nusselt")        # those of them that give a Nusselt number
+            found.search("drag").ids       # ['fluids.cylinder_drag_coefficient']
 
         A formula matches when its name, ID, output, description, what it
         applies to or its assumptions have every word, in any order;
@@ -307,7 +311,11 @@ class FormulaList:
 
     def ranges(self) -> list[str]:
         """The symbols these formulas state a range for: what
-        ``where(symbol=value)`` can narrow by
+        ``where(symbol=value)`` can narrow by::
+
+            found = kj.formulas.search("Nusselt", flow="external", geometry="circular cylinder")
+            found.ranges()              # ['Pr', 'Re_D']
+            found.where(Re_D=500000)    # so this narrows it: Hilpert's range ends at 4 × 10⁵, and it's left out
 
         :returns: the symbols' names, the most used first
         """
@@ -332,7 +340,13 @@ class FormulaList:
 
     def markdown(self, thumbnails: bool = False) -> str:
         """The list as a Markdown table, with what's left to narrow by under
-        it
+        it::
+
+            found = kj.formulas.search("Nusselt", flow="external", geometry="circular cylinder")
+            print(found.markdown())
+            # a heading in bold, then the table, which starts:
+            # | Formula | Gives | Applies to | Range | Source |
+            # |---|---|---|---|---|
 
         :param thumbnails: ``True`` gives the table a column with a small
             copy of each formula's figures, as a notebook shows it

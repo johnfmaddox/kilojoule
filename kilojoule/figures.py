@@ -170,7 +170,13 @@ PGF_PREAMBLE = "\n".join([
 def use_style(engine: str = "mathtext") -> None:
     """Set the fonts and Matplotlib's defaults for every figure
 
-    The same label text works with both engines.
+    The same label text works with both engines. Call it once, before
+    the first figure::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(6, 3)
+        fs.label(ax, (3, 1.5), "T_{sat}", Quantity(100, "degC"))    # in the style's own type
 
     :param engine: what sets the text: ``"mathtext"``, Matplotlib's own,
         which works anywhere; or ``"latex"``, for figures that go into a
@@ -218,7 +224,13 @@ def _check_style():
 
 
 def canvas(width_u: float, height_u: float) -> tuple[Figure, Axes]:
-    """Start a figure of an exact size, measured in drawing units
+    """Start a figure of an exact size, measured in drawing units::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(8, 4)               # 8 units wide and 4 high
+        fs.material(ax, 3, 1, 2, 2, "metal")    # a block 2 units wide, its corner at (3, 1)
+        fig.get_size_inches()                   # 4 by 2, in inches
 
     :param width_u: the width, in drawing units (half an inch each)
     :param height_u: the height
@@ -237,7 +249,14 @@ def canvas(width_u: float, height_u: float) -> tuple[Figure, Axes]:
 
 
 def trim(fig: Figure, ax: Axes, left: float = 0, bottom: float = 0, right: float = 0, top: float = 0) -> None:
-    """Cut empty margins off a canvas, keeping its scale
+    """Cut empty margins off a canvas, keeping its scale::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(8, 4)
+        fs.material(ax, 3, 1, 2, 2, "metal")
+        fs.trim(fig, ax, left=2, right=2)       # leaves it 4 units wide, the block the same size
+        fig.get_size_inches()                   # 2 by 2, in inches
 
     :param fig: the figure, from :func:`canvas`
     :param ax: the axes to draw on, from :func:`canvas`
@@ -259,6 +278,15 @@ def save(fig: Any, stem: str, outdir: str | Path, pgf: bool = False) -> None:
     The SVG is for notebooks and Markdown, the PDF for LaTeX, and the PNG
     for a preview. With the LaTeX engine, the SVG and the PNG are made from
     the PDF, which needs ``pdftocairo`` (part of Poppler).
+
+    A wall, written to the folder ``attachments``, which is made if
+    there's none::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(6, 4)
+        fs.material(ax, 2, 0.8, 1.5, 2.4, "metal")
+        fs.save(fig, "wall", "attachments")     # wall.svg, wall.pdf and wall.png
 
     :param fig: a Matplotlib figure, or a drawing from :func:`drawing`
     :param stem: the files' name, without an ending
@@ -318,9 +346,12 @@ def _unit_rank(name):
 def unit_text(units: Any) -> str:
     """Units as text for a label: products with a middle dot, a solidus
     with parentheses when more than one unit is below it, and real
-    superscripts, as in W/(m²·K)
+    superscripts, as in W/(m²·K)::
 
-    :param units: the units, as a quantity has them or as text
+        h = Quantity(25, "W/(m^2*K)")       # a convection coefficient
+        kj.figures.unit_text(h.units)       # 'W/(m$^{2}$·K)', which a figure shows as W/(m²·K)
+
+    :param units: the units, as a quantity has them: ``h.units``
     :returns: the text
     """
     reg = units._REGISTRY
@@ -344,11 +375,18 @@ def unit_text(units: Any) -> str:
 
 def qty(q: Quantity, digits: int | None = None) -> str:
     """A quantity as text for a label, with a true minus sign and a thin
-    space before its units
+    space before its units::
+
+        fs = kj.figures
+        fs.use_style()
+        q = Quantity(1500, "W")/Quantity(7, "m^2")      # a heat flux, 214.2857... W/m²
+        fs.qty(q, 1)                                    # text that a figure shows as 214.3 W/m²
+        fig, ax = fs.canvas(6, 2)
+        fs.label(ax, (3, 1), "q''", fs.qty(q, 1))       # the flux's label, with its value rounded
 
     :param q: the quantity
-    :param digits: how many significant figures to round it to (default:
-        as it is)
+    :param digits: how many decimal places to round it to (default: as it
+        is, to at most six significant figures)
     :returns: the text
     """
     m = q.magnitude
@@ -447,6 +485,15 @@ def label(ax: Axes, xy: tuple[float, float] | np.ndarray, sym: str | None = None
     A quantity to find is labeled with ``role="unknown"``, which adds
     "= ?". Several at once, as in "q, T = ?", take one label.
 
+    The three kinds of label, one above the other::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(6, 3)
+        fs.label(ax, (3, 2.3), r"T_\\infty", Quantity(25, "degC"))   # a given value, with its units
+        fs.label(ax, (3, 1.5), "T_s", role="unknown")               # a quantity to find, with "= ?"
+        fs.label(ax, (3, 0.7), text="indoor air", size="small")     # a caption, in gray
+
     :param ax: the axes to draw on, from :func:`canvas`
     :param xy: where its center goes, ``(x, y)``, in drawing units
     :param sym: the symbol, as LaTeX math without the ``$`` signs. A word
@@ -477,7 +524,13 @@ def label(ax: Axes, xy: tuple[float, float] | np.ndarray, sym: str | None = None
 
 def caption_box() -> dict:
     """The backing for a label that sits over a pattern: see-through gray,
-    with round corners and a hairline border
+    with round corners and a hairline border::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(4, 2.4)
+        fs.material(ax, 0.5, 0.4, 3, 1.6, "metal")      # a metal block, with its section lines
+        fs.label(ax, (2, 1.2), "T_s", Quantity(65, "degC"), bbox=fs.caption_box())  # a label to read over them
 
     :returns: keywords for a label's ``bbox=``
     """
@@ -527,6 +580,18 @@ def section_lines(ax: Axes, patch: Any, kind: str = "metal", zorder: float | Non
     The lines keep the same place on the canvas whatever the shape, so
     they run on through parts that touch.
 
+    A round rod, cut across, drawn as a Matplotlib circle::
+
+        from matplotlib.patches import Circle
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(3, 3)
+        rod = Circle((1.5, 1.5), 1.1, facecolor=fs.MATERIALS["metal"]["fill"],
+                     edgecolor=fs.INK, lw=fs.LW["outline"])
+        ax.add_patch(rod)
+        fs.section_lines(ax, rod, "metal")      # the metal's lines, kept inside the circle
+
     :param ax: the axes to draw on, from :func:`canvas`
     :param patch: the shape, a Matplotlib patch
     :param kind: ``"metal"`` or ``"masonry"``
@@ -549,7 +614,14 @@ def section_lines(ax: Axes, patch: Any, kind: str = "metal", zorder: float | Non
 def material(ax: Axes, x: float, y: float, w: float, h: float, kind: str, outline: bool = True,
              zorder: float = 1) -> Any:
     """Draw a cut solid as a rectangle: its material's fill and pattern,
-    with an outline
+    with an outline::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(6, 4)
+        fs.material(ax, 1, 0.5, 1.5, 3, "masonry")          # a brick wall, 1.5 units thick and 3 high
+        fs.material(ax, 2.5, 0.5, 1.2, 3, "insulation")     # insulation against it
+        fs.material(ax, 3.7, 0.5, 0.4, 3, "board")          # and drywall
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param x: the left edge, in drawing units
@@ -577,7 +649,13 @@ def material(ax: Axes, x: float, y: float, w: float, h: float, kind: str, outlin
 def material_polygon(ax: Axes, verts: Sequence[tuple[float, float]], kind: str, outline: bool = True,
                      zorder: float = 1) -> Any:
     """Draw a cut solid of any outline, for a sloped roof or a tapered
-    part
+    part::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(4, 2.4)
+        fin = [(0.5, 0.4), (3.6, 1), (3.6, 1.4), (0.5, 2)]
+        fs.material_polygon(ax, fin, "metal")       # a tapered fin, thick at its base
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param verts: its corners in order, each ``(x, y)``, in drawing units
@@ -601,6 +679,19 @@ def material_polygon(ax: Axes, verts: Sequence[tuple[float, float]], kind: str, 
 def stipple(ax: Axes, x: float, y: float, w: float, h: float, pitch: float = 0.14, clip: Any = None,
             zorder: float = 1.1) -> Any:
     """Draw the pattern for board: a staggered grid of dots
+
+    Over a shape of your own, such as a disk, with `clip` to keep the
+    dots inside it::
+
+        from matplotlib.patches import Circle
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(3, 3)
+        disk = Circle((1.5, 1.5), 1.1, facecolor=fs.MATERIALS["board"]["fill"],
+                      edgecolor=fs.INK, lw=fs.LW["outline"])
+        ax.add_patch(disk)
+        fs.stipple(ax, 0.4, 0.4, 2.2, 2.2, clip=disk)   # over the square around the disk
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param x: the left edge, in drawing units
@@ -628,6 +719,20 @@ def batt(ax: Axes, x: float, y: float, w: float, h: float, clip: Any = None, zor
     """Draw the pattern for insulation: a looped curve along the layer's
     long direction
 
+    Over a shape of your own, such as a pad with round corners, with
+    `clip` to keep the loops inside it::
+
+        from matplotlib.patches import FancyBboxPatch
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(4, 2.4)
+        pad = FancyBboxPatch((0.5, 0.7), 3, 1, boxstyle="round,pad=0,rounding_size=0.3",
+                             facecolor=fs.MATERIALS["insulation"]["fill"],
+                             edgecolor=fs.INK, lw=fs.LW["outline"])
+        ax.add_patch(pad)
+        fs.batt(ax, 0.5, 0.7, 3, 1, clip=pad)       # along the pad, 3 units long and 1 thick
+
     :param ax: the axes to draw on, from :func:`canvas`
     :param x: the left edge, in drawing units
     :param y: the bottom edge
@@ -651,7 +756,14 @@ def batt(ax: Axes, x: float, y: float, w: float, h: float, clip: Any = None, zor
 
 
 def fluid(ax: Axes, x: float, y: float, w: float, h: float, kind: str = "neutral", zorder: float = 0) -> None:
-    """Draw a region of fluid: a pale tint with no outline
+    """Draw a region of fluid: a pale tint with no outline::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(6, 3)
+        fs.fluid(ax, 0.5, 0.4, 2.5, 2.2, "water")       # water on one side of a plate, in pale blue
+        fs.material(ax, 3, 0.4, 0.5, 2.2, "metal")
+        fs.fluid(ax, 3.5, 0.4, 2, 2.2)                  # oil on the other: any other fluid is gray
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param x: the left edge, in drawing units
@@ -678,6 +790,15 @@ def heat_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float], w
 
     Draw one large arrow for a heat transfer, not several small ones. A
     row of them is for a uniform flux.
+
+    Heat passing through a plane wall::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(6, 3)
+        fs.material(ax, 2, 0.4, 1.5, 2.2, "masonry")    # the wall
+        fs.heat_arrow(ax, (0.6, 1.5), (4.8, 1.5))       # from its left to its right
+        fs.label(ax, (5, 1.5), "q", role="unknown", ha="left")
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param start: where it starts, ``(x, y)``, in drawing units
@@ -727,7 +848,16 @@ class Stealth(ArrowStyle._Base):
 
 def flow_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float], zorder: float = 5, bend: float = 0,
                head: float | None = None) -> Any:
-    """Draw the motion of a fluid: a thin arrow with a swept-back head
+    """Draw the motion of a fluid: a thin arrow with a swept-back head::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(6, 2.4)
+        fs.material(ax, 0.5, 1.8, 5, 0.2, "metal")      # a pipe cut along its length: the top wall,
+        fs.material(ax, 0.5, 0.4, 5, 0.2, "metal")      # the bottom wall
+        fs.fluid(ax, 0.5, 0.6, 5, 1.2, "water")         # and the water in it,
+        fs.flow_arrow(ax, (1, 1.2), (3, 1.2))           # which flows to the right
+        fs.label(ax, (3.2, 1.2), "V", Quantity(2, "m/s"), ha="left")
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param start: where it starts, ``(x, y)``, in drawing units
@@ -768,7 +898,14 @@ def axis_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float], z
 def radiation_arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float], waves: float = 3.0,
                     amp: float = 0.1, zorder: float = 5) -> None:
     """Draw radiation: an arrow with a wavy shaft and a filled head.
-    Give it a label
+    Give it a label::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(6, 3)
+        fs.material(ax, 0.5, 0.3, 5, 0.6, "metal")      # a plate
+        fs.radiation_arrow(ax, (1.5, 2.6), (3, 1))      # radiation arriving at it
+        fs.label(ax, (3.2, 2), "G", Quantity(800, "W/m^2"), ha="left")
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param start: where it starts, ``(x, y)``, in drawing units
@@ -806,7 +943,14 @@ def dimension(ax: Axes, p1: tuple[float, float], p2: tuple[float, float], offset
               label_side: int = 1, label_pad: float = 0.22, size: str | float = "small", role: str = "given",
               extend: float = 0.12, arrows: str = "auto", **label_kw: Any) -> tuple:
     """Draw a dimension between two points, with its extension lines and
-    its label
+    its label::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(6.5, 3.4)
+        fs.material(ax, 1.5, 1.2, 3, 1.6, "metal")      # a plate
+        fs.dimension(ax, (1.5, 1.2), (4.5, 1.2), -0.5, "L", Quantity(12, "mm"))             # under it
+        fs.dimension(ax, (4.5, 1.2), (4.5, 2.8), -0.5, "t", role="unknown", ha="left")      # beside it
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param p1: one point, ``(x, y)``, in drawing units
@@ -858,7 +1002,13 @@ def dimension(ax: Axes, p1: tuple[float, float], p2: tuple[float, float], offset
 
 
 def center_mark(ax: Axes, c: tuple[float, float], r: float, zorder: float = 6) -> None:
-    """Draw a center mark: short crossed lines through a circle's center
+    """Draw a center mark: short crossed lines through a circle's center::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(3, 3)
+        fs.tube(ax, (1.5, 1.5), 2.2, wall=0.2)      # a tube 2.2 units across
+        fs.center_mark(ax, (1.5, 1.5), 1.1)         # the mark at its center
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param c: the center, ``(x, y)``, in drawing units
@@ -873,7 +1023,14 @@ def center_mark(ax: Axes, c: tuple[float, float], r: float, zorder: float = 6) -
 
 def marker(ax: Axes, xy: tuple[float, float], text: str, r: float = 0.24, zorder: float = 8) -> None:
     """Draw a numbered callout: a number in a white circle, for a figure
-    that asks about places on it
+    that asks about places on it::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(4, 2.4)
+        fs.material(ax, 0.5, 0.4, 3, 1.6, "metal")      # a wall
+        fs.marker(ax, (0.5, 1.2), 1)                    # location 1, on its left face
+        fs.marker(ax, (3.5, 1.2), 2)                    # location 2, on its right face
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param xy: where it goes, ``(x, y)``, in drawing units
@@ -886,7 +1043,14 @@ def marker(ax: Axes, xy: tuple[float, float], text: str, r: float = 0.24, zorder
 
 
 def sun(ax: Axes, c: tuple[float, float], r: float = 0.35, rays: int = 12, zorder: float = 4) -> None:
-    """Draw the sun, as a source of radiation: a disk with short rays
+    """Draw the sun, as a source of radiation: a disk with short rays::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(6.5, 3)
+        fs.sun(ax, (1, 2.2))
+        fs.radiation_arrow(ax, (1.7, 1.8), (3.3, 0.8))      # its radiation, toward the ground
+        fs.label(ax, (3.5, 0.8), "G_S", Quantity(900, "W/m^2"), ha="left")
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param c: its center, ``(x, y)``, in drawing units
@@ -902,7 +1066,14 @@ def sun(ax: Axes, c: tuple[float, float], r: float = 0.35, rays: int = 12, zorde
 
 
 def guide(ax: Axes, p1: tuple[float, float], p2: tuple[float, float]) -> None:
-    """Draw a dotted guide line, to show that two things line up
+    """Draw a dotted guide line, to show that two things line up::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(4, 2.6)
+        fs.material(ax, 0.5, 1.2, 1.5, 1.1, "metal")    # a part that ends at x = L
+        fs.guide(ax, (2, 1.2), (2, 0.6))                # a dotted line down from its end
+        fs.label(ax, (2, 0.3), "x = L")                 # to the label that says so
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param p1: one end, ``(x, y)``, in drawing units
@@ -914,7 +1085,12 @@ def guide(ax: Axes, p1: tuple[float, float], p2: tuple[float, float]) -> None:
 def tube(ax: Axes, c: tuple[float, float], D: float, wall: float = 0.11, inside: str = "neutral",
          material_kind: str = "metal", zorder: float = 3) -> None:
     """Draw a tube in cross-section: a ring of cut solid, with fluid
-    inside
+    inside::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(3, 3)
+        fs.tube(ax, (1.5, 1.5), 2.2, wall=0.2, inside="water")      # a metal tube with water in it
 
     :param ax: the axes to draw on, from :func:`canvas`
     :param c: its center, ``(x, y)``, in drawing units
@@ -949,6 +1125,16 @@ def schemdraw_style(line: str = "outline", size: str = "diagram") -> dict:
     Importing ``kilojoule.schemdraw.thermo`` makes them schemdraw's
     defaults. ``schemdraw.config()``, called after that, goes back to
     schemdraw's own.
+
+    One drawing in the style, with a network's lines and 10 pt labels::
+
+        import schemdraw
+        import schemdraw.elements as elm
+
+        with schemdraw.Drawing() as d:
+            d.config(**kj.figures.schemdraw_style("network", "size"))
+            d.add(elm.Resistor().label("$R_1$"))
+            d.add(elm.Resistor().label("$R_2$"))
 
     :param line: the weight of the lines, by name: ``"outline"``,
         ``"network"``, ``"flow"``, ``"thin"``
@@ -991,6 +1177,15 @@ def resistor_chain(ax: Axes, xs: Sequence[float], y: float) -> list[tuple[float,
     """Draw resistors in a row, for a thermal circuit: one between each
     node and the next, with a dot at every node
 
+    The circuit of a wall with convection on both sides::
+
+        fs = kj.figures
+        fs.use_style()
+        fig, ax = fs.canvas(9, 2.4)
+        middles = fs.resistor_chain(ax, [1, 3.3, 5.6, 7.9], 1.2)    # three resistors between four nodes
+        for (x_mid, y_mid), name in zip(middles, ["R_{conv,1}", "R_{wall}", "R_{conv,2}"]):
+            fs.label(ax, (x_mid, y_mid + 0.55), name)               # each one's name, above its middle
+
     :param ax: the axes to draw on, from :func:`canvas`
     :param xs: where the nodes are along x, in drawing units
     :param y: the height the row is at
@@ -1012,7 +1207,16 @@ def resistor_chain(ax: Axes, xs: Sequence[float], y: float) -> list[tuple[float,
 
 def plot_axes(width: str | float = "full", height: float = 3.4) -> tuple[Figure, Axes]:
     """Start a plot of data at its final size, with quiet axes and grid,
-    in the figure style
+    in the figure style::
+
+        fs = kj.figures
+        fs.use_style()
+        x = Quantity([0, 10, 20, 30, 40], "mm")             # along a fin
+        T_fin = Quantity([100, 70, 53, 42, 35], "degC")     # its temperature there
+        fig, ax = fs.plot_axes("two-thirds", 2.8)           # 4.33 in wide and 2.8 in high
+        ax.plot(x.to("mm"), T_fin.to("degC"), "o-", color=fs.SERIES[0], lw=fs.LW["data"])
+        ax.set_xlabel("Distance from the base (mm)")
+        ax.set_ylabel("Temperature (°C)")
 
     :param width: ``"full"`` (6.5 in), ``"two-thirds"`` or ``"half"``, or
         a number of inches

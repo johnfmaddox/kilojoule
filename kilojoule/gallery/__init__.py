@@ -81,7 +81,13 @@ class Part:
     """A part to draw a figure with: its name, its picture and the code
     that draws it
 
-    ``kj.gallery.get()`` gives one, and a cell that ends with it shows it.
+    ``kj.gallery.get()`` gives one, and a cell that ends with it shows
+    it::
+
+        part = kj.gallery.get("tube")
+        part.name, part.category    # ('Tube', 'Solids and fluids')
+        part.text                   # 'fs.tube(ax, (1.5, 1.5), 2.2, wall=0.2, inside="water")'
+        part                        # its picture, and a cell to copy that draws it
 
     :param id: its ID
     :param name: its name, as people write it
@@ -135,7 +141,13 @@ class Part:
         return _with_imports(self.code, have, "kj.figures", "\n")
 
     def markdown(self) -> str:
-        """The part as Markdown: what it is, and its code to copy"""
+        """The part as Markdown: what it is, and its code to copy::
+
+            part = kj.gallery.get("tube")
+            print(part.markdown())      # its name, category and ID, what it's for, and a cell that draws it
+
+        :returns: the Markdown text
+        """
         return "\n".join([f"**{self.name}** · {self.category} · `{self.id}`", "", self.description, "",
                           "```python", text_of(self.whole()), "```"]) + "\n"
 
@@ -187,11 +199,15 @@ def load() -> PartList:
 
 
 def search(text: str = "") -> PartList:
-    """Find parts by words
+    """Find parts by words::
+
+        kj.gallery.search("arrow")              # a table: each part's ID, name, category and what it's for
+        kj.gallery.search("heat arrow").ids     # ['schematic', 'heat_arrow', 'heat_flux']: those with both words
+        kj.gallery.search()                     # every part
 
     :param text: the words to look for, in a part's name, category,
         description or code (default: every part)
-    :returns: the parts found, shown as a table with their pictures
+    :returns: the parts found, shown as a table
     """
     words = text.casefold().split()
     return PartList(p for p in load() if all(
@@ -199,7 +215,10 @@ def search(text: str = "") -> PartList:
 
 
 def get(id: str) -> Part:
-    """A part, by its ID
+    """A part, by its ID::
+
+        kj.gallery.get("tube")          # as a cell's last line: the tube's picture, and a cell that draws it
+        kj.gallery.get("tube").text     # 'fs.tube(ax, (1.5, 1.5), 2.2, wall=0.2, inside="water")'
 
     :param id: the part's ID, such as ``"tube"``
     :returns: the part, which a cell that ends with it shows with its code
@@ -215,7 +234,12 @@ def get(id: str) -> Part:
 
 
 def ids() -> list[str]:
-    """Every part's ID"""
+    """Every part's ID::
+
+        kj.gallery.ids()        # ['schematic', 'cycle', 'plot', 'network', 'metal', 'masonry', ...]
+
+    :returns: the IDs, in the gallery's order
+    """
     return load().ids
 
 

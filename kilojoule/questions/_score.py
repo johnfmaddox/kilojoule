@@ -272,7 +272,15 @@ def _score_curve(question: Question, answer: str) -> Mark:
 
 def score(questions: Union[QuestionSet, str, Path], responses: Mapping[str, Mapping[str, str]],
           decisions: Optional[Mapping[Tuple[str, str], float]] = None) -> Scores:
-    """Score a class's responses
+    """Score a class's responses::
+
+        from kilojoule import questions
+        answers = {"Doe, Jane": {"1": "B", "2": "A B D"},     # each student's answer to questions 1 and 2
+                   "Roe, Rick": {"1": "A", "2": "A B"}}
+        result = questions.score("Convection concepts.md", answers)
+        result.points["Roe, Rick"]["2"]    # 2.0 of 3 points: one of the three right choices is missing
+        result.total("Doe, Jane")          # 5.0
+        print(result.report())             # how many got each answer right, and how many answers to look at
 
     :param questions: a question file's path, or the questions read from it
     :param responses: ``{student: {column: answer}}``
@@ -409,6 +417,13 @@ def score_file(questions: Union[QuestionSet, str, Path], responses: Union[str, P
 
     ``Quiz.csv`` gives ``Quiz-Scores.csv`` and ``Quiz-Review.csv``. Type
     points into the review list and run it again: they're used, and kept.
+
+    For a class's answers typed into ``Quiz 2.csv``::
+
+        from kilojoule import questions
+        result, scores, review = questions.score_file("Convection concepts.md", "Quiz 2.csv")
+        print(result.report())     # how many got each answer right, and how many answers to look at
+        scores.name, review.name   # ('Quiz 2-Scores.csv', 'Quiz 2-Review.csv')
 
     :param questions: a question file's path, or the questions read from it
     :param responses: the CSV, with a row per student and a column per answer

@@ -350,7 +350,12 @@ class Uncertain:
 
         For a number that is what it is by definition or by count, or a
         design value: ``Quantity(2.5, "m").exact()``, the same as
-        ``Quantity(2.5, "m", exact=True)``.
+        ``Quantity(2.5, "m", exact=True)``. A pipe that's to be cut to
+        2.5 m::
+
+            L = Quantity(2.5, "m")            # (2.50 ± 0.06) m: taken as read to its last digit
+            L = L.exact()                     # 2.5 m
+            L.is_exact                        # True
         """
         return _core.without(self)
 
@@ -358,6 +363,15 @@ class Uncertain:
                    standard: bool = False) -> Quantity:
         """The same value with the uncertainty `error`, in place of any
         it had
+
+        A speed read from a gauge to 2.5 mph, a conductivity a handbook
+        gives to 5 %, and a temperature whose readings scatter with a
+        standard deviation of 0.2 °C::
+
+            V = Quantity(20.0, "mph").plus_minus(2.5)                     # (20.0 ± 2.5) mph
+            k = Quantity(0.72, "W/m/K").plus_minus("5 %")                 # (0.720 ± 0.036) W/K/m
+            k = Quantity(0.72, "W/m/K").plus_minus(0.05, relative=True)   # the same
+            T = Quantity(25.0, "degC").plus_minus(0.2, standard=True)     # (25.00 ± 0.39) °C
 
         :param error: the uncertainty: a number in the value's units, a
             quantity, or text (``"2 %"``, ``"1 mm"``); or its two sides,
@@ -397,6 +411,15 @@ class Uncertain:
         A cause is a value given or typed with an uncertainty, named by
         the variable that holds it, a property's source, or a correlation. For an array,
         the budget is of its uncertainties taken together.
+
+        The heat a surface gives off to air, where the heat transfer
+        coefficient is the least well known::
+
+            h = Quantity(25.0, "W/m^2/K", uncertainty="10 %")
+            A_s = Quantity(0.50, "m^2")
+            Delta_T = Quantity(40.0, "delta_degC", uncertainty=0.5)
+            q = (h*A_s*Delta_T).to("W")       # (500 ± 51) W
+            q.uncertainty_budget()            # h: 50 W, 97.2 % of it; Delta_T: 6.3 W, 1.5 %; A_s: 5.7 W, 1.2 %
 
         :param namespace: where to look for the variables' names (default:
             the caller's)

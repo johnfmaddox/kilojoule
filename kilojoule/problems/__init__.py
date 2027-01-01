@@ -114,7 +114,12 @@ _library = Library()
 
 
 def get(pid: str) -> Problem:
-    """A problem, by its ID
+    """A problem, by its ID::
+
+        problem = kj.problems.get("HT-0142")
+        problem.title       # 'Cylinder in Crossflow'
+        problem.notebook    # its source notebook, in its folder in the bank
+        kj.problems.get("ht-142") is problem    # True: capitals and leading zeros don't matter
 
     :param pid: the problem's ID, such as ``"HT-0142"``
     :returns: the problem
@@ -124,7 +129,14 @@ def get(pid: str) -> Problem:
 
 
 def all() -> ProblemList:  # noqa: A001 - kj.problems.all() reads well
-    """Every problem in every bank, in the order of their IDs"""
+    """Every problem in every bank, in the order of their IDs::
+
+        kj.problems.all()                       # a table: each problem's ID, title, kind and minutes
+        kj.problems.all().ids()                 # ['HT-0140', 'HT-0142', 'HT-0150', 'HT-0163'], for a bank of four
+        kj.problems.all().where(kind="exam")    # only the ones that suit an exam
+
+    :returns: the problems, shown as a table
+    """
     return ProblemList(sorted(_library.problems().values(), key=lambda p: p.id))
 
 
@@ -173,7 +185,12 @@ def browse(text: str = "", unused: str = "", **conditions: Any) -> Any:
 
 
 def banks() -> dict[str, Bank]:
-    """Every problem bank there is
+    """Every problem bank there is::
+
+        banks = kj.problems.banks()
+        list(banks)          # ['HT'], with one bank
+        banks["HT"].title    # 'Heat transfer'
+        banks["HT"].path     # the bank's folder
 
     :returns: the banks, by the prefix of their problems' IDs
     """

@@ -95,7 +95,10 @@ class PowerLaw:
         return _tools.number(given["K"], self._units), n, _tools.number(given["rho"], "kg/m^3")
 
     def stress(self, rate: Any) -> Quantity:
-        """The shear stress at a shear rate
+        """The shear stress at a shear rate::
+
+            gel = kj.rheology.PowerLaw(K=Quantity(2.5, "Pa*s**0.6"), n=0.6, rho=Quantity(1050, "kg/m^3"))
+            gel.stress(Quantity(100, "1/s"))      # (39.62 ± 0.90) Pa: 2.5 times 100 to the power 0.6
 
         :param rate: the shear rate
         :returns: the shear stress
@@ -109,7 +112,11 @@ class PowerLaw:
     def apparent_viscosity(self, rate: Any) -> Quantity:
         """The shear stress over the shear rate, at a shear rate: the
         viscosity of the Newtonian fluid that would be sheared as hard
-        there
+        there::
+
+            gel = kj.rheology.PowerLaw(K=Quantity(2.5, "Pa*s**0.6"), n=0.6, rho=Quantity(1050, "kg/m^3"))
+            gel.apparent_viscosity(Quantity(1, "1/s"))        # (2.50 ± 0.06) Pa⋅s
+            gel.apparent_viscosity(Quantity(100, "1/s"))      # (0.3962 ± 0.0090) Pa⋅s: it thins as it is sheared
 
         :param rate: the shear rate
         :returns: the apparent viscosity
@@ -152,7 +159,10 @@ class Bingham:
                 _tools.number(given["rho"], "kg/m^3"))
 
     def stress(self, rate: Any) -> Quantity:
-        """The shear stress at a shear rate
+        """The shear stress at a shear rate::
+
+            mud = kj.rheology.Bingham(tau_y=Quantity(8, "Pa"), mu_p=Quantity(0.02, "Pa*s"), rho=Quantity(1200, "kg/m^3"))
+            mud.stress(Quantity(100, "1/s"))      # (10.0 ± 0.6) Pa: the 8 Pa it yields at, and 2 Pa for the shearing
 
         :param rate: the shear rate
         :returns: the shear stress
@@ -165,7 +175,11 @@ class Bingham:
                                  what="the shear stress")
 
     def apparent_viscosity(self, rate: Any) -> Quantity:
-        """The shear stress over the shear rate, at a shear rate
+        """The shear stress over the shear rate, at a shear rate::
+
+            mud = kj.rheology.Bingham(tau_y=Quantity(8, "Pa"), mu_p=Quantity(0.02, "Pa*s"), rho=Quantity(1200, "kg/m^3"))
+            mud.apparent_viscosity(Quantity(100, "1/s"))       # (0.100 ± 0.006) Pa⋅s
+            mud.apparent_viscosity(Quantity(1000, "1/s"))      # (0.028 ± 0.006) Pa⋅s, nearer the plastic viscosity
 
         :param rate: the shear rate
         :returns: the apparent viscosity
@@ -286,7 +300,14 @@ class PipeFlow:
         return found
 
     def solve(self, *, Q: Any = None, pressure_drop: Any = None) -> PipeFlow:
-        """Solve the flow one of two ways
+        """Solve the flow one of two ways::
+
+            gel = kj.rheology.PowerLaw(K=Quantity(2.5, "Pa*s**0.6"), n=0.6, rho=Quantity(1050, "kg/m^3"))
+            flow = kj.rheology.PipeFlow(gel, D=Quantity(5, "cm"), L=Quantity(20, "m"))
+            flow.solve(Q=Quantity(2, "L/s"))
+            flow.pressure_drop, flow.regime      # (93.2 ± 2.1) kPa and "laminar"
+            flow.solve(pressure_drop=Quantity(60, "kPa"))
+            flow.Q                               # (0.960 ± 0.036) l/s
 
         :param Q: a volume flow rate: the pressure drop it takes
         :param pressure_drop: in place of it, a pressure drop: the flow
@@ -432,7 +453,13 @@ class PipeFlow:
         return list(self._formulas)
 
     def velocity(self, r: Any) -> Quantity:
-        """The velocity at a radius, in laminar flow
+        """The velocity at a radius, in laminar flow::
+
+            gel = kj.rheology.PowerLaw(K=Quantity(2.5, "Pa*s**0.6"), n=0.6, rho=Quantity(1050, "kg/m^3"))
+            flow = kj.rheology.PipeFlow(gel, D=Quantity(5, "cm"), L=Quantity(20, "m"))
+            flow.solve(Q=Quantity(2, "L/s"))
+            flow.velocity(Quantity(0, "cm"))                   # 1.7825 m/s at the axis, 1.75 times the mean
+            flow.velocity(Quantity([0, 1, 2, 2.5], "cm"))      # [1.7825 1.6277 0.7994 0] m/s, out to the wall
 
         :param r: the distance from the pipe's axis, one or an array
         :returns: the velocity there
@@ -457,7 +484,12 @@ class PipeFlow:
 
     def plot(self, ax: Any = None) -> Any:
         """Plot the velocity across the pipe, beside a Newtonian fluid's
-        parabola at the same flow rate
+        parabola at the same flow rate::
+
+            gel = kj.rheology.PowerLaw(K=Quantity(2.5, "Pa*s**0.6"), n=0.6, rho=Quantity(1050, "kg/m^3"))
+            flow = kj.rheology.PipeFlow(gel, D=Quantity(5, "cm"), L=Quantity(20, "m"))
+            flow.solve(Q=Quantity(2, "L/s"))
+            flow.plot()      # the gel's blunt profile, 1.78 m/s at the axis, and the parabola, which reaches 2.04 m/s
 
         :param ax: Matplotlib axes to draw on (default: a new figure)
         :returns: the Matplotlib axes
@@ -468,7 +500,14 @@ class PipeFlow:
 
     def steps(self) -> Steps:
         """How the solution is reached, as the lines of a ``%%kilojoule``
-        cell
+        cell::
+
+            gel = kj.rheology.PowerLaw(K=Quantity(2.5, "Pa*s**0.6"), n=0.6, rho=Quantity(1050, "kg/m^3"))
+            flow = kj.rheology.PipeFlow(gel, D=Quantity(5, "cm"), L=Quantity(20, "m"))
+            flow.solve(Q=Quantity(2, "L/s"))
+            flow.steps()                   # at the end of a cell: the mean velocity, the generalized Reynolds number,
+                                           # 149.6, then the laminar pressure drop, 93.2 kPa, each with its formula
+            print(flow.steps().source)     # the lines themselves, to copy
 
         :returns: the steps; ``.source`` has the lines, to copy
         """
@@ -488,7 +527,15 @@ class PipeFlow:
                                             if name in self._solution]
 
     def table(self) -> str:
-        """The solution, as text to print"""
+        """The solution, as text to print::
+
+            gel = kj.rheology.PowerLaw(K=Quantity(2.5, "Pa*s**0.6"), n=0.6, rho=Quantity(1050, "kg/m^3"))
+            flow = kj.rheology.PipeFlow(gel, D=Quantity(5, "cm"), L=Quantity(20, "m"))
+            flow.solve(Q=Quantity(2, "L/s"))
+            print(flow.table())      # the flow, then "regime = laminar", "flow rate = 2 l/s", ...
+
+        :returns: a line that names the flow, then a line for each result
+        """
         self._value("Re")
         return "\n".join([repr(self)] + [f"{name} = {value}" for name, value in self._rows()])
 

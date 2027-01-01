@@ -116,7 +116,14 @@ class Page:
 
 class FormulaFileWarning(UserWarning):
     """The warning for a formula file, or a set, that couldn't be read and
-    was left out
+    was left out::
+
+        kj.formulas.reload()    # with kind = "rule" in a course's formulas/me325/adiabatic_fin_efficiency.toml
+        # FormulaFileWarning: ...adiabatic_fin_efficiency.toml: kind is one of law, definition,
+        # correlation, model, not 'rule'
+
+    The other formulas are read as usual. ``kj.formulas.problems()`` lists
+    the files that were left out, with why.
     """
 
 
@@ -125,7 +132,13 @@ class FormulaSet:
     notebook
 
     ``kj.formulas.heat_transfer.hilpert`` reaches a formula through its
-    set, and a loop over the set goes through its formulas.
+    set, and a loop over the set goes through its formulas::
+
+        heat_transfer = kj.formulas.heat_transfer      # shown, it's a table of its formulas
+        heat_transfer.title                            # 'Heat transfer'
+        heat_transfer.newton_cooling                   # one of its formulas, by its ID
+        "newton_cooling" in heat_transfer              # True
+        laws = [f.id for f in heat_transfer if f.kind == "law"]    # 'fourier_law', 'newton_cooling', ...
 
     :ivar name: the set's name, such as ``"heat_transfer"``
     :ivar place: where it comes from: ``"built-in"``, ``"package"``,
@@ -259,7 +272,11 @@ class FormulaSet:
 
     def search(self, text: str = "") -> FormulaList:
         """The set's formulas that match some words, as
-        :func:`kilojoule.formulas.search` finds them
+        :func:`kilojoule.formulas.search` finds them::
+
+            heat_transfer = kj.formulas.heat_transfer
+            found = heat_transfer.search("fin efficiency")    # the fin efficiency, and formulas that use it
+            found[0]          # <Formula heat_transfer.fin_efficiency: Fin efficiency>
 
         :param text: the words to look for
         :returns: the formulas that match
@@ -269,7 +286,11 @@ class FormulaSet:
         return FormulaList(self).search(text)
 
     def where(self, **conditions: Any) -> FormulaList:
-        """The set's formulas that fit some conditions
+        """The set's formulas that fit some conditions::
+
+            heat_transfer = kj.formulas.heat_transfer
+            heat_transfer.where(geometry="circular tube", regime="turbulent")   # Dittus–Boelter, Gnielinski, ...
+            heat_transfer.where(geometry="circular tube", Re_D=50000)    # those whose range admits Re_D = 50000
 
         :param **conditions: the conditions, as :meth:`FormulaList.where`
             takes them

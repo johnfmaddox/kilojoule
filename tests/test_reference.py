@@ -234,6 +234,22 @@ def test_the_docstrings_the_reference_shows_are_in_one_style():
     assert wrong == []
 
 
+# An example: a literal block, which a paragraph ending in "::" opens and whose lines are indented
+_EXAMPLE = re.compile(r"::[ \t]*\n[ \t]*\n((?:[ \t]+\S[^\n]*\n?|[ \t]*\n)+)")
+
+
+def _examples(text):
+    return [inspect.cleandoc(block) for block in _EXAMPLE.findall(text + "\n")]
+
+
+def test_every_function_and_class_the_reference_shows_has_an_example():
+    """A property needs none: its class's example reads it. An example can't be the last thing in a
+    docstring: with nothing after it at the docstring's own indentation, its lines lose theirs and
+    it's no longer a block, here or in the docs"""
+    missing = [name for name, _, text, kind in _shown() if kind != "property" and not _examples(text)]
+    assert missing == []
+
+
 def test_no_docstring_in_the_library_has_another_layout():
     """Google's ``Args:`` and NumPy's underlined ``Parameters``, wherever they are"""
     root = PAGES[0].parent.parent.parent / "kilojoule"

@@ -692,11 +692,32 @@ class Sources:
         return iter(self.references)
 
     def bibtex(self) -> str:
-        """Every source as a BibTeX entry, for a ``.bib`` file"""
+        """Every source as a BibTeX entry, for a ``.bib`` file::
+
+            Nu_D = kj.formulas.dittus_boelter(Re_D=50000, Pr=7, process="heating")    # the notebook's work
+            sources = kj.Sources()
+            print(sources.bibtex())
+            # @article{Dittus1930,
+            #   author = {F. W. Dittus and L. M. K. Boelter},
+            #   title = {{Heat Transfer in Automobile Radiators of the Tubular Type}},
+            #   ...
+            # and an entry like it for each of the other sources
+
+        :returns: the entries, as text, a blank line between them
+        """
         return "\n\n".join(ref.bibtex() for ref in self.references) + "\n"
 
     def markdown(self, heading: str | None = "Sources") -> str:
-        """The list as Markdown
+        """The list as Markdown::
+
+            Nu_D = kj.formulas.dittus_boelter(Re_D=50000, Pr=7, process="heating")    # the notebook's work
+            sources = kj.Sources()
+            print(sources.markdown(heading="References"))
+            # ### References
+            #
+            # **Equations and correlations**
+            #
+            # - F. W. Dittus and L. M. K. Boelter (1930). Heat Transfer in Automobile Radiators of the ...
 
         :param heading: the heading to put over it; ``None`` for no heading
         :returns: the Markdown
