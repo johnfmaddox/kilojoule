@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Average Nusselt number over a circle of one or two nozzle diameters' radius under a round air jet from a pipe less than one diameter from the surface"
 equation = "Nubar_D = C*Re_D**m*(H/D)**n"
 output = "Nubar_D"
-note = "D is the nozzle's diameter, which Nubar_D = hbar*D/k and Re_D = V_e*D/nu are based on (V_e is the jet's average exit velocity); H is the distance from the nozzle to the surface. The average is over the circle of radius r under the jet."
+note = "Nubar_D = hbar*D/k and Re_D = V_e*D/nu, with V_e the jet's average exit velocity. The average is over the circle of radius r under the jet."
 instructions = "Give the circle with extent=: its radius is 1 or 2 nozzle diameters. For a nozzle this close to the surface, the flow speeds up as it turns outward, and the Nusselt number has a second, ring-shaped peak: see lytle_webb_peak_radius."
 assumptions = ["single round nozzle, pipe", "gas jet, normal to the surface"]
 range = ["3600 <= Re_D <= 27600", "0.1 <= H/D <= 1"]

@@ -4,7 +4,7 @@ kind = "law"
 description = "Mole fraction of a weakly soluble gas dissolved in a liquid at its surface, from the gas's partial pressure"
 equation = "x_A = p_A/H"
 output = "x_A"
-note = "p_A is the gas's partial pressure outside the liquid and H Henry's constant for the pair (in pressure units, bars in most tables)."
+note = "Henry's constant is for the pair of gas and liquid, in pressure units (bars in most tables)."
 instructions = "H depends on temperature; its pressure dependence can usually be neglected up to about 5 bar."
 assumptions = ["A weakly soluble (x_A small)"]
 references = [{ key = "Bird2002" }]

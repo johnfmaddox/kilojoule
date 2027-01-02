@@ -6,7 +6,7 @@ description = "Log mean of the surface-to-fluid temperature differences at the i
 equation = "Delta_T_lm = ((T_s - T_o) - (T_s - T_i))/ln((T_s - T_o)/(T_s - T_i))"
 display = "Delta_T_lm = (Delta_T_o - Delta_T_i)/ln(Delta_T_o/Delta_T_i)"
 output = "Delta_T_lm"
-note = "T_i and T_o are the fluid's (mean) temperatures in and out. The heat rate is q = hbar*A_s*Delta_T_lm."
+note = "The fluid's temperatures are its mean temperatures. The heat rate is q = hbar*A_s*Delta_T_lm."
 instructions = "For a fluid heated or cooled by a second fluid at T_inf through a wall, use T_inf for T_s and U*A_s for hbar*A_s."
 see_also = ["isothermal_surface_outlet_temperature", "tube_bank_outlet_temperature", "packed_bed_outlet_temperature", "log_mean_temperature_difference"]
 

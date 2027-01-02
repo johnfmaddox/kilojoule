@@ -3,7 +3,7 @@ name = "Kim and Mudawar, condensation in small channels"
 kind = "correlation"
 description = "Heat transfer coefficient of a vapor condensing in a small channel, annular or slug and bubbly flow"
 output = "h"
-note = "dp_dz and dp_dz_v are the frictional pressure gradients of the two-phase flow and of its vapor alone, from fluids.two_phase_friction_gradient and fluids.single_phase_friction_gradient, with C of fluids.kim_mudawar_chisholm_parameter. Their ratio is the multiplier phi_v**2. Properties at the saturation temperature."
+note = "dp_dz is from fluids.two_phase_friction_gradient and dp_dz_v from fluids.single_phase_friction_gradient, with C of fluids.kim_mudawar_chisholm_parameter. Their ratio is the multiplier phi_v**2. Properties at the saturation temperature."
 instructions = "It's the local value at the quality X, which falls along the channel: average it over the quality. The modified Weber number decides whether the liquid is an annular film (above 7*X_tt**0.2) or fills the channel in slugs. Fitted to 4045 measurements with 17 fluids; in larger horizontal tubes use dobson_chato."
 assumptions = ["saturated vapor condensing in a small channel", "smooth channel"]
 range = ["0.424e-3 <= D_h <= 6.22e-3", "53 <= m_flux <= 1403"]

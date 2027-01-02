@@ -3,7 +3,7 @@ name = "Muzychka and Yovanovich, laminar friction in a duct of any shape"
 kind = "correlation"
 description = "Darcy friction factor for laminar flow in a duct of almost any cross section, fully developed or developing from the entrance"
 output = "f"
-note = "The length in Re_A is the square root of the flow's cross-sectional area A, not the hydraulic diameter: on it, ducts of every shape nearly fall on one curve. epsilon is the duct's short side over its long side: b/a for a rectangle, an ellipse, a trapezoid or a slot with round ends, 1 for a circle or a regular polygon, and (1 - r*)/(pi*(1 + r*)) for an annulus whose radii have the ratio r*."
+note = "The length in Re_A is the square root of the flow's cross-sectional area A, not the hydraulic diameter: on it, ducts of every shape nearly fall on one curve. The aspect ratio is b/a for a rectangle, an ellipse, a trapezoid or a slot with round ends, 1 for a circle or a regular polygon, and (1 - r*)/(pi*(1 + r*)) for an annulus whose radii have the ratio r*."
 instructions = "It's within about 10 % of the exact solutions; where the duct has a formula or a table of its own, that's better. Get the pressure drop from darcy_weisbach with the hydraulic diameter, 4*A/P. The paper gives the Fanning friction factor, a quarter of this one. For developing flow, f includes the entrance's extra pressure drop."
 assumptions = ["laminar flow", "constant properties", "uniform velocity at the entrance"]
 range = ["0.01 <= epsilon <= 1"]

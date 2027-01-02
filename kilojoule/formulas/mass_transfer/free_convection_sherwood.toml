@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Average Sherwood number for free convection mass transfer, by analogy with a heat transfer correlation of the form C*Ra_L**n"
 equation = "Shbar_L = C*(Gr_L*Sc)**n"
 output = "Shbar_L"
-note = "Gr_L is from the density difference (mass_grashof_number). C and n are those of the heat transfer correlation for the same geometry: for a vertical plate, C = 0.59, n = 1/4 laminar (1e4 <= Gr_L*Sc <= 1e9) and C = 0.10, n = 1/3 turbulent."
+note = "Gr_L is from the density difference (mass_grashof_number). The heat transfer correlation is the one for the same geometry: for a vertical plate, C = 0.59, n = 1/4 laminar (1e4 <= Gr_L*Sc <= 1e9) and C = 0.10, n = 1/3 turbulent."
 instructions = "The analogy holds directly for isothermal conditions; with temperature and concentration gradients together, it's a first approximation when Le is near 1. More generally, replace Nu, Pr and Ra by Sh, Sc and Gr*Sc in any free convection correlation."
 assumptions = ["heat and mass transfer analogy applies", "low mass transfer rates"]
 references = [{ key = "McAdams1954" }, { key = "Gebhart1988" }]

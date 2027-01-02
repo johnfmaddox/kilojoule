@@ -5,7 +5,7 @@ description = "Temperature of a fluid leaving a bank of tubes at a uniform surfa
 equation = "T_o = T_s - (T_s - T_i)*exp(-pi*D*N*hbar/(rho*V*N_T*S_T*c_p))"
 display = "(T_s - T_o)/(T_s - T_i) = exp(-pi*D*N*hbar/(rho*V*N_T*S_T*c_p))"
 output = "T_o"
-note = "N is the total number of tubes and N_T the number in each row across the flow; V is the velocity approaching the bank and rho, c_p are at the inlet (rho*V*N_T*S_T is the mass flow per unit tube length)."
+note = "rho and c_p are at the inlet. The mass flow per unit tube length is rho*V*N_T*S_T."
 instructions = "The heat rate per unit tube length is then N*hbar*pi*D*Delta_T_lm, with Delta_T_lm from surface_log_mean_temperature_difference (tube_bank_heat_rate)."
 assumptions = ["uniform tube surface temperature", "steady flow", "constant properties"]
 references = [{ key = "Zukauskas1972" }]

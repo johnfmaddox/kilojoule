@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Average Nusselt number under a single round air jet from a long tube, over a surface with a uniform heat flux"
 equation = "Nubar_D = Re_D**0.76*Pr**0.42*(a + b*(H/D) + c*(H/D)**2)"
 output = "Nubar_D"
-note = "D is the nozzle's diameter, which Nubar_D = hbar*D/k and Re_D = V_e*D/nu are based on; H is the distance from the nozzle to the surface. The average is over the circle of radius r under the jet. Properties in Nubar_D and Pr at the film temperature, in Re_D at the jet's."
+note = "Nubar_D = hbar*D/k and Re_D = V_e*D/nu. The average is over the circle of radius r under the jet. Properties in Nubar_D and Pr at the film temperature, in Re_D at the jet's."
 instructions = "The paper, and the reviews that copy it, print the last exponent as -0.0904. That form goes negative inside the stated range and misses the paper's own Figs. 6 and 7; -0.904, used here, reproduces both figures and the best distances in the text (H/D = 4.7 at r = 0). The scatter is 12 %, more at the stagnation point."
 assumptions = ["single round nozzle, a tube long enough for a developed flow", "gas jet, normal to the surface", "uniform surface heat flux"]
 range = ["6000 <= Re_D <= 60000", "1 <= H/D <= 12", "0 <= r/D <= 10"]

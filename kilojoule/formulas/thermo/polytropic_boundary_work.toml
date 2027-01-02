@@ -4,7 +4,7 @@ kind = "model"
 description = "Specific boundary work of a quasi-equilibrium process along p*v**n = constant, for n other than 1"
 equation = "w_b = (p_2*v_2 - p_1*v_1)/(1 - n)"
 output = "w_b"
-note = "w_b is work done by the system. For n = 1 use the isothermal form."
+note = "For n = 1 use the isothermal form."
 instructions = "For an ideal gas, p*v = R*T turns the numerator into R*(T_2 - T_1)."
 assumptions = ["closed system", "quasi-equilibrium process", "p*v**n = constant"]
 see_also = ["isothermal_boundary_work"]

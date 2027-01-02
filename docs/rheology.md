@@ -276,7 +276,7 @@ fast.solve(Q=Quantity(20, 'L/s'))
 > \end{aligned}
 > $$
 >
-> where $\Delta{}p$ is the pressure drop, $f$ is the Darcy friction factor, $\rho$ is the fluid density, $D$ is the diameter (hydraulic diameter), and $L$ is the length. $u_m$ is the mean velocity and $D$ the diameter (the hydraulic diameter for a noncircular duct). The pump or fan power to overcome it is $\Delta p$ times the volume flow rate (`pumping_power`).
+> where $\Delta{}p$ is the pressure drop, $f$ is the Darcy friction factor, $\rho$ is the fluid density, $D$ is the diameter (hydraulic diameter), and $L$ is the length. For a noncircular duct, $D$ is the hydraulic diameter. The pump or fan power to overcome it is $\Delta p$ times the volume flow rate (`pumping_power`).
 >
 > $$
 > \begin{aligned}

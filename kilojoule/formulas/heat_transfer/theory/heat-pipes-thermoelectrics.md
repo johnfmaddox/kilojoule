@@ -191,7 +191,7 @@ q_tilted = q_level*(1 - p_lift/p_cap)
 > \end{aligned}
 > $$
 >
-> where $q_{\mathrm{level}}$ is the largest heat rate, $\rho_{l}$ is the density of the liquid, $\sigma$ is the surface tension, $h_{fg}$ is the latent heat of vaporization, $\mu_{l}$ is the viscosity of the liquid, $K_{w}$ is the permeability of the wick, $A_{w}$ is the cross-sectional area of the wick, $L_{\mathrm{eff}}$ is the effective length, $r_{\mathrm{eff}}$ is the effective pore radius of the wick, $L_{t}$ is the total length of the heat pipe, and $\phi = 0 deg$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). The largest capillary pressure the wick can hold, $2\thinspace\sigma/r_{eff}$, is spent on the liquid's flow through the wick (Darcy's law) and on lifting the liquid against gravity. This is the limit that governs most heat pipes at their working temperatures.
+> where $q_{\mathrm{level}}$ is the largest heat rate, $\rho_{l}$ is the density of the liquid, $\sigma$ is the surface tension, $h_{fg}$ is the latent heat of vaporization, $\mu_{l}$ is the viscosity of the liquid, $K_{w}$ is the permeability of the wick, $A_{w}$ is the cross-sectional area of the wick, $L_{\mathrm{eff}}$ is the effective length, $r_{\mathrm{eff}}$ is the effective pore radius of the wick, $L_{t}$ is the total length of the heat pipe, $\phi = 0 deg$ (its default), and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). The largest capillary pressure the wick can hold, $2\thinspace\sigma/r_{eff}$, is spent on the liquid's flow through the wick (Darcy's law) and on lifting the liquid against gravity. This is the limit that governs most heat pipes at their working temperatures.
 >
 > $$
 > \begin{aligned}

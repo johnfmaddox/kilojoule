@@ -3,7 +3,7 @@ name = "Florschuetz et al., array of round jets with cross flow"
 kind = "correlation"
 description = "Nusselt number under one row of an array of round air jets from orifices, with the spent air of the rows upstream flowing across it"
 output = "Nu_D"
-note = "The average is over one row's strip of the surface. D is the nozzles' diameter, which Nu_D = hbar*D/k and Re_D = V_e*D/nu are based on (V_e is the jets' average exit velocity); H is the distance from the nozzles to the surface, S_x from one row to the next along the cross flow and S_y from one nozzle to the next along a row. G_c/G_j is the cross flow's mass flux in the channel over the jets', at that row: 0 at the first."
+note = "The average is over one row's strip of the surface. Nu_D = hbar*D/k and Re_D = V_e*D/nu, with V_e the jets' average exit velocity. G_c/G_j is the cross flow's mass flux in the channel over the jets', at that row: 0 at the first."
 instructions = "The spent air of all the rows leaves on one side, so G_c/G_j grows from row to row, and Nu_D falls; work the rows out one at a time. Where the jets all have the same flow, the cross flow under row i has passed i - 1 rows of jets: G_c/G_j = (i - 1)*pi*D**2/(4*S_y*H)."
 assumptions = ["array of round nozzles, orifices", "spent air leaves on one side", "air"]
 range = ["2500 <= Re_D <= 70000", "G_c/G_j <= 0.8", "1 <= H/D <= 3", "4 <= S_y/D <= 8", "0.625 <= S_x/S_y <= 3.75"]

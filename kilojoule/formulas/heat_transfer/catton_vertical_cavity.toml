@@ -3,7 +3,7 @@ name = "Catton, vertical cavity"
 kind = "correlation"
 description = "Average Nusselt number for free convection across a vertical rectangular cavity with one side wall hot and the other cold, aspect ratio 1 to 10"
 output = "Nubar_L"
-note = "L is the distance between the hot and cold walls and H the cavity height; Ra_L = g*beta*(T_1 - T_2)*L**3/(alpha*nu), with properties at (T_1 + T_2)/2. The heat flux is q = hbar*(T_1 - T_2)."
+note = "Ra_L = g*beta*(T_1 - T_2)*L**3/(alpha*nu), with properties at (T_1 + T_2)/2. The heat flux is q = hbar*(T_1 - T_2)."
 instructions = "Below Ra_L of about 1e3 the flow is weak and Nubar_L = 1 (conduction). For taller cavities (H/L of 10 to 40) use MacGregor–Emery."
 assumptions = ["vertical cavity with isothermal side walls", "insulated top and bottom", "w/L large"]
 range = ["1 <= H/L <= 10", "Pr <= 1e5"]

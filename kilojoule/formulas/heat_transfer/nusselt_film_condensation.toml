@@ -4,7 +4,7 @@ aliases = ["Nusselt condensation", "film condensation"]
 kind = "correlation"
 description = "Local or average Nusselt number for wave-free laminar film condensation on a vertical plate"
 output = "Nu"
-note = "Liquid properties at the film temperature T_f = (T_sat + T_s)/2; rho_v and h_fg at T_sat. h_fg_mod is the latent heat corrected for subcooling (condensation_modified_latent_heat). Locally Nu = h_x*x/k_l with L = x the distance from the top; on average Nu = hbar_L*L/k_l with L the plate height."
+note = "Liquid properties at the film temperature T_f = (T_sat + T_s)/2; rho_v and h_fg at T_sat. h_fg_mod is from condensation_modified_latent_heat, which corrects for subcooling. Locally Nu = h_x*x/k_l with L = x the distance from the top; on average Nu = hbar_L*L/k_l with L the plate height."
 instructions = "Errors are under 3% for Ja <= 0.1 and 1 <= Pr <= 100. For a plate inclined at theta from the vertical, replace g by g*cos(theta), with caution at large theta. On the underside of a plate it holds to 70 degrees from the vertical, where ripples raise the measured coefficient 10 to 15 % above it; for one within a few degrees of the horizontal use condensation_under_inclined_plate. It holds on the inside or outside of a vertical tube whose radius is much larger than the film. The film must be wave-free laminar (Re_delta below about 30); otherwise use vertical_plate_condensation."
 assumptions = ["laminar, wave-free film", "pure, quiescent saturated vapor", "uniform surface temperature", "negligible shear at the liquid-vapor interface"]
 references = [{ key = "Nusselt1916" }, { key = "Rohsenow1956" }, { key = "Gerstmann1965" }]

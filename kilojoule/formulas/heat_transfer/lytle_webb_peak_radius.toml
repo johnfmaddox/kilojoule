@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Radius of the ring where the Nusselt number has its second peak, under a round air jet from a pipe less than one diameter from the surface"
 equation = "r_max = D*0.188*Re_D**0.241*(H/D)**0.224"
 output = "r_max"
-note = "D is the nozzle's diameter, which Re_D = V_e*D/nu is based on (V_e is the jet's average exit velocity); H is the distance from the nozzle to the surface."
+note = "Re_D = V_e*D/nu, with V_e the jet's average exit velocity."
 assumptions = ["single round nozzle, pipe", "gas jet, normal to the surface"]
 range = ["3600 <= Re_D <= 27600", "0.1 <= H/D <= 1"]
 references = [{ key = "Lytle1994" }, { key = "ZuckermanLior2006", where = "Appendix A" }]

@@ -5,7 +5,7 @@ kind = "correlation"
 description = "Fanning friction factor of fully rough turbulent flow in a tube with ribs across the flow"
 equation = "sqrt(2/f) = 2.5*ln(D/(2*e)) - 3.75 + 0.95*(p/e)**0.53"
 output = "f"
-note = "A Fanning friction factor, a quarter of the Darcy one. D is the inside diameter to the base of the ribs. The flow is fully rough, and f no longer depends on Re_D, when the roughness Reynolds number (e/D)*Re_D*(f/2)**0.5 is above 35."
+note = "A Fanning friction factor, a quarter of the Darcy one. The flow is fully rough, and f no longer depends on Re_D, when the roughness Reynolds number (e/D)*Re_D*(f/2)**0.5 is above 35."
 instructions = "The ribs of the tests were narrow, sharp-edged and at a right angle to the flow, in one tube diameter. heat_transfer.ribbed_tube_stanton goes with it."
 assumptions = ["fully developed turbulent flow", "fully rough", "ribs across the flow"]
 range = ["0.01 <= e/D <= 0.04", "10 <= p/e <= 40"]

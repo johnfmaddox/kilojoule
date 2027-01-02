@@ -149,7 +149,7 @@ Wdot_pump = kj.formulas.pump_power(rho=rho_w, Vdot=Vdot_w, h_pump=h_pump, eta=et
 > \end{aligned}
 > $$
 >
-> where $f$ is the Darcy friction factor, $\epsilon$ is the roughness height, $D$ is the tube diameter, $\frac{ 1 }{ \sqrt{f} } = -2.0  \cdot  \mathrm{ log10 }\left( \frac{ \frac{ \epsilon }{ D } }{ 3.7 } + \frac{ 2.51 }{  \mathrm{Re}_ D  \cdot  \sqrt{f}  } \right)$ for $\mathrm{Re}_ D > \mathrm{Re}_ {cr}$, and $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, $f = 64/\mathrm{Re}_ D$, up to the critical Reynolds number $\mathrm{Re}_ {cr}$ (2300 unless given); Colebrook above, implicit in $f$ (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
+> where $f$ is the Darcy friction factor, $\epsilon$ is the roughness height, $D$ is the tube diameter, $\mathrm{Re}_ {cr} = 2300$ (its default), and $\frac{ 1 }{ \sqrt{f} } = -2.0  \cdot  \mathrm{ log10 }\left( \frac{ \frac{ \epsilon }{ D } }{ 3.7 } + \frac{ 2.51 }{  \mathrm{Re}_ D  \cdot  \sqrt{f}  } \right)$ for $\mathrm{Re}_ D > \mathrm{Re}_ {cr}$. Laminar, $f = 64/\mathrm{Re}_ D$, up to the critical Reynolds number $\mathrm{Re}_ {cr}$ (2300 unless given); Colebrook above, implicit in $f$ (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
 >
 > Head loss of a pipe with fittings:
 >
@@ -173,7 +173,7 @@ Wdot_pump = kj.formulas.pump_power(rho=rho_w, Vdot=Vdot_w, h_pump=h_pump, eta=et
 > \end{aligned}
 > $$
 >
-> where $h_{\mathrm{pump}}$ is the head supplied by the pump; $p_{\mathrm{atm}}$ is the pressure at point 2; $p_{\mathrm{atm}}$ is the pressure at point 1; $\rho_{w}$ is the density of the fluid; $z_{2}$ is the height of point 2; $h_{L}$ is the head loss between the points; and $V_1 = 0\ \mathrm{m/s}$, $V_2 = 0\ \mathrm{m/s}$, $\alpha_1 = 1$, $\alpha_2 = 1$, $z_1 = 0\ \mathrm{m}$, $h_{turbine} = 0\ \mathrm{m}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). Bernoulli's equation with a pump, a turbine and friction: the pump's head goes to raising the pressure, the speed and the height and to the losses. With no pump, solve it for the flow that makes the losses use up the head available.
+> where $h_{\mathrm{pump}}$ is the head supplied by the pump, $p_{\mathrm{atm}}$ is the pressure at point 2, $p_{\mathrm{atm}}$ is the pressure at point 1, $\rho_{w}$ is the density of the fluid, $z_{2}$ is the height of point 2, $h_{L}$ is the head loss between the points, $V_1 = 0\ \mathrm{m/s}$ (its default), $V_2 = 0\ \mathrm{m/s}$ (its default), $\alpha_1 = 1$ (its default), $\alpha_2 = 1$ (its default), $z_1 = 0\ \mathrm{m}$ (its default), $h_{turbine} = 0\ \mathrm{m}$ (its default), and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). Bernoulli's equation with a pump, a turbine and friction: the pump's head goes to raising the pressure, the speed and the height and to the losses. With no pump, solve it for the flow that makes the losses use up the head available.
 >
 > Pump power from its head:
 >

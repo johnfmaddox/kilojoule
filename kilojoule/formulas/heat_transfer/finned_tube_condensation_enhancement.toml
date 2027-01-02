@@ -5,7 +5,7 @@ kind = "correlation"
 description = "Minimum ratio of the heat rate of a horizontal tube with small annular fins to that of the same tube without fins, in film condensation"
 equation = "epsilon_ft = t*r_2/(S*r_1)*(r_1/r_2 + 1.02*sigma*r_1/((rho_l - rho_v)*g*t**3))**(1/4)"
 output = "epsilon_ft"
-note = "r_1 is the tube's radius at the fin roots, r_2 at the fin tips, t the fin thickness and S the spacing between fins. rho_l and rho_v as for laminar film condensation (radial_film_condensation); sigma at T_sat."
+note = "rho_l and rho_v as for laminar film condensation (radial_film_condensation); sigma at T_sat."
 instructions = "The minimum occurs when condensate fills the whole space between the fins; actual enhancements are larger, 2 to 4 for water. The fins are taken to be at the tube's temperature, as small copper fins machined from the tube are."
 assumptions = ["isothermal fins", "condensate retained between all the fins"]
 references = [{ key = "Rose1994" }]

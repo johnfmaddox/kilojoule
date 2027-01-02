@@ -134,7 +134,7 @@ hbar_m = (Shbar_L*D_AB/L).to("m/s")
 > \end{aligned}
 > $$
 >
-> where $\nu_{\mathrm{air}}$ is the kinematic viscosity and $D_{\mathrm{AB}}$ is the binary diffusion coefficient. $D_{AB}$ is the binary diffusion coefficient of species A in B; $\nu$ is the kinematic viscosity of the mixture.
+> where $\nu_{\mathrm{air}}$ is the kinematic viscosity and $D_{\mathrm{AB}}$ is the binary diffusion coefficient. The diffusion coefficient is that of species A in B, and the viscosity that of the mixture.
 >
 > $$
 > \begin{aligned}

@@ -4,7 +4,7 @@ aliases = ["steady flow energy equation", "SFEE"]
 kind = "law"
 description = "Energy balance for a control volume at steady state with one inlet and one exit"
 equation = "Qdot - Wdot = mdot*(h_e - h_i + (Vel_e**2 - Vel_i**2)/2 + g*(z_e - z_i))"
-note = "Qdot is heat transfer into the control volume and Wdot work done by it. When changes in kinetic and potential energy are negligible, give the same velocity and height at the inlet and the exit."
+note = "When changes in kinetic and potential energy are negligible, give the same velocity and height at the inlet and the exit."
 assumptions = ["steady state", "one inlet and one exit", "uniform properties at each port"]
 
 [applies_to]

@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Thickness of a turbulent velocity boundary layer on a flat plate in parallel flow"
 equation = "delta = 0.37*x/Re_x**(1/5)"
 output = "delta"
-note = "x is measured from the leading edge, and Re_x = u_inf*x/nu."
+note = "Re_x = u_inf*x/nu."
 instructions = "From von Kármán's momentum integral with a 1/7-power velocity profile. It treats the boundary layer as turbulent from the leading edge, so just past transition it overestimates delta; it grows as x**(4/5), faster than the laminar x**(1/2)."
 assumptions = ["turbulent boundary layer from the leading edge", "zero pressure gradient", "smooth surface", "steady, incompressible flow", "constant properties"]
 range = ["Re_x <= 1e8"]

@@ -5,7 +5,7 @@ kind = "law"
 description = "Pressure drop of fully developed flow along a length of pipe or duct, from the Darcy friction factor"
 equation = "Delta_p = f*rho*u_m**2/(2*D)*L"
 output = "Delta_p"
-note = "u_m is the mean velocity and D the diameter (the hydraulic diameter for a noncircular duct). The pump or fan power to overcome it is Delta_p times the volume flow rate (pumping_power)."
+note = "For a noncircular duct, D is the hydraulic diameter. The pump or fan power to overcome it is Delta_p times the volume flow rate (pumping_power)."
 instructions = "Take f from moody_friction_factor (64/Re_D for laminar flow in a circular tube) or the duct tables. Entry-region losses aren't included."
 assumptions = ["fully developed flow", "incompressible flow"]
 references = [{ key = "Moody1944" }]

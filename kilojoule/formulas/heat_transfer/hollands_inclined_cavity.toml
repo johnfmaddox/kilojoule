@@ -5,7 +5,7 @@ description = "Average Nusselt number for free convection across a tilted rectan
 equation = "Nubar_L = 1 + 1.44*((1 - 1708/(Ra_L*cos(tau))) + abs(1 - 1708/(Ra_L*cos(tau))))/2*(1 - 1708*sin(1.8*tau)**1.6/(Ra_L*cos(tau))) + (((Ra_L*cos(tau)/5830)**(1/3) - 1) + abs((Ra_L*cos(tau)/5830)**(1/3) - 1))/2"
 display = "Nubar_L = 1 + 1.44*max(0, 1 - 1708/(Ra_L*cos(tau)))*(1 - 1708*sin(1.8*tau)**1.6/(Ra_L*cos(tau))) + max(0, (Ra_L*cos(tau)/5830)**(1/3) - 1)"
 output = "Nubar_L"
-note = "tau is the tilt of the hot and cold walls from the horizontal (0 = horizontal, heated from below); L is the distance between them. Ra_L = g*beta*(T_1 - T_2)*L**3/(alpha*nu), with properties at (T_1 + T_2)/2. The bracketed terms are set to zero when negative, so Nubar_L = 1 below the critical Ra_L = 1708/cos(tau)."
+note = "At tau = 0 the cavity is horizontal and heated from below. Ra_L = g*beta*(T_1 - T_2)*L**3/(alpha*nu), with properties at (T_1 + T_2)/2. The bracketed terms are set to zero when negative, so Nubar_L = 1 below the critical Ra_L = 1708/cos(tau)."
 instructions = "For tilts beyond the critical angle tau* (inclined_cavity_critical_angle), or H/L < 12, use inclined_cavity. Flat-plate solar collectors are the classic application."
 assumptions = ["rectangular cavity with isothermal hot and cold walls", "H/L >= 12", "heated from below"]
 range = ["H/L >= 12", "0 < tau <= 70"]

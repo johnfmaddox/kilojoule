@@ -5,7 +5,7 @@ kind = "model"
 description = "Rate at which a flat-plate solar collector heats its fluid: the solar radiation its absorber takes in, less its heat loss to the surroundings, written with the fluid's inlet temperature"
 equation = "q_u = A_c*F_R*(S - U_L*(T_i - T_a))"
 output = "q_u"
-note = "S is the radiation absorbed per area of collector, the irradiance on it times the cover's transmittance and the plate's absorptance, (tau alpha) G_T. The collector gains nothing until S exceeds the loss, and stagnates, with no flow, at T_a + S/U_L."
+note = "The absorbed radiation S is the irradiance on the collector times the cover's transmittance and the plate's absorptance, (tau alpha) G_T. The collector gains nothing until S exceeds the loss, and stagnates, with no flow, at T_a + S/U_L."
 instructions = "F_R is from collector_heat_removal_factor. The fluid leaves at T_i + q_u/(m c_p)."
 assumptions = ["steady state", "a single overall loss coefficient, independent of temperature"]
 references = [{ key = "DuffieBeckman2013" }]

@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Average Nusselt number under a single round air jet from an orifice, for a surface at a uniform temperature or with a uniform heat flux"
 equation = "Nubar_D = (24 - abs(H/D - 7.75))/(533 + 44*(r/D)**n)*Re_D**0.76"
 output = "Nubar_D"
-note = "D is the nozzle's diameter, which Nubar_D = hbar*D/k and Re_D = V_e*D/nu are based on (V_e is the jet's average exit velocity); H is the distance from the nozzle to the surface. The average is over the circle of radius r under the jet."
+note = "Nubar_D = hbar*D/k and Re_D = V_e*D/nu, with V_e the jet's average exit velocity. The average is over the circle of radius r under the jet."
 instructions = "The best distance is H = 7.75 D. With a uniform heat flux the average is the flux over the average temperature difference, which is lower. Jets from a pipe or an orifice, contoured or not, give different results at the same Reynolds number: the review's comparison has the pipe nozzles two to three times above the contoured ones and the orifices. Use one measured with a nozzle like yours."
 assumptions = ["single round nozzle, orifice", "gas jet, normal to the surface"]
 range = ["61000 <= Re_D <= 124000", "6 <= H/D <= 12"]

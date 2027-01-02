@@ -4,7 +4,7 @@ aliases = ["Kandlikar", "flow boiling", "two-phase flow boiling"]
 kind = "correlation"
 description = "Heat transfer coefficient of saturated flow boiling inside horizontal and vertical tubes"
 output = "h"
-note = "h_sp is the single-phase coefficient of liquid alone flowing at the same mass flux (Gnielinski or Dittus-Boelter with liquid properties). Bo = q_flux/(m_flux*h_fg) is the boiling number and Fr = (m_flux/rho_l)**2/(g*D) the Froude number. Properties at T_sat."
+note = "h_sp is for the same mass flux, from Gnielinski or Dittus-Boelter with liquid properties. Bo = q_flux/(m_flux*h_fg) is the boiling number and Fr = (m_flux/rho_l)**2/(g*D) the Froude number. Properties at T_sat."
 instructions = "h is h_sp times the larger of two forms, one for convective boiling and one for nucleate boiling. G_sf depends on the fluid and the tube (kandlikar_surface_fluid_parameter): 1 for stainless steel. f(Fr) = 1 for vertical tubes and for horizontal tubes with Fr >= 0.04, and 2.63*Fr**0.3 for horizontal tubes with Fr < 0.04. The mean vapor mass fraction X follows from an energy balance (isoflux_tube_quality)."
 assumptions = ["saturated flow boiling", "conventional tube (Confinement number below about 1/2)"]
 range = ["X <= 0.8"]

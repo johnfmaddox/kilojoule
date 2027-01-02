@@ -5,7 +5,7 @@ kind = "definition"
 description = "Ratio of the characteristic bubble size to the size of the heater or channel"
 equation = "Co = sqrt(sigma/(g*(rho_l - rho_v)))/L"
 output = "Co"
-note = "L is the heater's characteristic length, or the channel's hydraulic diameter."
+note = "For a channel, L is the hydraulic diameter."
 instructions = "Pool boiling correlations for large heaters assume a small Co; the critical heat flux needs a correction for Co above about 0.2. In channels with Co above about 1/2, bubbles fill the channel and correlations for conventional tubes don't apply."
 see_also = ["bond_number", "critical_heat_flux"]
 

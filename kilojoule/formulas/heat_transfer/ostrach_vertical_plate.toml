@@ -4,7 +4,7 @@ aliases = ["Ostrach", "LeFevre interpolation"]
 kind = "model"
 description = "Local or average Nusselt number for laminar free convection on an isothermal vertical plate, from the similarity solution of the boundary layer equations"
 output = "Nu"
-note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. Gr is the Grashof number at x (local) or at the plate height L (average). g(Pr) = 0.75*Pr**(1/2)/(0.609 + 1.221*Pr**(1/2) + 1.238*Pr)**(1/4) fits Ostrach's numerical results within 0.5 percent for all Pr."
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. Gr is at x for the local value and at the plate height L for the average. g(Pr) = 0.75*Pr**(1/2)/(0.609 + 1.221*Pr**(1/2) + 1.238*Pr)**(1/4) fits Ostrach's numerical results within 0.5 percent for all Pr."
 instructions = "Choose local (Nu_x = (Gr_x/4)**(1/4)*g(Pr)) or average (Nubar_L = (4/3)*(Gr_L/4)**(1/4)*g(Pr), so Nubar_L = (4/3)*Nu_L). It holds for a hot or a cold plate (for a cold plate, x runs down from the top). Transition happens near Ra_x = 1e9; Churchill–Chu covers turbulent plates."
 assumptions = ["laminar boundary layer", "uniform surface temperature", "quiescent surroundings", "Boussinesq approximation"]
 range = ["Gr*Pr <= 1e9"]

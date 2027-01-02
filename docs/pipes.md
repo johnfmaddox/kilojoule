@@ -401,7 +401,7 @@ line.solve(pump=pump)
 > \end{aligned}
 > $$
 >
-> where $h_{\mathrm{sys}}$ is the system head; $z_{2}$ is the height of the surface it is delivered to; $\rho$ is the density of the fluid; $h_{L}$ is the head lost in the pipes and fittings; and $z_{1} = 0\ \mathrm{m}$, $p_{1} = 101325\ \mathrm{Pa}$, $p_{2} = 101325\ \mathrm{Pa}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). It is the mechanical energy balance between two free surfaces, where the velocities are small. Plotted against the flow rate it is the system curve: it starts at the static head and rises nearly as the flow rate squared, as the head lost does.
+> where $h_{\mathrm{sys}}$ is the system head, $z_{2}$ is the height of the surface it is delivered to, $\rho$ is the density of the fluid, $h_{L}$ is the head lost in the pipes and fittings, $z_{1} = 0\ \mathrm{m}$ (its default), $p_{1} = 101325\ \mathrm{Pa}$ (its default), $p_{2} = 101325\ \mathrm{Pa}$ (its default), and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). It is the mechanical energy balance between two free surfaces, where the velocities are small. Plotted against the flow rate it is the system curve: it starts at the static head and rises nearly as the flow rate squared, as the head lost does.
 >
 > The pump's head at that flow rate is the same. It is from the parabola fitted by least squares through the points of its curve:
 >
@@ -799,7 +799,7 @@ bend
 > \end{aligned}
 > $$
 >
-> where $p_{2}$ is the pressure at point 2; $p_{1}$ is the pressure at point 1; $\rho$ is the density of the fluid; $V_{1}$ is the speed at point 1; $V_{2}$ is the speed at point 2; and $z_1 = 0\ \mathrm{m}$, $z_2 = 0\ \mathrm{m}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). $p + \rho\thinspace V^{2}/2 + \rho\thinspace g\thinspace z$ stays the same along a streamline: where the flow speeds up or climbs, its pressure falls. It leaves out friction, so it suits short, smooth stretches of flow (nozzles, contractions, the flow around a body outside its boundary layer), not long pipes.
+> where $p_{2}$ is the pressure at point 2, $p_{1}$ is the pressure at point 1, $\rho$ is the density of the fluid, $V_{1}$ is the speed at point 1, $V_{2}$ is the speed at point 2, $z_1 = 0\ \mathrm{m}$ (its default), $z_2 = 0\ \mathrm{m}$ (its default), and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). $p + \rho\thinspace V^{2}/2 + \rho\thinspace g\thinspace z$ stays the same along a streamline: where the flow speeds up or climbs, its pressure falls. It leaves out friction, so it suits short, smooth stretches of flow (nozzles, contractions, the flow around a body outside its boundary layer), not long pipes.
 >
 > The force of the fluid on the bend:
 >

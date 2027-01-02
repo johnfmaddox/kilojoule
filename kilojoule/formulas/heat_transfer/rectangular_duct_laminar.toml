@@ -3,7 +3,7 @@ name = "Rectangular duct, laminar, fully developed"
 kind = "correlation"
 description = "Nusselt number for fully developed laminar flow in a rectangular duct, from square to infinitely wide"
 output = "Nu_D"
-note = "Nu_D = h*D_h/k with the hydraulic diameter D_h = 4*A_c/P = 2*a*b/(a + b); a is the short side and b the long side. h is averaged around the perimeter. The isoflux values have a uniform heat flux along the duct and a uniform wall temperature around each section (a highly conductive wall)."
+note = "Nu_D = h*D_h/k with the hydraulic diameter D_h = 4*A_c/P = 2*a*b/(a + b). h is averaged around the perimeter. The isoflux values have a uniform heat flux along the duct and a uniform wall temperature around each section (a highly conductive wall)."
 instructions = "From Kays and Crawford's table for b/a = 1, 1.43, 2, 3, 4 and 8, and infinitely wide plates (8.23 and 7.54); between those this interpolates linearly, in a/b beyond b/a = 8. For turbulent flow use the circular-tube correlations with D_h."
 assumptions = ["fully developed laminar flow", "all four walls heated", "constant properties"]
 range = ["b >= a"]

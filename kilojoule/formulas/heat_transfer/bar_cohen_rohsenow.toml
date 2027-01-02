@@ -4,7 +4,7 @@ aliases = ["Bar-Cohen-Rohsenow"]
 kind = "correlation"
 description = "Nusselt number for free convection between vertical parallel plates, isothermal or isoflux, symmetric or with one plate insulated"
 output = "Nu_S"
-note = "S is the plate spacing and L the plate height. For isothermal plates Nu_S is the average (q/A)/(T_s - T_inf)*S/k with Ra_S = g*beta*(T_s - T_inf)*S**3/(alpha*nu); for isoflux plates it is the value at the top, q_s/(T_s_L - T_inf)*S/k, with the modified Rayleigh number Ra_S = g*beta*q_s*S**4/(k*alpha*nu). Properties at (T_s + T_inf)/2, or (T_s_L + T_inf)/2 for isoflux plates."
+note = "For isothermal plates Nu_S is the average (q/A)/(T_s - T_inf)*S/k with Ra_S = g*beta*(T_s - T_inf)*S**3/(alpha*nu); for isoflux plates it is the value at the top, q_s/(T_s_L - T_inf)*S/k, with the modified Rayleigh number Ra_S = g*beta*q_s*S**4/(k*alpha*nu). Properties at (T_s + T_inf)/2, or (T_s_L + T_inf)/2 for isoflux plates."
 instructions = "It blends the fully developed limit (small Ra_S*S/L, below about 10) with the isolated-plate limit (above about 100): Nu_S = (C_1/(Ra_S*S/L)**2 + C_2/(Ra_S*S/L)**(1/2))**(-1/2) for isothermal plates, (C_1/(Ra_S*S/L) + C_2/(Ra_S*S/L)**(2/5))**(-1/2) for isoflux plates. The fully developed limits are Ra_S*(S/L)/24 (symmetric isothermal), Ra_S*(S/L)/12 (isothermal and insulated), 0.144*(Ra_S*S/L)**(1/2) (symmetric isoflux) and 0.204*(Ra_S*S/L)**(1/2) (isoflux and insulated)."
 assumptions = ["plates open at the top and bottom to quiescent surroundings", "plates of negligible thickness"]
 references = [{ key = "BarCohen1984" }]

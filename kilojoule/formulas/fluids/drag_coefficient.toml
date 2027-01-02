@@ -4,7 +4,7 @@ kind = "definition"
 description = "Dimensionless drag force on an object in a flow"
 equation = "C_D = F_D/(A_f*rho*V**2/2)"
 output = "C_D"
-note = "A_f is the object's frontal area, its projection normal to the flow (D*L for a cylinder in cross flow, pi*D**2/4 for a sphere); V is the free-stream velocity."
+note = "The frontal area is the object's projection normal to the flow: D*L for a cylinder in cross flow, pi*D**2/4 for a sphere."
 see_also = ["stokes_drag", "skin_friction_coefficient"]
 
 examples = [

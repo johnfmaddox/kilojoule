@@ -767,14 +767,6 @@ def _value_latex(value):
     return _format_value(value)
 
 
-def _and(items):
-    """``a``, ``a and b``, ``a, b and c``: a few short things in a row"""
-    items = list(items)
-    if len(items) < 3:
-        return " and ".join(items)
-    return ", ".join(items[:-1]) + " and " + items[-1]
-
-
 def _listed(items):
     """The clauses of a sentence in a row, the last after "and": with
     commas, or with semicolons where a clause has a comma of its own"""
@@ -2652,25 +2644,26 @@ class Formula:
         items = [f"${latex}$ is {self._quantity_markdown(symbol)}" for latex, symbol in defined
                  if self.symbols[symbol].label != symbol
                  and not (symbol == self.output and self.symbols[symbol].label.lower() == self.name.lower())]
+        # each value is an item of its own, so that the list's only "and" is the one before its last item
+        if where and (case is not None or not self.per_case):
+            # an intermediate the call gives is the notebook's value, not worked out
+            items += [f"${part}$" for part in self._where_parts(case, mapping, leave_out=given or ())]
+        if defaults:
+            items += [_texts.escaped(f"{used} (its default)") for used in self._defaults_used(case, given)]
         if case is not None:
             # a case's own equation, written out above with the notebook's names, isn't said again
             values = self._case_values(case, equation=where)
             if values:
-                items.append(_texts.escaped(f"{_and(values)} for {self._when_latex(case)}"))
+                # (last, so that the case they're for ends the sentence)
+                values[-1] += f" for {self._when_latex(case)}"
+                items += [_texts.escaped(value) for value in values]
             else:
                 # nothing to give a value of: the case goes with the name, "Moody friction factor, for Re < 2300:"
                 lead += _texts.escaped(f", for {self._when_latex(case)}")
-        used = self._defaults_used(case, given) if defaults else ""
-        if used:
-            items.append(_texts.escaped(used))
+        sentences = [f"where {_listed(items)}."] if items else []
         if case is None and self.params:
             latex = self._latex_names()
-            names = [f"${_render_latex(name, latex)}$" for name in self.params]
-            items.append(f"{_and(names)} {'is' if len(names) == 1 else 'are'} given in the table below")
-        if where and (case is not None or not self.per_case):
-            # an intermediate the call gives is the notebook's value, not worked out
-            items += [f"${part}$" for part in self._where_parts(case, mapping, leave_out=given or ())]
-        sentences = [f"where {_listed(items)}."] if items else []
+            sentences.append(f"The table below gives {_listed([f'${_render_latex(n, latex)}$' for n in self.params])}.")
         sentences += [self._text_markdown(note).rstrip(".") + "." for note in self.notes]
         after = " ".join(sentences)
         if case is None and self._has_cases_table:
@@ -2770,20 +2763,17 @@ class Formula:
         return "\n".join(lines)
 
     def _defaults_used(self, case, given):
-        r"""``"$\mathrm{Re}_{cr} = 2300$ (its default)"``: the defaults the
-        equation of `case` uses that `given` (names) leaves out; ``""`` for
-        none, or where no case is chosen yet"""
+        r"""``["$\mathrm{Re}_{cr} = 2300$"]``: the defaults the equation of
+        `case` uses that `given` (names) leaves out; none where no case is
+        chosen yet"""
         if given is None or not self.defaults or (case is None and (self.cases or not self.sides)):
-            return ""
+            return []
         used = set(self._symbols_of(case))
         if case is not None and case.condition is not None:
             used |= case.condition.names
         names = [n for n in self.defaults if n in used and n not in given]
-        if not names:
-            return ""
         latex = self._latex_names()
-        shown = _and(f"${_render_latex(n, latex)} = {_value_latex(self.defaults[n])}$" for n in names)
-        return f"{shown} ({'its default' if len(names) == 1 else 'their defaults'})"
+        return [f"${_render_latex(n, latex)} = {_value_latex(self.defaults[n])}$" for n in names]
 
     def markdown(self) -> str:
         """Everything about the formula, as Markdown: its general form, note,

@@ -3,7 +3,7 @@ name = "Concentric cylinders and spheres, heat rate across the gap"
 kind = "model"
 description = "Heat rate across the fluid between concentric cylinders or spheres, as conduction with an effective thermal conductivity"
 output = "q"
-note = "k_eff accounts for free convection (raithby_hollands_concentric); with k_eff = k it is pure conduction. L is the cylinders' length; the spheres don't use it."
+note = "k_eff accounts for free convection (raithby_hollands_concentric); with k_eff = k it is pure conduction. The spheres don't use L."
 instructions = "Cylinders: q = 2*pi*L*k_eff*(T_i - T_o)/ln(r_o/r_i). Spheres: q = 4*pi*k_eff*(T_i - T_o)/(1/r_i - 1/r_o)."
 assumptions = ["isothermal surfaces", "long cylinders (no end effects)"]
 references = [{ key = "Raithby1975" }]

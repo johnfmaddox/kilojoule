@@ -130,7 +130,7 @@ Delta_y = (y_p - h_c).to("mm")
 > \end{aligned}
 > $$
 >
-> where $F_{\mathrm{gate}}$ is the force on the surface, normal to it; $h_{c}$ is the depth of the surface's centroid below the free surface; $A_{\mathrm{gate}}$ is the area of the surface; and $p_0 = 0\ \mathrm{Pa}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). It acts below the centroid, at the center of pressure, because the pressure grows with depth.
+> where $F_{\mathrm{gate}}$ is the force on the surface, normal to it; $h_{c}$ is the depth of the surface's centroid below the free surface; $A_{\mathrm{gate}}$ is the area of the surface; $p_0 = 0\ \mathrm{Pa}$ (its default); and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). It acts below the centroid, at the center of pressure, because the pressure grows with depth.
 >
 > $$
 > \begin{aligned}

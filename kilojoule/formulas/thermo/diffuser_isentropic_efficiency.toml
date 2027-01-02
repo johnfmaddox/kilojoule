@@ -5,7 +5,7 @@ kind = "definition"
 description = "Efficiency of an adiabatic diffuser: the enthalpy rise an isentropic diffuser needs to reach the exit pressure, over the actual rise"
 equation = "eta_D = (h_e_s - h_i)/(h_e - h_i)"
 output = "eta_D"
-note = "h_e_s is the enthalpy at the exit pressure and the inlet entropy. The energy balance fixes the actual rise, h_e - h_i, as the kinetic energy the fluid gives up, whatever the losses; friction shows as a lower exit pressure than an isentropic diffuser would reach. It has the form of a compressor's efficiency, with the fluid's own kinetic energy in place of the work."
+note = "The energy balance fixes the actual rise, h_e - h_i, as the kinetic energy the fluid gives up, whatever the losses; friction shows as a lower exit pressure than an isentropic diffuser would reach. It has the form of a compressor's efficiency, with the fluid's own kinetic energy in place of the work."
 instructions = "To find the exit pressure, work h_e out from the energy balance (nozzle_exit_velocity, rearranged), then h_e_s from this, and look the pressure up at h_e_s and the inlet entropy. Other definitions are in use, such as the rise in static pressure over the ideal one: check which a source means."
 assumptions = ["steady flow", "no heat transfer", "no work"]
 see_also = ["nozzle_isentropic_efficiency", "compressor_isentropic_efficiency", "nozzle_exit_velocity", "steady_flow_energy"]

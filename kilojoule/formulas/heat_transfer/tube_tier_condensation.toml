@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Average condensation coefficient over a vertical tier of N horizontal tubes, from that of the top tube"
 equation = "hbar_DN = hbar_D*N**(-n)"
 output = "hbar_DN"
-note = "hbar_D is the coefficient of the top tube (radial_film_condensation). The lower tubes have thicker films, fed by the condensate from above."
+note = "hbar_D is from radial_film_condensation. The lower tubes have thicker films, fed by the condensate from above."
 instructions = "Nusselt's analysis, with the film thickening from tube to tube, gives n = 1/4; an empirical n = 1/6 is often more appropriate."
 assumptions = ["continuous condensate sheet from tube to tube", "unfinned tubes"]
 references = [{ key = "Murase2006" }]

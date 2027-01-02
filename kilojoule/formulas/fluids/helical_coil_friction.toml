@@ -3,7 +3,7 @@ name = "Helical coil, laminar friction factor"
 kind = "correlation"
 description = "Darcy friction factor for fully developed laminar flow in a helically coiled tube"
 output = "f"
-note = "D is the tube diameter and C the coil diameter; Re_D*(D/C)**(1/2) is the Dean number."
+note = "Re_D*(D/C)**(1/2) is the Dean number."
 instructions = "The secondary flow raises the friction factor above the straight-tube 64/Re_D once the Dean number passes about 30. For C/D < 3, see Shah and Joshi. Check that Re_D is below the coil's critical Reynolds number (helical_coil_critical_reynolds)."
 assumptions = ["fully developed laminar flow", "C/D >= 3"]
 range = ["C/D >= 3"]

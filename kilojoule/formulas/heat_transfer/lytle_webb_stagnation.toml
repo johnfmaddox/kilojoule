@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Nusselt number at the stagnation point of a round air jet from a pipe less than one diameter from the surface"
 equation = "Nu_0 = C*Re_D**m*(H/D)**n"
 output = "Nu_0"
-note = "D is the nozzle's diameter, which Nu_0 = h_0*D/k and Re_D = V_e*D/nu are based on (V_e is the jet's average exit velocity); H is the distance from the nozzle to the surface."
+note = "Nu_0 = h_0*D/k and Re_D = V_e*D/nu, with V_e the jet's average exit velocity."
 instructions = "The three fits are for H/D up to 1, 0.5 and 0.25; the one for the narrowest range that holds H/D is used. For a nozzle this close to the surface, the flow speeds up as it turns outward, and the Nusselt number has a second, ring-shaped peak: see lytle_webb_peak_radius."
 assumptions = ["single round nozzle, pipe", "gas jet, normal to the surface"]
 range = ["3700 <= Re_D <= 30000", "0.1 <= H/D <= 1"]

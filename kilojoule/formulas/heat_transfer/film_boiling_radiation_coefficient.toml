@@ -4,7 +4,7 @@ kind = "model"
 description = "Effective radiation heat transfer coefficient across the vapor film in film boiling"
 equation = "h_rad = epsilon*sigma_SB*(T_s**4 - T_sat**4)/(T_s - T_sat)"
 output = "h_rad"
-note = "epsilon is the emissivity of the solid. The liquid is treated as a blackbody."
+note = "The liquid is treated as a blackbody."
 see_also = ["film_boiling_radiation", "film_boiling"]
 
 examples = [

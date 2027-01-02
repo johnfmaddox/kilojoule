@@ -115,7 +115,7 @@ Wdot_T = (mdot_air*w_T).to("kW")
 > \end{aligned}
 > $$
 >
-> where $v_{1}$ is the specific volume, $R_{\mathrm{air}}$ is the gas constant, $T_{1}$ is the temperature, and $p_{1}$ is the pressure. $R$ is the gas constant of the particular gas, $R_{u}/M$. Pressure and temperature are absolute.
+> where $v_{1}$ is the specific volume, $R_{\mathrm{air}}$ is the gas constant, $T_{1}$ is the temperature, and $p_{1}$ is the pressure. The gas constant is that of the particular gas, $R_{u}/M$. Pressure and temperature are absolute.
 >
 > $$
 > \begin{aligned}

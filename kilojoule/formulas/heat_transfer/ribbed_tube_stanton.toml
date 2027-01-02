@@ -5,7 +5,7 @@ kind = "correlation"
 description = "Stanton number of fully rough turbulent flow in a tube with ribs across the flow"
 equation = "St = (f/2)/(1 + (f/2)**(1/2)*(4.5*e_plus**0.28*Pr**0.57 - 0.95*(p/e)**0.53))"
 output = "St"
-note = "St = Nu_D/(Re_D*Pr), on the area of the tube without its ribs and the diameter D to their base. f is the Fanning friction factor, from fluids.ribbed_tube_friction. e_plus is the roughness Reynolds number, and the flow is fully rough above 35."
+note = "St = Nu_D/(Re_D*Pr), on the area of the tube without its ribs and the diameter D to their base. f is from fluids.ribbed_tube_friction. The flow is fully rough at an e_plus above 35."
 instructions = "Compare designs at equal pumping power: ribs raise the friction factor more than the heat transfer."
 assumptions = ["fully developed turbulent flow", "fully rough", "ribs across the flow"]
 range = ["e/D*Re_D*(f/2)**(1/2) >= 35", "0.01 <= e/D <= 0.04", "10 <= p/e <= 40", "0.71 <= Pr <= 37.6"]

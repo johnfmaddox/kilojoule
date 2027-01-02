@@ -4,7 +4,7 @@ kind = "definition"
 description = "Work of an isentropic compressor as a fraction of the actual work of an adiabatic one between the same inlet state and exit pressure"
 equation = "eta_c = (h_e_s - h_i)/(h_e - h_i)"
 output = "eta_c"
-note = "h_e_s is the enthalpy at the exit pressure and the inlet entropy. A pump's efficiency has the same form."
+note = "A pump's efficiency has the same form."
 assumptions = ["adiabatic", "changes in kinetic and potential energy neglected"]
 range = ["0 < eta_c <= 1"]
 see_also = ["turbine_isentropic_efficiency"]

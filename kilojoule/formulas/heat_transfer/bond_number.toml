@@ -5,7 +5,6 @@ kind = "definition"
 description = "Ratio of the buoyancy force to the surface tension force"
 equation = "Bo = g*(rho_l - rho_v)*L**2/sigma"
 output = "Bo"
-note = "L is the characteristic length of the surface."
 see_also = ["jakob_number", "confinement_number"]
 
 examples = [

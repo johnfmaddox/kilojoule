@@ -5,7 +5,7 @@ kind = "model"
 description = "Thermal resistance, on the temperature of its center, from a heat source of uniform flux in the shape of a regular polygon on the surface of a body much larger than the source, the rest of the surface insulated"
 equation = "R_s = ln((1 + sin(pi/N))/cos(pi/N))/(pi*k*r_i*tan(pi/N))"
 output = "R_s"
-note = "r_i is the radius of the circle that fits inside the polygon, touching the middle of each side. The center is the hottest point of the source. Exact; with many sides it tends to the circle's 1/(pi k r_i)."
+note = "The inscribed circle touches the middle of each side. The center is the hottest point of the source. Exact; with many sides it tends to the circle's 1/(pi k r_i)."
 instructions = "On the square root of the area, sources of any compact shape differ little: k sqrt(A) R_s at the center is 0.5517 for a triangle, 0.5611 for a square, 0.5637 for a hexagon and 0.5642 for a circle."
 assumptions = ["steady conduction", "uniform heat flux over the source", "a body much larger than the source in every direction", "the surface around the source insulated", "constant properties"]
 range = ["N >= 3"]

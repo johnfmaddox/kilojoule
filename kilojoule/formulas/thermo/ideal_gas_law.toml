@@ -4,7 +4,7 @@ aliases = ["ideal gas equation of state"]
 kind = "law"
 description = "Equation of state of an ideal gas, per unit mass"
 equation = "p*v = R*T"
-note = "R is the gas constant of the particular gas, R_u/M. Pressure and temperature are absolute."
+note = "The gas constant is that of the particular gas, R_u/M. Pressure and temperature are absolute."
 assumptions = ["ideal gas: low pressure or high temperature relative to the critical point"]
 
 [applies_to]

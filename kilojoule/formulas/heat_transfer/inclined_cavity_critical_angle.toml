@@ -3,7 +3,7 @@ name = "Inclined cavity, critical tilt angle"
 kind = "correlation"
 description = "Tilt angle at which free convection in an inclined rectangular cavity heated from below changes from roll cells to a single cell"
 output = "tau_star"
-note = "tau is measured from the horizontal; H is the cavity length along the walls and L the distance between them. The equation gives the angle in radians, shown in degrees."
+note = "The tilt is measured from the horizontal. The equation gives the angle in radians, shown in degrees."
 instructions = "Catton tabulates tau* = 25, 53, 60 and 67 degrees for H/L = 1, 3, 6 and 12, and 70 degrees above 12; between those this interpolates linearly."
 assumptions = ["rectangular cavity with isothermal hot and cold walls", "heated from below"]
 range = ["H/L >= 1"]

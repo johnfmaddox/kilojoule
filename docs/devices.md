@@ -145,7 +145,7 @@ compressor
 > \end{aligned}
 > $$
 >
-> where $\eta_{c}$ is the isentropic compressor efficiency, $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy, $h_{i}$ is the specific enthalpy at the inlet, and $h_{e}$ is the specific enthalpy at the exit. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. A pump's efficiency has the same form.
+> where $\eta_{c}$ is the isentropic compressor efficiency, $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy, $h_{i}$ is the specific enthalpy at the inlet, and $h_{e}$ is the specific enthalpy at the exit. A pump's efficiency has the same form.
 >
 > $$
 > \begin{aligned}
@@ -268,7 +268,7 @@ turbine
 > \end{aligned}
 > $$
 >
-> where $\eta_{t}$ is the isentropic turbine efficiency, $h_{i}$ is the specific enthalpy at the inlet, $h_{e}$ is the specific enthalpy at the exit, and $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy.
+> where $\eta_{t}$ is the isentropic turbine efficiency, $h_{i}$ is the specific enthalpy at the inlet, $h_{e}$ is the specific enthalpy at the exit, and $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy.
 >
 > $$
 > \begin{aligned}
@@ -380,7 +380,7 @@ pump
 > \end{aligned}
 > $$
 >
-> where $\eta_{c}$ is the isentropic compressor efficiency, $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy, $h_{i}$ is the specific enthalpy at the inlet, and $h_{e}$ is the specific enthalpy at the exit. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. A pump's efficiency has the same form.
+> where $\eta_{c}$ is the isentropic compressor efficiency, $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy, $h_{i}$ is the specific enthalpy at the inlet, and $h_{e}$ is the specific enthalpy at the exit. A pump's efficiency has the same form.
 >
 > $$
 > \begin{aligned}
@@ -473,7 +473,7 @@ by_hand
 > \end{aligned}
 > $$
 >
-> where $\eta_{p}$ is the isentropic pump efficiency, $v$ is the specific volume of the liquid, $p_{e}$ is the pressure at the exit, $p_{i}$ is the pressure at the inlet, $h_{e}$ is the specific enthalpy at the exit, and $h_{i}$ is the specific enthalpy at the inlet. $v$ is the specific volume of the liquid at the inlet, taken as constant.
+> where $\eta_{p}$ is the isentropic pump efficiency, $v$ is the specific volume of the liquid, $p_{e}$ is the pressure at the exit, $p_{i}$ is the pressure at the inlet, $h_{e}$ is the specific enthalpy at the exit, and $h_{i}$ is the specific enthalpy at the inlet. The specific volume is taken as constant, at its value at the inlet.
 >
 > $$
 > \begin{aligned}
@@ -600,7 +600,7 @@ fan
 > \end{aligned}
 > $$
 >
-> where $\Delta{}p$ is the pressure drop and $\dot{V}$ is the volume flow rate. $\dot{V}$ is the volume flow rate, $\dot{m}/\rho$. Divide by the pump's efficiency for the shaft power.
+> where $\Delta{}p$ is the pressure drop and $\dot{V}$ is the volume flow rate. $\dot{V} = \dot{m}/\rho$. Divide by the pump's efficiency for the shaft power.
 >
 > $$
 > \begin{aligned}
@@ -680,7 +680,7 @@ nozzle
 > \end{aligned}
 > $$
 >
-> where $\eta_{N}$ is the isentropic nozzle efficiency, $h_{i}$ is the specific enthalpy at the inlet, $h_{e}$ is the specific enthalpy at the exit, and $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. The enthalpy drops equal the kinetic energy gains when the inlet velocity is negligible.
+> where $\eta_{N}$ is the isentropic nozzle efficiency, $h_{i}$ is the specific enthalpy at the inlet, $h_{e}$ is the specific enthalpy at the exit, and $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy. The enthalpy drops equal the kinetic energy gains when the inlet velocity is negligible.
 >
 > $$
 > \begin{aligned}
@@ -792,7 +792,7 @@ diffuser
 > \end{aligned}
 > $$
 >
-> where $\eta_{D}$ is the isentropic diffuser efficiency, $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy, $h_{i}$ is the specific enthalpy at the inlet, and $h_{e}$ is the specific enthalpy at the exit. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy. The energy balance fixes the actual rise, $h_{e} - h_{i}$, as the kinetic energy the fluid gives up, whatever the losses; friction shows as a lower exit pressure than an isentropic diffuser would reach. It has the form of a compressor's efficiency, with the fluid's own kinetic energy in place of the work.
+> where $\eta_{D}$ is the isentropic diffuser efficiency, $h_{e,s}$ is the specific enthalpy at the exit pressure and the inlet entropy, $h_{i}$ is the specific enthalpy at the inlet, and $h_{e}$ is the specific enthalpy at the exit. The energy balance fixes the actual rise, $h_{e} - h_{i}$, as the kinetic energy the fluid gives up, whatever the losses; friction shows as a lower exit pressure than an isentropic diffuser would reach. It has the form of a compressor's efficiency, with the fluid's own kinetic energy in place of the work.
 >
 > $$
 > \begin{aligned}

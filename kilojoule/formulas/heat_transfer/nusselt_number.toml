@@ -4,7 +4,7 @@ kind = "definition"
 description = "Dimensionless convection coefficient: convection relative to conduction across a length L of fluid"
 equation = "Nu_L = h*L/k"
 output = "Nu_L"
-note = "k is the fluid's thermal conductivity. Use the length the correlation is based on: x, L, D or A_s/P."
+note = "Use the length the correlation is based on: x, L, D or A_s/P."
 instructions = "A correlation gives Nu; solve this for h."
 
 [applies_to]

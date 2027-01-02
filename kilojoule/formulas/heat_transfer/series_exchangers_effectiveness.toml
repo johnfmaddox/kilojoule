@@ -4,7 +4,7 @@ aliases = ["exchangers in series", "series coupling", "overall counterflow", "ov
 kind = "law"
 description = "Temperature effectiveness of two heat exchangers that both fluids pass through one after the other, from each exchanger's own"
 output = "P_1"
-note = "In overall counterflow, fluid 1 goes through A and then B, and fluid 2 through B and then A. In overall parallel flow both go through A and then B. P_A and P_B are fluid 1's temperature effectiveness in each exchanger alone, at the same R_1, and each fluid is mixed between them."
+note = "In overall counterflow, fluid 1 goes through A and then B, and fluid 2 through B and then A. In overall parallel flow both go through A and then B. P_A and P_B are at the same R_1, and each fluid is mixed between them."
 instructions = "The two exchangers can be of different arrangements and sizes. For more than two, combine two and then that pair with the next. For n alike in overall counterflow, multiple_shell_pass_effectiveness gives the same result."
 assumptions = ["each fluid mixed between the exchangers", "no heat transfer to the surroundings", "constant specific heats"]
 references = [{ key = "Domingos1969" }]

@@ -4,7 +4,7 @@ kind = "definition"
 description = "Ratio of momentum diffusivity to mass diffusivity, the mass transfer counterpart of the Prandtl number"
 equation = "Sc = nu/D_AB"
 output = "Sc"
-note = "D_AB is the binary diffusion coefficient of species A in B; nu is the kinematic viscosity of the mixture."
+note = "The diffusion coefficient is that of species A in B, and the viscosity that of the mixture."
 see_also = ["lewis_number", "sherwood_number", "heat_transfer.prandtl_number"]
 
 examples = [

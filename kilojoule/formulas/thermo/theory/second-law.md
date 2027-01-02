@@ -131,7 +131,7 @@ Sdot_gen = (mdot*(s_2 - s_1)).to("kW/K")
 > \end{aligned}
 > $$
 >
-> where $\eta_{t}$ is the isentropic turbine efficiency, $h_{1}$ is the specific enthalpy at the inlet, $h_{2}$ is the specific enthalpy at the exit, and $h_{2s}$ is the specific enthalpy at the exit pressure and the inlet entropy. $h_{e,s}$ is the enthalpy at the exit pressure and the inlet entropy.
+> where $\eta_{t}$ is the isentropic turbine efficiency, $h_{1}$ is the specific enthalpy at the inlet, $h_{2}$ is the specific enthalpy at the exit, and $h_{2s}$ is the specific enthalpy at the exit pressure and the inlet entropy.
 >
 > $$
 > \begin{aligned}
@@ -149,7 +149,7 @@ Sdot_gen = (mdot*(s_2 - s_1)).to("kW/K")
 > \end{aligned}
 > $$
 >
-> where $\dot{m}$ is the mass flow rate, $s_{2}$ is the specific entropy at the exit, $s_{1}$ is the specific entropy at the inlet, $\dot{Q}$ is the heat transfer rate into the control volume, $T_{b}$ is the boundary temperature, and $\dot{S}_ {gen}$ is the entropy generation rate. $\dot{Q}$ is heat transfer into the control volume across a boundary at the absolute temperature $T_{b}$. For heat across several boundary temperatures, add a $\dot{Q}/T_{b}$ term for each.
+> where $\dot{m}$ is the mass flow rate, $s_{2}$ is the specific entropy at the exit, $s_{1}$ is the specific entropy at the inlet, $\dot{Q}$ is the heat transfer rate into the control volume, $T_{b}$ is the boundary temperature, and $\dot{S}_ {gen}$ is the entropy generation rate. $T_{b}$ is an absolute temperature. For heat across several boundary temperatures, add a $\dot{Q}/T_{b}$ term for each.
 >
 > $$
 > \begin{aligned}

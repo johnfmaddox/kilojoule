@@ -3,7 +3,7 @@ name = "San and Lai, stagnation point in a staggered array of jets"
 kind = "correlation"
 description = "Nusselt number at the stagnation point of the middle jet of a staggered array of round air jets from orifices"
 output = "Nu_0"
-note = "D is the nozzles' diameter, which Nu_0 = h_0*D/k and Re_D = V_e*D/nu are based on (V_e is the jet's average exit velocity); H is the distance from the nozzles to the surface, and S from one nozzle to the next, center to center."
+note = "Nu_0 = h_0*D/k and Re_D = V_e*D/nu, with V_e the jet's average exit velocity. S is measured center to center."
 instructions = "Measured under the middle one of five jets, with the spent air free to leave in every direction. The review states the range of H/D as 2 to 5 for the whole and up to 6 for two of its fits."
 assumptions = ["staggered array of round nozzles, orifices", "orifice as long as its diameter", "gas jet, normal to the surface"]
 range = ["10000 <= Re_D <= 30000"]

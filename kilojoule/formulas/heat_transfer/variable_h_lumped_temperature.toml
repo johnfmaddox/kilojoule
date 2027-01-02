@@ -6,7 +6,7 @@ description = "Temperature in time of a solid at a uniform temperature, initiall
 equation = "T = T_inf + (T_i - T_inf)*(n*h_i*A_s*t/(rho*V*c_p) + 1)**(-1/n)"
 output = "T"
 function_of = "t"
-note = "Leave out t to get T as a function of time. h_i is the coefficient at the start, C (T_i - T_inf)^n. n = 1/4 for laminar free convection, about 1/3 for turbulent; n = 0 (a constant h) is lumped_capacitance_temperature."
+note = "Leave out t to get T as a function of time. n = 1/4 for laminar free convection, about 1/3 for turbulent; n = 0 (a constant h) is lumped_capacitance_temperature."
 instructions = "n must not be 0. Check Bi = h_i (V/A_s)/k < 0.1 first: h only falls from h_i (n > 0)."
 assumptions = ["uniform temperature in the solid (Bi < 0.1)", "constant properties", "h = C (T - T_inf)^n", "fluid temperature constant from t = 0", "no radiation, heat generation or imposed heat flux"]
 see_also = ["lumped_capacitance_temperature", "general_lumped_temperature"]

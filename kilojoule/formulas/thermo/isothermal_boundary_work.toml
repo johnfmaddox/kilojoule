@@ -4,7 +4,7 @@ kind = "model"
 description = "Specific boundary work of a quasi-equilibrium isothermal process of an ideal gas (p*v = constant)"
 equation = "w_b = p_1*v_1*ln(v_2/v_1)"
 output = "w_b"
-note = "w_b is work done by the system. p_1*v_1 = R*T."
+note = "p_1*v_1 = R*T."
 assumptions = ["closed system", "quasi-equilibrium process", "ideal gas", "isothermal"]
 see_also = ["polytropic_boundary_work"]
 

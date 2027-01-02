@@ -6,7 +6,7 @@ description = "UA product of a heat exchanger from the convection, fouling and w
 equation = "UA = 1/(1/(eta_o_c*h_c*A_c) + Rprimeprime_f_c/(eta_o_c*A_c) + R_w + Rprimeprime_f_h/(eta_o_h*A_h) + 1/(eta_o_h*h_h*A_h))"
 display = "1/UA = 1/(eta_o_c*h_c*A_c) + Rprimeprime_f_c/(eta_o_c*A_c) + R_w + Rprimeprime_f_h/(eta_o_h*A_h) + 1/(eta_o_h*h_h*A_h)"
 output = "UA"
-note = "UA = U_c*A_c = U_h*A_h: U depends on which side's area it's based on, UA doesn't. eta_o is the overall surface efficiency of a finned surface (1 without fins), and R_w the wall's conduction resistance."
+note = "UA = U_c*A_c = U_h*A_h: U depends on which side's area it's based on, UA doesn't. Without fins, eta_o = 1."
 instructions = "Leave out the fouling factors for clean surfaces and eta_o for unfinned ones. For a plain tube, tube_overall_heat_transfer_coefficient writes out the wall and areas."
 assumptions = ["resistances in series", "uniform h and fouling factor on each side"]
 see_also = ["tube_overall_heat_transfer_coefficient", "overall_surface_efficiency", "number_of_transfer_units", "lmtd_rate_equation"]

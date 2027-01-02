@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Nusselt number beside a single row of round air jets from square-edged orifices, averaged along the row"
 equation = "Nu_D = 2.9*exp(-0.09*(x/D)**1.4)*Re_D**0.7/(22.8 + S/D*sqrt(H/D))"
 output = "Nu_D"
-note = "D is the nozzles' diameter, which Nu_D = h*D/k and Re_D = V_e*D/nu are based on (V_e is the jets' average exit velocity); H is the distance from the nozzles to the surface, and S from one nozzle to the next along the row. x is the distance from the row's line, and Nu_D the average along the row at that x."
+note = "Nu_D = h*D/k and Re_D = V_e*D/nu, with V_e the jets' average exit velocity."
 instructions = "The review prints H/D in place of x/D in the exponential, and gives H/D two ranges, the second of them x/D's; a 2007 survey of the same correlations (de Lima et al., COBEM 2007) has the distance from the row, as here."
 assumptions = ["single row of round nozzles, square-edged orifices", "orifice as long as its diameter", "gas jet, normal to the surface"]
 range = ["10000 <= Re_D <= 40000", "2 <= H/D <= 6", "4 <= S/D <= 8", "0 <= x/D <= 6"]

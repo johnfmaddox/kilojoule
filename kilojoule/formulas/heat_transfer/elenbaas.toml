@@ -5,7 +5,7 @@ kind = "correlation"
 description = "Average Nusselt number for free convection between vertical parallel plates at the same uniform temperature"
 equation = "Nubar_S = Ra_S*(S/L)/24*(1 - exp(-35/(Ra_S*(S/L))))**(3/4)"
 output = "Nubar_S"
-note = "S is the plate spacing and L the plate height. Nubar_S = (q/A)/(T_s - T_inf)*S/k and Ra_S = g*beta*(T_s - T_inf)*S**3/(alpha*nu) use the ambient (inlet) temperature T_inf; properties at (T_s + T_inf)/2."
+note = "Nubar_S = (q/A)/(T_s - T_inf)*S/k and Ra_S = g*beta*(T_s - T_inf)*S**3/(alpha*nu) use the ambient (inlet) temperature T_inf; properties at (T_s + T_inf)/2."
 instructions = "Developed for air. As S/L goes to 0 it gives the fully developed limit Ra_S*(S/L)/24; with one plate insulated that limit is Ra_S*(S/L)/12. Bar-Cohen–Rohsenow covers isoflux and asymmetric plates over the full range."
 assumptions = ["symmetrically heated, isothermal plates", "air", "plates open at the top and bottom to quiescent surroundings"]
 range = ["0.1 <= Ra_S*S/L <= 1e5"]

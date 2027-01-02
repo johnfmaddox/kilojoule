@@ -527,7 +527,7 @@ jump
 > \end{aligned}
 > $$
 >
-> where $\dot{W}$ is the power to the pump's shaft, $\rho$ is the density of the fluid, $\dot{V}$ is the volume flow rate, $h_{L}$ is the head supplied by the pump, and $\eta = 1$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). $\rho\thinspace g\thinspace\dot{V}\thinspace h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
+> where $\dot{W}$ is the power to the pump's shaft, $\rho$ is the density of the fluid, $\dot{V}$ is the volume flow rate, $h_{L}$ is the head supplied by the pump, $\eta = 1$ (its default), and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). $\rho\thinspace g\thinspace\dot{V}\thinspace h$ is the power given to the fluid. For a turbine the shaft gets $\eta$ times that.
 <!-- kj:end -->
 
 ## Water surface profiles

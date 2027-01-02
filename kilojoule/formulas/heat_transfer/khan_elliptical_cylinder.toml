@@ -3,7 +3,7 @@ name = "Khan et al., elliptical cylinder in cross flow"
 kind = "correlation"
 description = "Average Nusselt number for an elliptical cylinder with its long axis along the flow, from a circular cylinder to a flat plate"
 output = "Nubar_D"
-note = "Nubar_D and Re_D are based on ellipse_equivalent_diameter, the diameter of the circle with the ellipse's perimeter; V is the free stream's velocity. Properties at the film temperature."
+note = "The equivalent diameter (ellipse_equivalent_diameter) is that of the circle with the ellipse's perimeter. V is the free stream's velocity. Properties at the film temperature."
 instructions = "From boundary-layer theory: for a circle it gives 0.593*Re_D**(1/2)*Pr**(1/3), which takes no account of the turbulent wake, so expect it to be low at high Reynolds numbers (compare churchill_bernstein for a circle)."
 assumptions = ["smooth elliptical cylinder, long axis along the flow", "laminar boundary layer", "steady, incompressible flow"]
 range = ["b <= a", "Pr >= 0.71"]

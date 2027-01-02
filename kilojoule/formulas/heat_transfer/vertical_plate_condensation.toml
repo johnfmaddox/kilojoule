@@ -4,7 +4,7 @@ aliases = ["Kutateladze condensation", "Labuntsov condensation", "wavy film cond
 kind = "correlation"
 description = "Average heat transfer coefficient for film condensation on a vertical plate, from the film Reynolds number at the bottom"
 output = "hbar_L"
-note = "Liquid properties at the film temperature T_f = (T_sat + T_s)/2. Re_delta is the film Reynolds number at the bottom of the plate (film_condensation_reynolds_number); the left side, hbar_L*(nu_l**2/g)**(1/3)/k_l, is a modified Nusselt number."
+note = "Liquid properties at the film temperature T_f = (T_sat + T_s)/2. Re_delta is from film_condensation_reynolds_number; the left side, hbar_L*(nu_l**2/g)**(1/3)/k_l, is a modified Nusselt number."
 instructions = "Wave-free laminar for Re_delta <= 30 (Nusselt's analysis with rho_l >> rho_v), laminar wavy from 30 to 1800 (Kutateladze), turbulent above 1800 (Labuntsov, for Pr_l >= 1). Re_delta depends on hbar_L; when it's unknown, use vertical_plate_condensation_p instead."
 assumptions = ["pure, quiescent saturated vapor", "uniform surface temperature", "rho_l much larger than rho_v"]
 references = [{ key = "Nusselt1916" }, { key = "Kutateladze1963" }, { key = "Labuntsov1957" }]

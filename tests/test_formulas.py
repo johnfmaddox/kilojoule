@@ -538,7 +538,7 @@ def test_show_with_the_notebooks_names():
     text = eq.markdown()
     assert r"Re_{D,\mathrm{water}}" in text
     assert "0.193" in text and "99" not in text
-    assert r"$C = 0.193$ and $m = 0.618$ for $4000 \le \mathrm{Re}_D < 4 \times 10^{4}$" in text
+    assert r", $C = 0.193$, and $m = 0.618$ for $4000 \le \mathrm{Re}_D < 4 \times 10^{4}$." in text
     assert text.startswith("Hilpert (Hilpert, 1933; Knudsen and Katz, 1958):")
     # what each of the notebook's names is, after the equation
     assert r"where $\overline{Nu}_{D,\mathrm{water}}$ is the average Nusselt number, " in text
@@ -1115,7 +1115,7 @@ def test_a_variable_is_named_where_it_first_appears(notebook):
         """, notebook)
     first, second = output.split("Churchill–Bernstein (")
     assert ("where $Nu_{1}$ is the average Nusselt number, $Re$ is the Reynolds number, "
-            "$Pr$ is the Prandtl number, and $C = 0.193$") in first
+            "$Pr$ is the Prandtl number, $C = 0.193$, and $m = ") in first
     # the line above said what Re and Pr are
     assert "where $Nu_{2}$ is the average Nusselt number. Properties at the film temperature" in second
 
@@ -1165,13 +1165,37 @@ def test_a_name_that_ends_in_its_author_says_the_author_once():
 
 def test_a_default_with_units_has_them_upright(notebook):
     output = _cell("p = kj.formulas.hydrostatic_pressure(rho=Quantity(998., 'kg/m^3'), h=Quantity(2., 'm'))\n", notebook)
-    assert r"$p_0 = 101325\ \mathrm{Pa}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults)" in output
+    assert (r", $p_0 = 101325\ \mathrm{Pa}$ (its default), and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default)."
+            in output)
+
+
+def test_the_where_sentence_is_one_list(notebook):
+    # its only "and" comes before its last item, however many coefficients and defaults it has
+    output = _cell("""\
+        Nu = kj.formulas.hilpert(Re_D=Re_air, Pr=Pr_air)
+        p = kj.formulas.hydrostatic_pressure(rho=rho_w, h=h_w)
+        """, {**notebook, "Re_air": 2e4, "Pr_air": 0.7, "rho_w": Quantity(998.0, "kg/m^3"), "h_w": Quantity(2.0, "m")})
+    sentences = [line.split(". ")[0] for line in output.splitlines() if line.startswith("where ")]
+    assert len(sentences) == 2
+    for sentence in sentences:
+        assert sentence.count(" and ") == 1 and ", and " in sentence
+        assert ", " not in sentence.split(", and ")[1]
+
+
+def test_no_note_repeats_what_a_symbol_is():
+    # the sentence before the note says it
+    import re
+
+    for formula in map(formulas.get, formulas.ids()):
+        for name, symbol in formula.symbols.items():
+            said = re.compile(rf"(?<![\w*/^(=]){re.escape(name)} is the {re.escape(symbol.label)}(?=[.;,]|$)")
+            assert not any(said.search(note) for note in formula.notes), (formula.name, name)
 
 
 def test_a_case_chosen_by_a_value_is_named(notebook):
     output = _cell("Nu = kj.formulas.hilpert(Re_D=2e4, Pr=0.7)\n", notebook)
     assert "0.193" in output and "0.618" in output
-    assert r"$C = 0.193$ and $m = 0.618$ for $4000 \le \mathrm{Re}_D < 4 \times 10^{4}$" in output
+    assert r", $C = 0.193$, and $m = 0.618$ for $4000 \le \mathrm{Re}_D < 4 \times 10^{4}$." in output
 
 
 def test_the_notebooks_names_dont_replace_the_formulas_own(notebook):
@@ -1216,8 +1240,9 @@ def test_an_implicit_formula_is_shown_as_the_call(notebook):
     output = _cell("f = kj.formulas.moody_friction_factor(Re_D=1e5, epsilon=Quantity(0.01, 'mm'), "
                    "D=Quantity(10, 'cm'))\n", notebook)
     assert r"moody\_friction\_factor" in output and "Moody friction factor (Moody, 1944; Colebrook, 1939):" in output
-    assert "where $f$ is the Darcy friction factor, $\\frac{ 1 }{ \\sqrt{f} }" in output  # the case that applies
-    assert r"for $\mathrm{Re}_D > \mathrm{Re}_{cr}$, and $\mathrm{Re}_{cr} = 2300$ (its default)." in output
+    assert "where $f$ is the Darcy friction factor, " in output  # the case that applies
+    assert r"$\mathrm{Re}_{cr} = 2300$ (its default), and $\frac{ 1 }{ \sqrt{f} }" in output
+    assert r" for $\mathrm{Re}_D > \mathrm{Re}_{cr}$." in output
     assert notebook["f"].magnitude == pytest.approx(0.0185, rel=0.01)
 
 
@@ -1278,7 +1303,7 @@ def test_an_equation_line_shows_a_formula(notebook):
     assert r"\overline{\mathrm{Nu}}_D" in output and "| When |" in output
     assert output.startswith("Hilpert (Hilpert, 1933; Knudsen and Katz, 1958):")
     assert (r"where $\overline{\mathrm{Nu}}_D$ is the average Nusselt number, $\mathrm{Re}_D$ is the Reynolds number, "
-            r"$\mathrm{Pr}$ is the Prandtl number, and $C$ and $m$ are given in the table below.") in output
+            r"and $\mathrm{Pr}$ is the Prandtl number. The table below gives $C$ and $m$.") in output
 
 
 def test_an_equation_line_shows_a_formula_with_the_cells_names(notebook):
@@ -1310,7 +1335,7 @@ def test_a_calculation_expands_the_equation_of_the_case_it_decides(notebook):
     assert r"$f = \frac{ 64 }{ \mathrm{Re}_D }$" not in lam
     # Colebrook is implicit: the call, and its equation underneath
     assert "moody" in turbulent and r"$\frac{ 1 }{ \sqrt{f} } = " in turbulent
-    assert r"for $\mathrm{Re}_D > \mathrm{Re}_{cr}$, and $\mathrm{Re}_{cr} = 2300$ (its default)." in turbulent
+    assert r" for $\mathrm{Re}_D > \mathrm{Re}_{cr}$." in turbulent and r"$\mathrm{Re}_{cr} = 2300$ (its default), and" in turbulent
 
 
 def test_a_calculation_expands_a_formula_reached_through_the_package(notebook):

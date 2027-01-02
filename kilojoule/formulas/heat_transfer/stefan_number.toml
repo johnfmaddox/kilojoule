@@ -5,7 +5,7 @@ kind = "definition"
 description = "Ratio of the sensible energy stored in the layer that has frozen or melted to the latent energy of the phase change"
 equation = "Ste = c_p*Delta_T/h_sf"
 output = "Ste"
-note = "Delta_T is the difference between the surface temperature and the melting temperature, and c_p is the specific heat of the phase that forms: the solid in freezing, the liquid in melting. When Ste is small, below about 0.1, the layer's own energy storage hardly matters and the quasi-steady formulas hold."
+note = "The phase that forms is the solid in freezing and the liquid in melting. When Ste is small, below about 0.1, the layer's own energy storage hardly matters and the quasi-steady formulas hold."
 instructions = "Water freezing under a surface 20 K below 0 C has Ste = 0.12; metals and waxes cooled or heated by hundreds of kelvins reach 1 or more."
 see_also = ["stefan_growth_constant", "neumann_growth_constant", "quasi_steady_phase_change_time", "jakob_number"]
 

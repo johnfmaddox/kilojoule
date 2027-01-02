@@ -91,7 +91,7 @@ System head of a pipe line:
     &= \left(23{\color{#CC5F14}{.7}}{\color{gray}{29}}\,{\color{gray}{{\scriptstyle \pm\,0.027}}}\,{\color{#CC5F14}{{\scriptstyle \pm\,0.86_{\mathrm{corr}}}}}\right)\ \mathrm{m} \notag
 \end{align}
 
-where $h_{\mathrm{sys}}$ is the system head; $z_{2}$ is the height of the surface it is delivered to; $\rho$ is the density of the fluid; $h_{L}$ is the head lost in the pipes and fittings; and $z_{1} = 0\ \mathrm{m}$, $p_{1} = 101325\ \mathrm{Pa}$, $p_{2} = 101325\ \mathrm{Pa}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). It is the mechanical energy balance between two free surfaces, where the velocities are small. Plotted against the flow rate it is the system curve: it starts at the static head and rises nearly as the flow rate squared, as the head lost does.
+where $h_{\mathrm{sys}}$ is the system head, $z_{2}$ is the height of the surface it is delivered to, $\rho$ is the density of the fluid, $h_{L}$ is the head lost in the pipes and fittings, $z_{1} = 0\ \mathrm{m}$ (its default), $p_{1} = 101325\ \mathrm{Pa}$ (its default), $p_{2} = 101325\ \mathrm{Pa}$ (its default), and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). It is the mechanical energy balance between two free surfaces, where the velocities are small. Plotted against the flow rate it is the system curve: it starts at the static head and rises nearly as the flow rate squared, as the head lost does.
 
 The pump's head at that flow rate is the same. It is from the parabola fitted by least squares through the points of its curve:
 

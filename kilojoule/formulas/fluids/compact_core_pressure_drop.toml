@@ -5,7 +5,7 @@ kind = "model"
 description = "Pressure drop of a gas flowing across the core of a compact (finned-tube or plate-fin) heat exchanger"
 equation = "Delta_p = G**2*v_i/2*((1 + sigma**2)*(v_o/v_i - 1) + f*(A/A_ff)*(v_i + v_o)/(2*v_i))"
 output = "Delta_p"
-note = "G = m_dot/A_ff is the mass velocity through the minimum free-flow area A_ff, sigma = A_ff/A_fr the ratio of the free-flow to the frontal area, A the total heat transfer area, and v_i, v_o the specific volumes at the inlet and outlet. The friction factor f comes with the core's j_H data (Kays and London)."
+note = "G = m_dot/A_ff, and sigma = A_ff/A_fr is the free-flow area over the frontal area. The friction factor f comes with the core's j_H data (Kays and London)."
 instructions = "The first term is the reversible pressure change from accelerating and decelerating the gas at the inlet and outlet; it's negligible when the density hardly changes. The second is friction in the core, taken as fully developed. Entrance and exit losses from abrupt changes of area aren't included. A/A_ff = (alpha/sigma)*(V/A_fr), with alpha the heat transfer area per volume and V the core volume."
 assumptions = ["fully developed flow in the core", "no entrance or exit losses"]
 references = [{ key = "Kays1984" }]

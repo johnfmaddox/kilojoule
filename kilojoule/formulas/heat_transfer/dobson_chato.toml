@@ -5,7 +5,7 @@ kind = "correlation"
 description = "Local Nusselt number for condensation in annular flow inside a horizontal tube at high vapor velocity"
 equation = "Nu_D = 0.023*(4*m_dot*(1 - X)/(pi*D*mu_l))**0.8*Pr_l**0.4*(1 + 2.22/(((1 - X)/X)**0.9*(rho_v/rho_l)**0.5*(mu_l/mu_v)**0.1)**0.89)"
 output = "Nu_D"
-note = "Nu_D = h*D/k_l. X is the local vapor mass fraction, Re_D,l = 4*m_dot*(1 - X)/(pi*D*mu_l) the Reynolds number of the liquid, and X_tt = ((1 - X)/X)**0.9*(rho_v/rho_l)**0.5*(mu_l/mu_v)**0.1 the Martinelli parameter for turbulent liquid and vapor. All properties at T_sat."
+note = "Nu_D = h*D/k_l. Re_D,l = 4*m_dot*(1 - X)/(pi*D*mu_l) is the Reynolds number of the liquid, and X_tt = ((1 - X)/X)**0.9*(rho_v/rho_l)**0.5*(mu_l/mu_v)**0.1 is the Martinelli parameter for turbulent liquid and vapor. All properties at T_sat."
 instructions = "Recommended for mass fluxes m_dot/(pi*D**2/4) above 500 kg/s/m^2. As X goes to 0 it becomes Dittus-Boelter for the liquid, except for the exponent of Pr. At low vapor velocities the condensate stratifies: use radial_film_condensation inside a horizontal tube."
 assumptions = ["annular two-phase flow", "turbulent liquid and vapor", "smooth tube"]
 references = [{ key = "Dobson1998" }]

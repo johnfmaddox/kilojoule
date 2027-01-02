@@ -5,7 +5,7 @@ kind = "correlation"
 description = "Mass transfer coefficient from the water film on a bank of horizontal tubes to air rising through it, times the air-water surface per volume of the bank"
 equation = "Ka = C*Re_a**0.9*Re_w**0.15*(d_o/d_ref)**(-2.6)"
 output = "Ka"
-note = "A dimensional fit: Ka in kg/m^3 s with d_o in m. Re_a is the air's Reynolds number on the tube's outer diameter and its velocity through the narrowest section between tubes, and Re_w = 4 Gamma/mu_w the water film's, with Gamma the flow of water down one side of a tube per length. Times the volume of the bank it is K A, the conductance for enthalpy_potential_heat_flux."
+note = "A dimensional fit: Ka in kg/m^3 s with d_o in m. Re_w = 4 Gamma/mu_w, with Gamma the flow of water down one side of a tube per length. Times the volume of the bank it is K A, the conductance for enthalpy_potential_heat_flux."
 instructions = "For tubes on a triangular pitch of two diameters, with air flowing up through the bank. The source at hand gives the fit without the ranges of the flows tested, which are in the original paper. The volume is the bank's: its width, the tubes' length and its height."
 assumptions = ["water spread evenly along the tubes", "the tubes fully wetted"]
 references = [{ key = "Mizushina1967" }, { key = "Erens1989", where = "Eqs. 25 to 27" }]

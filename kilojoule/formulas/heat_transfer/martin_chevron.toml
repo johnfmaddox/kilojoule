@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Nusselt number in the channels of a plate heat exchanger with chevron corrugations, from the friction factor"
 equation = "Nu = 0.205*Pr**(1/3)*(mu/mu_s)**(1/6)*(f/4*Re**2*sin(2*phi))**0.374"
 output = "Nu"
-note = "Re = u*D_h/nu with D_h = 4*a_hat/Phi, a_hat the amplitude of the corrugations (half their depth) and Phi the plate_area_enlargement; u is the volume flow of one channel over 2*a_hat times the plate's width. phi is measured from the main flow direction: some makers give the angle from the horizontal, or between the two sides of the chevron, twice this one. f is from fluids.martin_chevron_friction. Leave out mu and mu_s for a gas."
+note = "Re = u*D_h/nu with D_h = 4*a_hat/Phi, a_hat the amplitude of the corrugations (half their depth) and Phi the plate_area_enlargement; u is the volume flow of one channel over 2*a_hat times the plate's width. For phi, some makers give the angle from the horizontal, or between the two sides of the chevron, twice this one. f is from fluids.martin_chevron_friction. Leave out mu and mu_s for a gas."
 instructions = "The area of h is the plates' true one, Phi times the projected. It's within about 20 % of the measurements for most plates. The number of transfer units follows from number_of_transfer_units with the counterflow effectiveness, less a correction for few plates."
 assumptions = ["sinusoidal corrugations in contact, crossing at twice the angle", "single phase"]
 range = ["10 <= phi <= 80"]

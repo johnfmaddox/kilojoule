@@ -5,7 +5,7 @@ kind = "law"
 description = "Entropy balance for a closed system exchanging heat across a boundary at one temperature"
 equation = "m*(s_2 - s_1) = Q/T_b + S_gen"
 output = "S_gen"
-note = "Q is heat transfer into the system across a boundary at the absolute temperature T_b. For heat across several boundary temperatures, add a Q/T_b term for each."
+note = "T_b is an absolute temperature. For heat across several boundary temperatures, add a Q/T_b term for each."
 instructions = "S_gen > 0 for an irreversible process and 0 for a reversible one; a negative result means the process is impossible."
 assumptions = ["closed system", "heat crosses the boundary where its temperature is T_b"]
 range = ["S_gen >= 0"]

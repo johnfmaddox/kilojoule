@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Average Nusselt number over a circular cylinder in the jet of a slot nozzle, normal to its axis"
 equation = "Nubar = C*(H/W)**n*(D/W)**p*Re**m*Pr**0.4"
 output = "Nubar"
-note = "D is the cylinder's diameter and W the slot's width; H is the distance from the nozzle to the cylinder. The review this comes from doesn't say which length Nubar and Re are based on: check Gori and Bossi's paper before using it for a design."
+note = "The review this comes from doesn't say which length Nubar and Re are based on: check Gori and Bossi's paper before using it for a design."
 instructions = "The best distance is about 8 slot widths, where the two fits meet."
 assumptions = ["single slot nozzle, long enough for a developed flow", "cylinder normal to the jet", "gas jet"]
 range = ["4000 <= Re <= 20000", "2 <= H/W <= 12", "1 <= D/W <= 4"]

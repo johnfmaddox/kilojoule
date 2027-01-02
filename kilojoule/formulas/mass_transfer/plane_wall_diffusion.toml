@@ -4,7 +4,7 @@ kind = "law"
 description = "Molar rate of species diffusion through a stationary plane medium, from Fick's law"
 equation = "N_A = D_AB*A/L*(C_A_1 - C_A_2)"
 output = "N_A"
-note = "C_A_1 and C_A_2 are the molar concentrations of A at the two faces of the medium, inside it (for a gas dissolving in a solid, from its solubility). The diffusion resistance is L/(D_AB*A), like a plane wall's conduction resistance."
+note = "The concentrations are those inside the medium (for a gas dissolving in a solid, from its solubility). The diffusion resistance is L/(D_AB*A), like a plane wall's conduction resistance."
 instructions = "For cylindrical and spherical media, the conduction results carry over with D_AB for k and concentrations for temperatures."
 assumptions = ["one-dimensional, steady diffusion", "stationary medium", "constant D_AB and total concentration", "no reactions"]
 references = [{ key = "Bird2002" }]

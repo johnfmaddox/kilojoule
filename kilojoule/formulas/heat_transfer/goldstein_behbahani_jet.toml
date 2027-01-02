@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Average Nusselt number under a single round air jet from an orifice, at one of two distances"
 equation = "Nubar_D = Re_D**0.6/(A + B*(r/D)**n)"
 output = "Nubar_D"
-note = "D is the nozzle's diameter, which Nubar_D = hbar*D/k and Re_D = V_e*D/nu are based on (V_e is the jet's average exit velocity); H is the distance from the nozzle to the surface. The average is over the circle of radius r under the jet."
+note = "Nubar_D = hbar*D/k and Re_D = V_e*D/nu, with V_e the jet's average exit velocity. The average is over the circle of radius r under the jet."
 instructions = "Measured at two distances only, H/D = 6 and 12: name the one that's yours with spacing=. goldstein_heppelmann_jet covers the distances between. Jets from a pipe or an orifice, contoured or not, give different results at the same Reynolds number: the review's comparison has the pipe nozzles two to three times above the contoured ones and the orifices. Use one measured with a nozzle like yours."
 assumptions = ["single round nozzle, orifice", "gas jet, normal to the surface"]
 range = ["34000 <= Re_D <= 121300", "0.5 <= r/D <= 32"]

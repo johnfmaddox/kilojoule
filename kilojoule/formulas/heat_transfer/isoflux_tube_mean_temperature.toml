@@ -4,7 +4,7 @@ kind = "model"
 description = "Mean temperature of a fluid a distance x along a tube whose wall supplies a uniform heat flux"
 equation = "T_m = T_m_i + q_s*P*x/(mdot*c_p)"
 output = "T_m"
-note = "P is the tube's perimeter (pi*D for a circular tube); x is measured from where the heating starts. The mean temperature rises linearly."
+note = "For a circular tube, P = pi*D. x is measured from where the heating starts. The mean temperature rises linearly."
 instructions = "The surface temperature at x is T_s = T_m + q_s/h, with h the local coefficient."
 assumptions = ["uniform surface heat flux", "steady flow", "negligible axial conduction", "constant specific heat"]
 see_also = ["tube_energy_balance", "isothermal_surface_outlet_temperature"]

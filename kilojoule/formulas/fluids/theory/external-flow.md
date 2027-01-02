@@ -142,7 +142,7 @@ f_s = kj.formulas.cylinder_vortex_shedding(Re_D=Re_D, V=V_w, D=D)
 > \end{aligned}
 > $$
 >
-> where $F_{D}$ is the drag force, $A_{f}$ is the frontal area, $C_{D}$ is the drag coefficient, $V_{w}$ is the free-stream velocity, and $\rho_{\mathrm{air}}$ is the fluid density. $A_f$ is the object's frontal area, its projection normal to the flow ($D\thinspace L$ for a cylinder in cross flow, $\pi\thinspace D^{2}/4$ for a sphere); $V$ is the free-stream velocity.
+> where $F_{D}$ is the drag force, $A_{f}$ is the frontal area, $C_{D}$ is the drag coefficient, $V_{w}$ is the free-stream velocity, and $\rho_{\mathrm{air}}$ is the fluid density. The frontal area is the object's projection normal to the flow: $D\thinspace L$ for a cylinder in cross flow, $\pi\thinspace D^{2}/4$ for a sphere.
 >
 > Vortex shedding frequency of a cylinder (White, 2006):<sup>‡</sup>
 >

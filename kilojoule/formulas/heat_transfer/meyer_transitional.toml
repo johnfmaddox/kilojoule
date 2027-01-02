@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Average Nusselt number for flow in the transition from laminar to turbulent in a smooth tube with a square-edged inlet, with free convection's effect"
 equation = "Nu_D = (0.017*Re_D - 30.3)*Pr**0.33*Gr_D**(-0.08)"
 output = "Nu_D"
-note = "Properties at the mean fluid temperature. Gr_D is based on the diameter and the difference between the surface's and the fluid's mean temperatures."
+note = "Properties at the mean fluid temperature."
 instructions = "Where the transition begins and ends depends on the inlet: this is for a square-edged one, from a plenum the tube is flush with. A smoother inlet delays it. Between these limits the flow alternates, so expect scatter whatever the formula."
 assumptions = ["smooth, horizontal tube", "square-edged inlet", "uniform heat flux", "liquid"]
 range = ["2115 <= Re_D <= 3586", "4 <= Pr <= 49", "1.19e3 <= Gr_D <= 1.75e5"]

@@ -167,7 +167,7 @@ L = (q_w/(h_bar*pi*D*Delta_T_lm)).to("m")
 > \end{aligned}
 > $$
 >
-> where $Nu_{D}$ is the Nusselt number and $Pr_{w}$ is the Prandtl number. Properties at the mean temperature $T_{m}$; $f$ is the Darcy friction factor, from Petukhov for a smooth tube or from the Moody friction factor (Colebrook) for a rough one.
+> where $Nu_{D}$ is the Nusselt number and $Pr_{w}$ is the Prandtl number. Properties at the mean temperature $T_{m}$; $f$ is from Petukhov for a smooth tube or from the Moody friction factor (Colebrook) for a rough one.
 >
 > $$
 > \begin{aligned}
@@ -199,7 +199,7 @@ L = (q_w/(h_bar*pi*D*Delta_T_lm)).to("m")
 > \end{aligned}
 > $$
 >
-> where $\Delta{}T_{\mathrm{lm}}$ is the log mean temperature difference, $T_{s}$ is the surface temperature, $T_{m,o}$ is the fluid outlet temperature, and $T_{m,i}$ is the fluid inlet temperature. $T_{i}$ and $T_{o}$ are the fluid's (mean) temperatures in and out. The heat rate is $q = \overline{h}\thinspace A_{s}\thinspace\Delta T_{\mathrm{lm}}$.
+> where $\Delta{}T_{\mathrm{lm}}$ is the log mean temperature difference, $T_{s}$ is the surface temperature, $T_{m,o}$ is the fluid outlet temperature, and $T_{m,i}$ is the fluid inlet temperature. The fluid's temperatures are its mean temperatures. The heat rate is $q = \overline{h}\thinspace A_{s}\thinspace\Delta T_{\mathrm{lm}}$.
 >
 > $$
 > \begin{aligned}

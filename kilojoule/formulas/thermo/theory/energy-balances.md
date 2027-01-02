@@ -137,7 +137,7 @@ kj.formulas.closed_system_energy(Q=Q_in, W=W_b, m=m_s, u_1=u_1, u_2=u_2)
 > \end{aligned}
 > $$
 >
-> where $w_{b}$ is the specific boundary work done by the system, $p_{2}$ is the pressure at state 2, $v_{2}$ is the specific volume at state 2, $p_{1}$ is the pressure at state 1, $v_{1}$ is the specific volume at state 1, and $n$ is the polytropic exponent. $w_{b}$ is work done by the system. For $n = 1$ use the isothermal form.
+> where $w_{b}$ is the specific boundary work done by the system, $p_{2}$ is the pressure at state 2, $v_{2}$ is the specific volume at state 2, $p_{1}$ is the pressure at state 1, $v_{1}$ is the specific volume at state 1, and $n$ is the polytropic exponent. For $n = 1$ use the isothermal form.
 >
 > $$
 > \begin{aligned}
@@ -165,7 +165,7 @@ kj.formulas.closed_system_energy(Q=Q_in, W=W_b, m=m_s, u_1=u_1, u_2=u_2)
 > \end{aligned}
 > $$
 >
-> where $Q_{\mathrm{in}}$ is the heat transfer into the system; $W_{b}$ is the work done by the system; $m_{s}$ is the mass; $u_{2}$ is the specific internal energy, state 2; and $u_{1}$ is the specific internal energy, state 1. $Q$ is heat transfer into the system and $W$ work done by it.
+> where $Q_{\mathrm{in}}$ is the heat transfer into the system; $W_{b}$ is the work done by the system; $m_{s}$ is the mass; $u_{2}$ is the specific internal energy, state 2; and $u_{1}$ is the specific internal energy, state 1.
 <!-- kj:end -->
 
 The steam does 15.2 kJ of work on the piston, but its internal energy falls by only 10.0 kJ. The other 5.2 kJ has to come in as heat, so on this path the cylinder warms the steam as it expands. The last line puts the values back into the first law, and the check mark says that its two sides agree.

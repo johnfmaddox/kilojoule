@@ -5,7 +5,7 @@ kind = "correlation"
 description = "Local Nusselt number of a refrigerant evaporating in a horizontal micro-fin tube, a tube with many small helical fins inside"
 equation = "Nu_Dh = 482.18*Re_lo**0.3*Pr_l**C_1*p_r**C_2*Bo**C_3*(-log10(p_r))**C_4*(M/M_0)**C_5"
 output = "Nu_Dh"
-note = "Nu_Dh = h D_h/k_l, with h on the tube's actual inside surface, fins included, and D_h its hydraulic diameter, four times the flow area over the wetted perimeter. Re_lo = G D_h/mu_l is for all the flow as liquid, Bo = q''/(G h_fg), and p_r is the pressure over the critical pressure. The liquid's properties are at the saturation temperature."
+note = "Nu_Dh = h D_h/k_l, with h on the tube's actual inside surface, fins included, and D_h its hydraulic diameter, four times the flow area over the wetted perimeter. Re_lo = G D_h/mu_l is for all the flow as liquid, and Bo = q''/(G h_fg). The liquid's properties are at the saturation temperature."
 instructions = "For one refrigerant, or a mixture that boils at nearly one temperature. The report's equation has one more factor for mixtures whose temperature glides, which lowers the coefficient; it is left out here. Fitted to R22, R32, R125, R134a and R410B in one tube of 8.9 mm root diameter with 60 fins 0.2 mm high (a hydraulic diameter of 5.45 mm), at mass fluxes G of 70 to 370 kg/m^2/s, and within 20% of other tubes' published data."
 assumptions = ["horizontal tube", "saturated flow boiling", "a pure refrigerant or a near-azeotrope"]
 range = ["0 <= X <= 0.7", "0 < p_r < 1"]

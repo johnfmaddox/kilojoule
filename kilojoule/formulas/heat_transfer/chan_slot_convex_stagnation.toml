@@ -5,7 +5,7 @@ kind = "correlation"
 description = "Nusselt number at the stagnation line of a slot jet, from a short contoured nozzle, impinging on a convex cylindrical surface"
 equation = "Nu_0 = C*Re_W**m*(H/W)**n"
 output = "Nu_0"
-note = "W is the slot's width, which Nu_0 = h_0*W/k and Re_W = V_e*W/nu are based on: not twice the width, as in Martin's slot correlations. H is the distance from the nozzle to the surface."
+note = "Nu_0 = h_0*W/k and Re_W = V_e*W/nu are based on the slot's width: not twice the width, as in Martin's slot correlations."
 instructions = "The average over the surface near the jet is chan_slot_convex_average."
 assumptions = ["single slot nozzle, contoured", "convex cylindrical surface", "air"]
 range = ["5600 <= Re_W <= 13200", "2 <= H/W <= 10"]

@@ -54,7 +54,7 @@ Bernoulli's equation:
     &= \left(13{\color{gray}{3.8}}\,{\color{gray}{{\scriptstyle \pm\,9.2}}}\right)\ \mathrm{kPa} \notag
 \end{align}
 
-where $p_{2}$ is the pressure at point 2; $p_{1}$ is the pressure at point 1; $\rho$ is the density of the fluid; $V_{1}$ is the speed at point 1; $V_{2}$ is the speed at point 2; and $z_1 = 0\ \mathrm{m}$, $z_2 = 0\ \mathrm{m}$ and $g = 9.80665\ \mathrm{m/s^{2}}$ (their defaults). $p + \rho\,V^{2}/2 + \rho\,g\,z$ stays the same along a streamline: where the flow speeds up or climbs, its pressure falls. It leaves out friction, so it suits short, smooth stretches of flow (nozzles, contractions, the flow around a body outside its boundary layer), not long pipes.
+where $p_{2}$ is the pressure at point 2, $p_{1}$ is the pressure at point 1, $\rho$ is the density of the fluid, $V_{1}$ is the speed at point 1, $V_{2}$ is the speed at point 2, $z_1 = 0\ \mathrm{m}$ (its default), $z_2 = 0\ \mathrm{m}$ (its default), and $g = 9.80665\ \mathrm{m/s^{2}}$ (its default). $p + \rho\,V^{2}/2 + \rho\,g\,z$ stays the same along a streamline: where the flow speeds up or climbs, its pressure falls. It leaves out friction, so it suits short, smooth stretches of flow (nozzles, contractions, the flow around a body outside its boundary layer), not long pipes.
 
 The force of the fluid on the bend:
 

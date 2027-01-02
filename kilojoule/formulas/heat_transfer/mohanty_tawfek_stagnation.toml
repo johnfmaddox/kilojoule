@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Nusselt number at the stagnation point of a single round air jet from a pipe or a tapered nozzle, 6 to 58 diameters away"
 equation = "Nu_0 = C*Re_D**m*(H/D)**n"
 output = "Nu_0"
-note = "D is the nozzle's diameter, which Nu_0 = h_0*D/k and Re_D = V_e*D/nu are based on (V_e is the jet's average exit velocity); H is the distance from the nozzle to the surface."
+note = "Nu_0 = h_0*D/k and Re_D = V_e*D/nu, with V_e the jet's average exit velocity."
 instructions = "Four fits to four sets of tests, named with tests= by the distances each covers. Where they overlap they differ, by up to a factor of 2 between the first and the last two, and the review doesn't say how the tests differed, so take the result as an estimate."
 assumptions = ["single round nozzle, pipe or tapered", "gas jet, normal to the surface"]
 references = [{ key = "Mohanty1993" }, { key = "ZuckermanLior2006", where = "Appendix A" }]

@@ -3,7 +3,7 @@ name = "Tube bank, row correction factor"
 kind = "correlation"
 description = "Correction factor C_2 to the Zukauskas tube-bank correlation for a bank fewer than 20 rows deep"
 output = "C_2"
-note = "N_L is the number of rows in the direction of flow. The factor multiplies the average Nusselt number of a bank 20 or more rows deep."
+note = "The factor multiplies the average Nusselt number of a bank 20 or more rows deep."
 instructions = "Zukauskas gives C_2 as a chart. The values here are read from it at N_L = 1, 2, 3, 4, 5, 7, 10, 13 and 16; between those, and between 16 and 20, this interpolates linearly. C_2 = 1 for N_L >= 20. They hold for Re_D_max >= 1000. For 100 < Re_D_max < 1000 the chart's factor for a staggered bank is closer to 1; there, treat each tube as a single cylinder."
 assumptions = ["Re_D_max >= 1000"]
 range = ["N_L >= 1"]

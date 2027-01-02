@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Pressure drop of a fluid flowing across a bank of tubes"
 equation = "Delta_p = N_L*chi*(rho*V_max**2/2)*f"
 output = "Delta_p"
-note = "N_L is the number of rows in the direction of flow; V_max is the largest velocity in the bank (tube_bank_maximum_velocity)."
+note = "V_max is from tube_bank_maximum_velocity."
 instructions = "The friction factor f is tube_bank_friction_factor and the correction factor chi is tube_bank_pitch_correction, both read from Zukauskas's charts at Re_D_max; chi = 1 for a square aligned bank (S_L = S_T) and an equilateral-triangle staggered bank (S_T = S_D). The fan or pump power is Delta_p times the volume flow rate."
 assumptions = ["steady flow", "circular tubes"]
 references = [{ key = "Zukauskas1972", where = "Figs. 63 and 64" }]

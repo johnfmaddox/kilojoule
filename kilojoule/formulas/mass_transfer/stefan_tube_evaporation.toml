@@ -5,7 +5,7 @@ kind = "model"
 description = "Molar evaporation flux of a liquid diffusing up a column of stagnant gas, including the bulk motion it induces"
 equation = "N_A = C*D_AB/L*ln((1 - x_A_L)/(1 - x_A_0))"
 output = "N_A"
-note = "L is the height of the gas column above the liquid; x_A_0 is the vapor's mole fraction at the liquid surface (p_A_sat/p) and x_A_L at the top of the column. C = p/(R_u*T) is the total molar concentration."
+note = "At the liquid surface x_A_0 = p_A_sat/p, and C = p/(R_u*T)."
 instructions = "Gas B is insoluble in the liquid and stationary, so the upward diffusion of A is augmented by bulk motion. When x_A is small throughout, it reduces to Fick's law without bulk motion, C*D_AB*(x_A_0 - x_A_L)/L."
 assumptions = ["one-dimensional, steady diffusion", "constant temperature and pressure", "gas B stationary (insoluble in the liquid)", "ideal gas"]
 references = [{ key = "Bird2002" }]

@@ -5,7 +5,7 @@ kind = "correlation"
 description = "Average Nusselt number for film pool boiling on a horizontal cylinder too small for the vapor film to be thin beside it, from Bromley's value for the same cylinder"
 equation = "Nubar_D = (0.715 + 0.263/R_p)*R_p**(1/4)*Nubar_Bromley"
 output = "Nubar_D"
-note = "R_p is the cylinder's radius over the capillary length sqrt(sigma/(g (rho_l - rho_v))), 2.5 mm for water at 1 atm. Nubar_Bromley is film_boiling's value for a horizontal cylinder of the same diameter. On a wire the vapor film is thick beside the wire, and the heat transfer is above Bromley's."
+note = "The capillary length is sqrt(sigma/(g (rho_l - rho_v))), 2.5 mm for water at 1 atm. Nubar_Bromley is film_boiling's value for a horizontal cylinder of the same diameter. On a wire the vapor film is thick beside the wire, and the heat transfer is above Bromley's."
 instructions = "For R_p of 1.86 or more, use film_boiling directly: the two agree there. Radiation across the film is added as for any film boiling (film_boiling_radiation)."
 assumptions = ["stable film boiling of a saturated liquid", "horizontal cylinder"]
 range = ["R_p < 1.86"]

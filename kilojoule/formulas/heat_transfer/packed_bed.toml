@@ -4,7 +4,7 @@ aliases = ["packed bed"]
 kind = "correlation"
 description = "Average Colburn j factor for heat transfer between a gas and the particles of a packed bed"
 output = "jbar_H"
-note = "Properties at the mean of the gas inlet and outlet temperatures, (T_i + T_o)/2. Re_D = V*D/nu uses the particle diameter and the velocity V the gas would have in the empty channel. The porosity phi, the void volume over the bed volume, is typically 0.30 to 0.50."
+note = "Properties at the mean of the gas inlet and outlet temperatures, (T_i + T_o)/2. Re_D = V*D/nu uses the particle diameter and the velocity V the gas would have in the empty channel. The porosity, the void volume over the bed volume, is typically 0.30 to 0.50."
 instructions = "The convection coefficient follows from jbar_H = St*Pr**(2/3) with St = hbar/(rho*V*c_p) (colburn_j_factor). For uniformly sized cylinders with L/D = 1 the right side is multiplied by 0.79, and for cubes by 0.71. With the particles at a uniform T_s, the heat rate is hbar*A_p_t*Delta_T_lm, A_p_t the particles' total surface area (packed_bed_outlet_temperature, surface_log_mean_temperature_difference)."
 assumptions = ["gas flow, Pr near 0.7", "particles at a uniform temperature"]
 range = ["90 <= Re_D <= 4000"]

@@ -107,7 +107,7 @@ Ldot = (N_A*water.M/rho_l).to("mm/day")
 > \end{aligned}
 > $$
 >
-> where $p_{A,0}$ is the partial pressure of A in the gas at the surface and $p_{A,\mathrm{sat}}$ is the saturation pressure of A at the surface temperature. $x_A(0)$ is the mole fraction of A in the liquid or solid, and $p_{A,\mathrm{sat}}$ its saturation pressure at the surface temperature. For a pure liquid or solid ($x_A(0) = 1$), $p_A(0) = p_{A,\mathrm{sat}}$.
+> where $p_{A,0}$ is the partial pressure of A in the gas at the surface and $p_{A,\mathrm{sat}}$ is the saturation pressure of A at the surface temperature. $p_{A,\mathrm{sat}}$ is at the surface temperature. For a pure liquid or solid ($x_A(0) = 1$), $p_A(0) = p_{A,\mathrm{sat}}$.
 >
 > $$
 > \begin{aligned}
@@ -141,7 +141,7 @@ Ldot = (N_A*water.M/rho_l).to("mm/day")
 > \end{aligned}
 > $$
 >
-> where $N_{A}$ is the molar evaporation flux, $C_{\mathrm{tot}}$ is the total molar concentration, $D_{\mathrm{AB}}$ is the binary diffusion coefficient, $L$ is the height of the gas column, $x_{A,L}$ is the mole fraction of the vapor at the top of the column, and $x_{A,0}$ is the mole fraction of the vapor at the liquid surface. $L$ is the height of the gas column above the liquid; $x_{A,0}$ is the vapor's mole fraction at the liquid surface $(p_{A,\mathrm{sat}}/p)$ and $x_{A,L}$ at the top of the column. $C = p/(R_{u}\thinspace T)$ is the total molar concentration.
+> where $N_{A}$ is the molar evaporation flux, $C_{\mathrm{tot}}$ is the total molar concentration, $D_{\mathrm{AB}}$ is the binary diffusion coefficient, $L$ is the height of the gas column, $x_{A,L}$ is the mole fraction of the vapor at the top of the column, and $x_{A,0}$ is the mole fraction of the vapor at the liquid surface. At the liquid surface $x_{A,0} = p_{A,\mathrm{sat}}/p$, and $C = p/(R_{u}\thinspace T)$.
 >
 > $$
 > \begin{aligned}

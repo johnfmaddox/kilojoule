@@ -4,7 +4,6 @@ aliases = ["surface energy balance with generation"]
 kind = "model"
 description = "Steady surface temperature of a plane wall, rod or sphere with uniform heat generation, cooled by convection: all the heat generated leaves through the surface"
 output = "T_s"
-note = "For a plane wall, L is the half-thickness when both faces are cooled, or the thickness when one face is insulated."
 instructions = "To include radiation, use an h that combines convection and radiation, or an overall coefficient U for a covered surface."
 assumptions = ["steady state", "uniform heat generation", "uniform coefficient over the cooled surface"]
 see_also = ["plane_wall_generation_temperature", "radial_generation_temperature", "newton_cooling"]

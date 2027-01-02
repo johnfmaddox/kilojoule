@@ -5,7 +5,7 @@ kind = "correlation"
 description = "Fanning friction factor of fully rough turbulent flow between two parallel plates with ribs, across the flow or at an angle"
 equation = "sqrt(2/f) = R_plus - 2.5*ln(2*e/D_h) - 3.75"
 output = "f"
-note = "A Fanning friction factor, a quarter of the Darcy one. D_h is the channel's hydraulic diameter, twice the distance between wide plates. R_plus is the roughness function; theta is 90°. The flow is fully rough, and f no longer depends on the Reynolds number, when the roughness Reynolds number (e/D_h)*Re*(f/2)**0.5 is 35 or more."
+note = "A Fanning friction factor, a quarter of the Darcy one. Between wide plates, D_h is twice the distance between them. The ribs are at right angles to the flow, theta = 90°. The flow is fully rough, and f no longer depends on the Reynolds number, when the roughness Reynolds number (e/D_h)*Re*(f/2)**0.5 is 35 or more."
 instructions = "Both plates are ribbed, and the pitch is measured along the flow. The friction falls quickly as the ribs turn toward the flow, while the heat transfer hardly changes down to 45°, so ribs near 45° do best for a given pumping power. heat_transfer.ribbed_channel_stanton goes with it. Below 35, R_plus is larger by the factor (e_plus/35)**(-0.4)."
 assumptions = ["fully developed turbulent flow", "fully rough", "both plates ribbed"]
 range = ["0.032 <= e/D_h <= 0.102", "5 <= p/e <= 20", "20 <= alpha <= 90", "40 <= phi <= 90"]

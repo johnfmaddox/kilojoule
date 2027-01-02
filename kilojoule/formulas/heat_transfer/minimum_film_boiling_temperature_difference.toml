@@ -5,7 +5,7 @@ kind = "correlation"
 description = "Smallest excess temperature that keeps a stable vapor film above a large horizontal plate: where film boiling gives the minimum heat flux"
 equation = "Delta_T_min = 0.127*rho_v*h_fg_mod/k_v*(g*(rho_l - rho_v)/(rho_l + rho_v))**(2/3)*(sigma/(g*(rho_l - rho_v)))**(1/2)*(mu_v/(g*(rho_l - rho_v)))**(1/3)"
 output = "Delta_T_min"
-note = "It's the minimum heat flux (minimum_heat_flux) over the film's coefficient (film_boiling_horizontal_plate). Vapor properties (rho_v, k_v, mu_v) at the film temperature T_sat + Delta_T_min/2; rho_l, sigma and h_fg at T_sat. h_fg_mod adds the vapor's superheat to the latent heat."
+note = "It's the minimum heat flux (minimum_heat_flux) over the film's coefficient (film_boiling_horizontal_plate). Vapor properties (rho_v, k_v, mu_v) at the film temperature T_sat + Delta_T_min/2; rho_l, sigma and h_fg at T_sat."
 instructions = "The film temperature and h_fg_mod depend on the answer: start with h_fg and the properties at T_sat, and repeat with the result. Below this difference the film collapses and the liquid touches the surface (transition boiling). A liquid that spreads on the surface can have a different minimum. Berenson (1960) prints the unit conversion constant g_0 in place of g in the last factor; the units need g, and the report's predicted values have it."
 assumptions = ["saturated liquid that doesn't spread on the surface", "horizontal plate facing up, large compared with the bubbles", "no radiation across the film"]
 references = [{ key = "Berenson1960", where = "Eq. (III-40)" }, { key = "Berenson1961" }]

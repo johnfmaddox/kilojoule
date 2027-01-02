@@ -4,7 +4,7 @@ kind = "model"
 description = "Rate at which vapor condenses on a surface, from the heat rate"
 equation = "m_dot = q/h_fg_mod"
 output = "m_dot"
-note = "q = hbar*A*(T_sat - T_s) is the heat rate to the surface, and h_fg_mod the latent heat corrected for subcooling (condensation_modified_latent_heat). It holds for any geometry."
+note = "q = hbar*A*(T_sat - T_s) is the heat rate to the surface, and h_fg_mod is from condensation_modified_latent_heat, which corrects for subcooling. It holds for any geometry."
 see_also = ["condensation_modified_latent_heat", "newton_cooling"]
 
 examples = [

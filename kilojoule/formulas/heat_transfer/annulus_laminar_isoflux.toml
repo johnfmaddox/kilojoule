@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Nusselt numbers of the inner and outer surfaces for fully developed laminar flow in a concentric tube annulus with a uniform heat flux on each"
 output = "Nu"
 display = "Nu = Nu_ii/(1 - (q_o/q_i)*theta_i)"
-note = "Nu = h*D_h/k with the hydraulic diameter D_h = D_o - D_i. q_i and q_o are the fluxes into the fluid at the inner and outer surfaces, and may be of either sign; the surface temperature is T_m + q/h, and a negative h is possible."
+note = "Nu = h*D_h/k with the hydraulic diameter D_h = D_o - D_i. The two heat fluxes may be of either sign; the surface temperature is T_m + q/h, and a negative h is possible."
 instructions = "Choose the surface: inner gives Nu_ii/(1 - (q_o/q_i)*theta_i*), outer gives Nu_oo/(1 - (q_i/q_o)*theta_o*). Kays and Perkins tabulate the influence coefficients Nu_ii, Nu_oo, theta_i* and theta_o* for D_i/D_o = 0, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8 and 1; between those this interpolates linearly. With q_o = 0 (outer insulated) the inner result is Nu_ii."
 assumptions = ["fully developed laminar flow", "uniform heat flux on each surface", "constant properties"]
 references = [{ key = "Kays1985" }]

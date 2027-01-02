@@ -4,7 +4,7 @@ kind = "law"
 description = "Power a pump or fan delivers to the fluid to overcome a pressure drop"
 equation = "Pdot = Delta_p*Vdot"
 output = "Pdot"
-note = "Vdot is the volume flow rate, mdot/rho. Divide by the pump's efficiency for the shaft power."
+note = "Vdot = mdot/rho. Divide by the pump's efficiency for the shaft power."
 assumptions = ["incompressible flow"]
 see_also = ["darcy_weisbach"]
 

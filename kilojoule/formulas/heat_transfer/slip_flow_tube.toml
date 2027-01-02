@@ -6,7 +6,7 @@ description = "Nusselt number for fully developed laminar gas flow in a very sma
 equation = "Nu_D = 48/(11 - 6*(8*((2 - alpha_p)/alpha_p*(lambda_mfp/D))/(1 + 8*((2 - alpha_p)/alpha_p*(lambda_mfp/D)))) + (8*((2 - alpha_p)/alpha_p*(lambda_mfp/D))/(1 + 8*((2 - alpha_p)/alpha_p*(lambda_mfp/D))))**2 + 48*((2 - alpha_t)/alpha_t*(2*gamma/(gamma + 1))*(lambda_mfp/(Pr*D))))"
 display = "Nu_D = 48/(11 - 6*zeta + zeta**2 + 48*Gamma_t)"
 output = "Nu_D"
-note = "zeta = 8*Gamma_p/(1 + 8*Gamma_p), with Gamma_p = ((2 - alpha_p)/alpha_p) (lambda_mfp/D) and Gamma_t = ((2 - alpha_t)/alpha_t) (2*gamma/(gamma + 1))*(lambda_mfp/(Pr*D)); lambda_mfp is the gas's mean free path, alpha_p and alpha_t the momentum and thermal accommodation coefficients, gamma = c_p/c_v."
+note = "zeta = 8*Gamma_p/(1 + 8*Gamma_p), with Gamma_p = ((2 - alpha_p)/alpha_p) (lambda_mfp/D) and Gamma_t = ((2 - alpha_t)/alpha_t) (2*gamma/(gamma + 1))*(lambda_mfp/(Pr*D)), where gamma = c_p/c_v."
 instructions = "The ordinary correlations don't apply for gases when D/lambda_mfp < 100 (D < 10 micrometers for air at atmospheric conditions). As lambda_mfp/D goes to 0 it gives 48/11 = 4.36, the ordinary laminar result. alpha_p is 0.87 to 1 for air on most engineering surfaces."
 assumptions = ["fully developed laminar flow", "uniform surface heat flux", "incompressible gas flow (Ma < 0.3)"]
 references = [{ key = "Sparrow1962" }]

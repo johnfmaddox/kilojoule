@@ -5,7 +5,7 @@ kind = "model"
 description = "Pressure drop of a stream through the tubes or channels of a heat exchanger: friction along each pass, and the losses where it enters, leaves and turns between passes"
 equation = "Delta_p = N_p*(f*L/D + K_p)*rho*V**2/2"
 output = "Delta_p"
-note = "The Darcy-Weisbach equation for the N_p passes in series, each of length L, with each pass's fittings as a loss coefficient K_p on the velocity in the tubes. V is the velocity in the tubes (tube_pass_velocity) and D their diameter (the hydraulic diameter for channels that are not round)."
+note = "The Darcy-Weisbach equation for the N_p passes in series, each of length L, with each pass's fittings as a loss coefficient K_p on the velocity in the tubes. V is from tube_pass_velocity. For channels that are not round, D is the hydraulic diameter."
 instructions = "Take f from moody_friction_factor at the stream's mean temperature. For K_p add what a pass has: a sudden contraction into the tubes (sudden_contraction_loss) and a sudden expansion out of them (sudden_expansion_loss), and an allowance for the turn in the header; K_p = 0 leaves friction alone. The pump's power is Delta_p times the volume flow rate (pumping_power)."
 assumptions = ["fully developed flow", "incompressible flow", "the flow shared evenly by a pass's tubes", "properties at the mean temperature"]
 references = [{ key = "Moody1944" }]

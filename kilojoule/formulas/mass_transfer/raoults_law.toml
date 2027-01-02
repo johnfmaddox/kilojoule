@@ -4,7 +4,7 @@ kind = "law"
 description = "Partial pressure of a species in the gas at a liquid or solid surface, from its mole fraction in the liquid or solid"
 equation = "p_A = x_A*p_A_sat"
 output = "p_A"
-note = "x_A is the mole fraction of A in the liquid or solid, and p_A_sat its saturation pressure at the surface temperature. For a pure liquid or solid (x_A = 1), p_A = p_A_sat."
+note = "p_A_sat is at the surface temperature. For a pure liquid or solid (x_A = 1), p_A = p_A_sat."
 instructions = "It applies when the gas phase is ideal and the liquid or solid is mostly species A."
 assumptions = ["ideal gas phase", "high concentration of A in the liquid or solid"]
 references = [{ key = "Bird2002" }]

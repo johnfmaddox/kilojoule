@@ -167,7 +167,7 @@ q_bare = (h_bar*w_f*W_b*(T_b - T_inf)).to("W")
 > \end{aligned}
 > $$
 >
-> $A$ is the whole area, fins plus exposed base, and $A_{f}$ the area of all the fins. $q = \eta_{o}\thinspace h\thinspace A\thinspace (T_{b} - T_{\infty})$.
+> $A_{f}$ is the area of all the fins. $q = \eta_{o}\thinspace h\thinspace A\thinspace (T_{b} - T_{\infty})$.
 >
 > Fin array resistance:
 >

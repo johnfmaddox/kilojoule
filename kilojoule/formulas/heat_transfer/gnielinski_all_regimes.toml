@@ -4,7 +4,7 @@ aliases = ["Gnielinski 2013", "transitional tube flow"]
 kind = "correlation"
 description = "Average Nusselt number in a smooth circular tube for laminar, transitional and turbulent flow, with the entry region, continuous from one regime to the next"
 output = "Nubar_D"
-note = "Properties at the mean temperature T_m. Between Re_D = 2300 and 4000 it interpolates linearly between the laminar equation at 2300 and the turbulent one at 4000. f is the Darcy friction factor of a smooth tube, 0.040262 at Re_D = 4000."
+note = "Properties at the mean temperature T_m. Between Re_D = 2300 and 4000 it interpolates linearly between the laminar equation at 2300 and the turbulent one at 4000. f is that of a smooth tube, 0.040262 at Re_D = 4000."
 instructions = "K corrects for properties that vary across the tube in turbulent flow: (Pr/Pr_s)**0.11 for a liquid, and (T_m/T_s)**0.45 for air, with absolute temperatures. Flow is taken to turn turbulent from 2300 on, as in tubes with a sharp-edged inlet. The laminar equations are for forced convection alone. The paper gives no upper limit for Re_D and no limits for Pr; those here are gnielinski's, the same turbulent equation. For a rough tube use gnielinski with a rough tube's friction factor, above 4000."
 assumptions = ["smooth tube", "velocity and temperature develop from the inlet", "forced convection only"]
 range = ["Re_D <= 5e6", "0.5 <= Pr <= 2000"]

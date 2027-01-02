@@ -4,7 +4,7 @@ kind = "definition"
 description = "Isentropic efficiency of a pump handling a liquid, with the isentropic work written as v*(p_e - p_i)"
 equation = "eta_p = v*(p_e - p_i)/(h_e - h_i)"
 output = "eta_p"
-note = "v is the specific volume of the liquid at the inlet, taken as constant."
+note = "The specific volume is taken as constant, at its value at the inlet."
 instructions = "The general form, (h_e_s - h_i)/(h_e - h_i), is the compressor one."
 assumptions = ["incompressible liquid", "adiabatic", "changes in kinetic and potential energy neglected"]
 range = ["0 < eta_p <= 1"]

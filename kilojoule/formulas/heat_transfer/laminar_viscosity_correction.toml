@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Correction to a laminar tube-flow Nusselt number for the variation of a liquid's viscosity with temperature"
 equation = "Nu_D_c = Nu_D*(mu/mu_s)**0.14"
 output = "Nu_D_c"
-note = "Nu_D is the constant-property value, local or average (laminar_isoflux_tube, laminar_isothermal_tube, hausen, baehr_stephan). Properties at the mean temperature, except mu_s at the surface temperature."
+note = "Nu_D may be local or average (laminar_isoflux_tube, laminar_isothermal_tube, hausen, baehr_stephan). Properties at the mean temperature, except mu_s at the surface temperature."
 instructions = "Mostly needed for liquids, oils above all; for gases the effect is usually small."
 assumptions = ["laminar flow", "liquid"]
 references = [{ key = "Kays2005" }]

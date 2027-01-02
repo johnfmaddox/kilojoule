@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Average Nusselt number under a square array of round air jets from an orifice plate with holes that let the spent air out"
 equation = "Nubar_D = 0.285*Re_D**0.71*Pr**0.33*(H/D)**(-0.123)*(S/D)**(-0.725)"
 output = "Nubar_D"
-note = "D is the nozzles' diameter, which Nubar_D = hbar*D/k and Re_D = V_e*D/nu are based on (V_e is the jets' average exit velocity); H is the distance from the nozzles to the surface, and S from one nozzle to the next, center to center."
+note = "Nubar_D = hbar*D/k and Re_D = V_e*D/nu, with V_e the jets' average exit velocity. S is measured center to center."
 instructions = "With the spent air leaving through the plate there is no cross flow between the jets. If it leaves at the sides, use florschuetz_jet_array."
 assumptions = ["square array of round nozzles, orifices", "confined jets", "spent air leaves through the plate", "gas jet, normal to the surface"]
 range = ["3400 <= Re_D <= 20500", "0.25 <= H/D <= 6", "4 <= S/D <= 8"]

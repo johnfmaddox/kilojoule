@@ -3,7 +3,7 @@ name = "Bar-Cohen–Rohsenow, optimum plate spacing"
 kind = "correlation"
 description = "Plate spacing that maximizes the free-convection heat rate from an array of vertical parallel plates (or fins)"
 output = "S_opt"
-note = "L is the plate height. Ra_S is the Rayleigh number (modified, with q_s, for isoflux plates) at any trial spacing S: the ratio Ra_S/(S**3*L), or Ra_S/(S**4*L), doesn't depend on S."
+note = "Any trial spacing S will do for Ra_S: the ratio Ra_S/(S**3*L), or Ra_S/(S**4*L), doesn't depend on S."
 instructions = "For isothermal plates S_opt maximizes hbar times the total plate area in a fixed volume; for isoflux plates it maximizes the heat dissipated per unit volume and temperature rise. The spacing that keeps each plate at its isolated-plate limit is S_max = 1.71*S_opt (isothermal) or 4.77*S_opt (isoflux)."
 assumptions = ["plates open at the top and bottom to quiescent surroundings", "plates of negligible thickness"]
 references = [{ key = "BarCohen1984" }]

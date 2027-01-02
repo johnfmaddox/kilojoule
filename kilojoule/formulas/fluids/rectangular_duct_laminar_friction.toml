@@ -3,7 +3,7 @@ name = "Rectangular duct, laminar friction factor"
 kind = "correlation"
 description = "Darcy friction factor for fully developed laminar flow in a rectangular duct, from square to infinitely wide"
 output = "f"
-note = "Re_D = u_m*D_h/nu with the hydraulic diameter D_h = 2*a*b/(a + b); a is the short side and b the long side."
+note = "Re_D = u_m*D_h/nu with the hydraulic diameter D_h = 2*a*b/(a + b)."
 instructions = "f*Re_D is 57, 59, 62, 69, 73 and 82 for b/a = 1, 1.43, 2, 3, 4 and 8, and 96 for infinitely wide plates; between those this interpolates linearly, in a/b beyond b/a = 8."
 assumptions = ["fully developed laminar flow", "constant properties"]
 range = ["Re_D < 2300", "b >= a"]

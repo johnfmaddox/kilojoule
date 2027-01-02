@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Average Sherwood number over a flat plate with a uniform surface concentration whose boundary layer is laminar up to x_c and turbulent from there to L"
 equation = "Shbar_L = (0.037*Re_L**(4/5) - (0.037*Re_x_c**(4/5) - 0.664*Re_x_c**(1/2)))*Sc**(1/3)"
 output = "Shbar_L"
-note = "Properties at the film temperature. Re_x_c is the Reynolds number at transition, usually 5e5 (where the bracketed term is 871); with Re_x_c = 0 the plate is turbulent throughout."
+note = "Properties at the film temperature. Transition is usually at Re_x_c = 5e5, where the bracketed term is 871; with Re_x_c = 0 the plate is turbulent throughout."
 assumptions = ["laminar to x_c, turbulent from x_c to L", "uniform surface concentration", "low mass transfer rates"]
 range = ["Re_x_c <= Re_L <= 1e8", "0.6 <= Sc <= 3000"]
 references = [{ key = "Pohlhausen1921" }, { key = "Colburn1933" }]

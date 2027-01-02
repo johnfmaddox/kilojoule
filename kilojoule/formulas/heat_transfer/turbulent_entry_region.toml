@@ -4,7 +4,7 @@ kind = "correlation"
 description = "Average Nusselt number of a short tube in turbulent flow, from the fully developed value"
 equation = "Nubar_D = Nu_D_fd*(1 + C/(L/D)**m)"
 output = "Nubar_D"
-note = "Properties at the average mean temperature, (T_m_i + T_m_o)/2. Nu_D_fd is the fully developed value (dittus_boelter, gnielinski)."
+note = "Properties at the average mean temperature, (T_m_i + T_m_o)/2. Nu_D_fd is from dittus_boelter or gnielinski."
 instructions = "C and m depend on the inlet (sharp-edged or nozzle), on whether the velocity profile also develops, and on Re and Pr; Kays et al. and Bhatti and Shah tabulate them. For L/D > 60 taking Nubar_D = Nu_D_fd is usually within 15 percent."
 assumptions = ["turbulent flow"]
 range = ["L/D > 0"]

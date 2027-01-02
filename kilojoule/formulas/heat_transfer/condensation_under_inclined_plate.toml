@@ -5,7 +5,7 @@ kind = "correlation"
 description = "Average heat transfer coefficient for laminar film condensation on the underside of a cold plate a few degrees from horizontal"
 equation = "h = 0.90*T_star**(-1/6)/(1 + 1.1*T_star**(1/6))*k_l/l_c"
 output = "h"
-note = "Liquid properties at the film temperature T_f = (T_sat + T_s)/2; sigma, rho_v and the latent heat at T_sat. h_fg_mod is the latent heat corrected for subcooling (condensation_modified_latent_heat). Surface tension gathers the film into ridges that carry the condensate down the slope, with a thin film between them. theta is measured from the horizontal."
+note = "Liquid properties at the film temperature T_f = (T_sat + T_s)/2; sigma, rho_v and the latent heat at T_sat. h_fg_mod is from condensation_modified_latent_heat, which corrects for subcooling. Surface tension gathers the film into ridges that carry the condensate down the slope, with a thin film between them. theta is measured from the horizontal."
 instructions = "For a slope small enough that tan(theta) is small, and a plate long enough that the ridges are developed over most of it. At 20 degrees from the horizontal and more, use nusselt_film_condensation with g*sin(theta) in place of g. Between about 5 and 20 degrees the coefficient passes through its smallest value, and neither equation was found to hold."
 assumptions = ["laminar film", "pure, quiescent saturated vapor", "uniform surface temperature", "plate facing down, long compared with the spacing of the ridges", "the condensate wets the surface"]
 range = ["0 < theta <= 5", "T_star <= 1e-6"]

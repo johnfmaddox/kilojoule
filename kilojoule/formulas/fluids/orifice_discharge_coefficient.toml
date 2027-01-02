@@ -4,7 +4,7 @@ aliases = ["Reader-Harris", "Reader-Harris/Sattary", "orifice plate coefficient"
 kind = "correlation"
 description = "Discharge coefficient of a square-edged orifice plate, from its diameter ratio, the pipe Reynolds number and where the pressure taps are"
 output = "C_d"
-note = "The taps are in the corners at the plate's faces, 25.4 mm (1 in) from the faces at flanges, or one diameter upstream and half a diameter downstream (D and D/2). L_1 is the upstream tap's distance from the plate over D. The downstream one's distance from the plate's downstream face is taken as 0.47*D for D and D/2 taps, as in the standard ISO 5167-2, since that tap is measured from the upstream face; it gives the paper's measured tap terms within 0.0011."
+note = "The taps are in the corners at the plate's faces, 25.4 mm (1 in) from the faces at flanges, or one diameter upstream and half a diameter downstream (D and D/2). The downstream tap's distance from the plate's downstream face is taken as 0.47*D for D and D/2 taps, as in the standard ISO 5167-2, since that tap is measured from the upstream face; it gives the paper's measured tap terms within 0.0011."
 instructions = "D matters only for flange taps. It is fitted to 11,346 measured points; discharge_coefficient's orifice needs neither the taps nor the pipe's size, and differs by about 0.2 % at a pipe Reynolds number of 1e6. Use the coefficient in obstruction_flow_meter."
 assumptions = ["square-edged concentric orifice", "smooth pipe with fully developed flow", "incompressible, or corrected for expansion"]
 range = ["0.1 <= beta <= 0.75", "1700 <= Re_D/beta <= 5e7", "D >= 0.050", "beta*D >= 0.0125"]

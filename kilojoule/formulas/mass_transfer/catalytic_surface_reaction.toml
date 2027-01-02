@@ -4,7 +4,7 @@ kind = "model"
 description = "Molar flux of a species consumed at a catalytic surface by a first-order reaction, supplied by diffusion across a stagnant layer"
 equation = "N_A = -k_1*C*x_A_L/(1 + L*k_1/D_AB)"
 output = "N_A"
-note = "k_1 is the surface reaction rate constant (m/s), L the thickness of the layer, x_A_L the mole fraction of A at its outer edge and C the total molar concentration. The flux is negative: A moves toward the surface. The surface mole fraction is x_A_L/(1 + L*k_1/D_AB)."
+note = "The flux is negative: A moves toward the surface. The surface mole fraction is x_A_L/(1 + L*k_1/D_AB)."
 instructions = "When L*k_1/D_AB is large, diffusion limits the rate (N_A near -C*D_AB*x_A_L/L); when it's small, the reaction does (N_A near -k_1*C*x_A_L)."
 assumptions = ["one-dimensional, steady diffusion", "first-order surface reaction", "constant C and D_AB", "dilute species A"]
 references = [{ key = "Bird2002" }]

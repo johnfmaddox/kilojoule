@@ -5,7 +5,7 @@ description = "Average excess temperature of a flat plate with a uniform surface
 equation = "Delta_T_s = q_s*L/(k*0.680*Re_L**(1/2)*Pr**(1/3))"
 display = "Delta_T_s = q_s*L/(k*Nubar_L)"
 output = "Delta_T_s"
-note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. Delta_T_s is the plate's average surface temperature minus T_inf; the heat rate is simply q_s*A_s."
+note = "Properties at the film temperature, T_f = (T_s + T_inf)/2. The heat rate is simply q_s*A_s."
 instructions = "Nubar_L = 0.680*Re_L**(1/2)*Pr**(1/3) here comes from averaging the isoflux local form (0.453) over the plate; it is only 2 percent above the isothermal average (0.664). For turbulent flow the isothermal average (flat_plate_mixed_average) can be used for Nubar_L. The local temperature is T_s(x) = T_inf + q_s/h_x."
 assumptions = ["laminar boundary layer", "uniform surface heat flux", "steady, incompressible flow", "constant properties"]
 range = ["Re_L <= 5e5", "Pr >= 0.6"]

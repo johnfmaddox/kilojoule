@@ -684,7 +684,7 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \end{aligned}
 > $$
 >
-> where $V$ is the mean velocity in the tubes; $\dot{m}$ is the mass flow rate of the stream; $N_{p}$ is the number of passes; $\rho$ is the fluid density; $N_{t}$ is the number of tubes, all passes together; and $A_{c}$ is the flow area of one tube. Each pass has $N_t/N_p$ tubes side by side, which share the flow. $A_c$ is the flow area of one tube, $\pi\thinspace D^{2}/4$ for a round one. More passes for the same tubes mean a higher velocity: a better convection coefficient, and a pressure drop that rises with about the cube of the number of passes.
+> where $V$ is the mean velocity in the tubes; $\dot{m}$ is the mass flow rate of the stream; $N_{p}$ is the number of passes; $\rho$ is the fluid density; $N_{t}$ is the number of tubes, all passes together; and $A_{c}$ is the flow area of one tube. Each pass has $N_t/N_p$ tubes side by side, which share the flow. A round tube's flow area is $\pi\thinspace D^{2}/4$. More passes for the same tubes mean a higher velocity: a better convection coefficient, and a pressure drop that rises with about the cube of the number of passes.
 >
 > $$
 > \begin{aligned}
@@ -702,7 +702,7 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \end{aligned}
 > $$
 >
-> where $f$ is the Darcy friction factor, $\epsilon$ is the roughness height, $D$ is the tube diameter, $Re_{D}$ is the Reynolds number, $\frac{ 1 }{ \sqrt{f} } = -2.0  \cdot  \mathrm{ log10 }\left( \frac{ \frac{ \epsilon }{ D } }{ 3.7 } + \frac{ 2.51 }{  \mathrm{Re}_ D  \cdot  \sqrt{f}  } \right)$ for $\mathrm{Re}_ D > \mathrm{Re}_ {cr}$, and $\mathrm{Re}_ {cr} = 2300$ (its default). Laminar, $f = 64/\mathrm{Re}_ D$, up to the critical Reynolds number $\mathrm{Re}_ {cr}$ (2300 unless given); Colebrook above, implicit in $f$ (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
+> where $f$ is the Darcy friction factor, $\epsilon$ is the roughness height, $D$ is the tube diameter, $Re_{D}$ is the Reynolds number, $\mathrm{Re}_ {cr} = 2300$ (its default), and $\frac{ 1 }{ \sqrt{f} } = -2.0  \cdot  \mathrm{ log10 }\left( \frac{ \frac{ \epsilon }{ D } }{ 3.7 } + \frac{ 2.51 }{  \mathrm{Re}_ D  \cdot  \sqrt{f}  } \right)$ for $\mathrm{Re}_ D > \mathrm{Re}_ {cr}$. Laminar, $f = 64/\mathrm{Re}_ D$, up to the critical Reynolds number $\mathrm{Re}_ {cr}$ (2300 unless given); Colebrook above, implicit in $f$ (kiloJoule solves it numerically). Haaland is an explicit approximation within about 2 %.
 >
 > Pressure drop through the tubes of a multipass exchanger (Moody, 1944):
 >
@@ -714,7 +714,7 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \end{aligned}
 > $$
 >
-> where $\Delta{}p$ is the pressure drop, $L$ is the length of one pass, $D$ is the tube diameter (hydraulic diameter), and $K_{p}$ is the sum of the loss coefficients of one pass. The Darcy-Weisbach equation for the $N_p$ passes in series, each of length $L$, with each pass's fittings as a loss coefficient $K_p$ on the velocity in the tubes. $V$ is the velocity in the tubes (`tube_pass_velocity`) and $D$ their diameter (the hydraulic diameter for channels that are not round).
+> where $\Delta{}p$ is the pressure drop, $L$ is the length of one pass, $D$ is the tube diameter (hydraulic diameter), and $K_{p}$ is the sum of the loss coefficients of one pass. The Darcy-Weisbach equation for the $N_p$ passes in series, each of length $L$, with each pass's fittings as a loss coefficient $K_p$ on the velocity in the tubes. $V$ is from `tube_pass_velocity`. For channels that are not round, $D$ is the hydraulic diameter.
 >
 > $$
 > \begin{aligned}
@@ -734,7 +734,7 @@ tubes.solve(m_dot=Quantity(6, 'kg/s'), rho=rho, mu=mu, efficiency=0.7)
 > \end{aligned}
 > $$
 >
-> where $\dot{V}$ is the volume flow rate. $\dot{V}$ is the volume flow rate, $\dot{m}/\rho$. Divide by the pump's efficiency for the shaft power.
+> where $\dot{V}$ is the volume flow rate. $\dot{V} = \dot{m}/\rho$. Divide by the pump's efficiency for the shaft power.
 >
 > $$
 > \begin{aligned}
@@ -1234,7 +1234,7 @@ cooler.solve(UA=UA, KA=KA)
 > \end{aligned}
 > $$
 >
-> where $U$ is the overall heat transfer coefficient, $d_{i}$ is the tube inner diameter, $h_{i}$ is the inner surface convection coefficient, $k_{t}$ is the tube wall thermal conductivity, $h_{w}$ is the outer surface convection coefficient, and ${{R}'}'_ {f,i} = 0\ \mathrm{K \cdot m^{2}/W}$ and ${{R}'}'_ {f,o} = 0\ \mathrm{K \cdot m^{2}/W}$ (their defaults). From $1/\mathrm{UA} = 1/(h_{i}\thinspace A_{i}) + R''_ {f,i}/A_{i} + \ln(D_{o}/D_{i})/(2\thinspace\pi\thinspace k\thinspace L) + R''_ {f,o}/A_{o} + 1/(h_{o}\thinspace A_{o})$, divided by $A_{o} = \pi\thinspace D_{o}\thinspace L$ or $A_{i} = \pi\thinspace D_{i}\thinspace L$, so the length cancels. $U_{o}\thinspace A_{o} = U_{i}\thinspace A_{i}$.
+> where $U$ is the overall heat transfer coefficient, $d_{i}$ is the tube inner diameter, $h_{i}$ is the inner surface convection coefficient, $k_{t}$ is the tube wall thermal conductivity, $h_{w}$ is the outer surface convection coefficient, ${{R}'}'_ {f,i} = 0\ \mathrm{K \cdot m^{2}/W}$ (its default), and ${{R}'}'_ {f,o} = 0\ \mathrm{K \cdot m^{2}/W}$ (its default). From $1/\mathrm{UA} = 1/(h_{i}\thinspace A_{i}) + R''_ {f,i}/A_{i} + \ln(D_{o}/D_{i})/(2\thinspace\pi\thinspace k\thinspace L) + R''_ {f,o}/A_{o} + 1/(h_{o}\thinspace A_{o})$, divided by $A_{o} = \pi\thinspace D_{o}\thinspace L$ or $A_{i} = \pi\thinspace D_{i}\thinspace L$, so the length cancels. $U_{o}\thinspace A_{o} = U_{i}\thinspace A_{i}$.
 >
 > $$
 > \begin{aligned}
@@ -1270,7 +1270,7 @@ cooler.solve(UA=UA, KA=KA)
 > \end{aligned}
 > $$
 >
-> where $Ka$ is the mass transfer coefficient times the air-water surface per volume; $Re_{a}$ is the Reynolds number of the air, on the tube diameter and the velocity through the narrowest section; and $Re_{w}$ is the Reynolds number of the water film, $4\thinspace\Gamma/\mu_{w}$. A dimensional fit: $K a$ in $\mathrm{kg/m^{3}\thinspace s}$ with $d_o$ in $m$. $\mathrm{Re}_ a$ is the air's Reynolds number on the tube's outer diameter and its velocity through the narrowest section between tubes, and $\mathrm{Re}_ w = 4\thinspace\Gamma/\mu_{w}$ the water film's, with $\Gamma$ the flow of water down one side of a tube per length. Times the volume of the bank it is $K\thinspace A$, the conductance for `enthalpy_potential_heat_flux`.
+> where $Ka$ is the mass transfer coefficient times the air-water surface per volume; $Re_{a}$ is the Reynolds number of the air, on the tube diameter and the velocity through the narrowest section; and $Re_{w}$ is the Reynolds number of the water film, $4\thinspace\Gamma/\mu_{w}$. A dimensional fit: $K a$ in $\mathrm{kg/m^{3}\thinspace s}$ with $d_o$ in $m$. $\mathrm{Re}_ w = 4\thinspace\Gamma/\mu_{w}$, with $\Gamma$ the flow of water down one side of a tube per length. Times the volume of the bank it is $K\thinspace A$, the conductance for `enthalpy_potential_heat_flux`.
 >
 > $$
 > \begin{aligned}

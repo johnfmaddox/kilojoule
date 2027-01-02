@@ -197,7 +197,7 @@ Wdot_2 = r_W*Wdot_1
 > \end{aligned}
 > $$
 >
-> where $r_{W}$ is the new value over old: of the flow rate, the head or the power; and $D_2/D_1 = 1$ and $\rho_2/\rho_1 = 1$ (their defaults). From the machine's dimensionless groups: flow coefficient $\dot{V}/(N\thinspace D^{3})$, head coefficient $g\thinspace h/(N\thinspace D)^{2}$ and power coefficient $P/(\rho\thinspace N^{3}\thinspace D^{5})$ stay the same at corresponding points. Slowing a pump by 20% cuts its power nearly in half.
+> where $r_{W}$ is the new value over old: of the flow rate, the head or the power; $D_2/D_1 = 1$ (its default); and $\rho_2/\rho_1 = 1$ (its default). From the machine's dimensionless groups: flow coefficient $\dot{V}/(N\thinspace D^{3})$, head coefficient $g\thinspace h/(N\thinspace D)^{2}$ and power coefficient $P/(\rho\thinspace N^{3}\thinspace D^{5})$ stay the same at corresponding points. Slowing a pump by 20% cuts its power nearly in half.
 >
 > $$
 > \begin{aligned}
