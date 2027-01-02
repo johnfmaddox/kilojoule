@@ -160,7 +160,7 @@ walls                2           – 433.5 ± 6.3                  0 (2.00 ± 0.
 - **How it's found.** The enclosure is solved again with each uncertain value raised and lowered by its uncertainty, and half the difference is that value's part in each result. `unsure.q['heater'].uncertainty_budget()` lists the parts.
 - **The view factors it fills in** follow the ones you gave, by reciprocity and summation, and so does their uncertainty. If you give a factor that the ones before it already fix, it follows from them too: a surface's view factors can't each change alone and still add to 1.
 - **The same material twice.** Two surfaces given one emissivity, the same variable, change together. Two values typed or given separately change independently, as above.
-- **Polygons.** `view_factor`, `rectangle` and `area` carry the uncertainty of corners given with units. A view factor is then a dimensionless quantity. Its uncertainty takes two more integrations for each uncertain value, which `%%kilojoule --uncertainty quick` leaves out.
+- **Polygons.** `view_factor`, `rectangle` and `area` carry the uncertainty of corners given with units. A view factor is then a dimensionless quantity. Where the corners have uncertainties of their own, one of them can move out of the polygon's plane by its uncertainty, and the polygon is then taken as flat triangles between its corners. The uncertainty takes two more integrations for each uncertain value, which `%%kilojoule --uncertainty quick` leaves out.
 
 What the ± leaves out is the model's: surfaces that aren't gray, diffuse or at one temperature.
 

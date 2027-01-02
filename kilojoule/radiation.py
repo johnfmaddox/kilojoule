@@ -682,16 +682,17 @@ def view_factor(i: Sequence | Quantity, j: Sequence | Quantity) -> Quantity | fl
     _sources.record_software("NumPy", "view factors")
     _sources.record_software("SciPy", "view factors")
     if _uncertainty.tracking() and _uncertainty.slow() and _uncertainty.tracked_in(i, j):
-        return _tools.followed(_polygons_factor, {"i": i, "j": j}, what="a view factor")
+        # a corner moved by its uncertainty can take its polygon a little out of its plane
+        return _tools.followed(lambda moved: _polygons_factor(moved, bent=True), {"i": i, "j": j}, what="a view factor")
     return F
 
 
-def _polygons_factor(polygons):
+def _polygons_factor(polygons, bent=False):
     points_i, units_i = _corners(polygons["i"], "i")
     points_j, units_j = _corners(polygons["j"], "j")
     if (units_i is None) != (units_j is None):
         raise TypeError("give both polygons' corners with units, or neither's")
-    F, _, _ = _view_factors.polygons(points_i, points_j)
+    F, _, _ = _view_factors.polygons(points_i, points_j, bent)
     return F if units_i is None else Quantity(F, "")
 
 

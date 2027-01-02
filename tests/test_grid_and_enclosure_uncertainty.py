@@ -287,3 +287,22 @@ def test_a_polygon_with_each_corner_uncertain_has_an_area():
     found = kj.radiation.area([[at(0), at(0), at(0)], [at(4), at(0), at(0)], [at(4), at(3), at(0)], [at(0), at(3), at(0)]])
     # each of the eight coordinates in the plane moves the area by half the side it's across from
     assert found.magnitude == pytest.approx(12) and size(found) == pytest.approx(0.01*(4*1.5**2 + 4*2**2)**0.5, rel=1e-3)
+
+
+def test_a_view_factor_has_the_uncertainty_of_every_coordinate():
+    def at(x, y, z, of=()):
+        return [given(v, "m", 0.01) if i in of else exact(v, "m") for i, v in enumerate((x, y, z))]
+
+    def outline(z, of):
+        return [at(0, 0, z, of), at(4, 0, z, of), at(4, 3, z, of), at(0, 3, z, of)]
+
+    floor = outline(0, ())
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        across, out = (view_factor(floor, outline(2, of)) for of in ((0, 1), (2,)))
+        every = view_factor(floor, outline(2, (0, 1, 2)))
+    # by symmetry, each corner gives a quarter of what moving the whole ceiling up does
+    closed = kj.formulas.view_factor_3d(geometry="aligned parallel rectangles", X=exact(4, "m"), Y=exact(3, "m"),
+                                        L=given(2, "m", 0.01))
+    assert size(out) == pytest.approx(size(closed)/2, rel=1e-3)
+    assert size(every) == pytest.approx(math.hypot(size(across), size(out)), rel=1e-6)

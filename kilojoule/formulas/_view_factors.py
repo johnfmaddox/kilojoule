@@ -318,15 +318,88 @@ def _edge_pair(edge_i, edge_j):
     return value
 
 
-def polygons(vertices_i: np.ndarray, vertices_j: np.ndarray) -> tuple[float, float, float]:
+def _triangles(points, normal):
+    """A polygon whose corners aren't quite in one plane, as flat triangles
+    that go around the way it does. Of all the ways to cut it, seen along
+    `normal`, this is the one whose thinnest triangle is the least thin."""
+    u = np.cross(normal, np.eye(3)[np.argmin(np.abs(normal))])
+    flat = points @ np.column_stack([u, np.cross(normal, u)])
+    n = len(points)
+    # the best cuts of the corners from a to b, from those of fewer corners: how thin its thinnest triangle is, and
+    # the corner that makes a triangle with a and b
+    best, corner = np.full((n, n), np.inf), np.zeros((n, n), dtype=int)
+    for span in range(2, n):
+        for a in range(n - span):
+            b = a + span
+            middle = np.arange(a + 1, b)
+            one, other = flat[middle] - flat[a], flat[b] - flat[a]
+            longest = np.maximum((one**2).sum(axis=1), np.maximum(other @ other, ((other - one)**2).sum(axis=1)))
+            # positive where the triangle goes around as the polygon does; cuts all of whose triangles do fill it once
+            shape = (one[:, 0]*other[1] - one[:, 1]*other[0])/np.where(longest > 0, longest, 1.0)
+            worst = np.minimum(shape, np.minimum(best[a, middle], best[middle, b]))
+            corner[a, b], best[a, b] = middle[np.argmax(worst)], worst.max()
+    if best[0, n - 1] <= 0:
+        raise ValueError("a polygon's sides cross")
+    found, left = [], [(0, n - 1)]
+    while left:
+        a, b = left.pop()
+        if b - a > 1:
+            c = corner[a, b]
+            found.append(points[[a, c, b]])
+            left += [(a, c), (c, b)]
+    return found
+
+
+def _exchange(piece_i, piece_j, normals, areas):
+    """The view factor between two flat pieces times the area of the
+    first and 2 pi, each facing along its normal; `areas` are those of the
+    polygons they're of"""
+    P, centers = (piece_i, piece_j), (piece_i.mean(axis=0), piece_j.mean(axis=0))
+    seen = [_clip(P[k], centers[1 - k], normals[1 - k]) for k in (0, 1)]
+    if any(len(s) < 3 or np.linalg.norm(_newell(s - s.mean(axis=0))) <= FLATNESS*areas[k]
+           for k, s in enumerate(seen)):
+        return 0.0
+    # each contour counterclockwise about its own normal
+    for k in (0, 1):
+        if _newell(seen[k] - seen[k].mean(axis=0)) @ normals[k] < 0:
+            seen[k] = seen[k][::-1]
+    return _contours(*seen)
+
+
+def _contours(contour_i, contour_j):
+    """The double integral of ln r over two closed contours"""
+    total = 0.0
+    for edge_i in _edges(contour_i):
+        for edge_j in _edges(contour_j):
+            cosine = float(edge_i[1] @ edge_j[1])
+            if abs(cosine) > 1e-14:
+                total += cosine*_edge_pair(edge_i, edge_j)
+    return total
+
+
+def _all_in_front(points, pieces):
+    """Whether no corner is behind the plane of any of `pieces`, each with
+    its normal"""
+    return all(((points - piece.mean(axis=0)) @ normal).min() >= -FLATNESS*np.abs(points - piece.mean(axis=0)).max()
+               for piece, normal in pieces)
+
+
+def polygons(vertices_i: np.ndarray, vertices_j: np.ndarray, bent: bool = False) -> tuple[float, float, float]:
     """View factor from one flat polygon to another with nothing between
     them, each given by its corners in order (rows of x, y, z in the same
     units). Each faces the side the other's center is on; a part of either
     that's behind the other's plane sees nothing and is left out, though
     the factor is still per unit of the whole of polygon i. Returns
-    ``(F_ij, A_i, A_j)``."""
+    ``(F_ij, A_i, A_j)``.
+
+    With `bent`, a polygon's corners may be a little out of one plane, as
+    when one of them is moved by its uncertainty. The polygon is then the
+    surface of flat triangles between its corners. Which triangles makes no
+    difference to first order: the radiation between two surfaces that see
+    all of each other depends only on their edges.
+    """
     P = [np.asarray(v, dtype=float).reshape(-1, 3) for v in (vertices_i, vertices_j)]
-    areas, normals, centers = [], [], []
+    areas, normals, centers, flat = [], [], [], []
     for points, which in zip(P, "ij"):
         if len(points) < 3:
             raise ValueError(f"polygon {which} needs at least three corners")
@@ -336,9 +409,11 @@ def polygons(vertices_i: np.ndarray, vertices_j: np.ndarray) -> tuple[float, flo
             raise ValueError(f"polygon {which} has no area: its corners are in a line")
         normal = vector/area
         size = np.abs(points - points.mean(axis=0)).max()
-        if np.abs((points - points.mean(axis=0)) @ normal).max() > 1e-6*size:
+        flat.append(np.abs((points - points.mean(axis=0)) @ normal).max() <= 1e-6*size)
+        if not flat[-1] and not bent:
             raise ValueError(f"polygon {which} isn't flat: its corners aren't in one plane")
         areas.append(area), normals.append(normal), centers.append(points.mean(axis=0))
+    around = list(normals)  # the normals the corners go counterclockwise about
     # each faces the other's center
     for k in (0, 1):
         toward = float((centers[1 - k] - centers[k]) @ normals[k])
@@ -346,19 +421,21 @@ def polygons(vertices_i: np.ndarray, vertices_j: np.ndarray) -> tuple[float, flo
             toward = float(((P[1 - k] - centers[k]) @ normals[k]).sum())
         if toward < 0:
             normals[k] = -normals[k]
-    seen = [_clip(P[k], centers[1 - k], normals[1 - k]) for k in (0, 1)]
-    if any(len(s) < 3 or np.linalg.norm(_newell(s - s.mean(axis=0))) <= FLATNESS*areas[k]
-           for k, s in enumerate(seen)):
-        return 0.0, areas[0], areas[1]
-    # each contour counterclockwise about its own normal
-    for k in (0, 1):
-        if _newell(seen[k] - seen[k].mean(axis=0)) @ normals[k] < 0:
-            seen[k] = seen[k][::-1]
-    total = 0.0
-    for edge_i in _edges(seen[0]):
-        for edge_j in _edges(seen[1]):
-            cosine = float(edge_i[1] @ edge_j[1])
-            if abs(cosine) > 1e-14:
-                total += cosine*_edge_pair(edge_i, edge_j)
+    if all(flat):
+        total = _exchange(*P, normals, areas)
+    else:
+        pieces = []
+        for k in (0, 1):
+            if flat[k]:
+                pieces.append([(P[k], normals[k])])
+                continue
+            sign = 1.0 if normals[k] is around[k] else -1.0
+            found = [(triangle, _newell(triangle - triangle.mean(axis=0))) for triangle in _triangles(P[k], around[k])]
+            pieces.append([(triangle, sign*vector/np.linalg.norm(vector)) for triangle, vector in found])
+        if all(_all_in_front(P[k], pieces[1 - k]) for k in (0, 1)):
+            # each sees all of the other, so the edges between the triangles cancel
+            total = _contours(*(P[k] if normals[k] is around[k] else P[k][::-1] for k in (0, 1)))
+        else:
+            total = sum(_exchange(one, other, (n_i, n_j), areas) for one, n_i in pieces[0] for other, n_j in pieces[1])
     F = total/(2*np.pi*areas[0])
     return float(min(max(F, 0.0), 1.0)), areas[0], areas[1]

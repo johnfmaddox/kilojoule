@@ -129,6 +129,55 @@ def test_polygons_refuse_what_they_cannot_take():
         view_factor(Quantity(np.array(square), "kg"), Quantity(np.array(square) + [0, 0, 1], "kg"))
 
 
+def _moved(points, corner, axis, distance):
+    points = np.array(points, dtype=float)
+    points[corner, axis] += distance
+    return points
+
+
+def _integrated(triangles_i, triangles_j):
+    """A F by integration over the areas of triangles that see all of each other"""
+    nodes, weights = np.polynomial.legendre.leggauss(14)
+    s, r = (grid.ravel() for grid in np.meshgrid((nodes + 1)/2, (nodes + 1)/2, indexing="ij"))
+    weight = np.outer(weights, weights).ravel()/4*(1 - s)
+    total = 0.0
+    for a, b, c in triangles_i:
+        x, n_x = a + np.outer(s, b - a) + np.outer(r*(1 - s), c - a), np.cross(b - a, c - a)
+        for d, e, f in triangles_j:
+            y, n_y = d + np.outer(s, e - d) + np.outer(r*(1 - s), f - d), np.cross(e - d, f - d)
+            line = y[None] - x[:, None]
+            kernel = (line @ n_x)*-(line @ n_y)/(line**2).sum(axis=-1)**2/math.pi
+            total += weight @ kernel @ weight
+    return total
+
+
+@pytest.mark.parametrize("corner", range(4))
+def test_a_slightly_bent_polygon_is_the_triangles_between_its_corners(corner):
+    floor = np.array([(0, 0, 0), (4, 0, 0), (4, 3, 0), (0, 3, 0)], dtype=float)
+    bent = _moved(floor + [0.5, 0, 2], corner, 2, 0.05)
+    F, A, _ = _view_factors.polygons(floor, bent, bent=True)
+    down = bent[::-1]
+    assert A*F == pytest.approx(_integrated([floor[:3], floor[[0, 2, 3]]], [down[:3], down[[0, 2, 3]]]), rel=1e-9)
+    with pytest.raises(ValueError, match="polygon j isn't flat"):
+        _view_factors.polygons(floor, bent)
+
+
+@pytest.mark.parametrize("other, axis", [
+    ([(0, 0, 2), (4, 0, 2), (4, 3, 2), (0, 3, 2)], 2),
+    ([(0, 3.5, -1), (4, 3.5, -1), (4, 3.5, 2), (0, 3.5, 2)], 1),                            # partly below the floor
+    ([(0, 0, 2), (4, 0, 2), (4, 1, 2), (1, 1, 2), (1, 3, 2), (0, 3, 2)], 2),                # an L
+    ([(0, 0, 2), (2, 0, 2), (4, 0, 2), (4, 3, 2), (2, 3, 2), (0, 3, 2)], 2),                # corners along two sides
+], ids=["parallel", "partly behind", "concave", "corners along a side"])
+def test_moving_the_corners_one_at_a_time_adds_up_to_moving_the_polygon(other, axis):
+    floor, step = [(0, 0, 0), (4, 0, 0), (4, 3, 0), (0, 3, 0)], 0.02
+
+    def change(corners):
+        up, down = (_view_factors.polygons(floor, _moved(other, corners, axis, d), bent=True)[0] for d in (step, -step))
+        return up - down
+
+    assert sum(change(corner) for corner in range(len(other))) == pytest.approx(change(slice(None)), rel=2e-4)
+
+
 # ------------------------------------------------------------ rectangles
 
 @pytest.mark.parametrize("given", [
