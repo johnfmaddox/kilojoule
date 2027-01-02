@@ -1,0 +1,41 @@
+schema = 1
+name = "Onset of nucleate boiling of water in a flow (Bergles-Rohsenow)"
+aliases = ["ONB", "boiling incipience", "incipient boiling heat flux", "Bergles and Rohsenow", "onset of subcooled boiling"]
+kind = "correlation"
+description = "Heat flux at which the first bubbles grow on the wall of a channel with water in it, from the superheat of the wall and the pressure"
+equation = "q_onb = q_0*(p/p_0)**1.156*(1.8*Delta_T/T_0)**(2.16/(p/p_0)**0.0234)"
+output = "q_onb"
+note = "A fit to the same model as onset_of_nucleate_boiling, for a bubble that is half a sphere and with water's properties built in, so it needs only the pressure. Research reactors use it as an operating limit: below it their cooling water doesn't boil."
+instructions = "The superheat is usually what's sought: solve it together with convection to the liquid, q_onb = h*(T_w - T_m), with h for the liquid alone. The surface has to have cavities of the right size that hold vapor, as a machined or drawn metal has. An oxidized surface, which water wets better, started to boil at 18 to 40 % more heat flux (Forrest et al.). The constants are the originals, in British units, converted: 1082 and 1083 are both in print."
+assumptions = ["water", "cavities of every size, holding some vapor", "no dissolved gas"]
+range = ["1 <= p <= 138"]
+references = [{ key = "BerglesRohsenow1964" }, { key = "Han2024", where = "Eq. (20)" }, { key = "Forrest2016", where = "Eq. (10)" }]
+see_also = ["onset_of_nucleate_boiling", "active_cavity_radius", "cavity_superheat", "chen_flow_boiling"]
+
+[applies_to]
+phase = "flow boiling"
+
+[constants]
+q_0 = "1082 W/m^2"
+p_0 = "1 bar"
+T_0 = "1 K"
+
+[symbols]
+q_onb = { quantity = "heat flux at the onset of nucleate boiling", units = "W/m^2", latex = "q''_{\\mathrm{ONB}}", positive = true }
+p = { quantity = "pressure of the water", units = "bar", positive = true }
+Delta_T = { quantity = "superheat of the wall, T_w - T_sat", units = "K", latex = '\Delta T', positive = true }
+
+[[examples]]
+given = { p = "1.01325 bar", Delta_T = "5 K" }
+expect = { q_onb = 126289 }
+
+[[uncertainty]]
+within = 25
+source = "Forrest2016"
+where = "p. 45"
+note = "For water at 1.3 bar in a narrow channel with an aluminum wall, with the wall's temperature from the coefficient of the liquid alone"
+
+[[figures]]
+file = "figures/nucleation_cavity.svg"
+caption = "A bubble of radius r_b growing from a cavity whose mouth has radius r_c, in a superheated layer of thickness delta on a heated wall"
+credit = "Drawn for kiloJoule, MIT license"

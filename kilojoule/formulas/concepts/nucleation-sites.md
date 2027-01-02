@@ -3,6 +3,7 @@ title: Nucleation sites and cavities
 summary: The small pits in a surface where bubbles begin when a liquid boils. A site works as long as it holds some vapor. A reentrant cavity, narrower at its mouth than inside, keeps its vapor even under a liquid that wets the surface well.
 group: Phase change
 terms: [nucleation site, nucleation sites, active site, reentrant cavity, reentrant cavities, re-entrant cavity, onset of nucleate boiling, boiling incipience, incipience superheat, temperature overshoot in boiling, boiling hysteresis]
+formulas: [heat_transfer.cavity_superheat, heat_transfer.active_cavity_radius, heat_transfer.onset_of_nucleate_boiling]
 builds_on: [nucleation, surface-tension, boiling-curve, boundary-layer]
 ---
 
@@ -49,9 +50,9 @@ The equation above says that a larger mouth is always better. In a real liquid t
 
 ![Which cavities are active under a layer of warm water 50 micrometers thick on a wall 5 K above the boiling point: the liquid's superheat falls in a straight line away from the wall, the superheat a bubble needs falls with its radius, and between the two places where they cross, about 8 and 42 micrometers, the liquid at the bubble's top is warm enough](figures/active_cavity_sizes.svg)
 
-Between the two limits are the active sizes. This is Hsu's model, drawn here with the bubble as tall as its radius. Too small a cavity needs more superheat than the liquid has anywhere, and too large a one reaches out of the warm layer.
+Between the two limits are the [active sizes](../heat_transfer/active_cavity_radius.toml). This is Hsu's model, drawn here with the bubble as tall as its radius. Too small a cavity needs more superheat than the liquid has anywhere, and too large a one reaches out of the warm layer.
 
-On a wall that is hardly superheated, the two curves don't meet, and nothing boils. Where they first touch is the onset of nucleate boiling, also called boiling incipience: the foot of the nucleate part of the [boiling curve](boiling-curve.md). As the wall gets hotter the range widens and more sites join in. That is much of the reason the heat flux climbs so steeply there.
+On a wall that is hardly superheated, the two curves don't meet, and nothing boils. Where they first touch is the [onset of nucleate boiling](../heat_transfer/onset_of_nucleate_boiling.toml), also called boiling incipience: the foot of the nucleate part of the [boiling curve](boiling-curve.md). As the wall gets hotter the range widens and more sites join in. That is much of the reason the heat flux climbs so steeply there.
 
 ## Flooded sites: the temperature overshoots
 

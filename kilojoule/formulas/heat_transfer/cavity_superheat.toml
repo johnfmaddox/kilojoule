@@ -1,0 +1,33 @@
+schema = 1
+name = "Superheat that a cavity needs to boil"
+aliases = ["nucleation superheat", "bubble superheat", "incipience superheat", "critical bubble radius", "nucleation site"]
+kind = "model"
+description = "How far above the saturation temperature a liquid must be for a bubble to grow out of a small cavity in a surface"
+equation = "Delta_T = 2*sigma*T_sat/(rho_v*h_fg*r_c)"
+output = "Delta_T"
+note = "Surface tension squeezes the vapor in a bubble to a pressure 2*sigma/r above the liquid's (the Young-Laplace equation), and the saturation temperature at that pressure is higher, by the slope of the Clapeyron equation. The bubble is smallest as half a sphere on the cavity's mouth, so r_c is the radius that counts. With r_c the radius of any other bubble it's the superheat that keeps that bubble from collapsing."
+instructions = "Properties at T_sat. It takes the saturation curve as a straight line, and is high where the superheat is large: for water at 1 atm, 5 % high for a radius of 10 micrometers and 40 % high for 1 micrometer. small_cavity_superheat follows the curve. The liquid has to be this hot at the top of the bubble, not only at the wall: for that see onset_of_nucleate_boiling."
+assumptions = ["vapor much less dense than the liquid", "a cavity that holds some vapor", "a liquid that wets the surface: a contact angle of 90° or less", "no dissolved gas in the bubble"]
+references = [{ key = "Attinger2014" }, { key = "Forrest2016", where = "Eq. (6)" }]
+see_also = ["small_cavity_superheat", "active_cavity_radius", "onset_of_nucleate_boiling", "rohsenow_nucleate_boiling"]
+
+[applies_to]
+phase = ["pool boiling", "flow boiling"]
+
+[symbols]
+Delta_T = { quantity = "superheat of the liquid, T - T_sat", units = "K", latex = '\Delta T', positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+T_sat = { quantity = "saturation temperature", units = "K", latex = 'T_{\mathrm{sat}}', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+r_c = { quantity = "radius of the cavity's mouth", units = "m", latex = 'r_c', positive = true }
+
+[[examples]]
+given = { sigma = "58.92 mN/m", T_sat = "373.12 K", rho_v = "0.5976 kg/m^3", h_fg = "2256.5 kJ/kg", r_c = "10 um" }
+expect = { Delta_T = 3.26058 }
+
+[[figures]]
+file = "figures/nucleation_cavity.svg"
+symbols = ["r_c"]
+caption = "A bubble of radius r_b growing from a cavity whose mouth has radius r_c, in a superheated layer of thickness delta on a heated wall"
+credit = "Drawn for kiloJoule, MIT license"

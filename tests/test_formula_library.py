@@ -9,6 +9,7 @@ import re
 import warnings
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 import kilojoule.formulas as F
@@ -106,6 +107,62 @@ def test_film_condensation_forms_nearly_meet():
         below = _value(p_form, "hbar_L", P=limit, **given)
         above = _value(p_form, "hbar_L", P=limit * (1 + 1e-9), **given)
         assert below == pytest.approx(above, rel=0.02), limit
+
+
+#: water at 1 atm, for the formulas on where boiling starts
+BOILING_WATER = dict(sigma="58.92 mN/m", T_sat="373.12 K", rho_v="0.5976 kg/m^3", h_fg="2256.5 kJ/kg")
+
+
+@pytest.mark.parametrize("radius", [5e-7, 1e-6, 1e-5])
+def test_a_cavitys_superheat_follows_the_saturation_curve(radius):
+    from CoolProp.CoolProp import PropsSI
+
+    sigma, T_sat = 0.05892, PropsSI("T", "P", 101325.0, "Q", 1, "Water")
+    real = PropsSI("T", "P", 101325.0 + 2*sigma/radius, "Q", 1, "Water") - T_sat
+    small = {name: BOILING_WATER[name] for name in ("sigma", "T_sat", "h_fg")}
+    assert _value(F.heat_transfer.small_cavity_superheat, "Delta_T", r_c=f"{radius} m", R="461.52 J/kg/K", p="1 atm",
+                  **small) == pytest.approx(real, rel=0.03)
+    straight = _value(F.heat_transfer.cavity_superheat, "Delta_T", r_c=f"{radius} m", **BOILING_WATER)
+    assert real < straight < (1.06 if radius > 5e-6 else 2)*real   # a straight line is high, and least for a large cavity
+
+
+def test_the_active_cavities_match_hsus_own_form():
+    # with the whole boundary layer's thickness and the subcooling, and the bubble 1.6 of its radii tall
+    layer, wall, subcooling = 80e-6, 12.0, 10.0
+    sigma, T_sat, rho_v, h_fg = 0.05892, 373.12, 0.5976, 2256.5e3
+    root = math.sqrt(1 - 12.8*sigma*T_sat*(wall + subcooling)/(rho_v*h_fg*layer*wall**2))
+    for limit, sign in (("smallest", -1), ("largest", 1)):
+        r_c = _value(F.heat_transfer.active_cavity_radius, "r_c", delta=f"{layer*wall/(wall + subcooling)} m",
+                     Delta_T=f"{wall} K", theta=f"{math.acos(0.6)} rad", limit=limit, **BOILING_WATER)
+        assert r_c == pytest.approx(layer/4*wall/(wall + subcooling)*(1 + sign*root), rel=1e-9)
+
+
+@pytest.mark.parametrize("theta", [40, 90])
+def test_boiling_starts_where_a_single_cavity_size_is_active(theta):
+    k_l, wall = 0.677, 5.0
+    q_onb = _value(F.heat_transfer.onset_of_nucleate_boiling, "q_onb", k_l=f"{k_l} W/m/K", Delta_T=f"{wall} K",
+                   theta=f"{theta} deg", **BOILING_WATER)
+    def active(q, limit):
+        return _value(F.heat_transfer.active_cavity_radius, "r_c", delta=f"{k_l*wall/q} m", Delta_T=f"{wall} K",
+                      theta=f"{theta} deg", limit=limit, **BOILING_WATER)
+    smallest, largest = (active(q_onb*(1 - 1e-9), limit) for limit in ("smallest", "largest"))
+    assert smallest == pytest.approx(largest, rel=1e-3)
+    # the one cavity: twice the radius that the superheat alone would do for, times sin(theta)
+    alone = 2*0.05892*373.12/(0.5976*2256.5e3*wall)
+    assert smallest == pytest.approx(2*alone*math.sin(math.radians(theta)), rel=1e-3)
+    # a little more heat and the layer is too thin for any
+    thin = {name: Quantity(value) for name, value in BOILING_WATER.items()}
+    thin |= dict(delta=Quantity(k_l*wall/q_onb/1.01, "m"), Delta_T=Quantity(wall, "K"), theta=Quantity(theta, "deg"))
+    with pytest.warns(F.FormulaRangeWarning), np.errstate(invalid="ignore"):
+        assert math.isnan(F.heat_transfer.active_cavity_radius(**thin, limit="smallest").magnitude)
+
+
+@pytest.mark.parametrize("superheat", [2, 5, 10])
+def test_the_two_criteria_for_the_onset_of_boiling_agree_for_water(superheat):
+    general = _value(F.heat_transfer.onset_of_nucleate_boiling, "q_onb", k_l="0.677 W/m/K", Delta_T=f"{superheat} K",
+                     **BOILING_WATER)
+    water = _value(F.heat_transfer.onset_of_nucleate_boiling_water, "q_onb", p="1 atm", Delta_T=f"{superheat} K")
+    assert general == pytest.approx(water, rel=0.2)
 
 
 #: n-pentane at its boiling point at 1 atm, as Berenson's report lists it

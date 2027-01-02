@@ -1,0 +1,34 @@
+schema = 1
+name = "Superheat that a small cavity needs at low pressure"
+aliases = ["nucleation superheat", "bubble superheat", "superheat of a small bubble"]
+kind = "model"
+description = "How far above the saturation temperature a liquid must be for a bubble to grow out of a very small cavity, where the superheat is large"
+equation = "Delta_T = T_sat/(1 - R*T_sat/h_fg*ln(1 + 2*sigma/(r_c*p))) - T_sat"
+output = "Delta_T"
+note = "As cavity_superheat, with the saturation curve followed by the Clausius-Clapeyron equation in place of a straight line. That matters where the vapor's pressure is well above the liquid's: for water at 1 atm and a radius of 1 micrometer it gives 23 K, close to the 22 K of water's real properties, where the straight line gives 33 K."
+instructions = "It takes the vapor as an ideal gas, so keep to a few bar for water: at 10 bar it's 8 % high and cavity_superheat is the better one. R is the vapor's own gas constant, the universal one over the molar mass."
+assumptions = ["vapor an ideal gas much less dense than the liquid", "constant latent heat", "a cavity that holds some vapor", "a liquid that wets the surface: a contact angle of 90° or less", "no dissolved gas in the bubble"]
+references = [{ key = "Forrest2016", where = "Eq. (5)" }]
+see_also = ["cavity_superheat", "active_cavity_radius", "onset_of_nucleate_boiling"]
+
+[applies_to]
+phase = ["pool boiling", "flow boiling"]
+
+[symbols]
+Delta_T = { quantity = "superheat of the liquid, T - T_sat", units = "K", latex = '\Delta T', positive = true }
+T_sat = { quantity = "saturation temperature", units = "K", latex = 'T_{\mathrm{sat}}', positive = true }
+R = { quantity = "gas constant of the vapor", units = "J/kg/K", positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+r_c = { quantity = "radius of the cavity's mouth", units = "m", latex = 'r_c', positive = true }
+p = { quantity = "pressure of the liquid", units = "Pa", positive = true }
+
+[[examples]]
+given = { T_sat = "373.12 K", R = "461.52 J/kg/K", h_fg = "2256.5 kJ/kg", sigma = "58.92 mN/m", r_c = "1 um", p = "101.325 kPa" }
+expect = { Delta_T = 23.3419 }
+
+[[figures]]
+file = "figures/nucleation_cavity.svg"
+symbols = ["r_c"]
+caption = "A bubble of radius r_b growing from a cavity whose mouth has radius r_c, in a superheated layer of thickness delta on a heated wall"
+credit = "Drawn for kiloJoule, MIT license"

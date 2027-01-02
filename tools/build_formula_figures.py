@@ -2925,6 +2925,47 @@ def film_boiling_plate(ax):
     sym(ax, (9.98, 3.15), "g", ha="left", size="small")
 
 
+@figure("heat_transfer", 11.2, 5.6)
+def nucleation_cavity(ax):
+    """A bubble of radius r_b growing from a cavity whose mouth has radius r_c, in a superheated layer of thickness delta on a heated wall"""
+    x0, x1, y0, c, rb, th, delta = 0.7, 6.3, 2.0, 3.5, 0.95, math.radians(62), 1.95
+    rc, yc = rb*math.sin(th), y0 + rb*math.cos(th)
+    box(ax, x0, y0, x1 - x0, 3.1)
+    poly(ax, [(x0, y0), (c - rc, y0), (c, y0 - 1.05), (c + rc, y0), (x1, y0), (x1, 0.75), (x0, 0.75)], fc=SOLID, z=2)
+    a = np.linspace(-math.pi/2 + th, 3*math.pi/2 - th, 120)
+    bubble = [(c + rb*math.cos(v), yc + rb*math.sin(v)) for v in a]
+    poly(ax, [(c, y0 - 1.05), *bubble], fc="white", z=2.5)
+    line(ax, *bubble, color=fs.INK2, lw=fs.LW["thin"])
+    line(ax, (x0, y0), (c - rc, y0), (c, y0 - 1.05), (c + rc, y0), (x1, y0))
+    # its two radii, and the angle that the liquid makes with the wall at its edge
+    point(ax, (c, yc), r=0.045)
+    b = math.radians(38)
+    vector(ax, (c, yc), (c + rb*math.cos(b), yc + rb*math.sin(b)), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, (c + 0.2, yc + 0.42), "r_b", size="small")
+    dim(ax, (c, y0), (c + rc, y0), -1.25, "r_c", label_pad=0.22)
+    edge = (c - rc, y0)
+    thin(ax, edge, (edge[0] - 1.0*math.cos(th), y0 + 1.0*math.sin(th)))
+    arc(ax, edge, 0.5, 180 - math.degrees(th), 180)
+    sym(ax, (edge[0] - 0.66, y0 + 0.36), r"\theta", size="small")
+    # the layer on the wall that is above the saturation temperature
+    dash(ax, (x0, y0 + delta), (10.4, y0 + delta))
+    dim(ax, (x0, y0), (x0, y0 + delta), 0.35, r"\delta", label_pad=0.24)
+    note(ax, (1.55, y0 + delta + 0.6), "liquid")
+    for xh in (1.5, 5.5):
+        heat(ax, (xh, 0.05), (xh, 0.68), width=0.1)
+    sym(ax, (5.95, 0.34), "q''", size="small")
+    # the liquid's temperature: a straight line from the wall's to saturation at the layer's edge
+    left, right = 7.3, 9.7
+    vector(ax, (left, y0), (left, y0 + 3.2), color=fs.INK2, lw=fs.LW["thin"])
+    vector(ax, (left, y0), (10.5, y0), color=fs.INK2, lw=fs.LW["thin"])
+    sym(ax, (10.72, y0), "T", size="small")
+    dash(ax, (left + 0.85, y0), (left + 0.85, y0 + delta))
+    line(ax, (right, y0), (left + 0.85, y0 + delta), (left + 0.45, y0 + 3.0), color=fs.SERIES[1], lw=fs.LW["data"])
+    sym(ax, (left + 0.78, y0 - 0.3), r"T_{sat}", ha="right", size="small")
+    sym(ax, (right + 0.08, y0 - 0.3), "T_w", ha="left", size="small")
+    dim(ax, (left + 0.85, y0), (right, y0), -0.72, r"\Delta T", label_pad=0.24)
+
+
 @figure("heat_transfer", 13.4, 4.8)
 def condensation_under_plate(ax):
     """Condensation under a cold plate: drops hang and fall from a level one, and ridges run down a tilted one"""

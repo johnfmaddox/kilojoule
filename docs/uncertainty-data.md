@@ -3229,7 +3229,7 @@ Seen at: <https://iifiir.org/en/fridoc/a-generalized-model-for-viscosity-and-the
 
 ## Correlations
 
-What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 228, 65 have a published figure, for 116 none was found, and 47 add none.
+What a [correlation](uncertainty.md#correlations) of the formula library adds to the uncertainty of what it gives. Of 229, 66 have a published figure, for 116 none was found, and 47 add none.
 
 **Used** is the interval that holds about 95 % of the data, worked out from what's **stated** ([how](uncertainty-theory.md#correlations)). **Source** is where the figure was read, which is often a textbook or a review and not the paper the correlation comes from.
 
@@ -3293,6 +3293,7 @@ What a [correlation](uncertainty.md#correlations) of the formula library adds to
 | Notter–Sleicher (`heat_transfer.notter_sleicher`) | `Pr >= 0.1` | ±10 % | within 10 % | Notter and Sleicher (1972) | The equation's deviation from the authors' calculation, which agrees with the measurements they compare it with |
 | Offset strip fin, Colburn factor (Manglik and Bergles) (`heat_transfer.offset_strip_fin_colburn`) | all of it | ±20 % | within 20 % | Manglik and Bergles (1995) |  |
 | Offset strip fin, friction factor (Manglik and Bergles) (`fluids.offset_strip_fin_friction`) | all of it | ±20 % | within 20 % | Manglik and Bergles (1995) |  |
+| Onset of nucleate boiling of water in a flow (Bergles-Rohsenow) (`heat_transfer.onset_of_nucleate_boiling_water`) | all of it | ±25 % | within 25 % | Forrest et al. (2016), p. 45 | For water at 1.3 bar in a narrow channel with an aluminum wall, with the wall's temperature from the coefficient of the liquid alone |
 | Petukhov friction factor (`fluids.petukhov_friction_factor`) | all of it | ±15 % | within 15 % | White (2016), Sec. 6.6 | Of the Moody chart as a whole, whose smooth-pipe line this is; for smooth pipes alone it's probably less |
 | Pipe diameter for a flow rate and head loss (Swamee–Jain) (`fluids.pipe_diameter_swamee_jain`) | all of it | ±3 % | within 3 % | White (2016), Sec. 6.6 | The Moody chart's 15 % in the friction factor, as a diameter, which goes as its fifth root |
 | Plate-fin heat sink, forced convection (Teertstra et al.) (`heat_transfer.teertstra_heat_sink`) | all of it | ±4.1 % | standard deviation 2.1 % | Teertstra et al. (1999), abstract |  |

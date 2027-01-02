@@ -166,7 +166,7 @@ hand or in results:
 
 **Formulas and properties**
 
-- A library of 921 formulas in heat transfer, fluid mechanics, solid
+- A library of 926 formulas in heat transfer, fluid mechanics, solid
   mechanics, dynamics, thermodynamics and mass transfer, each with its
   source and range, most with a figure (``kj.formulas``, docs/formulas.md).
 - The formulas' docs teach as well as list. Each topic's page opens with

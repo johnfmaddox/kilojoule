@@ -36,7 +36,7 @@ Bubbles leave from the crests of these waves, about a wavelength apart. For wate
 
 ## Where the bubbles start
 
-A surface at the saturation temperature doesn't boil. [Surface tension](../../concepts/surface-tension.md) squeezes a small bubble, and the liquid has to be superheated for the vapor in it to push back. The start of a bubble is called [nucleation](../../concepts/nucleation.md), and the smaller the bubble is when it starts, the more superheat it takes: about 3 K in water at 1 atm for a radius of 10 μm, and 22 K for 1 μm.
+A surface at the saturation temperature doesn't boil. [Surface tension](../../concepts/surface-tension.md) squeezes a small bubble, and the liquid has to be superheated for the vapor in it to push back. The start of a bubble is called [nucleation](../../concepts/nucleation.md), and the smaller the bubble is when it starts, the more superheat it takes: about 3 K in water at 1 atm for a radius of 10 μm, and 22 K for 1 μm ([cavity superheat](../cavity_superheat.toml)).
 
 On a real surface bubbles start at [nucleation sites](../../concepts/nucleation-sites.md), pits and scratches that still held a little vapor when the liquid covered them. The radius that counts is that of the pit's mouth.
 
@@ -70,6 +70,8 @@ Nearly all the heat crosses the thin film between the drops, so here too the coe
 
 | The situation | Start with | Also |
 |---|---|---|
+| The superheat at which a cavity in the surface starts to make bubbles | [Cavity superheat](../cavity_superheat.toml) | for a [very small cavity](../small_cavity_superheat.toml), and the [sizes that are active](../active_cavity_radius.toml) under a thin warm layer |
+| Where boiling starts in a channel | [Onset of nucleate boiling](../onset_of_nucleate_boiling.toml) | for water, [Bergles and Rohsenow](../onset_of_nucleate_boiling_water.toml) |
 | Nucleate pool boiling: the heat flux from the surface temperature | [Rohsenow](../rohsenow_nucleate_boiling.toml) with its [surface-fluid coefficient](../rohsenow_surface_fluid_coefficient.toml) | [Cooper](../cooper_pool_boiling.toml), for a pair Rohsenow has no coefficient for |
 | The most that nucleate boiling can carry | [Critical heat flux](../critical_heat_flux.toml) | on a [body of finite size](../critical_heat_flux_body.toml), on a [cylinder in cross flow](../lienhard_eichhorn.toml) |
 | Film pool boiling | [Film boiling on a cylinder or sphere](../film_boiling.toml) | [with radiation](../film_boiling_radiation.toml), and its lower limit, the [minimum heat flux](../minimum_heat_flux.toml) |

@@ -3,7 +3,7 @@ title: Nucleation
 summary: The start of a new phase, such as the first bubble of vapor in a liquid. Surface tension squeezes a small bubble so hard that the liquid has to be hotter than its boiling point before one can grow, and the smaller the bubble, the hotter.
 group: Phase change
 terms: [nucleation, homogeneous nucleation, heterogeneous nucleation, bubble nucleation, critical bubble radius]
-formulas: [fluids.young_laplace, thermo.clapeyron]
+formulas: [heat_transfer.cavity_superheat, heat_transfer.small_cavity_superheat, fluids.young_laplace, thermo.clapeyron]
 builds_on: [surface-tension, saturation-and-quality, latent-heat]
 ---
 
@@ -19,11 +19,11 @@ $$
 \Delta T \approx \frac{2 \sigma T_\mathrm{sat}}{\rho_v h_{fg} r}
 $$
 
-with $T_\mathrm{sat}$ in kelvins. It comes from two formulas: the [Young–Laplace equation](../fluids/young_laplace.toml) gives the pressure in the bubble, and the [Clapeyron equation](../thermo/clapeyron.toml) says how much hotter saturated vapor is at that pressure.
+with $T_\mathrm{sat}$ in kelvins. This is the [superheat a cavity needs](../heat_transfer/cavity_superheat.toml), with the radius of the cavity that the bubble grows from. It comes from two formulas: the [Young–Laplace equation](../fluids/young_laplace.toml) gives the pressure in the bubble, and the [Clapeyron equation](../thermo/clapeyron.toml) says how much hotter saturated vapor is at that pressure.
 
 ## The smaller the bubble, the hotter the liquid
 
-The superheat goes as one over the radius. In water at 1 atm, a bubble of 10 μm radius needs about 3 K, and one of 1 μm about 22 K. (The equation above takes the saturation curve as a straight line, and is a little high where the superheat is large: it gives 33 K for 1 μm. The chart follows the curve.) At a higher pressure the vapor is denser and a bubble needs less.
+The superheat goes as one over the radius. In water at 1 atm, a bubble of 10 μm radius needs about 3 K, and one of 1 μm about 22 K. (The equation above takes the saturation curve as a straight line, and is a little high where the superheat is large: it gives 33 K for 1 μm. The chart follows the curve, and so does the [formula for a small cavity](../heat_transfer/small_cavity_superheat.toml) at low pressure.) At a higher pressure the vapor is denser and a bubble needs less.
 
 ![The superheat that water needs to grow a bubble, against the radius of the cavity's mouth it grows from, at 1 and at 10 atm: at 1 atm about 22 K for 1 micrometer and 3 K for 10 micrometers, and far less at 10 atm](figures/cavity_superheat.svg)
 

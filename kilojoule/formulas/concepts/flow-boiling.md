@@ -4,7 +4,7 @@ summary: What happens along a heated tube as a liquid pumped through it boils, f
 group: Phase change
 terms: [flow boiling, forced convection boiling, subcooled boiling, saturated flow boiling, flow boiling regimes, dryout, departure from nucleate boiling, mist flow]
 applies_to: [phase=flow boiling]
-formulas: [heat_transfer.chen_flow_boiling, heat_transfer.kandlikar_flow_boiling, heat_transfer.kim_mudawar_dryout_quality]
+formulas: [heat_transfer.onset_of_nucleate_boiling, heat_transfer.onset_of_nucleate_boiling_water, heat_transfer.chen_flow_boiling, heat_transfer.kandlikar_flow_boiling, heat_transfer.kim_mudawar_dryout_quality]
 builds_on: [boiling-curve, nucleation-sites, two-phase-flow, saturation-and-quality, convection-coefficient]
 ---
 
@@ -31,7 +31,7 @@ This is a vertical tube with the same heat flux all along it. Liquid below its s
 | Drops in vapor | Mist flow: the film is gone, and the vapor carries the last liquid as drops | Convection to the vapor, helped a little by the drops |
 | Vapor | Vapor only | Convection to the vapor |
 
-The quality is zero where the liquid's mean temperature reaches saturation. Boiling starts before that, in subcooled boiling, because the liquid at the wall is hotter than the mean. Real tubes don't always go through every region: the sequence depends on the heat flux, the mass flux, the tube's diameter and the fluid.
+The quality is zero where the liquid's mean temperature reaches saturation. Boiling starts before that, in subcooled boiling, because the liquid at the wall is hotter than the mean. It starts where the heat flux and the wall's superheat reach the [onset of nucleate boiling](../heat_transfer/onset_of_nucleate_boiling.toml), for which water has [a correlation of its own](../heat_transfer/onset_of_nucleate_boiling_water.toml). Real tubes don't always go through every region: the sequence depends on the heat flux, the mass flux, the tube's diameter and the fluid.
 
 ## Why the coefficient climbs in annular flow
 
