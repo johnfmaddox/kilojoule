@@ -1,0 +1,32 @@
+schema = 1
+name = "Loss coefficient of a sudden contraction"
+aliases = ["abrupt contraction", "entrance loss", "vena contracta"]
+kind = "correlation"
+description = "Loss coefficient of an abrupt reduction of a pipe, on the velocity in the smaller pipe downstream"
+equation = "K_L = 0.42*(1 - (d/D)**2)"
+output = "K_L"
+note = "The flow contracts past the step and loses energy as it spreads again. From a large tank it is 0.42, close to the 0.5 usually quoted for a sharp-edged entrance."
+range = ["d/D <= 0.76"]
+references = [{ key = "White2016" }]
+see_also = ["minor_loss", "sudden_expansion_loss"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+K_L = { quantity = "loss coefficient, on the downstream velocity", latex = 'K_L' }
+d = { quantity = "diameter of the smaller pipe", units = "m", positive = true }
+D = { quantity = "diameter of the larger pipe", units = "m", positive = true }
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
+[[examples]]
+given = { d = "0.05 m", D = "0.1 m" }
+expect = { K_L = 0.315 }
+
+[[figures]]
+file = "figures/area_change.svg"
+symbols = ["d", "D"]
+caption = "A sudden expansion and a sudden contraction of a pipe"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,30 @@
+schema = 1
+name = "Heat pipe, effective length"
+aliases = ["effective length of a heat pipe"]
+kind = "definition"
+description = "Length over which the full flow of liquid and vapor is taken to travel in a heat pipe: the adiabatic section and half of the evaporator and of the condenser"
+equation = "L_eff = L_a + (L_e + L_c)/2"
+output = "L_eff"
+note = "The flow builds up along the evaporator and dies away along the condenser, so on average it travels half of each."
+assumptions = ["uniform heat flux along the evaporator and along the condenser"]
+references = [{ key = "Chi1971" }, { key = "VanParidon2024" }]
+see_also = ["heat_pipe_capillary_limit", "heat_pipe_merit_number"]
+
+examples = [
+  { given = { L_a = "0.1 m", L_e = "0.1 m", L_c = "0.2 m" }, expect = { L_eff = 0.25 } },
+]
+
+[applies_to]
+equipment = ["heat pipe"]
+
+[symbols]
+L_eff = { quantity = "effective length", units = "m", latex = 'L_{eff}', positive = true }
+L_a = { quantity = "length of the adiabatic section", units = "m", latex = 'L_a' }
+L_e = { quantity = "length of the evaporator", units = "m", latex = 'L_e', positive = true }
+L_c = { quantity = "length of the condenser", units = "m", latex = 'L_c', positive = true }
+
+[[figures]]
+file = "figures/heat_pipe.svg"
+symbols = ["L_a", "L_e", "L_c"]
+caption = "A heat pipe in section: the evaporator, adiabatic section and condenser, the wick of inner radius r_v against the wall of inner radius r_i, vapor flowing along the core and liquid returning in the wick"
+credit = "Drawn for kiloJoule, MIT license"

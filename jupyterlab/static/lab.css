@@ -1,0 +1,99 @@
+/* The pages in JupyterLab: page.css's rules, kept to the page (the extension
+   nests them in .kj-page and makes its @media rules ask about the page, not
+   the window), with VS Code's colors named after JupyterLab's theme. */
+.kj-page {
+  container: kj-page / size;
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+  color: var(--jp-ui-font-color1); background: var(--jp-layout-color1);
+  font: var(--jp-ui-font-size1)/1.45 var(--jp-ui-font-family);
+
+  --vscode-foreground: var(--jp-ui-font-color1);
+  --vscode-font-size: var(--jp-ui-font-size1);
+  --vscode-font-family: var(--jp-ui-font-family);
+  --vscode-editor-font-family: var(--jp-code-font-family);
+  --vscode-editor-font-size: var(--jp-code-font-size);
+  --vscode-editor-foreground: var(--jp-content-font-color1);
+  --vscode-descriptionForeground: var(--jp-ui-font-color2);
+  --vscode-errorForeground: var(--jp-error-color1);
+  --vscode-focusBorder: var(--jp-brand-color1);
+  --vscode-widget-border: var(--jp-border-color2);
+  --vscode-panel-border: var(--jp-border-color2);
+  --vscode-input-foreground: var(--jp-ui-font-color1);
+  --vscode-input-background: var(--jp-input-background, var(--jp-layout-color1));
+  --vscode-input-border: var(--jp-border-color1);
+  --vscode-input-placeholderForeground: var(--jp-ui-font-color3);
+  --vscode-dropdown-foreground: var(--jp-ui-font-color1);
+  --vscode-dropdown-background: var(--jp-input-background, var(--jp-layout-color1));
+  --vscode-dropdown-border: var(--jp-border-color1);
+  --vscode-button-foreground: var(--jp-ui-inverse-font-color1);
+  --vscode-button-background: var(--jp-brand-color1);
+  --vscode-button-hoverBackground: var(--jp-brand-color0);
+  --vscode-button-secondaryForeground: var(--jp-ui-font-color1);
+  --vscode-button-secondaryBackground: var(--jp-layout-color2);
+  --vscode-button-secondaryHoverBackground: var(--jp-layout-color3);
+  --vscode-textLink-foreground: var(--jp-content-link-color);
+  --vscode-textPreformat-foreground: var(--jp-content-font-color1);
+  --vscode-textCodeBlock-background: var(--jp-layout-color2);
+  --vscode-list-hoverBackground: var(--jp-layout-color2);
+  --vscode-list-inactiveSelectionForeground: var(--jp-ui-font-color1);
+  --vscode-list-inactiveSelectionBackground: var(--jp-layout-color3);
+  --vscode-list-activeSelectionForeground: var(--jp-ui-inverse-font-color1);
+  --vscode-list-activeSelectionBackground: var(--jp-brand-color1);
+}
+/* what JupyterLab drew of kiloJoule's Markdown takes the page's own size and margins */
+.kj-page #about .jp-RenderedHTMLCommon { padding: 0; font-size: inherit; color: inherit; }
+.kj-page #about .jp-RenderedHTMLCommon > :first-child { margin-top: 8px; }
+.kj-page #about .MathJax { font-size: 1.08em; }
+.kj-page #about mjx-container[display="true"] { margin: 10px 0; overflow-x: auto; overflow-y: hidden; text-align: left; }
+/* Tab stops in a cell (stops.js): each one outlined, and a stop's list of choices under it */
+.kj-stop { outline: 1px solid var(--jp-border-color1); border-radius: 2px; }
+ul.kj-choices.cm-tooltip {
+  list-style: none; margin: 2px 0 0; padding: 2px 0; max-height: 14em; overflow-y: auto;
+  font: var(--jp-code-font-size)/1.5 var(--jp-code-font-family);
+  color: var(--jp-ui-font-color1); background: var(--jp-layout-color1);
+  border: 1px solid var(--jp-border-color1); border-radius: 2px; box-shadow: var(--jp-elevation-z4);
+}
+ul.kj-choices li { padding: 0 8px; white-space: pre; cursor: pointer; }
+ul.kj-choices li:hover { background: var(--jp-layout-color2); }
+ul.kj-choices li[aria-selected="true"] { color: var(--jp-ui-inverse-font-color1); background: var(--jp-brand-color1); }
+/* The Homework and Settings views (views.js): groups of steps, each with how it stands */
+.kj-steps { overflow: hidden; }
+.kj-steps .kj-said { padding: 10px 12px; border-bottom: 1px solid var(--jp-border-color2); }
+.kj-steps .kj-said p { margin: 0 0 8px; white-space: pre-line; overflow-wrap: anywhere; }
+.kj-steps .kj-said p:last-child { margin: 0; }
+.kj-steps .kj-groups { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 8px; }
+.kj-steps .kj-groups:empty { display: none; }
+.kj-steps header { display: flex; align-items: baseline; gap: 8px; padding: 8px 12px 2px; }
+.kj-steps header .kj-label { font-weight: 600; }
+.kj-steps .kj-note { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: .92em; color: var(--jp-ui-font-color2); }
+.kj-steps ul { list-style: none; margin: 0; padding: 0; }
+.kj-steps li { display: flex; align-items: center; }
+.kj-steps li:hover { background: var(--jp-layout-color2); }
+.kj-steps button.kj-step { flex: 1 1 auto; min-width: 0; height: auto; min-height: 26px; padding: 2px 12px 2px calc(28px + 1.1em);
+  position: relative; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; text-align: left; white-space: nowrap;
+  color: inherit; background: none; border-color: transparent; border-radius: 0; }
+/* a note that doesn't fit beside its step goes under it, whole, in line with its name */
+.kj-steps .kj-step .kj-note { flex: 1 1 9em; white-space: normal; overflow-wrap: anywhere; }
+.kj-steps button.kj-step:hover { background: none; }
+.kj-steps .kj-step .kj-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kj-steps .kj-clear { margin-right: 6px; }
+/* how a step stands: a mark before its name */
+.kj-steps .kj-state { position: absolute; left: 20px; width: 1.1em; text-align: center; font-weight: 600; }
+.kj-steps .kj-state::before { content: "\203A"; color: var(--jp-ui-font-color2); }
+.kj-steps [data-state="done"] .kj-state::before { content: "\2713"; color: var(--jp-success-color1); }
+.kj-steps [data-state="look"] .kj-state::before { content: "!"; color: var(--jp-warn-color1); }
+.kj-steps [data-state="stale"] .kj-state::before { content: "\21BB"; color: var(--jp-warn-color1); }
+.kj-steps [data-state="todo"] .kj-state::before { content: "\25CB"; }
+.kj-steps [data-state="problem"] .kj-state::before { content: "\2715"; color: var(--jp-error-color1); }
+.kj-steps [data-state="checking"] .kj-state::before, .kj-steps [data-state="running"] .kj-state::before {
+  content: ""; display: inline-block; width: .75em; height: .75em; border-radius: 50%;
+  border: 2px solid var(--jp-border-color1); border-top-color: var(--jp-brand-color1); animation: kj-turn .9s linear infinite; }
+@keyframes kj-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .kj-steps .kj-state::before { animation: none !important; } }
+/* what the step that ran wrote */
+.kj-steps .kj-log { flex: 0 1 40%; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--jp-border-color2); }
+.kj-steps .kj-log header { padding: 4px 6px 4px 12px; align-items: center; }
+.kj-steps .kj-log header .kj-label { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.kj-steps .kj-log pre { flex: 1 1 auto; min-height: 3em; margin: 0; padding: 4px 12px 8px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  font: var(--jp-code-font-size)/1.4 var(--jp-code-font-family); background: var(--jp-layout-color0); }

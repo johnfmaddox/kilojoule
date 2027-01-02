@@ -1,0 +1,35 @@
+schema = 1
+name = "Bending stress in a curved beam"
+aliases = ["curved beam formula", "Winkler-Bach formula", "crane hook stress"]
+kind = "law"
+description = "Normal stress in a curved beam under a bending moment, at a radius from the center of curvature"
+equation = "sigma = M*(r_n - r)/(A*(r_c - r_n)*r)"
+output = "sigma"
+note = "The moment is positive when it straightens the beam, which stretches the inner fibers. The stress follows a hyperbola, not a straight line, and is largest at the inner fiber. An axial force on the section adds P/A."
+instructions = "For a beam whose radius is more than about ten times its depth, the straight beam's flexure formula is within a few percent."
+assumptions = ["linear elastic material", "sections stay plane", "pure bending in the plane of curvature"]
+references = [{ key = "Timoshenko1956" }]
+see_also = ["curved_beam_neutral_radius", "flexure_formula"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["bending"]
+member = ["beam"]
+
+[symbols]
+sigma = { quantity = "normal stress around the beam", units = "Pa", latex = '\sigma' }
+M = { quantity = "bending moment, positive when it straightens the beam", units = "N*m" }
+r_n = { quantity = "radius of the neutral axis", units = "m", latex = 'r_n', positive = true }
+r = { quantity = "radius of the point", units = "m", positive = true }
+A = { quantity = "cross-sectional area", units = "m^2", positive = true }
+r_c = { quantity = "radius of the section's centroid", units = "m", latex = 'r_c', positive = true }
+
+[[examples]]
+given = { M = "500 N*m", r_n = 0.0654814, r = "40 mm", A = "1200 mm^2", r_c = "70 mm" }
+expect = { sigma = 5.87419e7 }
+
+[[figures]]
+file = "figures/curved_beam.svg"
+symbols = ["M", "r_c", "r_n"]
+caption = "A curved beam in bending: the neutral axis lies inside the centroid, and the stress is largest at the inner fiber"
+credit = "Drawn for kiloJoule, MIT license"

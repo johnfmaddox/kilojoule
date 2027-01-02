@@ -1,0 +1,32 @@
+schema = 1
+name = "Head loss of a pipe with fittings"
+aliases = ["major and minor losses", "friction head", "pipe head loss", "Darcy-Weisbach head loss"]
+kind = "law"
+description = "Head lost to friction in a length of pipe and in its fittings"
+equation = "h_L = (f*L/D + K_sum)*V**2/(2*g)"
+output = "h_L"
+note = "A head is an energy per unit weight of fluid, a height: the pressure drop is rho g h_L."
+instructions = "f is from moody_friction_factor, haaland or churchill_friction_factor. Pipes in series add their head losses; pipes in parallel share one head loss and add their flows."
+see_also = ["mechanical_energy_balance", "darcy_weisbach", "minor_loss", "moody_friction_factor"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+h_L = { quantity = "head loss", units = "m", latex = 'h_L' }
+f = { quantity = "Darcy friction factor", positive = true }
+L = { quantity = "length of the pipe", units = "m", positive = true }
+D = { quantity = "pipe diameter", units = "m", positive = true }
+K_sum = { quantity = "sum of the fittings' loss coefficients", latex = '\Sigma K_L', default = "0" }
+V = { quantity = "mean velocity in the pipe", units = "m/s" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { f = 0.02, L = "100 m", D = "0.05 m", K_sum = 5, V = "2 m/s" }
+expect = { h_L = 9.17745 }
+
+[[figures]]
+file = "figures/pipe_system.svg"
+symbols = ["h_L"]
+caption = "A pump lifting liquid from one reservoir to another"
+credit = "Drawn for kiloJoule, MIT license"

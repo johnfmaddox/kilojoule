@@ -1,0 +1,52 @@
+schema = 1
+title = "Dynamics"
+description = "The motion of particles: along a line, along curved paths in rectangular, normal and tangential, and polar components, projectiles, and the motion of one particle as seen from another or tied to another by a rope."
+version = "2026.12"
+
+[applies_to]
+motion = ["rectilinear", "curvilinear", "projectile", "relative", "constrained"]
+components = ["rectangular", "normal-tangential", "polar", "cylindrical", "spherical"]
+acceleration = ["constant", "variable"]
+
+# The pages its docs are split into, in the order the docs show them. A
+# formula goes on the page of the first [[page_rules]] entry that it fits.
+
+[[pages]]
+name = "line"
+title = "Motion along a line"
+description = "Position, velocity and acceleration of a particle on a straight path, their averages, and the relations for a constant acceleration."
+
+[[page_rules]]
+page = "line"
+where = { motion = "rectilinear" }
+
+[[pages]]
+name = "curved-paths"
+title = "Motion along a curved path"
+description = "Velocity and acceleration as vectors, in rectangular components, in components along the path and toward its center of curvature, and in polar components."
+
+[[page_rules]]
+page = "curved-paths"
+where = { motion = "curvilinear" }
+
+[[pages]]
+name = "projectiles"
+title = "Projectiles"
+description = "The position and velocity of a projectile at a time, the equation of its path, and its range, peak and time of flight over level ground."
+
+[[page_rules]]
+page = "projectiles"
+where = { motion = "projectile" }
+
+[[pages]]
+name = "relative-constrained"
+title = "Relative and constrained motion"
+description = "The motion of one particle as seen from another, and of particles joined by a rope."
+
+[[page_rules]]
+page = "relative-constrained"
+where = { motion = "relative" }
+
+[[page_rules]]
+page = "relative-constrained"
+where = { motion = "constrained" }

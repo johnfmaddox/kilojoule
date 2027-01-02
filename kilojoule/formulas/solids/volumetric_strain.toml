@@ -1,0 +1,31 @@
+schema = 1
+name = "Volumetric strain"
+aliases = ["dilatation", "volume change", "change of volume"]
+kind = "law"
+description = "Change of volume of an isotropic linear elastic material for a unit of its volume, from the three normal stresses"
+equation = "e_v = (1 - 2*nu)*(sigma_x + sigma_y + sigma_z)/E"
+output = "e_v"
+note = "It is the sum of the three normal strains, and the mean normal stress over the bulk modulus."
+assumptions = ["isotropic linear elastic material", "small strains"]
+see_also = ["elastic_bulk_modulus", "generalized_hookes_law", "mean_normal_stress"]
+
+[applies_to]
+topic = ["stress and strain"]
+
+[symbols]
+e_v = { quantity = "volumetric strain", latex = 'e' }
+nu = { quantity = "Poisson's ratio", latex = '\nu' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+sigma_x = { quantity = "normal stress along x", units = "Pa", latex = '\sigma_x' }
+sigma_y = { quantity = "normal stress along y", units = "Pa", latex = '\sigma_y', default = "0 Pa" }
+sigma_z = { quantity = "normal stress along z", units = "Pa", latex = '\sigma_z', default = "0 Pa" }
+
+[[examples]]
+given = { nu = 0.3, E = "200 GPa", sigma_x = "100 MPa", sigma_y = "50 MPa" }
+expect = { e_v = 0.0003 }
+
+[[figures]]
+file = "figures/stress_element.svg"
+symbols = ["sigma_x", "sigma_y", "sigma_z"]
+caption = "The stresses on a small cube of material: a normal stress on each face, and the shear stresses in the x-y plane"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,29 @@
+schema = 1
+name = "Free vortex: stream function"
+aliases = ["line vortex", "irrotational vortex", "potential vortex"]
+kind = "law"
+description = "Stream function of a free vortex, around which fluid circles with no vorticity"
+equation = "psi = -Gamma_c/(2*pi)*ln(r/r_ref)"
+output = "psi"
+note = "The streamlines are circles around the vortex."
+assumptions = ["constant density", "no vorticity but at the vortex"]
+see_also = ["vortex_potential", "vortex_velocity", "circulation"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+psi = { quantity = "stream function", units = "m^2/s", latex = '\psi' }
+Gamma_c = { quantity = "circulation of the vortex, positive counterclockwise", units = "m^2/s", latex = '\Gamma' }
+r = { quantity = "distance from the vortex", units = "m", positive = true }
+r_ref = { quantity = "distance at which the function is zero", units = "m", latex = 'r_{\mathrm{ref}}', positive = true, default = "1 m" }
+
+[[examples]]
+given = { Gamma_c = "10 m^2/s", r = "2 m" }
+expect = { psi = -1.10318 }
+
+[[figures]]
+file = "figures/line_vortex.svg"
+symbols = ["Gamma_c", "r"]
+caption = "A free vortex: the streamlines are circles, and the lines of constant potential are rays"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,28 @@
+schema = 1
+name = "Pitot-static tube"
+aliases = ["Pitot tube", "stagnation pressure", "dynamic pressure", "airspeed"]
+kind = "law"
+description = "Speed of a flow from the difference between its stagnation pressure, where a probe brings it to rest, and its static pressure"
+equation = "V = sqrt(2*(p_0 - p)/rho)"
+output = "V"
+note = "The difference is the dynamic pressure rho V^2/2. For a gas it holds while the Mach number is below about 0.3."
+see_also = ["bernoulli", "isentropic_flow_ratio"]
+
+[applies_to]
+equipment = ["flow meter"]
+
+[symbols]
+V = { quantity = "velocity", units = "m/s" }
+p_0 = { quantity = "stagnation pressure", units = "Pa", latex = 'p_0' }
+p = { quantity = "static pressure", units = "Pa" }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+
+[[examples]]
+given = { p_0 = "101937.5 Pa", p = "101325 Pa", rho = "1.225 kg/m^3" }
+expect = { V = 31.6228 }
+
+[[figures]]
+file = "figures/pitot_and_tank.svg"
+symbols = ["V", "p_0", "p", "rho"]
+caption = "A Pitot-static tube in a stream, and a jet from an opening in a tank"
+credit = "Drawn for kiloJoule, MIT license"

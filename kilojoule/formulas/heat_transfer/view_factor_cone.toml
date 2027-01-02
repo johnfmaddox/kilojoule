@@ -1,0 +1,76 @@
+schema = 1
+name = "View factor, inside of a cone or a frustum"
+aliases = ["conical cavity", "truncated cone", "frustum", "funnel", "nozzle or diffuser wall", "conical reflector"]
+kind = "model"
+description = "View factors among the inside surfaces of a cone or a cone's frustum: its side and its two flat ends"
+output = "F_ij"
+note = "The two ends are coaxial disks, G is one's area over pi times its view factor to the other, and reciprocity and the summation rule give the rest. The side's area over pi is (r_1 + r_2) L_s. For a whole cone r_2 = 0, and the side's factor to its base is r_1/sqrt(r_1**2 + L**2), the sine of half the angle at the tip."
+instructions = "Either end can be the base, so for the other end's factors swap r_1 and r_2. An open end is a surface too: a black one at the temperature of the surroundings."
+assumptions = ["diffuse surfaces, uniform radiosity", "nothing inside the cone"]
+references = [{ key = "HowellCatalog", where = "C-109 to C-111a" }, { key = "HamiltonMorgan1952" }]
+see_also = ["view_factor_cylinder", "view_factor_3d", "cavity_view_factor", "cavity_apparent_emissivity"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[options]
+pair = ["side to itself", "side to base", "side to top", "base to side", "base to top"]
+
+[intermediates]
+L_s = "sqrt(L**2 + (r_1 - r_2)**2)"
+G = "(r_1**2 + r_2**2 + L**2 - sqrt((r_1**2 + r_2**2 + L**2)**2 - 4*r_1**2*r_2**2))/2"
+
+[[cases]]
+when = { pair = "side to itself" }
+equation = "F_ij = 1 - (r_1**2 + r_2**2 - 2*G)/((r_1 + r_2)*L_s)"
+
+[[cases]]
+when = { pair = "side to base" }
+equation = "F_ij = (r_1**2 - G)/((r_1 + r_2)*L_s)"
+
+[[cases]]
+when = { pair = "side to top" }
+equation = "F_ij = (r_2**2 - G)/((r_1 + r_2)*L_s)"
+
+[[cases]]
+when = { pair = "base to side" }
+equation = "F_ij = 1 - G/r_1**2"
+
+[[cases]]
+when = { pair = "base to top" }
+equation = "F_ij = G/r_1**2"
+
+[symbols]
+F_ij = { quantity = "view factor from surface i to surface j", latex = "F_{ij}" }
+r_1 = { quantity = "radius of the base", units = "m", latex = "r_1", positive = true }
+r_2 = { quantity = "radius of the top (0 for a whole cone)", units = "m", latex = "r_2", default = "0 m" }
+L = { quantity = "distance between the base and the top, along the axis", units = "m", positive = true }
+L_s = { quantity = "length of the side, along the slope", units = "m", latex = "L_s", positive = true }
+G = { quantity = "the base's area over pi times its view factor to the top", units = "m^2" }
+
+[[figures]]
+file = "figures/view_factors_coaxial.svg"
+symbols = ["r_1", "r_2", "L", "pair"]
+caption = "Two coaxial rings in parallel planes, and the inside of a cone's frustum with its two ends"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { r_1 = 1, r_2 = 0.5, L = 1.2, pair = "side to base" }
+expect = { F_ij = 0.46339 }
+
+[[examples]]
+given = { r_1 = 1, r_2 = 0.5, L = 1.2, pair = "side to itself" }
+expect = { F_ij = 0.45784 }
+
+[[examples]]
+given = { r_1 = 1, L = 2, pair = "side to base" }
+expect = { F_ij = 0.4472136 }
+
+[[examples]]
+given = { r_1 = 0.4, r_2 = 1, L = 0.5, pair = "side to top" }
+expect = { F_ij = 0.80072 }
+
+[[examples]]
+given = { r_1 = 1, r_2 = 0.5, L = 1.2, pair = "base to top" }
+expect = { F_ij = 0.09639 }

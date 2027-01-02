@@ -1,0 +1,31 @@
+schema = 1
+name = "Reaction of a bar held at both ends"
+aliases = ["statically indeterminate bar", "bar between rigid supports", "bar fixed at both ends"]
+kind = "law"
+description = "Reaction at end A of a uniform bar held at both ends, from an axial force applied along it"
+equation = "R_A = P*(L - a)/L"
+output = "R_A"
+note = "The force goes to the two supports in inverse proportion to its distance from each: the nearer support takes more. The other reaction is P a/L."
+assumptions = ["linear elastic material", "uniform section", "the supports don't move"]
+see_also = ["parallel_members_load", "thermal_stress", "axial_deformation"]
+
+[applies_to]
+topic = ["axial loading"]
+loading = ["axial"]
+member = ["bar"]
+
+[symbols]
+R_A = { quantity = "reaction at end A", units = "N", latex = 'R_A' }
+P = { quantity = "axial force applied to the bar", units = "N" }
+L = { quantity = "length of the member", units = "m", positive = true }
+a = { quantity = "distance of the force from end A", units = "m" }
+
+[[examples]]
+given = { P = "60 kN", L = "3 m", a = "1 m" }
+expect = { R_A = 40000.0 }
+
+[[figures]]
+file = "figures/indeterminate_bars.svg"
+symbols = ["P", "a", "L"]
+caption = "Two members side by side that share a load, and a bar held at both ends with a force along it"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,28 @@
+schema = 1
+name = "Induced drag of a finite wing"
+aliases = ["drag due to lift", "vortex drag", "drag polar", "aspect ratio"]
+kind = "law"
+description = "Drag that a wing of finite span pays for its lift, from the energy left in its trailing vortices"
+equation = "C_Di = C_L**2/(pi*e_o*AR)"
+output = "C_Di"
+note = "It adds to the profile drag of the wing's sections. Long, slender wings have little of it, which is why gliders have them."
+see_also = ["airfoil_lift_coefficient", "lift_coefficient"]
+
+[applies_to]
+flow = ["external"]
+
+[symbols]
+C_Di = { quantity = "induced drag coefficient, on the planform area", latex = 'C_{D,i}' }
+C_L = { quantity = "lift coefficient", latex = 'C_L' }
+AR = { quantity = "aspect ratio of the wing", latex = '\mathit{AR}', positive = true }
+e_o = { quantity = "span efficiency: 1 for an elliptical lift distribution", latex = 'e', positive = true, default = "1" }
+
+[[examples]]
+given = { C_L = 0.8, AR = 8, e_o = 0.9 }
+expect = { C_Di = 0.0282942 }
+
+[[figures]]
+file = "figures/wing.svg"
+symbols = ["AR"]
+caption = "An airfoil at an angle of attack, and a wing's planform"
+credit = "Drawn for kiloJoule, MIT license"

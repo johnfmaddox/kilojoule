@@ -1,0 +1,29 @@
+schema = 1
+name = "Fatigue notch factor"
+aliases = ["fatigue stress concentration factor", "K_f", "notch sensitivity"]
+kind = "model"
+description = "Factor by which a notch raises the stress that governs fatigue, from the notch's stress concentration factor and the material's notch sensitivity"
+equation = "K_f = 1 + q*(K_t - 1)"
+output = "K_f"
+note = "A notch sensitivity of 1 gives the whole stress concentration factor, and 0 gives none. Small notches in soft metals do less harm in fatigue than their stress concentration factor says."
+references = [{ key = "Peterson1959" }]
+see_also = ["notch_sensitivity", "stress_concentration_factor", "fatigue_safety_factor"]
+
+[applies_to]
+topic = ["fatigue", "stress concentration"]
+loading = ["cyclic"]
+
+[symbols]
+K_f = { quantity = "fatigue notch factor", latex = 'K_f', positive = true }
+q = { quantity = "notch sensitivity, from 0 to 1" }
+K_t = { quantity = "stress concentration factor of the notch", latex = 'K_t', positive = true }
+
+[[examples]]
+given = { q = 0.8, K_t = 2.5 }
+expect = { K_f = 2.2 }
+
+[[figures]]
+file = "figures/notch.svg"
+symbols = ["K_t"]
+caption = "A notch in a bar: the stress at its root rises above the nominal stress, the more the sharper the notch"
+credit = "Drawn for kiloJoule, MIT license"

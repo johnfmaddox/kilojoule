@@ -1,0 +1,27 @@
+schema = 1
+name = "Average velocity"
+aliases = ["mean velocity", "displacement over time"]
+kind = "definition"
+description = "Average velocity of a particle over an interval of time: its displacement divided by the time taken"
+equation = "v_avg = Delta_s/Delta_t"
+output = "v_avg"
+note = "The displacement is the change in position, which can be far less than the distance covered: a particle that returns to where it began has an average velocity of zero. The average speed uses the distance."
+see_also = ["average_speed", "particle_velocity", "average_acceleration"]
+
+[applies_to]
+motion = "rectilinear"
+
+[symbols]
+v_avg = { quantity = "average velocity", units = "m/s", latex = 'v_{\mathrm{avg}}' }
+Delta_s = { quantity = "the displacement, the change in position", units = "m" }
+Delta_t = { quantity = "time taken", units = "s", positive = true }
+
+[[examples]]
+given = { Delta_s = "-3 m", Delta_t = "4 s" }
+expect = { v_avg = -0.75 }
+
+[[figures]]
+file = "figures/displacement_and_distance.svg"
+symbols = ["Delta_s"]
+caption = "A particle that turns back: its displacement is the change in its position, and the distance it travels is the length of its path"
+credit = "Drawn for kiloJoule, MIT license"

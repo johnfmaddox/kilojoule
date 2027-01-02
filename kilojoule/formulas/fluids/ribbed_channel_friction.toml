@@ -1,0 +1,61 @@
+schema = 1
+name = "Ribbed channel, friction factor (Han, Glicksman and Rohsenow)"
+aliases = ["Han ribs friction", "rib-roughened channel", "angled ribs"]
+kind = "correlation"
+description = "Fanning friction factor of fully rough turbulent flow between two parallel plates with ribs, across the flow or at an angle"
+equation = "sqrt(2/f) = R_plus - 2.5*ln(2*e/D_h) - 3.75"
+output = "f"
+note = "A Fanning friction factor, a quarter of the Darcy one. Between wide plates, D_h is twice the distance between them. The ribs are at right angles to the flow, theta = 90°. The flow is fully rough, and f no longer depends on the Reynolds number, when the roughness Reynolds number (e/D_h)*Re*(f/2)**0.5 is 35 or more."
+instructions = "Both plates are ribbed, and the pitch is measured along the flow. The friction falls quickly as the ribs turn toward the flow, while the heat transfer hardly changes down to 45°, so ribs near 45° do best for a given pumping power. heat_transfer.ribbed_channel_stanton goes with it. Below 35, R_plus is larger by the factor (e_plus/35)**(-0.4)."
+assumptions = ["fully developed turbulent flow", "fully rough", "both plates ribbed"]
+range = ["0.032 <= e/D_h <= 0.102", "5 <= p/e <= 20", "20 <= alpha <= 90", "40 <= phi <= 90"]
+references = [{ key = "Han1978" }]
+see_also = ["heat_transfer.ribbed_channel_stanton", "ribbed_tube_friction", "hydraulic_diameter"]
+
+[applies_to]
+flow = "internal"
+regime = "turbulent"
+development = "fully developed"
+geometry = "noncircular duct"
+
+[constants]
+theta = "90 deg"
+
+[[cases]]
+when = "p/e < 10"
+intermediates = { R_plus = "4.9*(p/(10*e))**(-0.13)/((phi/theta)**0.35*(2*alpha/theta)**0.57)" }
+
+[[cases]]
+when = "p/e >= 10"
+intermediates = { n = "0.53*(alpha/theta)**0.71", R_plus = "4.9*(p/(10*e))**n/((phi/theta)**0.35*(2*alpha/theta)**0.57)" }
+
+[symbols]
+f = { quantity = "Fanning friction factor", positive = true }
+D_h = { quantity = "hydraulic diameter of the channel", units = "m", latex = 'D_h', positive = true }
+e = { quantity = "height of the ribs", units = "m", positive = true }
+p = { quantity = "pitch of the ribs along the flow", units = "m", positive = true }
+alpha = { quantity = "angle of the ribs to the flow, 90° across it", units = "deg", latex = '\alpha', positive = true, default = "90 deg" }
+phi = { quantity = "angle of a rib's sides to the plate, 90° for a square rib", units = "deg", latex = '\phi', positive = true, default = "90 deg" }
+R_plus = { quantity = "roughness function", latex = 'R_e^{+}', positive = true }
+n = { quantity = "exponent of the pitch", positive = true }
+
+[[figures]]
+file = "figures/ribbed_channel.svg"
+symbols = ["e", "p", "alpha", "phi"]
+caption = "A channel between two ribbed plates H apart: ribs of height e and pitch p, whose sides rise at angle phi and which lie at angle alpha to the flow"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "the authors found a largest error hard to estimate, since not every combination of the shapes was measured; their friction factors are measured within 6.1 %"
+
+[[examples]]
+given = { D_h = "60 mm", e = "6 mm", p = "60 mm" }
+expect = { f = 0.156547 }
+
+[[examples]]
+given = { D_h = "60 mm", e = "6 mm", p = "60 mm", alpha = "45 deg" }
+expect = { f = 0.0747214 }
+
+[[examples]]
+given = { D_h = "60 mm", e = "6 mm", p = "30 mm" }
+expect = { f = 0.132472 }

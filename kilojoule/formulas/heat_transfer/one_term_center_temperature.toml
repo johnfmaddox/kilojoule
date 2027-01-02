@@ -1,0 +1,64 @@
+schema = 1
+name = "One-term solution, center temperature"
+aliases = ["midplane temperature", "centerline temperature", "Heisler chart center temperature", "transient center temperature"]
+kind = "model"
+description = "Temperature at the midplane of a plane wall or the center of a long cylinder or sphere, initially at T_i, after it's suddenly exposed to a fluid at T_inf"
+equation = "T_o = T_inf + (T_i - T_inf)*C_1*exp(-zeta_1**2*Fo)"
+output = "T_o"
+function_of = "t"
+note = "Leave out t to get the center temperature as a function of time."
+instructions = "zeta_1 is the first root of the eigenvalue equation for Bi = h L/k (plane wall, L its half-thickness) or h r_o/k: one_term_eigenvalue gives it. For a surface suddenly held at T_s, use a very large Bi (zeta_1 = pi/2, 2.4048 or pi) and T_s for T_inf. The one-term approximation is within 2% of the full series for Fo > 0.2."
+assumptions = ["one-dimensional transient conduction", "constant properties and h", "uniform initial temperature", "fluid temperature constant from t = 0", "Fo > 0.2: the first term of the series"]
+references = [{ key = "CarslawJaeger1959" }, { key = "Schneider1955" }]
+see_also = ["one_term_eigenvalue", "one_term_temperature", "one_term_heat_transfer", "lumped_capacitance_temperature"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+conduction = ["transient"]
+geometry = ["plane wall", "circular cylinder", "sphere"]
+
+[options]
+geometry = ["plane wall", "cylinder", "sphere"]
+
+[[cases]]
+when = { geometry = "plane wall" }
+intermediates = { Fo = "alpha*t/L**2", C_1 = "4*sin(zeta_1)/(2*zeta_1 + sin(2*zeta_1))" }
+
+[[cases]]
+when = { geometry = "cylinder" }
+intermediates = { Fo = "alpha*t/r_o**2", C_1 = "2/zeta_1*J_1(zeta_1)/(J_0(zeta_1)**2 + J_1(zeta_1)**2)" }
+
+[[cases]]
+when = { geometry = "sphere" }
+intermediates = { Fo = "alpha*t/r_o**2", C_1 = "4*(sin(zeta_1) - zeta_1*cos(zeta_1))/(2*zeta_1 - sin(2*zeta_1))" }
+
+[symbols]
+T_o = { quantity = "temperature at the midplane or center", units = "K" }
+zeta_1 = { quantity = "first eigenvalue, from Bi", positive = true, latex = "\\zeta_1" }
+C_1 = { quantity = "first coefficient of the series, from zeta_1", latex = "C_1" }
+Fo = { quantity = "Fourier number, alpha t/L^2 or alpha t/r_o^2", latex = "\\mathrm{Fo}", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+t = { quantity = "time since the exposure", units = "s", positive = true }
+L = { quantity = "half-thickness of the plane wall", units = "m", positive = true }
+r_o = { quantity = "radius of the cylinder or sphere", units = "m", positive = true }
+T_i = { quantity = "initial temperature", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+
+[[figures]]
+file = "figures/symmetric_solids.svg"
+symbols = ["L", "r_o", "T_inf", "T_i", "geometry"]
+caption = "A plane wall of thickness 2L, x measured from its midplane, and a long cylinder and a sphere of radius r_o, r measured from the center, in a fluid at T_inf with coefficient h"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { zeta_1 = 0.860334, alpha = 1e-5, t = 20, L = 0.02, T_i = 500, T_inf = 300, geometry = "plane wall" }
+expect = { T_o = 454.5911 }
+
+[[examples]]
+given = { zeta_1 = 1.255784, alpha = 1e-5, t = 20, r_o = 0.02, T_i = 500, T_inf = 300, geometry = "cylinder" }
+expect = { T_o = 409.7314 }
+
+[[examples]]
+given = { zeta_1 = 1.570796, alpha = 1e-5, t = 20, r_o = 0.02, T_i = 500, T_inf = 300, geometry = "sphere" }
+expect = { T_o = 374.1568 }
+

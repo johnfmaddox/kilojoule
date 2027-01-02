@@ -1,0 +1,30 @@
+schema = 1
+name = "Direction of the neutral axis in unsymmetric bending"
+aliases = ["neutral axis orientation", "skew bending"]
+kind = "law"
+description = "Angle of the neutral axis from the z axis, for a moment that makes an angle with that axis"
+equation = "alpha = arctan(I_z/I_y*tan(theta))"
+output = "alpha"
+note = "The neutral axis lies along the moment only when the moment is about a principal axis, or when the two second moments of area are equal. Otherwise it leans toward the axis of the smaller one."
+see_also = ["unsymmetric_bending_stress"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["bending"]
+member = ["beam"]
+
+[symbols]
+alpha = { quantity = "angle of the neutral axis from the z axis", units = "deg", latex = '\alpha' }
+I_z = { quantity = "second moment of area about the z axis", units = "m^4", latex = 'I_z', positive = true }
+I_y = { quantity = "second moment of area about the y axis", units = "m^4", latex = 'I_y', positive = true }
+theta = { quantity = "angle of the moment from the z axis", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { I_z = 8.64e-6, I_y = 2.16e-6, theta = "30 deg" }
+expect = { alpha = 66.5868 }
+
+[[figures]]
+file = "figures/unsymmetric_bending.svg"
+symbols = ["alpha", "theta"]
+caption = "A section bent by a moment that is not about a principal axis: the neutral axis is not along the moment"
+credit = "Drawn for kiloJoule, MIT license"

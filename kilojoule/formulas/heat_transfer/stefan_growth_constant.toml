@@ -1,0 +1,36 @@
+schema = 1
+name = "Stefan problem, growth constant"
+aliases = ["Stefan solution", "one-phase Stefan problem", "lambda of the Stefan problem", "freezing constant", "melting constant"]
+kind = "model"
+description = "Growth constant lambda of the layer that freezes or melts on a thick body at its melting temperature when its surface is suddenly held at another temperature: the layer's thickness is 2 lambda sqrt(alpha t)"
+equation = "lambda_f*exp(lambda_f**2)*erf(lambda_f) = Ste/sqrt(pi)"
+output = "lambda_f"
+note = "The exact similarity solution of conduction with a moving front. For small Ste, lambda tends to sqrt(Ste/2), the quasi-steady result; sqrt(Ste/(2 (1 + Ste/3))) is within 0.4% up to Ste = 0.5 and 1.2% at Ste = 1."
+instructions = "Use it when the body starts at its melting temperature (water at 0 C that freezes, ice at 0 C that melts). When it starts at another temperature, use neumann_growth_constant. The properties are those of the phase that forms."
+assumptions = ["one-dimensional conduction in a semi-infinite body", "the body initially at its melting temperature", "the surface held at a constant temperature from time zero", "constant properties, equal densities of the two phases", "no convection in the liquid"]
+range = ["Ste > 0", "0 < lambda_f < 5"]
+references = [{ key = "CarslawJaeger1959", where = "ch. XI" }, { key = "AlexiadesSolomon1993" }]
+see_also = ["stefan_number", "phase_change_front", "neumann_growth_constant", "quasi_steady_phase_change_time"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient", "phase change"]
+geometry = ["semi-infinite solid"]
+
+[symbols]
+lambda_f = { quantity = "growth constant of the front", latex = "\\lambda", positive = true }
+Ste = { quantity = "Stefan number of the phase that forms, c_p |T_s - T_m|/h_sf", latex = "\\mathrm{Ste}", positive = true }
+
+[[figures]]
+file = "figures/phase_change_front.svg"
+symbols = ["lambda_f"]
+caption = "A layer of thickness X that has frozen (or melted) on a surface, with the front at the melting temperature T_m: the surface is held at T_s or exchanges heat with a fluid at T_inf, and the rest of the body is at T_m or on its way from T_i"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { Ste = 0.11976 }
+expect = { lambda_f = 0.240032 }
+
+[[examples]]
+given = { Ste = 1.0 }
+expect = { lambda_f = 0.620063 }

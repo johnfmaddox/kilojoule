@@ -1,0 +1,29 @@
+schema = 1
+name = "Heat pipe, merit number of the working fluid"
+aliases = ["liquid transport factor", "figure of merit of a heat pipe fluid", "merit number"]
+kind = "definition"
+description = "Property group that ranks working fluids for a heat pipe limited by its wick's pumping: how much heat a fluid carries per unit of capillary pressure spent"
+equation = "M = rho_l*sigma*h_fg/mu_l"
+output = "M"
+note = "A good fluid has a large latent heat and surface tension and a small liquid viscosity. Water's is the largest of the common fluids from room temperature to about 500 K, with its peak near 450 K; below water's freezing point ammonia is the usual choice."
+references = [{ key = "Chi1971" }, { key = "VanParidon2024" }]
+see_also = ["heat_pipe_capillary_limit"]
+
+examples = [
+  { given = { rho_l = "958.4 kg/m^3", sigma = "0.0589 N/m", h_fg = "2257 kJ/kg", mu_l = "2.82e-4 Pa*s" }, expect = { M = 4.51798e+11 } },
+]
+
+[applies_to]
+equipment = ["heat pipe"]
+
+[symbols]
+M = { quantity = "merit number", units = "W/m^2", positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+
+[[figures]]
+file = "figures/heat_pipe.svg"
+caption = "A heat pipe in section: the evaporator, adiabatic section and condenser, the wick of inner radius r_v against the wall of inner radius r_i, vapor flowing along the core and liquid returning in the wick"
+credit = "Drawn for kiloJoule, MIT license"

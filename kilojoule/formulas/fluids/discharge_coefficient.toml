@@ -1,0 +1,55 @@
+schema = 1
+name = "Discharge coefficient of an orifice, flow nozzle or venturi"
+aliases = ["orifice coefficient", "orifice plate", "flow nozzle", "venturi"]
+kind = "correlation"
+description = "Discharge coefficient of a differential pressure flow meter from its diameter ratio and the pipe Reynolds number"
+output = "C_d"
+note = "An orifice passes about 0.61 of the ideal flow because the jet contracts past the plate; nozzles and venturis, which guide the flow, pass nearly all of it. A venturi's is between 0.95 and 0.99; 0.98 is a usual value without a calibration."
+range = ["0.25 <= beta <= 0.75", "1e4 <= Re_D <= 1e7"]
+references = [{ key = "Miller1983" }]
+see_also = ["orifice_discharge_coefficient", "obstruction_flow_meter"]
+
+[applies_to]
+flow = ["internal"]
+equipment = ["flow meter"]
+
+[options]
+meter = ["orifice", "flow nozzle", "venturi"]
+
+[[cases]]
+when = { meter = "orifice" }
+equation = "C_d = 0.5959 + 0.0312*beta**2.1 - 0.184*beta**8 + 91.71*beta**2.5/Re_D**0.75"
+
+[[cases]]
+when = { meter = "flow nozzle" }
+equation = "C_d = 0.9975 - 6.53*beta**0.5/Re_D**0.5"
+
+[[cases]]
+when = { meter = "venturi" }
+equation = "C_d = 0.98"
+
+[symbols]
+C_d = { quantity = "discharge coefficient", latex = 'C_d', positive = true }
+beta = { quantity = "diameter ratio, throat over pipe", latex = '\beta', positive = true }
+Re_D = { quantity = "Reynolds number of the flow in the pipe", latex = '\mathrm{Re}_D', positive = true, default = "1e6" }
+
+[[uncertainty]]
+unstated = "Miller's handbook wasn't read; the US Bureau of Reclamation takes such meters as within about 1 % when properly installed"
+
+[[examples]]
+given = { beta = 0.5, Re_D = 100000, meter = "orifice" }
+expect = { C_d = 0.605342 }
+
+[[examples]]
+given = { beta = 0.5, Re_D = 100000, meter = "flow nozzle" }
+expect = { C_d = 0.982898 }
+
+[[examples]]
+given = { beta = 0.5, meter = "venturi" }
+expect = { C_d = 0.98 }
+
+[[figures]]
+file = "figures/flow_meters.svg"
+symbols = ["beta", "meter"]
+caption = "An orifice plate, a flow nozzle and a venturi in a pipe"
+credit = "Drawn for kiloJoule, MIT license"

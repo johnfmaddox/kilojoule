@@ -1,0 +1,31 @@
+schema = 1
+name = "Plastic moment"
+aliases = ["fully plastic moment", "plastic hinge", "limit moment"]
+kind = "law"
+description = "Bending moment at which a whole section has yielded, half in tension and half in compression"
+equation = "M_p = S_y*Z"
+output = "M_p"
+note = "At this moment the section turns freely, as a hinge would. The moment at first yield is S_y times the elastic section modulus."
+assumptions = ["elastic, perfectly plastic material with the same yield strength in tension and compression"]
+see_also = ["plastic_section_modulus", "maximum_bending_stress"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["bending"]
+member = ["beam"]
+material = ["ductile"]
+
+[symbols]
+M_p = { quantity = "plastic moment", units = "N*m", latex = 'M_p' }
+S_y = { quantity = "yield strength", units = "Pa", latex = 'S_y', positive = true }
+Z = { quantity = "plastic section modulus", units = "m^3", positive = true }
+
+[[examples]]
+given = { S_y = "250 MPa", Z = 0.000216 }
+expect = { M_p = 54000.0 }
+
+[[figures]]
+file = "figures/plastic_bending.svg"
+symbols = ["S_y", "M_p"]
+caption = "The stress across a rectangular section as the moment grows: elastic, partly yielded, and fully plastic"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,7 +1,7 @@
 """ Lines, Arrows, and Labels """
 
 from __future__ import annotations
-from typing import Sequence, Union
+from typing import Any, Sequence, Union
 import warnings
 import math
 
@@ -26,8 +26,8 @@ class Shaft(Element):
     """
 
     def __init__(
-        self, *d, cut: bool = True, width: float = 0.5, length: float = 0.5, **kwargs
-    ):
+        self, *d: Any, cut: bool = True, width: float = 0.5, length: float = 0.5, **kwargs: Any
+    ) -> None:
         """
         :param *d: passed through to `schemdraw.elements.Element`
         :param cut: draw a break mark partway along the shaft (Default value = True)

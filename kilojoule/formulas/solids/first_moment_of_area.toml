@@ -1,0 +1,28 @@
+schema = 1
+name = "First moment of area"
+aliases = ["Q", "statical moment of area", "A y-bar"]
+kind = "definition"
+description = "First moment, about the neutral axis, of the part of a section beyond a cut: its area times the distance of its centroid from the neutral axis"
+equation = "Q = A_p*ybar_p"
+output = "Q"
+note = "For the part made of several pieces, add each piece's. It is largest for a cut at the neutral axis, and zero for the whole section."
+see_also = ["transverse_shear_stress", "shear_flow"]
+
+[applies_to]
+topic = ["section properties"]
+loading = ["shear"]
+
+[symbols]
+Q = { quantity = "first moment of area", units = "m^3" }
+A_p = { quantity = "area beyond the cut", units = "m^2", latex = 'A^\prime', positive = true }
+ybar_p = { quantity = "distance from the neutral axis to that area's centroid", units = "m", latex = '\bar{y}^\prime' }
+
+[[examples]]
+given = { A_p = "3600 mm^2", ybar_p = "30 mm" }
+expect = { Q = 0.000108 }
+
+[[figures]]
+file = "figures/beam_shear_stress.svg"
+symbols = ["A_p", "ybar_p"]
+caption = "The shear stress across a rectangular section, largest at the neutral axis, and the area beyond the cut that its first moment is taken of"
+credit = "Drawn for kiloJoule, MIT license"

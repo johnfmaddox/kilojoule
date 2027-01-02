@@ -1,0 +1,36 @@
+schema = 1
+name = "Generalized Reynolds number (Metzner and Reed)"
+aliases = ["Metzner-Reed Reynolds number", "power-law Reynolds number", "non-Newtonian Reynolds number"]
+kind = "definition"
+description = "Reynolds number of a power-law fluid in a pipe, defined so that its laminar Darcy friction factor is 64 over it, as a Newtonian fluid's is"
+equation = "Re_MR = rho*V**2*(D*gamma_0/V)**n/(K*8**(n - 1)*((3*n + 1)/(4*n))**n)"
+output = "Re_MR"
+note = "At n = 1 it is the ordinary Reynolds number. The flow is laminar below about 2100, as for a Newtonian fluid; the limit rises somewhat as n falls."
+instructions = "`kj.rheology.PipeFlow(fluid, D, L).solve(Q=...)` works it out, with the friction factor and the pressure drop."
+references = [{ key = "MetznerReed1955" }]
+see_also = ["power_law_fluid", "dodge_metzner_friction_factor", "power_law_pipe_pressure_drop", "reynolds_number"]
+
+[applies_to]
+flow = ["internal"]
+geometry = ["circular tube"]
+
+[constants]
+gamma_0 = "1 1/s"
+
+[symbols]
+Re_MR = { quantity = "generalized Reynolds number", latex = '\mathrm{Re}_{MR}' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+V = { quantity = "mean velocity", units = "m/s", positive = true }
+D = { quantity = "pipe diameter", units = "m", positive = true }
+K = { quantity = "consistency index: the shear stress at a shear rate of 1/s, which is the number tabulated in Pa s^n", units = "Pa", latex = 'K', positive = true }
+n = { quantity = "flow behavior index", positive = true }
+
+[[examples]]
+given = { rho = "1050 kg/m^3", V = "1.0186 m/s", D = "5 cm", K = "2.5 Pa", n = 0.6 }
+expect = { Re_MR = 149.591 }
+
+[[figures]]
+file = "figures/non_newtonian_profiles.svg"
+symbols = ["V", "D"]
+caption = "Velocity across a pipe in laminar flow at one flow rate: a Newtonian fluid's parabola, a shear-thinning fluid's flatter profile, and a Bingham plastic's plug"
+credit = "Drawn for kiloJoule, MIT license"

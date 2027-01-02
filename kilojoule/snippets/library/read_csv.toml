@@ -1,0 +1,15 @@
+name = "Read data from a file"
+category = "Data"
+order = 1
+description = "Columns of a CSV file, such as a lab's data logger writes, as quantities. The file goes in the notebook's folder."
+imports = ["pandas"]
+before = '''
+with open('lab data.csv', 'w') as file:
+    file.write('time,temperature\n0,88.0\n10,71.5\n20,60.4\n30,50.6\n')
+'''
+code = '''
+data = pd.read_csv('${1:lab data.csv}')
+${2:t_data} = Quantity(data['${3:time}'].to_numpy(), '${4:min}')
+${5:T_data} = Quantity(data['${6:temperature}'].to_numpy(), '${7:degC}')
+data.head()$0
+'''

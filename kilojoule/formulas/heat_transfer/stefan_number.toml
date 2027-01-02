@@ -1,0 +1,29 @@
+schema = 1
+name = "Stefan number"
+aliases = ["Ste", "Ste number", "phase change number"]
+kind = "definition"
+description = "Ratio of the sensible energy stored in the layer that has frozen or melted to the latent energy of the phase change"
+equation = "Ste = c_p*Delta_T/h_sf"
+output = "Ste"
+note = "The phase that forms is the solid in freezing and the liquid in melting. When Ste is small, below about 0.1, the layer's own energy storage hardly matters and the quasi-steady formulas hold."
+instructions = "Water freezing under a surface 20 K below 0 C has Ste = 0.12; metals and waxes cooled or heated by hundreds of kelvins reach 1 or more."
+see_also = ["stefan_growth_constant", "neumann_growth_constant", "quasi_steady_phase_change_time", "jakob_number"]
+
+examples = [
+  { given = { c_p = "2000 J/kg/K", Delta_T = "20 K", h_sf = "334 kJ/kg" }, expect = { Ste = 0.11976 } },
+]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient", "phase change"]
+
+[symbols]
+Ste = { quantity = "Stefan number", latex = '\mathrm{Ste}' }
+c_p = { quantity = "specific heat of the phase that forms", units = "J/kg/K", latex = 'c_p', positive = true }
+Delta_T = { quantity = "temperature difference between the surface and the melting point", units = "K", latex = '\Delta T', positive = true }
+h_sf = { quantity = "latent heat of fusion", units = "J/kg", latex = 'h_{sf}', positive = true }
+
+[[figures]]
+file = "figures/phase_change_front.svg"
+caption = "A layer of thickness X that has frozen (or melted) on a surface, with the front at the melting temperature T_m: the surface is held at T_s or exchanges heat with a fluid at T_inf, and the rest of the body is at T_m or on its way from T_i"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,21 @@
+schema = 1
+name = "Equivalence ratio"
+aliases = ["excess air", "percent theoretical air", "lean and rich mixtures", "lambda"]
+kind = "definition"
+description = "Fuel-air ratio of a mixture over the stoichiometric one: below 1 lean, with excess air; above 1 rich"
+equation = "phi = AF_st/AF"
+output = "phi"
+note = "The percent of theoretical air is 100 over the equivalence ratio, and the excess air is that less 100: an equivalence ratio of 0.833 is 120% theoretical air, 20% excess. Engine builders use lambda, its reciprocal."
+see_also = ["stoichiometric_air_fuel_ratio"]
+
+[applies_to]
+topic = "combustion"
+
+[symbols]
+phi = { quantity = "equivalence ratio", latex = '\phi', positive = true }
+AF_st = { quantity = "stoichiometric air-fuel ratio", latex = '\mathrm{AF}_{st}', positive = true }
+AF = { quantity = "actual air-fuel ratio", latex = '\mathrm{AF}', positive = true }
+
+[[examples]]
+given = { AF_st = 17.2, AF = 20.64 }
+expect = { phi = 0.833333 }

@@ -1,0 +1,27 @@
+schema = 1
+name = "Cleanliness factor"
+aliases = ["cleanliness", "fouling performance index"]
+kind = "definition"
+description = "Ratio of a heat exchanger's overall heat transfer coefficient in service to its coefficient when clean"
+equation = "CF = U_f/U_c"
+output = "CF"
+note = "1 for a clean surface, less as deposits build up. With fouled_overall_coefficient, CF = 1/(1 + U_c*Rprimeprime_f): the same deposit costs an exchanger with a large clean coefficient more than one with a small coefficient."
+instructions = "Both coefficients are based on the same area. Measured from time to time, it follows the fouling of an exchanger in service."
+see_also = ["fouled_overall_coefficient", "fouling_over_surface"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+CF = { quantity = "cleanliness factor", latex = '\mathit{CF}', positive = true }
+U_f = { quantity = "overall heat transfer coefficient, fouled", units = "W/m^2/K", positive = true }
+U_c = { quantity = "overall heat transfer coefficient, clean", units = "W/m^2/K", positive = true }
+
+[[examples]]
+given = { U_f = 1500, U_c = 2000 }
+expect = { CF = 0.75 }
+
+[[figures]]
+file = "figures/fouling_cleanliness.svg"
+caption = "The cleanliness factor and the extra area that fouling calls for, against the clean coefficient times the fouling resistance"
+credit = "Drawn for kiloJoule, MIT license"

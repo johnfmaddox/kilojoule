@@ -1,0 +1,3 @@
+schema = 1
+extends = "heat_transfer.fin_heat_rate_from_efficiency"
+references = [{ key = "Bergman2011", where = "Eq. (3.91)" }]

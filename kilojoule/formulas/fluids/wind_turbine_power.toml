@@ -1,0 +1,33 @@
+schema = 1
+name = "Power of a wind turbine"
+aliases = ["Betz limit", "wind power", "power coefficient", "actuator disk"]
+kind = "law"
+description = "Power a wind turbine takes from the wind, as a fraction of the kinetic energy that flows through the area its rotor sweeps"
+equation = "Pdot = C_P*rho*A*V**3/2"
+output = "Pdot"
+note = "No rotor can take more than 16/27, 59.3%, of the wind's kinetic energy flux: the Betz limit, the default here, reached when the air leaves at a third of the wind speed. Large modern turbines reach 0.45 to 0.50. The power goes as the cube of the wind speed."
+see_also = ["euler_turbomachine_head"]
+
+[applies_to]
+equipment = ["turbine"]
+
+[symbols]
+Pdot = { quantity = "power", units = "W", latex = '\dot{W}' }
+C_P = { quantity = "power coefficient", latex = 'C_P', positive = true, default = "0.5925925926" }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+A = { quantity = "area swept by the rotor", units = "m^2", positive = true }
+V = { quantity = "wind speed far upstream", units = "m/s", positive = true }
+
+[[examples]]
+given = { rho = "1.225 kg/m^3", A = "5000 m^2", V = "10 m/s" }
+expect = { Pdot = 1.81481e+06 }
+
+[[examples]]
+given = { C_P = 0.45, rho = "1.225 kg/m^3", A = "5000 m^2", V = "10 m/s" }
+expect = { Pdot = 1.37812e+06 }
+
+[[figures]]
+file = "figures/turbomachines.svg"
+symbols = ["A", "V"]
+caption = "A centrifugal impeller with its outlet velocities, and the stream tube through a wind turbine"
+credit = "Drawn for kiloJoule, MIT license"

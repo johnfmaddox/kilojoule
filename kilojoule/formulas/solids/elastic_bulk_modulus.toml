@@ -1,0 +1,29 @@
+schema = 1
+name = "Bulk modulus of an isotropic material"
+aliases = ["modulus of compression", "K from E and nu", "elastic constants"]
+kind = "law"
+description = "Bulk modulus of an isotropic linear elastic material, the pressure over the fraction its volume shrinks by, from its modulus of elasticity and Poisson's ratio"
+equation = "K = E/(3*(1 - 2*nu))"
+output = "K"
+note = "As Poisson's ratio nears 0.5 the bulk modulus grows without limit: the material keeps its volume."
+assumptions = ["isotropic linear elastic material"]
+range = ["nu < 0.5"]
+see_also = ["shear_modulus", "volumetric_strain"]
+
+[applies_to]
+topic = ["stress and strain"]
+
+[symbols]
+K = { quantity = "bulk modulus", units = "Pa", positive = true }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+nu = { quantity = "Poisson's ratio", latex = '\nu' }
+
+[[examples]]
+given = { E = "200 GPa", nu = 0.3 }
+expect = { K = 1.66667e11 }
+
+[[figures]]
+file = "figures/stress_element.svg"
+symbols = []
+caption = "The stresses on a small cube of material: a normal stress on each face, and the shear stresses in the x-y plane"
+credit = "Drawn for kiloJoule, MIT license"

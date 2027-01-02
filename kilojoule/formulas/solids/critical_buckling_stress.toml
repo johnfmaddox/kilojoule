@@ -1,0 +1,33 @@
+schema = 1
+name = "Critical stress of a slender column"
+aliases = ["Euler stress", "buckling stress", "pi^2 E/(L/r)^2"]
+kind = "law"
+description = "Average stress in a slender column at Euler's buckling load, from its slenderness ratio"
+equation = "sigma_cr = pi**2*E/(K*L/r)**2"
+output = "sigma_cr"
+instructions = "Where this is above about half the yield strength, the column is too short for Euler's formula: use johnson_column."
+assumptions = ["linear elastic material", "a perfectly straight column loaded along its axis"]
+references = [{ key = "Timoshenko1961" }]
+see_also = ["euler_buckling_load", "slenderness_ratio", "johnson_column", "transition_slenderness"]
+
+[applies_to]
+topic = ["buckling"]
+loading = ["buckling"]
+member = ["column"]
+
+[symbols]
+sigma_cr = { quantity = "critical stress", units = "Pa", latex = '\sigma_{cr}' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+K = { quantity = "effective length factor of the column's ends", positive = true, default = 1 }
+L = { quantity = "length of the column", units = "m", positive = true }
+r = { quantity = "least radius of gyration of the section", units = "m", positive = true }
+
+[[examples]]
+given = { E = "200 GPa", L = "3 m", r = 0.0173205 }
+expect = { sigma_cr = 6.57974e7 }
+
+[[figures]]
+file = "figures/column_curve.svg"
+symbols = ["sigma_cr"]
+caption = "Critical stress of a column against its slenderness ratio: Euler's curve for long columns, and Johnson's parabola down from the yield strength for shorter ones"
+credit = "Drawn for kiloJoule, MIT license"

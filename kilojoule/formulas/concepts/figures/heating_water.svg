@@ -1,0 +1,1519 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="316.8pt" height="216pt" viewBox="0 0 316.8 216" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_theory_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 216 
+L 316.8 216 
+L 316.8 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 36.96 182.989 
+L 311.8 182.989 
+L 311.8 5 
+L 36.96 5 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g>
+    <g>
+     <g>
+      <path d="M 36.96 182.989 
+L 36.96 5 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <defs>
+       <path id="kj-heating_water-2" d="M 0 0 
+L 0 3 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-heating_water-2" x="36.96" y="182.989" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 0 -->
+      <g style="fill: #1a1a1a" transform="translate(34.835 196.34) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-heating_water-3" d="M 2944 2048 
+C 2944 2560 2912 3072 2688 3546 
+C 2394 4160 1869 4262 1600 4262 
+C 1216 4262 749 4096 486 3501 
+C 282 3059 250 2560 250 2048 
+C 250 1568 275 992 538 506 
+C 813 -13 1280 -141 1594 -141 
+C 1939 -141 2426 -6 2707 602 
+C 2912 1043 2944 1542 2944 2048 
+z
+M 2413 2125 
+C 2413 1645 2413 1210 2342 800 
+C 2246 192 1882 0 1594 0 
+C 1344 0 966 160 851 774 
+C 781 1158 781 1747 781 2125 
+C 781 2534 781 2957 832 3302 
+C 954 4064 1434 4122 1594 4122 
+C 1805 4122 2227 4006 2349 3373 
+C 2413 3014 2413 2528 2413 2125 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-heating_water-3"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 84.346207 182.989 
+L 84.346207 5 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-heating_water-2" x="84.346207" y="182.989" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 500 -->
+      <g style="fill: #1a1a1a" transform="translate(77.971207 196.34) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-heating_water-4" d="M 2874 1286 
+C 2874 2048 2349 2688 1658 2688 
+C 1350 2688 1075 2586 845 2362 
+L 845 3610 
+C 973 3571 1184 3526 1389 3526 
+C 2176 3526 2624 4109 2624 4192 
+C 2624 4230 2605 4262 2560 4262 
+C 2560 4262 2541 4262 2509 4243 
+C 2381 4186 2067 4058 1638 4058 
+C 1382 4058 1088 4102 787 4237 
+C 736 4256 710 4256 710 4256 
+C 646 4256 646 4205 646 4102 
+L 646 2208 
+C 646 2093 646 2042 736 2042 
+C 781 2042 794 2061 819 2099 
+C 890 2202 1126 2547 1645 2547 
+C 1978 2547 2138 2253 2189 2138 
+C 2291 1901 2304 1651 2304 1331 
+C 2304 1107 2304 723 2150 454 
+C 1997 205 1760 38 1466 38 
+C 998 38 634 378 525 755 
+C 544 749 563 742 634 742 
+C 845 742 954 902 954 1056 
+C 954 1210 845 1370 634 1370 
+C 544 1370 320 1325 320 1030 
+C 320 480 762 -141 1478 -141 
+C 2221 -141 2874 474 2874 1286 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-heating_water-4"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(50 0)"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 131.732414 182.989 
+L 131.732414 5 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-heating_water-2" x="131.732414" y="182.989" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 1000 -->
+      <g style="fill: #1a1a1a" transform="translate(123.232414 196.34) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-heating_water-5" d="M 2682 0 
+L 2682 198 
+L 2477 198 
+C 1901 198 1882 269 1882 506 
+L 1882 4096 
+C 1882 4250 1882 4262 1734 4262 
+C 1338 3853 774 3853 570 3853 
+L 570 3654 
+C 698 3654 1075 3654 1408 3821 
+L 1408 506 
+C 1408 275 1389 198 813 198 
+L 608 198 
+L 608 0 
+C 832 19 1389 19 1645 19 
+C 1901 19 2458 19 2682 0 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-heating_water-5"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(50 0)"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(100 0)"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(150 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 179.118621 182.989 
+L 179.118621 5 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-heating_water-2" x="179.118621" y="182.989" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 1500 -->
+      <g style="fill: #1a1a1a" transform="translate(170.618621 196.34) scale(0.085 -0.085)">
+       <use xlink:href="#kj-heating_water-5"/>
+       <use xlink:href="#kj-heating_water-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(100 0)"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(150 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 226.504828 182.989 
+L 226.504828 5 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-heating_water-2" x="226.504828" y="182.989" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 2000 -->
+      <g style="fill: #1a1a1a" transform="translate(218.004828 196.34) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-heating_water-6" d="M 2874 1114 
+L 2714 1114 
+C 2682 922 2637 640 2573 544 
+C 2528 493 2106 493 1965 493 
+L 813 493 
+L 1491 1152 
+C 2490 2035 2874 2381 2874 3021 
+C 2874 3750 2298 4262 1517 4262 
+C 794 4262 320 3674 320 3104 
+C 320 2746 640 2746 659 2746 
+C 768 2746 992 2822 992 3085 
+C 992 3251 877 3418 653 3418 
+C 602 3418 589 3418 570 3411 
+C 717 3827 1062 4064 1434 4064 
+C 2016 4064 2291 3546 2291 3021 
+C 2291 2509 1971 2003 1619 1606 
+L 390 237 
+C 320 166 320 154 320 0 
+L 2694 0 
+L 2874 1114 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-heating_water-6"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(50 0)"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(100 0)"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(150 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 273.891034 182.989 
+L 273.891034 5 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-heating_water-2" x="273.891034" y="182.989" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 2500 -->
+      <g style="fill: #1a1a1a" transform="translate(265.391034 196.34) scale(0.085 -0.085)">
+       <use xlink:href="#kj-heating_water-6"/>
+       <use xlink:href="#kj-heating_water-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(100 0)"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(150 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <!-- Heat Added, kJ/kg -->
+     <g style="fill: #1a1a1a" transform="translate(138.548516 208.84) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-heating_water-7" d="M 4582 0 
+L 4582 198 
+L 4429 198 
+C 3936 198 3923 269 3923 499 
+L 3923 3872 
+C 3923 4102 3936 4173 4429 4173 
+L 4582 4173 
+L 4582 4371 
+C 4358 4352 3885 4352 3642 4352 
+C 3398 4352 2918 4352 2694 4371 
+L 2694 4173 
+L 2848 4173 
+C 3341 4173 3354 4102 3354 3872 
+L 3354 2374 
+L 1440 2374 
+L 1440 3872 
+C 1440 4102 1453 4173 1946 4173 
+L 2099 4173 
+L 2099 4371 
+C 1875 4352 1402 4352 1158 4352 
+C 915 4352 435 4352 211 4371 
+L 211 4173 
+L 365 4173 
+C 858 4173 870 4102 870 3872 
+L 870 499 
+C 870 269 858 198 365 198 
+L 211 198 
+L 211 0 
+C 435 19 909 19 1152 19 
+C 1395 19 1875 19 2099 0 
+L 2099 198 
+L 1946 198 
+C 1453 198 1440 269 1440 499 
+L 1440 2176 
+L 3354 2176 
+L 3354 499 
+C 3354 269 3341 198 2848 198 
+L 2694 198 
+L 2694 0 
+C 2918 19 3392 19 3635 19 
+C 3878 19 4358 19 4582 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-8" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-9" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-10" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-11" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-12" d="M 4589 0 
+L 4589 198 
+L 4474 198 
+C 4090 198 4000 243 3930 454 
+L 2547 4454 
+C 2515 4538 2502 4582 2400 4582 
+C 2298 4582 2278 4544 2246 4454 
+L 922 627 
+C 806 301 550 205 205 198 
+L 205 0 
+L 858 19 
+L 1594 0 
+L 1594 198 
+C 1274 198 1114 358 1114 525 
+C 1114 544 1120 608 1126 621 
+L 1421 1459 
+L 3002 1459 
+L 3341 480 
+C 3347 454 3360 416 3360 390 
+C 3360 198 3002 198 2829 198 
+L 2829 0 
+C 3059 19 3507 19 3750 19 
+L 4589 0 
+z
+M 2931 1658 
+L 1491 1658 
+L 2208 3738 
+L 2931 1658 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-13" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-14" d="M 1299 6 
+C 1299 416 1146 678 890 678 
+C 666 678 550 506 550 339 
+C 550 173 659 0 890 0 
+C 986 0 1075 38 1146 102 
+C 1158 -403 979 -794 698 -1094 
+C 659 -1133 653 -1139 653 -1165 
+C 653 -1210 685 -1235 717 -1235 
+C 794 -1235 1299 -730 1299 6 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-15" d="M 3270 0 
+L 3270 198 
+C 3034 198 2893 198 2650 538 
+L 1837 1683 
+C 1830 1696 1798 1734 1798 1754 
+C 1798 1779 2253 2163 2317 2214 
+C 2720 2541 2989 2554 3123 2560 
+L 3123 2758 
+C 2938 2739 2854 2739 2675 2739 
+C 2445 2739 2048 2752 1958 2758 
+L 1958 2560 
+C 2080 2554 2144 2483 2144 2400 
+C 2144 2272 2054 2195 2003 2150 
+L 1101 1370 
+L 1101 4442 
+L 179 4371 
+L 179 4173 
+C 627 4173 678 4128 678 3814 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 877 19 
+L 1581 0 
+L 1581 198 
+C 1152 198 1082 198 1082 486 
+L 1082 1146 
+L 1491 1498 
+C 1984 819 2253 461 2253 346 
+C 2253 224 2144 198 2022 198 
+L 2022 0 
+L 2714 19 
+C 2899 19 3085 13 3270 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-16" d="M 2976 4173 
+L 2976 4371 
+L 2150 4352 
+C 1882 4352 1318 4352 1075 4371 
+L 1075 4173 
+L 1306 4173 
+C 1933 4173 1933 4090 1933 3866 
+L 1933 947 
+C 1933 358 1613 0 1274 0 
+C 1235 0 800 0 570 371 
+C 902 371 979 563 979 730 
+C 979 960 800 1088 621 1088 
+C 480 1088 262 998 262 717 
+C 262 243 717 -141 1286 -141 
+C 1939 -141 2406 307 2477 787 
+C 2483 838 2483 851 2483 1069 
+L 2483 3910 
+C 2483 4173 2573 4173 2976 4173 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-17" d="M 2835 4672 
+C 2835 4742 2778 4800 2707 4800 
+C 2618 4800 2592 4736 2573 4672 
+L 390 -1357 
+C 358 -1440 358 -1472 358 -1472 
+C 358 -1542 416 -1600 486 -1600 
+C 576 -1600 602 -1536 621 -1472 
+L 2803 4557 
+C 2835 4640 2835 4672 2835 4672 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-18" d="M 3104 2586 
+C 3104 2694 3027 2899 2778 2899 
+C 2650 2899 2368 2861 2099 2598 
+C 1830 2810 1562 2829 1421 2829 
+C 826 2829 384 2387 384 1894 
+C 384 1613 525 1370 685 1235 
+C 602 1139 486 928 486 704 
+C 486 506 570 262 768 134 
+C 384 26 179 -250 179 -506 
+C 179 -966 813 -1318 1594 -1318 
+C 2349 -1318 3014 -992 3014 -493 
+C 3014 -269 2925 58 2598 237 
+C 2259 416 1888 416 1498 416 
+C 1338 416 1062 416 1018 422 
+C 813 448 678 646 678 851 
+C 678 877 678 1024 787 1152 
+C 1037 973 1299 954 1421 954 
+C 2016 954 2458 1395 2458 1888 
+C 2458 2125 2355 2362 2195 2509 
+C 2426 2726 2656 2758 2771 2758 
+C 2771 2758 2816 2758 2835 2752 
+C 2765 2726 2733 2656 2733 2579 
+C 2733 2470 2816 2394 2918 2394 
+C 2982 2394 3104 2438 3104 2586 
+z
+M 1978 1894 
+C 1978 1722 1971 1517 1875 1357 
+C 1824 1280 1677 1101 1421 1101 
+C 864 1101 864 1741 864 1888 
+C 864 2061 870 2266 966 2426 
+C 1018 2502 1165 2682 1421 2682 
+C 1978 2682 1978 2042 1978 1894 
+z
+M 2682 -506 
+C 2682 -851 2227 -1171 1600 -1171 
+C 954 -1171 512 -845 512 -506 
+C 512 -211 755 26 1037 45 
+L 1414 45 
+C 1965 45 2682 45 2682 -506 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-heating_water-7"/>
+      <use xlink:href="#kj-heating_water-8" transform="translate(75 0)"/>
+      <use xlink:href="#kj-heating_water-9" transform="translate(119.40625 0)"/>
+      <use xlink:href="#kj-heating_water-10" transform="translate(169.40625 0)"/>
+      <use xlink:href="#kj-heating_water-11" transform="translate(208.3125 0)"/>
+      <use xlink:href="#kj-heating_water-12" transform="translate(241.609375 0)"/>
+      <use xlink:href="#kj-heating_water-13" transform="translate(313.8125 0)"/>
+      <use xlink:href="#kj-heating_water-13" transform="translate(369.40625 0)"/>
+      <use xlink:href="#kj-heating_water-8" transform="translate(425 0)"/>
+      <use xlink:href="#kj-heating_water-13" transform="translate(469.40625 0)"/>
+      <use xlink:href="#kj-heating_water-14" transform="translate(525 0)"/>
+      <use xlink:href="#kj-heating_water-11" transform="translate(552.796875 0)"/>
+      <use xlink:href="#kj-heating_water-15" transform="translate(586.09375 0)"/>
+      <use xlink:href="#kj-heating_water-16" transform="translate(638.890625 0)"/>
+      <use xlink:href="#kj-heating_water-17" transform="translate(690.296875 0)"/>
+      <use xlink:href="#kj-heating_water-15" transform="translate(740.296875 0)"/>
+      <use xlink:href="#kj-heating_water-18" transform="translate(793.09375 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <g>
+     <g>
+      <path d="M 36.96 182.989 
+L 311.8 182.989 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <defs>
+       <path id="kj-heating_water-19" d="M 0 0 
+L -3 0 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-heating_water-19" x="36.96" y="182.989" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 0 -->
+      <g style="fill: #1a1a1a" transform="translate(26.21 186.4145) scale(0.085 -0.085)">
+       <use xlink:href="#kj-heating_water-3"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 36.96 162.292605 
+L 311.8 162.292605 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-heating_water-19" x="36.96" y="162.292605" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 25 -->
+      <g style="fill: #1a1a1a" transform="translate(21.96 165.718105) scale(0.085 -0.085)">
+       <use xlink:href="#kj-heating_water-6"/>
+       <use xlink:href="#kj-heating_water-4" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 36.96 141.596209 
+L 311.8 141.596209 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-heating_water-19" x="36.96" y="141.596209" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 50 -->
+      <g style="fill: #1a1a1a" transform="translate(21.96 145.021709) scale(0.085 -0.085)">
+       <use xlink:href="#kj-heating_water-4"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 36.96 120.899814 
+L 311.8 120.899814 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-heating_water-19" x="36.96" y="120.899814" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 75 -->
+      <g style="fill: #1a1a1a" transform="translate(21.96 124.325314) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-heating_water-20" d="M 3104 4122 
+L 1549 4122 
+C 768 4122 755 4205 730 4326 
+L 570 4326 
+L 358 3008 
+L 518 3008 
+C 538 3110 595 3514 678 3590 
+C 723 3629 1222 3629 1306 3629 
+L 2630 3629 
+L 1914 2618 
+C 1338 1754 1126 864 1126 211 
+C 1126 147 1126 -141 1421 -141 
+C 1715 -141 1715 147 1715 211 
+L 1715 538 
+C 1715 890 1734 1242 1786 1587 
+C 1811 1734 1901 2285 2182 2682 
+L 3046 3898 
+C 3104 3974 3104 3987 3104 4122 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-heating_water-20"/>
+       <use xlink:href="#kj-heating_water-4" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 36.96 100.203419 
+L 311.8 100.203419 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-heating_water-19" x="36.96" y="100.203419" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 100 -->
+      <g style="fill: #1a1a1a" transform="translate(17.71 103.628919) scale(0.085 -0.085)">
+       <use xlink:href="#kj-heating_water-5"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(50 0)"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 36.96 79.507023 
+L 311.8 79.507023 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-heating_water-19" x="36.96" y="79.507023" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 125 -->
+      <g style="fill: #1a1a1a" transform="translate(17.71 82.932523) scale(0.085 -0.085)">
+       <use xlink:href="#kj-heating_water-5"/>
+       <use xlink:href="#kj-heating_water-6" transform="translate(50 0)"/>
+       <use xlink:href="#kj-heating_water-4" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 36.96 58.810628 
+L 311.8 58.810628 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-heating_water-19" x="36.96" y="58.810628" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 150 -->
+      <g style="fill: #1a1a1a" transform="translate(17.71 62.236128) scale(0.085 -0.085)">
+       <use xlink:href="#kj-heating_water-5"/>
+       <use xlink:href="#kj-heating_water-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 36.96 38.114233 
+L 311.8 38.114233 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-heating_water-19" x="36.96" y="38.114233" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 175 -->
+      <g style="fill: #1a1a1a" transform="translate(17.71 41.539733) scale(0.085 -0.085)">
+       <use xlink:href="#kj-heating_water-5"/>
+       <use xlink:href="#kj-heating_water-20" transform="translate(50 0)"/>
+       <use xlink:href="#kj-heating_water-4" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 36.96 17.417837 
+L 311.8 17.417837 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-heating_water-19" x="36.96" y="17.417837" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 200 -->
+      <g style="fill: #1a1a1a" transform="translate(17.71 20.843337) scale(0.085 -0.085)">
+       <use xlink:href="#kj-heating_water-6"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(50 0)"/>
+       <use xlink:href="#kj-heating_water-3" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <!-- Temperature, °C -->
+     <g style="fill: #1a1a1a" transform="translate(12.060469 125.126414) rotate(-90) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-heating_water-21" d="M 4384 2893 
+L 4262 4333 
+L 352 4333 
+L 230 2893 
+L 390 2893 
+C 480 3923 576 4134 1542 4134 
+C 1658 4134 1824 4134 1888 4122 
+C 2022 4096 2022 4026 2022 3878 
+L 2022 506 
+C 2022 288 2022 198 1350 198 
+L 1094 198 
+L 1094 0 
+C 1357 19 2010 19 2304 19 
+C 2598 19 3258 19 3520 0 
+L 3520 198 
+L 3264 198 
+C 2592 198 2592 288 2592 506 
+L 2592 3878 
+C 2592 4006 2592 4096 2707 4122 
+C 2778 4134 2950 4134 3072 4134 
+C 4038 4134 4134 3923 4224 2893 
+L 4384 2893 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-22" d="M 5203 0 
+L 5203 198 
+C 4870 198 4710 198 4704 390 
+L 4704 1613 
+C 4704 2163 4704 2362 4506 2592 
+C 4416 2701 4205 2829 3834 2829 
+C 3296 2829 3014 2445 2906 2202 
+C 2816 2758 2342 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+L 3424 198 
+C 2995 198 2925 198 2925 486 
+L 2925 1664 
+C 2925 2330 3379 2688 3789 2688 
+C 4192 2688 4262 2342 4262 1978 
+L 4262 486 
+C 4262 198 4192 198 3763 198 
+L 3763 0 
+L 4486 19 
+L 5203 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-23" d="M 3334 1382 
+C 3334 2195 2714 2829 1997 2829 
+C 1498 2829 1229 2547 1101 2406 
+L 1101 2829 
+L 179 2758 
+L 179 2560 
+C 634 2560 678 2522 678 2240 
+L 678 -755 
+C 678 -1043 608 -1043 179 -1043 
+L 179 -1242 
+L 896 -1222 
+L 1619 -1242 
+L 1619 -1043 
+C 1190 -1043 1120 -1043 1120 -755 
+L 1120 320 
+L 1120 378 
+C 1152 275 1421 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1382 
+C 2803 608 2355 70 1882 70 
+C 1626 70 1382 198 1210 461 
+C 1120 595 1120 602 1120 730 
+L 1120 2157 
+C 1306 2483 1619 2669 1946 2669 
+C 2413 2669 2803 2106 2803 1382 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-24" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-25" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-26" d="M 2086 3482 
+C 2086 3974 1690 4371 1203 4371 
+C 710 4371 314 3974 314 3482 
+C 314 2995 710 2598 1203 2598 
+C 1690 2598 2086 2995 2086 3482 
+z
+M 1830 3482 
+C 1830 3136 1549 2854 1203 2854 
+C 851 2854 570 3136 570 3482 
+C 570 3834 851 4115 1203 4115 
+C 1549 4115 1830 3834 1830 3482 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-heating_water-27" d="M 4256 1491 
+C 4256 1555 4256 1600 4173 1600 
+C 4102 1600 4102 1562 4096 1498 
+C 4045 582 3360 58 2662 58 
+C 2272 58 1018 275 1018 2182 
+C 1018 4096 2266 4314 2656 4314 
+C 3354 4314 3923 3731 4051 2797 
+C 4064 2707 4064 2688 4154 2688 
+C 4256 2688 4256 2707 4256 2842 
+L 4256 4358 
+C 4256 4467 4256 4512 4186 4512 
+C 4160 4512 4134 4512 4083 4435 
+L 3763 3962 
+C 3526 4192 3200 4512 2586 4512 
+C 1389 4512 358 3494 358 2189 
+C 358 864 1395 -141 2586 -141 
+C 3629 -141 4256 749 4256 1491 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-heating_water-21"/>
+      <use xlink:href="#kj-heating_water-8" transform="translate(63.90625 0)"/>
+      <use xlink:href="#kj-heating_water-22" transform="translate(108.3125 0)"/>
+      <use xlink:href="#kj-heating_water-23" transform="translate(191.609375 0)"/>
+      <use xlink:href="#kj-heating_water-8" transform="translate(250 0)"/>
+      <use xlink:href="#kj-heating_water-24" transform="translate(294.40625 0)"/>
+      <use xlink:href="#kj-heating_water-9" transform="translate(333.609375 0)"/>
+      <use xlink:href="#kj-heating_water-10" transform="translate(383.609375 0)"/>
+      <use xlink:href="#kj-heating_water-25" transform="translate(422.515625 0)"/>
+      <use xlink:href="#kj-heating_water-24" transform="translate(478.109375 0)"/>
+      <use xlink:href="#kj-heating_water-8" transform="translate(517.3125 0)"/>
+      <use xlink:href="#kj-heating_water-14" transform="translate(561.71875 0)"/>
+      <use xlink:href="#kj-heating_water-11" transform="translate(589.515625 0)"/>
+      <use xlink:href="#kj-heating_water-26" transform="translate(622.8125 0)"/>
+      <use xlink:href="#kj-heating_water-27" transform="translate(660.3125 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <path d="M 36.96 166.431884 
+L 37.772907 164.734476 
+L 38.585587 163.037068 
+L 39.398084 161.33966 
+L 40.210439 159.642252 
+L 41.022687 157.944844 
+L 41.83486 156.247436 
+L 42.646986 154.550029 
+L 43.459091 152.852621 
+L 44.271197 151.155213 
+L 45.083325 149.457805 
+L 45.895495 147.760397 
+L 46.707723 146.062989 
+L 47.520025 144.365581 
+L 48.332418 142.668173 
+L 49.144915 140.970766 
+L 49.957529 139.273358 
+L 50.770274 137.57595 
+L 51.583162 135.878542 
+L 52.396206 134.181134 
+L 53.209418 132.483726 
+L 54.022809 130.786318 
+L 54.836392 129.08891 
+L 55.65018 127.391503 
+L 56.464185 125.694095 
+L 57.278418 123.996687 
+L 58.092894 122.299279 
+L 58.907624 120.601871 
+L 59.722623 118.904463 
+L 60.537905 117.207055 
+L 61.353482 115.509647 
+L 62.169371 113.81224 
+L 62.985585 112.114832 
+L 63.80214 110.417424 
+L 64.619052 108.720016 
+L 65.436336 107.022608 
+L 66.25401 105.3252 
+L 67.072091 103.627792 
+L 67.890596 101.930384 
+L 68.709543 100.232976 
+L 68.713538 100.224698 
+L 282.564798 100.224698 
+L 282.566769 100.216419 
+L 283.070874 98.093379 
+L 283.57245 95.970338 
+L 284.07183 93.847298 
+L 284.569277 91.724257 
+L 285.065003 89.601217 
+L 285.559183 87.478176 
+L 286.051966 85.355135 
+L 286.543478 83.232095 
+L 287.033832 81.109054 
+L 287.523128 78.986014 
+L 288.011456 76.862973 
+L 288.498897 74.739933 
+L 288.985525 72.616892 
+L 289.47141 70.493851 
+L 289.956613 68.370811 
+L 290.441195 66.24777 
+L 290.925209 64.12473 
+L 291.408707 62.001689 
+L 291.891735 59.878649 
+L 292.374338 57.755608 
+L 292.856558 55.632567 
+L 293.338433 53.509527 
+L 293.820001 51.386486 
+L 294.301295 49.263446 
+L 294.782347 47.140405 
+L 295.263188 45.017365 
+L 295.743847 42.894324 
+L 296.22435 40.771283 
+L 296.704723 38.648243 
+L 297.18499 36.525202 
+L 297.665174 34.402162 
+L 298.145295 32.279121 
+L 298.625374 30.156081 
+L 299.10543 28.03304 
+L 299.585482 25.909999 
+L 300.065546 23.786959 
+L 300.545639 21.663918 
+L 301.025776 19.540878 
+L 301.505971 17.417837 
+" clip-path="url(#kj-heating_water-1)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 36.96 182.989 
+L 36.96 5 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 36.96 182.989 
+L 311.8 182.989 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 69.384359 113.449112 
+Q 175.639168 113.449112 281.893977 113.449112 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 73.384359 115.449112 
+L 69.384359 113.449112 
+L 73.384359 111.449112 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 277.893977 111.449112 
+L 281.893977 113.449112 
+L 277.893977 115.449112 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- latent heat, $h_{fg}$ = 2256 kJ/kg -->
+    <g style="fill: #5f5f5f" transform="translate(120.176668 123.611535) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-heating_water-28" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-heating_water-29" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-heating_water-30" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-heating_water-31" d="M 341 116 
+Q 341 153 347 172 
+L 1275 3872 
+Q 1300 3981 1306 4044 
+Q 1306 4147 891 4147 
+Q 825 4147 825 4231 
+Q 828 4247 839 4287 
+Q 850 4328 867 4350 
+Q 884 4372 916 4372 
+L 1778 4441 
+L 1797 4441 
+Q 1797 4434 1819 4423 
+Q 1841 4413 1844 4409 
+Q 1856 4378 1856 4359 
+L 1356 2363 
+Q 1750 2828 2291 2828 
+Q 2516 2828 2680 2750 
+Q 2844 2672 2936 2514 
+Q 3028 2356 3028 2138 
+Q 3028 1875 2911 1503 
+Q 2794 1131 2619 672 
+Q 2528 463 2528 288 
+Q 2528 97 2675 97 
+Q 2925 97 3092 364 
+Q 3259 631 3328 941 
+Q 3341 978 3378 978 
+L 3456 978 
+Q 3481 978 3497 961 
+Q 3513 944 3513 922 
+Q 3513 916 3506 903 
+Q 3450 672 3339 448 
+Q 3228 225 3059 76 
+Q 2891 -72 2663 -72 
+Q 2438 -72 2278 83 
+Q 2119 238 2119 459 
+Q 2119 578 2169 709 
+Q 2350 1191 2470 1569 
+Q 2591 1947 2591 2234 
+Q 2591 2419 2519 2541 
+Q 2447 2663 2278 2663 
+Q 1934 2663 1678 2452 
+Q 1422 2241 1234 1894 
+L 800 147 
+Q 775 50 703 -11 
+Q 631 -72 538 -72 
+Q 456 -72 398 -17 
+Q 341 38 341 116 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-heating_water-32" d="M 622 -1056 
+Q 741 -1147 909 -1147 
+Q 1138 -1147 1281 -641 
+Q 1341 -397 1606 966 
+L 1900 2534 
+L 1350 2534 
+Q 1288 2534 1288 2619 
+Q 1313 2759 1369 2759 
+L 1941 2759 
+L 2016 3175 
+Q 2053 3369 2084 3508 
+Q 2116 3647 2152 3765 
+Q 2188 3884 2259 4031 
+Q 2369 4241 2555 4377 
+Q 2741 4513 2956 4513 
+Q 3097 4513 3230 4461 
+Q 3363 4409 3447 4306 
+Q 3531 4203 3531 4063 
+Q 3531 3900 3423 3779 
+Q 3316 3659 3163 3659 
+Q 3059 3659 2986 3723 
+Q 2913 3788 2913 3891 
+Q 2913 4031 3008 4136 
+Q 3103 4241 3244 4256 
+Q 3125 4347 2950 4347 
+Q 2853 4347 2767 4256 
+Q 2681 4166 2656 4063 
+Q 2616 3900 2478 3181 
+L 2400 2759 
+L 3059 2759 
+Q 3122 2759 3122 2675 
+Q 3119 2659 3109 2620 
+Q 3100 2581 3083 2557 
+Q 3066 2534 3041 2534 
+L 2356 2534 
+L 2059 972 
+Q 2003 631 1929 279 
+Q 1856 -72 1723 -442 
+Q 1591 -813 1384 -1063 
+Q 1178 -1313 897 -1313 
+Q 681 -1313 511 -1189 
+Q 341 -1066 341 -863 
+Q 341 -700 445 -579 
+Q 550 -459 709 -459 
+Q 816 -459 887 -523 
+Q 959 -588 959 -691 
+Q 959 -828 857 -942 
+Q 756 -1056 622 -1056 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-heating_water-33" d="M 91 -916 
+Q 91 -759 198 -642 
+Q 306 -525 459 -525 
+Q 563 -525 633 -589 
+Q 703 -653 703 -756 
+Q 703 -872 637 -964 
+Q 572 -1056 469 -1094 
+Q 641 -1147 1006 -1147 
+Q 1300 -1147 1544 -920 
+Q 1788 -694 1863 -397 
+L 2047 353 
+Q 1700 0 1325 0 
+Q 1050 0 854 140 
+Q 659 281 556 515 
+Q 453 750 453 1013 
+Q 453 1306 573 1628 
+Q 694 1950 911 2225 
+Q 1128 2500 1409 2664 
+Q 1691 2828 2003 2828 
+Q 2191 2828 2341 2725 
+Q 2491 2622 2578 2450 
+Q 2641 2700 2853 2700 
+Q 2934 2700 2990 2651 
+Q 3047 2603 3047 2522 
+Q 3047 2503 3045 2493 
+Q 3044 2484 3041 2472 
+L 2309 -434 
+Q 2259 -634 2125 -800 
+Q 1991 -966 1809 -1077 
+Q 1628 -1188 1412 -1250 
+Q 1197 -1313 997 -1313 
+Q 631 -1313 361 -1242 
+Q 91 -1172 91 -916 
+z
+M 1338 166 
+Q 1747 166 2144 728 
+L 2497 2125 
+Q 2453 2347 2322 2505 
+Q 2191 2663 1991 2663 
+Q 1778 2663 1589 2489 
+Q 1400 2316 1275 2075 
+Q 1156 1844 1045 1411 
+Q 934 978 934 728 
+Q 934 509 1034 337 
+Q 1134 166 1338 166 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-heating_water-34" d="M 4614 2221 
+C 4614 2349 4493 2349 4403 2349 
+L 570 2349 
+C 480 2349 358 2349 358 2221 
+C 358 2093 480 2093 576 2093 
+L 4397 2093 
+C 4493 2093 4614 2093 4614 2221 
+z
+M 4614 979 
+C 4614 1107 4493 1107 4397 1107 
+L 576 1107 
+C 480 1107 358 1107 358 979 
+C 358 851 480 851 570 851 
+L 4403 851 
+C 4493 851 4614 851 4614 979 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-heating_water-35" d="M 2925 1306 
+C 2925 2118 2355 2733 1645 2733 
+C 1210 2733 973 2406 845 2099 
+L 845 2253 
+C 845 3872 1638 4102 1965 4102 
+C 2118 4102 2387 4064 2528 3846 
+C 2432 3846 2176 3846 2176 3558 
+C 2176 3360 2330 3264 2470 3264 
+C 2573 3264 2765 3322 2765 3571 
+C 2765 3955 2483 4262 1952 4262 
+C 1133 4262 269 3437 269 2022 
+C 269 314 1011 -141 1606 -141 
+C 2317 -141 2925 461 2925 1306 
+z
+M 2349 1312 
+C 2349 1005 2349 685 2240 454 
+C 2048 70 1754 38 1606 38 
+C 1203 38 1011 422 973 518 
+C 858 819 858 1331 858 1446 
+C 858 1946 1062 2586 1638 2586 
+C 1741 2586 2035 2586 2234 2189 
+C 2349 1952 2349 1626 2349 1312 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-heating_water-28"/>
+     <use xlink:href="#kj-heating_water-9" transform="translate(27.799973 0)"/>
+     <use xlink:href="#kj-heating_water-10" transform="translate(77.799927 0)"/>
+     <use xlink:href="#kj-heating_water-8" transform="translate(116.69989 0)"/>
+     <use xlink:href="#kj-heating_water-29" transform="translate(161.099854 0)"/>
+     <use xlink:href="#kj-heating_water-10" transform="translate(216.699799 0)"/>
+     <use xlink:href="#kj-heating_water-11" transform="translate(255.599762 0)"/>
+     <use xlink:href="#kj-heating_water-30" transform="translate(288.899734 0)"/>
+     <use xlink:href="#kj-heating_water-8" transform="translate(344.49968 0)"/>
+     <use xlink:href="#kj-heating_water-9" transform="translate(388.899643 0)"/>
+     <use xlink:href="#kj-heating_water-10" transform="translate(438.899597 0)"/>
+     <use xlink:href="#kj-heating_water-14" transform="translate(477.799561 0)"/>
+     <use xlink:href="#kj-heating_water-11" transform="translate(505.599533 0)"/>
+     <use xlink:href="#kj-heating_water-31" transform="translate(538.899506 0)"/>
+     <use xlink:href="#kj-heating_water-32" transform="translate(596.516693 -14.999962) scale(0.7)"/>
+     <use xlink:href="#kj-heating_water-33" transform="translate(630.73056 -14.999962) scale(0.7)"/>
+     <use xlink:href="#kj-heating_water-11" transform="translate(669.84453 0)"/>
+     <use xlink:href="#kj-heating_water-34" transform="translate(703.144503 0)"/>
+     <use xlink:href="#kj-heating_water-11" transform="translate(780.94443 0)"/>
+     <use xlink:href="#kj-heating_water-6" transform="translate(814.244402 0)"/>
+     <use xlink:href="#kj-heating_water-6" transform="translate(864.244357 0)"/>
+     <use xlink:href="#kj-heating_water-4" transform="translate(914.244311 0)"/>
+     <use xlink:href="#kj-heating_water-35" transform="translate(964.244265 0)"/>
+     <use xlink:href="#kj-heating_water-11" transform="translate(1014.244219 0)"/>
+     <use xlink:href="#kj-heating_water-15" transform="translate(1047.544192 0)"/>
+     <use xlink:href="#kj-heating_water-16" transform="translate(1100.344149 0)"/>
+     <use xlink:href="#kj-heating_water-17" transform="translate(1151.744097 0)"/>
+     <use xlink:href="#kj-heating_water-15" transform="translate(1201.744051 0)"/>
+     <use xlink:href="#kj-heating_water-18" transform="translate(1254.544009 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- liquid -->
+    <g style="fill: #1a1a1a" transform="translate(51.249092 156.614781) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-heating_water-36" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-heating_water-37" d="M 3373 -1242 
+L 3373 -1043 
+C 2944 -1043 2874 -1043 2874 -755 
+L 2874 2829 
+L 2733 2829 
+L 2490 2246 
+C 2406 2426 2144 2829 1632 2829 
+C 890 2829 218 2208 218 1376 
+C 218 576 838 -70 1581 -70 
+C 2029 -70 2291 205 2432 390 
+L 2432 -755 
+C 2432 -1043 2362 -1043 1933 -1043 
+L 1933 -1242 
+L 2650 -1222 
+L 3373 -1242 
+z
+M 2451 870 
+C 2451 666 2336 486 2195 333 
+C 2112 243 1907 70 1606 70 
+C 1139 70 749 640 749 1376 
+C 749 2138 1197 2669 1670 2669 
+C 2182 2669 2451 2112 2451 1773 
+L 2451 870 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-heating_water-28"/>
+     <use xlink:href="#kj-heating_water-36" transform="translate(27.796875 0)"/>
+     <use xlink:href="#kj-heating_water-37" transform="translate(55.59375 0)"/>
+     <use xlink:href="#kj-heating_water-25" transform="translate(108.390625 0)"/>
+     <use xlink:href="#kj-heating_water-36" transform="translate(163.984375 0)"/>
+     <use xlink:href="#kj-heating_water-13" transform="translate(191.78125 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- liquid and vapor together -->
+    <g style="fill: #1a1a1a" transform="translate(128.265613 93.485815) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-heating_water-38" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2451 2554 2522 2406 2522 2285 
+C 2522 2227 2509 2202 2483 2131 
+L 1830 499 
+L 1114 2285 
+C 1075 2368 1075 2394 1075 2394 
+C 1075 2560 1325 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 525 2560 550 2522 634 2323 
+L 1555 51 
+C 1594 -38 1606 -70 1690 -70 
+C 1773 -70 1798 -13 1824 51 
+L 2662 2131 
+C 2720 2278 2829 2554 3251 2560 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-heating_water-39" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-heating_water-28"/>
+     <use xlink:href="#kj-heating_water-36" transform="translate(27.796875 0)"/>
+     <use xlink:href="#kj-heating_water-37" transform="translate(55.59375 0)"/>
+     <use xlink:href="#kj-heating_water-25" transform="translate(108.390625 0)"/>
+     <use xlink:href="#kj-heating_water-36" transform="translate(163.984375 0)"/>
+     <use xlink:href="#kj-heating_water-13" transform="translate(191.78125 0)"/>
+     <use xlink:href="#kj-heating_water-11" transform="translate(247.375 0)"/>
+     <use xlink:href="#kj-heating_water-9" transform="translate(280.671875 0)"/>
+     <use xlink:href="#kj-heating_water-29" transform="translate(330.671875 0)"/>
+     <use xlink:href="#kj-heating_water-13" transform="translate(386.265625 0)"/>
+     <use xlink:href="#kj-heating_water-11" transform="translate(441.859375 0)"/>
+     <use xlink:href="#kj-heating_water-38" transform="translate(475.15625 0)"/>
+     <use xlink:href="#kj-heating_water-9" transform="translate(522.359375 0)"/>
+     <use xlink:href="#kj-heating_water-23" transform="translate(572.359375 0)"/>
+     <use xlink:href="#kj-heating_water-39" transform="translate(630.75 0)"/>
+     <use xlink:href="#kj-heating_water-24" transform="translate(680.75 0)"/>
+     <use xlink:href="#kj-heating_water-11" transform="translate(719.953125 0)"/>
+     <use xlink:href="#kj-heating_water-10" transform="translate(753.25 0)"/>
+     <use xlink:href="#kj-heating_water-39" transform="translate(792.15625 0)"/>
+     <use xlink:href="#kj-heating_water-18" transform="translate(842.15625 0)"/>
+     <use xlink:href="#kj-heating_water-8" transform="translate(892.15625 0)"/>
+     <use xlink:href="#kj-heating_water-10" transform="translate(936.5625 0)"/>
+     <use xlink:href="#kj-heating_water-30" transform="translate(975.46875 0)"/>
+     <use xlink:href="#kj-heating_water-8" transform="translate(1031.0625 0)"/>
+     <use xlink:href="#kj-heating_water-24" transform="translate(1075.46875 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- vapor -->
+    <g style="fill: #1a1a1a" transform="translate(267.443408 40.60398) scale(0.085 -0.085)">
+     <use xlink:href="#kj-heating_water-38"/>
+     <use xlink:href="#kj-heating_water-9" transform="translate(47.203125 0)"/>
+     <use xlink:href="#kj-heating_water-23" transform="translate(97.203125 0)"/>
+     <use xlink:href="#kj-heating_water-39" transform="translate(155.59375 0)"/>
+     <use xlink:href="#kj-heating_water-24" transform="translate(205.59375 0)"/>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-heating_water-1">
+   <rect x="36.96" y="5" width="274.84" height="177.989"/>
+  </clipPath>
+ </defs>
+</svg>

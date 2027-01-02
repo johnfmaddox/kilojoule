@@ -1,0 +1,68 @@
+schema = 1
+name = "Object in an infinite medium, conduction heat rate"
+aliases = ["dimensionless conduction heat rate of an object", "conduction from an object in an infinite medium"]
+kind = "model"
+description = "Steady heat rate by conduction from an isothermal object (a sphere, a thin disk, a thin rectangle or a cuboid) to an infinite medium, from its dimensionless conduction heat rate"
+equation = "q = q_ss*k*A_s*(T_1 - T_2)/L_c"
+output = "q"
+note = "q*_ss is nearly the same, 0.9 to 1.1, for very different shapes: for one not listed, a nearby shape's value gives a fair estimate."
+instructions = "The cuboid's q*_ss is interpolated linearly between the tabulated aspect ratios d/D = 0.1, 1, 2 and 10."
+assumptions = ["steady conduction", "constant thermal conductivity", "isothermal object", "the medium at T_2 far from the object"]
+references = [{ key = "Yovanovich1998" }]
+see_also = ["dimensionless_conduction_heat_rate", "conduction_shape_factor"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["two-dimensional"]
+
+[options]
+object = ["sphere", "thin disk", "thin rectangle", "cuboid"]
+
+[[cases]]
+when = { object = "sphere" }
+intermediates = { A_s = "pi*D**2", L_c = "sqrt(A_s/(4*pi))", q_ss = "1" }
+
+[[cases]]
+when = { object = "thin disk" }
+intermediates = { A_s = "pi*D**2/2", L_c = "sqrt(A_s/(4*pi))", q_ss = "2*sqrt(2)/pi" }
+
+[[cases]]
+when = { object = "thin rectangle" }
+intermediates = { A_s = "2*w*L", L_c = "sqrt(A_s/(4*pi))", q_ss = "0.932" }
+
+[[cases]]
+when = { object = "cuboid", condition = "0.1 <= d/D < 1" }
+intermediates = { A_s = "2*D**2 + 4*D*d", L_c = "sqrt(A_s/(4*pi))", q_ss = "0.943 + (0.956 - 0.943)*(d/D - 0.1)/0.9" }
+
+[[cases]]
+when = { object = "cuboid", condition = "1 <= d/D < 2" }
+intermediates = { A_s = "2*D**2 + 4*D*d", L_c = "sqrt(A_s/(4*pi))", q_ss = "0.956 + (0.961 - 0.956)*(d/D - 1)" }
+
+[[cases]]
+when = { object = "cuboid", condition = "2 <= d/D <= 10" }
+intermediates = { A_s = "2*D**2 + 4*D*d", L_c = "sqrt(A_s/(4*pi))", q_ss = "0.961 + (1.111 - 0.961)*(d/D - 2)/8" }
+
+[symbols]
+q = { quantity = "heat rate from the object to the medium", units = "W" }
+q_ss = { quantity = "dimensionless conduction heat rate", latex = "q^*_{ss}", positive = true }
+A_s = { quantity = "active surface area of the object", units = "m^2", positive = true }
+L_c = { quantity = "characteristic length, sqrt(A_s/(4 pi))", units = "m", positive = true }
+k = { quantity = "thermal conductivity of the medium", units = "W/m/K", positive = true }
+T_1 = { quantity = "temperature of the object", units = "K" }
+T_2 = { quantity = "temperature of the medium far from the object", units = "K" }
+D = { quantity = "diameter (sphere, disk); width of the cuboid's square footprint", units = "m", positive = true }
+w = { quantity = "width of the thin rectangle", units = "m", positive = true }
+L = { quantity = "length of the thin rectangle", units = "m", positive = true }
+d = { quantity = "height of the cuboid", units = "m", positive = true }
+
+[[examples]]
+given = { D = 0.1, k = 1, T_1 = 350, T_2 = 300, object = "sphere" }
+expect = { q = 31.4159 }
+
+[[examples]]
+given = { D = 0.1, k = 1, T_1 = 350, T_2 = 300, object = "thin disk" }
+expect = { q = 20 }
+
+[[examples]]
+given = { D = 0.1, d = 0.1, k = 1, T_1 = 350, T_2 = 300, object = "cuboid" }
+expect = { q = 41.5058 }

@@ -1,0 +1,24 @@
+schema = 1
+name = "Reversible voltage of a fuel cell"
+aliases = ["Nernst voltage", "fuel cell", "open-circuit voltage", "maximum electrical work"]
+kind = "law"
+description = "Open-circuit voltage of an ideal fuel cell or battery from the Gibbs function change of its reaction"
+equation = "E_rev = -Delta_G/(n_e*F_c)"
+output = "E_rev"
+note = "The most electrical work a reaction can give at constant temperature and pressure is the drop in its Gibbs function. For hydrogen and oxygen making liquid water at 25 C it is 1.229 V; the ideal efficiency, the Gibbs change over the enthalpy change, is 83%, with no Carnot limit since no heat engine is involved."
+see_also = ["second_law_efficiency"]
+
+[applies_to]
+law = "second law"
+
+[constants]
+F_c = "96485.33212 C/mol"
+
+[symbols]
+E_rev = { quantity = "reversible cell voltage", units = "V", latex = 'E_{rev}' }
+Delta_G = { quantity = "Gibbs function change of the reaction per kmol of fuel", units = "kJ/kmol", latex = '\Delta \bar{g}' }
+n_e = { quantity = "electrons transferred per molecule of fuel", latex = 'n_e', positive = true }
+
+[[examples]]
+given = { Delta_G = "-237140 kJ/kmol", n_e = 2 }
+expect = { E_rev = 1.22889 }

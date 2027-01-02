@@ -1,0 +1,28 @@
+schema = 1
+name = "Point source: velocity"
+aliases = ["three-dimensional source", "spherical source", "point sink"]
+kind = "law"
+description = "Radial velocity of the flow from a point source, from which fluid leaves evenly in every direction of space"
+equation = "V_r = Q/(4*pi*r**2)"
+output = "V_r"
+note = "The flow Q passes through every sphere around the source, whose area is 4 pi r^2, so the speed falls as 1/r^2. In a uniform stream of speed U it makes a half body of revolution whose nose is sqrt(Q/(4 pi U)) ahead of it and whose radius far downstream is twice that."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["source_velocity", "sphere_surface_velocity"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+V_r = { quantity = "radial velocity, away from the source", units = "m/s", latex = "V_r" }
+Q = { quantity = "strength of the source, the volume flow rate from it; negative for a sink", units = "m^3/s" }
+r = { quantity = "distance from the source", units = "m", positive = true }
+
+[[examples]]
+given = { Q = "2 m^3/s", r = "0.5 m" }
+expect = { V_r = 0.63662 }
+
+[[figures]]
+file = "figures/sphere_flow.svg"
+symbols = ["r"]
+caption = "Potential flow around a sphere, with the angle measured from the direction the stream comes from or goes to"
+credit = "Drawn for kiloJoule, MIT license"

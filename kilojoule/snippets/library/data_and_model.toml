@@ -1,0 +1,20 @@
+name = "Measurements and a model"
+category = "Plots"
+order = 3
+description = "Measured points and a model's curve through them. The points get error bars from the uncertainty they're given: `Quantity([...], 'degC', uncertainty=2.5)`."
+imports = ["numpy", "matplotlib"]
+before = '''
+t_data = Quantity([0, 10, 20, 30, 45, 60], 'min')
+T_data = Quantity([88.0, 71.5, 60.4, 50.6, 41.5, 35.3], 'degC', uncertainty=2.5)
+t_model = Quantity(np.linspace(0, 60, 121), 'min')
+T_model = Quantity(22 + 66*np.exp(-t_model.magnitude/35), 'degC')
+'''
+code = '''
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.plot(${1:t_data}.to('${2:min}'), ${3:T_data}.to('${4:degC}'), 'o', label='${5:measured}')
+ax.plot(${6:t_model}.to('${2:min}'), ${7:T_model}.to('${4:degC}'), label='${8:model}')
+ax.set_xlabel('${9:Time, \$t\$} (${2:min})')
+ax.set_ylabel('${10:Temperature} (${11:°C})')
+ax.legend()
+plt.show()$0
+'''

@@ -1,0 +1,42 @@
+schema = 1
+name = "Film pool boiling, small horizontal cylinder"
+aliases = ["Westwater and Breen", "Breen and Westwater", "film boiling on a wire", "curvature correction in film boiling"]
+kind = "correlation"
+description = "Average Nusselt number for film pool boiling on a horizontal cylinder too small for the vapor film to be thin beside it, from Bromley's value for the same cylinder"
+equation = "Nubar_D = (0.715 + 0.263/R_p)*R_p**(1/4)*Nubar_Bromley"
+output = "Nubar_D"
+note = "The capillary length is sqrt(sigma/(g (rho_l - rho_v))), 2.5 mm for water at 1 atm. Nubar_Bromley is film_boiling's value for a horizontal cylinder of the same diameter. On a wire the vapor film is thick beside the wire, and the heat transfer is above Bromley's."
+instructions = "For R_p of 1.86 or more, use film_boiling directly: the two agree there. Radiation across the film is added as for any film boiling (film_boiling_radiation)."
+assumptions = ["stable film boiling of a saturated liquid", "horizontal cylinder"]
+range = ["R_p < 1.86"]
+references = [{ key = "Westwater1962" }, { key = "LienhardLienhard2024", where = "Eq. (9.32)" }]
+see_also = ["film_boiling", "film_boiling_radiation", "critical_heat_flux_body", "minimum_heat_flux"]
+
+[applies_to]
+phase = "pool boiling"
+geometry = ["horizontal cylinder"]
+
+[intermediates]
+R_p = "(D/2)*sqrt(g*(rho_l - rho_v)/sigma)"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number of the vapor film, h_conv*D/k_v", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Nubar_Bromley = { quantity = "Bromley's average Nusselt number for the same cylinder", latex = '\overline{\mathrm{Nu}}_{D,\mathrm{Bromley}}', positive = true }
+R_p = { quantity = "radius over the capillary length", latex = "R'", positive = true }
+D = { quantity = "diameter of the cylinder", units = "m", positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[uncertainty]]
+unstated = "none is given in the text it was taken from; the original paper may state one"
+
+[[examples]]
+given = { Nubar_Bromley = 20, D = "1 mm", rho_l = "957.9 kg/m^3", rho_v = "0.4902 kg/m^3", sigma = "0.0589 N/m" }
+expect = { Nubar_D = 27.171 }
+
+[[figures]]
+file = "figures/boiling_curve.svg"
+caption = "The boiling curve of a heated surface in a pool: heat flux against excess temperature, with the peak and the minimum flux"
+credit = "Drawn for kiloJoule, MIT license"

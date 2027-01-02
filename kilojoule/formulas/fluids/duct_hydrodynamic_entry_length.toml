@@ -1,0 +1,36 @@
+schema = 1
+name = "Muzychka and Yovanovich, entry length of a duct of any shape"
+kind = "correlation"
+description = "Hydrodynamic entry length of laminar flow in a duct of almost any cross section"
+equation = "L_h = 0.0822*epsilon*(1 + epsilon)**2*(1 - 192*epsilon/pi**5*tanh(pi/(2*epsilon)))**2*A**(1/2)*Re_A"
+output = "L_h"
+note = "The length in Re_A is the square root of the flow's cross-sectional area A, not the hydraulic diameter: on it, ducts of every shape nearly fall on one curve. The aspect ratio is b/a for a rectangle, an ellipse, a trapezoid or a slot with round ends, 1 for a circle or a regular polygon, and (1 - r*)/(pi*(1 + r*)) for an annulus whose radii have the ratio r*."
+instructions = "It's the length where the developing and the fully developed friction are equal, so expect the friction to be some 40 % above the fully developed value there."
+assumptions = ["laminar flow", "uniform velocity at the entrance"]
+range = ["0.01 <= epsilon <= 1"]
+references = [{ key = "MuzychkaYovanovich2002" }, { key = "MuzychkaYovanovich2009" }]
+see_also = ["laminar_hydrodynamic_entry_length", "muzychka_yovanovich_friction"]
+
+[applies_to]
+flow = "internal"
+regime = "laminar"
+geometry = ["noncircular duct", "circular tube", "annulus", "parallel plates"]
+development = "developing"
+
+[symbols]
+L_h = { quantity = "hydrodynamic entry length", units = "m", latex = 'L_h', positive = true }
+Re_A = { quantity = "Reynolds number based on the square root of the area, u_m*sqrt(A)/nu", latex = '\mathrm{Re}_{\sqrt{A}}', positive = true }
+epsilon = { quantity = "aspect ratio of the duct, short side over long side", latex = '\epsilon', positive = true }
+A = { quantity = "cross-sectional area of the flow", units = "m^2", positive = true }
+
+[[uncertainty]]
+none = "a fit to solutions for developing laminar flow"
+
+[[examples]]
+given = { Re_A = 500, epsilon = 0.5, A = "25 cm^2" }
+expect = { L_h = 1.09261 }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

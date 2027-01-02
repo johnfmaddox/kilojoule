@@ -1,0 +1,30 @@
+schema = 1
+name = "Largest shear stress in a solid round shaft"
+aliases = ["16T/(pi d^3)", "shaft sizing for torque"]
+kind = "law"
+description = "Shear stress at the surface of a solid round shaft under a torque, from its diameter"
+equation = "tau_max = 16*T/(pi*d**3)"
+output = "tau_max"
+assumptions = ["linear elastic material", "solid round section"]
+see_also = ["torsion_shear_stress", "hollow_shaft_shear_stress", "shaft_diameter"]
+
+[applies_to]
+topic = ["torsion"]
+loading = ["torsion"]
+member = ["shaft"]
+section = ["circle"]
+
+[symbols]
+tau_max = { quantity = "largest shear stress", units = "Pa", latex = '\tau_{max}' }
+T = { quantity = "torque on the section", units = "N*m" }
+d = { quantity = "diameter of the shaft", units = "m", positive = true }
+
+[[examples]]
+given = { T = "500 N*m", d = "40 mm" }
+expect = { tau_max = 3.97887e7 }
+
+[[figures]]
+file = "figures/shaft_torsion.svg"
+symbols = ["T", "tau_max"]
+caption = "A round shaft twisted by a torque: the angle of twist, and the shear stress that grows from zero at the axis to its largest at the surface"
+credit = "Drawn for kiloJoule, MIT license"

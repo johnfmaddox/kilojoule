@@ -1,0 +1,36 @@
+schema = 1
+name = "Merkel number of a cooling tower"
+aliases = ["Merkel's method", "Merkel's equation", "tower characteristic", "KaV/L", "cooling tower transfer units", "Chebyshev's rule"]
+kind = "model"
+description = "Number of transfer units a counterflow cooling tower needs to cool its water between two temperatures: Merkel's integral of the water's heat over the enthalpy difference that drives it, taken at four temperatures"
+equation = "Me = c_pw*(T_wi - T_wo)/4*(1/Dh_1 + 1/Dh_2 + 1/Dh_3 + 1/Dh_4)"
+output = "Me"
+note = "Merkel's method lets one enthalpy difference drive both the heat and the vapor from the water to the air: Me = K a V/mdot_w is the integral of c_pw dT_w/(h_s - h_a) from the water's outlet temperature to its inlet's, with h_s the enthalpy of saturated air at the water's temperature and h_a the air's own there. Here the integral is taken by Chebyshev's rule with four points of equal weight."
+instructions = "Dh_1 to Dh_4 are h_s - h_a at the water temperatures T_wo + f (T_wi - T_wo), with f = 0.1027, 0.4062, 0.5938 and 0.8973 (0.1, 0.4, 0.6 and 0.9 to one digit). The air's enthalpy at each is h_a = h_a,i + (mdot_w c_pw/mdot_a)(T_w - T_wo), from an energy balance between there and the bottom of the tower, and h_s is moist_air_enthalpy of saturated air at T_w. kj.exchangers.CoolingTower takes the same integral over several hundred temperatures and finds the water's outlet temperature for a given Me."
+assumptions = ["Lewis number of 1", "the water lost by evaporation neglected in the energy balance", "air and water in counterflow, each uniform across the tower", "the film of air at the water's surface saturated at the water's temperature"]
+range = ["Dh_1 > 0", "Dh_2 > 0", "Dh_3 > 0", "Dh_4 > 0"]
+references = [{ key = "Merkel1925" }, { key = "Kloppers2005" }]
+see_also = ["cooling_tower_heat_rate", "cooling_tower_capacity_ratio", "moist_air_enthalpy"]
+
+[applies_to]
+topic = "psychrometrics"
+device = "heat exchanger"
+
+[symbols]
+Me = { quantity = "Merkel number, K a V/mdot_w: the tower's transfer units on the water", latex = '\mathrm{Me}', positive = true }
+c_pw = { quantity = "specific heat of water", units = "kJ/kg/K", latex = 'c_{pw}', positive = true, default = "4.186 kJ/kg/K" }
+T_wi = { quantity = "temperature of the entering (warm) water", units = "K", latex = 'T_{w,i}' }
+T_wo = { quantity = "temperature of the leaving (cooled) water", units = "K", latex = 'T_{w,o}' }
+Dh_1 = { quantity = "enthalpy of saturated air at the water's temperature less the air's, 10% of the way up the water's range", units = "kJ/kg", latex = '\Delta h_1' }
+Dh_2 = { quantity = "the same, 41% of the way", units = "kJ/kg", latex = '\Delta h_2' }
+Dh_3 = { quantity = "the same, 59% of the way", units = "kJ/kg", latex = '\Delta h_3' }
+Dh_4 = { quantity = "the same, 90% of the way", units = "kJ/kg", latex = '\Delta h_4' }
+
+[[examples]]
+given = { T_wi = "40 degC", T_wo = "30 degC", Dh_1 = "20 kJ/kg", Dh_2 = "26 kJ/kg", Dh_3 = "32 kJ/kg", Dh_4 = "45 kJ/kg" }
+expect = { Me = 1.48534 }
+
+[[figures]]
+file = "figures/cooling_tower.svg"
+caption = "A counterflow cooling tower: water falls through air that rises"
+credit = "Drawn for kiloJoule, MIT license"

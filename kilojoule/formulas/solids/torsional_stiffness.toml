@@ -1,0 +1,30 @@
+schema = 1
+name = "Torsional stiffness of a shaft"
+aliases = ["torsional spring constant", "GJ/L"]
+kind = "definition"
+description = "Torque for a unit of twist of a round shaft of uniform section"
+equation = "k_t = G*J/L"
+output = "k_t"
+see_also = ["angle_of_twist", "axial_stiffness"]
+
+[applies_to]
+topic = ["torsion"]
+loading = ["torsion"]
+member = ["shaft"]
+section = ["circle", "hollow circle"]
+
+[symbols]
+k_t = { quantity = "torsional stiffness", units = "N*m/rad", latex = 'k_t', positive = true }
+G = { quantity = "shear modulus (modulus of rigidity)", units = "Pa", positive = true }
+J = { quantity = "polar second moment of area of the section", units = "m^4", positive = true }
+L = { quantity = "length of the member", units = "m", positive = true }
+
+[[examples]]
+given = { G = "77 GPa", J = 2.51327e-7, L = "1.5 m" }
+expect = { k_t = 12901.5 }
+
+[[figures]]
+file = "figures/shaft_torsion.svg"
+symbols = ["L"]
+caption = "A round shaft twisted by a torque: the angle of twist, and the shear stress that grows from zero at the axis to its largest at the surface"
+credit = "Drawn for kiloJoule, MIT license"

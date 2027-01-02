@@ -1,0 +1,31 @@
+schema = 1
+name = "Gradually varied flow"
+aliases = ["water surface profile", "backwater curve", "drawdown curve", "M1 profile", "surface slope"]
+kind = "law"
+description = "Rate at which the depth of an open-channel flow changes along the channel, where it changes gradually"
+equation = "dydx = (S_0 - S_f)/(1 - Fr**2)"
+output = "dydx"
+note = "The depth is steady where the bed's slope is the friction slope, at the normal depth, and changes without limit where the Froude number is 1, at the critical depth. Those two depths divide the flow into three zones, and a surface stays in the zone it starts in: above both depths (zone 1), between them (zone 2), or below both (zone 3). The slope is mild (M) where the normal depth is the higher, and steep (S) where the critical depth is."
+instructions = "`kj.channels.Channel(...).profile(y)` integrates it from a depth, names the profile, and draws it."
+assumptions = ["the depth changes gradually, so that the pressure is hydrostatic", "friction as in uniform flow at the local depth", "a small slope"]
+references = [{ key = "Chow1959" }]
+see_also = ["direct_step", "friction_slope_manning", "froude_number", "manning", "critical_flow"]
+
+[applies_to]
+flow = ["open channel"]
+
+[symbols]
+dydx = { quantity = "rate of change of the depth along the channel, positive where it deepens downstream", latex = '\frac{dy}{dx}' }
+S_0 = { quantity = "slope of the channel bed, the drop per length", latex = 'S_0' }
+S_f = { quantity = "friction slope at the depth", latex = 'S_f' }
+Fr = { quantity = "Froude number at the depth, on the hydraulic depth", latex = '\mathrm{Fr}' }
+
+[[examples]]
+given = { S_0 = 0.001, S_f = 0.0004, Fr = 0.5 }
+expect = { dydx = 0.0008 }
+
+[[figures]]
+file = "figures/gvf_profiles.svg"
+symbols = ["dydx", "S_0"]
+caption = "Water surface profiles on a mild slope and on a steep one: the surface stays in the zone between the normal and critical depths that it starts in"
+credit = "Drawn for kiloJoule, MIT license"

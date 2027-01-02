@@ -1,0 +1,1509 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="374.4pt" height="172.8pt" viewBox="0 0 374.4 172.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 172.8 
+L 374.4 172.8 
+L 374.4 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 54 126 
+L 169.2 126 
+L 169.2 43.2 
+L 54 43.2 
+z
+" clip-path="url(#kj-reacting_layers-1)" style="fill: #f2f2f2"/>
+   </g>
+   <g>
+    <path d="M 226.8 126 
+L 342 126 
+L 342 43.2 
+L 226.8 43.2 
+z
+" clip-path="url(#kj-reacting_layers-1)" style="fill: #c8e8ee"/>
+   </g>
+   <g>
+    <path d="M 57.6 126 
+L 52.56 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 65.52 126 
+L 60.48 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 73.44 126 
+L 68.4 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 81.36 126 
+L 76.32 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 89.28 126 
+L 84.24 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 97.2 126 
+L 92.16 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 105.12 126 
+L 100.08 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 113.04 126 
+L 108 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 120.96 126 
+L 115.92 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 128.88 126 
+L 123.84 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 136.8 126 
+L 131.76 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 144.72 126 
+L 139.68 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 152.64 126 
+L 147.6 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 160.56 126 
+L 155.52 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 168.48 126 
+L 163.44 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 54 43.2 
+L 169.2 43.2 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 230.4 126 
+L 225.36 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 238.32 126 
+L 233.28 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 246.24 126 
+L 241.2 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 254.16 126 
+L 249.12 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 262.08 126 
+L 257.04 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 270 126 
+L 264.96 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 277.92 126 
+L 272.88 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 285.84 126 
+L 280.8 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 293.76 126 
+L 288.72 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 301.68 126 
+L 296.64 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 309.6 126 
+L 304.56 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 317.52 126 
+L 312.48 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 325.44 126 
+L 320.4 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 333.36 126 
+L 328.32 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 341.28 126 
+L 336.24 131.76 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 226.8 43.2 
+L 342 43.2 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 54 126 
+L 169.2 126 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 72 126 
+L 72 43.2 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $L$ -->
+    <g style="fill: #1a1a1a" transform="translate(26.9475 87.201) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-reacting_layers-2" d="M 300 0 
+Q 238 0 238 84 
+Q 241 100 250 139 
+Q 259 178 276 201 
+Q 294 225 319 225 
+Q 709 225 863 269 
+Q 947 297 984 441 
+L 1863 3956 
+Q 1875 4019 1875 4044 
+Q 1875 4113 1797 4122 
+Q 1678 4147 1338 4147 
+Q 1275 4147 1275 4231 
+Q 1297 4313 1309 4342 
+Q 1322 4372 1381 4372 
+L 3272 4372 
+Q 3328 4372 3328 4288 
+Q 3319 4222 3306 4184 
+Q 3294 4147 3244 4147 
+Q 2772 4147 2613 4116 
+Q 2456 4088 2419 3928 
+L 1544 416 
+Q 1516 338 1516 275 
+Q 1516 225 1734 225 
+L 2328 225 
+Q 2831 225 3143 425 
+Q 3456 625 3606 876 
+Q 3756 1128 3857 1398 
+Q 3959 1669 4006 1678 
+L 4063 1678 
+Q 4128 1678 4128 1594 
+L 3559 44 
+Q 3550 0 3500 0 
+L 300 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-reacting_layers-2" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $N_A''$ -->
+    <g style="fill: #1a1a1a" transform="translate(174.6 73.9975) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-reacting_layers-3" d="M 300 0 
+Q 238 0 238 84 
+Q 241 100 250 139 
+Q 259 178 276 201 
+Q 294 225 319 225 
+Q 931 225 1031 616 
+L 1900 4116 
+Q 1722 4147 1338 4147 
+Q 1275 4147 1275 4231 
+Q 1278 4247 1287 4286 
+Q 1297 4325 1314 4348 
+Q 1331 4372 1356 4372 
+L 2463 4372 
+Q 2509 4372 2522 4331 
+L 3944 947 
+L 4653 3781 
+Q 4666 3850 4666 3878 
+Q 4666 4147 4172 4147 
+Q 4109 4147 4109 4231 
+Q 4131 4313 4143 4342 
+Q 4156 4372 4219 4372 
+L 5588 4372 
+Q 5650 4372 5650 4288 
+Q 5647 4272 5637 4233 
+Q 5628 4194 5611 4170 
+Q 5594 4147 5569 4147 
+Q 4956 4147 4856 3756 
+L 3938 56 
+Q 3916 0 3872 0 
+L 3794 0 
+Q 3750 0 3738 44 
+L 2106 3916 
+L 2094 3956 
+Q 2081 3969 2081 3975 
+L 1234 588 
+Q 1228 572 1225 548 
+Q 1222 525 1216 494 
+Q 1216 328 1359 276 
+Q 1503 225 1716 225 
+Q 1778 225 1778 141 
+Q 1756 53 1740 26 
+Q 1725 0 1672 0 
+L 300 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-4" d="M 225 347 
+Q 184 359 184 409 
+L 966 3316 
+Q 1003 3434 1093 3506 
+Q 1184 3578 1300 3578 
+Q 1450 3578 1564 3479 
+Q 1678 3381 1678 3231 
+Q 1678 3166 1644 3084 
+L 488 319 
+Q 466 275 428 275 
+Q 394 275 320 306 
+Q 247 338 225 347 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-5" d="M 288 0 
+Q 225 0 225 84 
+Q 250 225 306 225 
+Q 566 225 755 328 
+Q 944 431 1081 647 
+Q 1094 659 1094 659 
+L 3378 4513 
+Q 3428 4581 3500 4581 
+L 3584 4581 
+Q 3603 4581 3622 4573 
+Q 3641 4566 3655 4548 
+Q 3669 4531 3669 4513 
+L 4056 378 
+Q 4056 350 4084 294 
+Q 4147 225 4563 225 
+Q 4628 225 4628 141 
+Q 4606 56 4592 28 
+Q 4578 0 4519 0 
+L 2919 0 
+Q 2859 0 2859 84 
+Q 2894 225 2944 225 
+Q 3450 225 3481 397 
+L 3384 1453 
+L 1806 1453 
+L 1294 594 
+Q 1247 525 1247 434 
+Q 1247 322 1355 273 
+Q 1463 225 1594 225 
+Q 1656 225 1656 141 
+Q 1634 50 1621 25 
+Q 1609 0 1550 0 
+L 288 0 
+z
+M 1931 1678 
+L 3359 1678 
+L 3169 3750 
+L 1931 1678 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-reacting_layers-3" transform="translate(0 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-4" transform="translate(96.648697 41.865625) scale(0.7)"/>
+     <use xlink:href="#kj-reacting_layers-4" transform="translate(115.891862 41.865625) scale(0.7)"/>
+     <use xlink:href="#kj-reacting_layers-5" transform="translate(80.322266 -33.239062) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $x_{A,L}$ -->
+    <g style="fill: #1a1a1a" transform="translate(146.4275 33.8305) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-reacting_layers-6" d="M 500 184 
+Q 613 97 819 97 
+Q 1019 97 1172 289 
+Q 1325 481 1381 709 
+L 1672 1844 
+Q 1741 2153 1741 2266 
+Q 1741 2425 1652 2544 
+Q 1563 2663 1403 2663 
+Q 1200 2663 1022 2536 
+Q 844 2409 722 2214 
+Q 600 2019 550 1819 
+Q 538 1778 500 1778 
+L 422 1778 
+Q 372 1778 372 1838 
+L 372 1856 
+Q 434 2094 584 2320 
+Q 734 2547 951 2687 
+Q 1169 2828 1416 2828 
+Q 1650 2828 1839 2703 
+Q 2028 2578 2106 2363 
+Q 2216 2559 2386 2693 
+Q 2556 2828 2759 2828 
+Q 2897 2828 3040 2779 
+Q 3184 2731 3275 2631 
+Q 3366 2531 3366 2381 
+Q 3366 2219 3261 2101 
+Q 3156 1984 2994 1984 
+Q 2891 1984 2822 2050 
+Q 2753 2116 2753 2216 
+Q 2753 2350 2845 2451 
+Q 2938 2553 3066 2572 
+Q 2950 2663 2747 2663 
+Q 2541 2663 2389 2472 
+Q 2238 2281 2175 2047 
+L 1894 916 
+Q 1825 659 1825 494 
+Q 1825 331 1917 214 
+Q 2009 97 2163 97 
+Q 2463 97 2698 361 
+Q 2934 625 3009 941 
+Q 3022 978 3059 978 
+L 3138 978 
+Q 3163 978 3178 961 
+Q 3194 944 3194 922 
+Q 3194 916 3188 903 
+Q 3097 522 2806 225 
+Q 2516 -72 2150 -72 
+Q 1916 -72 1727 54 
+Q 1538 181 1459 397 
+Q 1359 209 1182 68 
+Q 1006 -72 806 -72 
+Q 669 -72 523 -23 
+Q 378 25 287 125 
+Q 197 225 197 378 
+Q 197 528 301 651 
+Q 406 775 563 775 
+Q 669 775 741 711 
+Q 813 647 813 544 
+Q 813 409 723 309 
+Q 634 209 500 184 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-7" d="M 634 -1153 
+Q 634 -1125 659 -1100 
+Q 891 -878 1019 -587 
+Q 1147 -297 1147 25 
+L 1147 103 
+Q 1044 0 891 0 
+Q 744 0 641 103 
+Q 538 206 538 353 
+Q 538 503 641 603 
+Q 744 703 891 703 
+Q 1119 703 1216 492 
+Q 1313 281 1313 25 
+Q 1313 -331 1170 -651 
+Q 1028 -972 769 -1228 
+Q 744 -1241 728 -1241 
+Q 697 -1241 665 -1212 
+Q 634 -1184 634 -1153 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-reacting_layers-6" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-reacting_layers-5" transform="translate(57.080078 -14.84776) scale(0.7)"/>
+     <use xlink:href="#kj-reacting_layers-7" transform="translate(109.580078 -14.84776) scale(0.7)"/>
+     <use xlink:href="#kj-reacting_layers-2" transform="translate(142.960001 -14.84776) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- the surface reacts: $k_1''$ -->
+    <g style="fill: #5f5f5f" transform="translate(71.65 146.125) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-reacting_layers-8" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-9" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-10" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-11" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-12" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-13" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-14" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-15" d="M 2285 4064 
+C 2285 4301 2048 4512 1709 4512 
+C 1261 4512 717 4173 717 3494 
+L 717 2758 
+L 211 2758 
+L 211 2560 
+L 717 2560 
+L 717 486 
+C 717 198 646 198 218 198 
+L 218 0 
+L 947 19 
+C 1203 19 1504 19 1760 0 
+L 1760 198 
+L 1626 198 
+C 1152 198 1139 269 1139 499 
+L 1139 2560 
+L 1869 2560 
+L 1869 2758 
+L 1120 2758 
+L 1120 3501 
+C 1120 4064 1427 4371 1709 4371 
+C 1728 4371 1824 4371 1920 4326 
+C 1843 4301 1728 4218 1728 4058 
+C 1728 3910 1830 3782 2003 3782 
+C 2189 3782 2285 3910 2285 4064 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-16" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-17" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-18" d="M 1229 2419 
+C 1229 2605 1075 2758 890 2758 
+C 704 2758 550 2605 550 2419 
+C 550 2234 704 2080 890 2080 
+C 1075 2080 1229 2234 1229 2419 
+z
+M 1229 339 
+C 1229 525 1075 678 890 678 
+C 704 678 550 525 550 339 
+C 550 154 704 0 890 0 
+C 1075 0 1229 154 1229 339 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-19" d="M 341 116 
+Q 341 153 347 172 
+L 1275 3872 
+Q 1300 3981 1306 4044 
+Q 1306 4147 891 4147 
+Q 825 4147 825 4231 
+Q 828 4247 839 4287 
+Q 850 4328 867 4350 
+Q 884 4372 916 4372 
+L 1778 4441 
+L 1797 4441 
+Q 1797 4434 1819 4423 
+Q 1841 4413 1844 4409 
+Q 1856 4378 1856 4359 
+L 1184 1684 
+Q 1416 1781 1767 2145 
+Q 2119 2509 2317 2668 
+Q 2516 2828 2816 2828 
+Q 2994 2828 3119 2706 
+Q 3244 2584 3244 2406 
+Q 3244 2294 3197 2198 
+Q 3150 2103 3065 2043 
+Q 2981 1984 2869 1984 
+Q 2766 1984 2695 2048 
+Q 2625 2113 2625 2216 
+Q 2625 2369 2733 2473 
+Q 2841 2578 2994 2578 
+Q 2931 2663 2803 2663 
+Q 2613 2663 2436 2553 
+Q 2259 2444 2054 2239 
+Q 1850 2034 1681 1864 
+Q 1513 1694 1369 1606 
+Q 1747 1563 2025 1408 
+Q 2303 1253 2303 934 
+Q 2303 869 2278 769 
+Q 2222 528 2222 384 
+Q 2222 97 2419 97 
+Q 2650 97 2770 350 
+Q 2891 603 2969 941 
+Q 2981 978 3022 978 
+L 3097 978 
+Q 3122 978 3139 962 
+Q 3156 947 3156 922 
+Q 3156 916 3150 903 
+Q 2909 -72 2406 -72 
+Q 2225 -72 2086 12 
+Q 1947 97 1872 242 
+Q 1797 388 1797 569 
+Q 1797 672 1825 781 
+Q 1844 856 1844 922 
+Q 1844 1169 1625 1297 
+Q 1406 1425 1125 1453 
+L 800 147 
+Q 775 50 703 -11 
+Q 631 -72 538 -72 
+Q 456 -72 398 -17 
+Q 341 38 341 116 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-20" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-reacting_layers-8" transform="translate(0 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-9" transform="translate(38.899963 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-10" transform="translate(94.499908 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(138.899872 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-12" transform="translate(172.199844 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-13" transform="translate(211.599808 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-14" transform="translate(267.199753 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-15" transform="translate(306.399719 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-16" transform="translate(336.999695 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-17" transform="translate(386.999649 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-10" transform="translate(431.399612 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(475.799576 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-14" transform="translate(509.099548 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-10" transform="translate(548.299515 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-16" transform="translate(592.699478 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-17" transform="translate(642.699432 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-8" transform="translate(687.099396 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-12" transform="translate(725.999359 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-18" transform="translate(765.399323 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(793.199295 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-19" transform="translate(826.499268 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-4" transform="translate(895.054059 41.865625) scale(0.7)"/>
+     <use xlink:href="#kj-reacting_layers-4" transform="translate(914.297223 41.865625) scale(0.7)"/>
+     <use xlink:href="#kj-reacting_layers-20" transform="translate(878.501221 -29.760937) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- catalytic surface -->
+    <g style="fill: #5f5f5f" transform="translate(81.34332 166.35425) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-reacting_layers-21" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-22" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2413 2554 2515 2445 2515 2285 
+C 2515 2221 2509 2208 2477 2131 
+L 1830 557 
+L 1120 2278 
+C 1094 2342 1082 2368 1082 2394 
+C 1082 2560 1318 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 429 2560 550 2560 640 2336 
+L 1600 0 
+L 1440 -378 
+C 1299 -730 1120 -1171 710 -1171 
+C 678 -1171 531 -1171 410 -1056 
+C 608 -1030 659 -890 659 -787 
+C 659 -621 538 -518 390 -518 
+C 262 -518 122 -602 122 -794 
+C 122 -1082 390 -1312 710 -1312 
+C 1114 -1312 1376 -947 1530 -582 
+L 2656 2150 
+C 2822 2554 3149 2560 3251 2560 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-23" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-reacting_layers-17"/>
+     <use xlink:href="#kj-reacting_layers-16" transform="translate(44.40625 0)"/>
+     <use xlink:href="#kj-reacting_layers-8" transform="translate(94.40625 0)"/>
+     <use xlink:href="#kj-reacting_layers-16" transform="translate(133.3125 0)"/>
+     <use xlink:href="#kj-reacting_layers-21" transform="translate(183.3125 0)"/>
+     <use xlink:href="#kj-reacting_layers-22" transform="translate(211.109375 0)"/>
+     <use xlink:href="#kj-reacting_layers-8" transform="translate(263.90625 0)"/>
+     <use xlink:href="#kj-reacting_layers-23" transform="translate(302.8125 0)"/>
+     <use xlink:href="#kj-reacting_layers-17" transform="translate(330.609375 0)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(375.015625 0)"/>
+     <use xlink:href="#kj-reacting_layers-12" transform="translate(408.3125 0)"/>
+     <use xlink:href="#kj-reacting_layers-13" transform="translate(447.71875 0)"/>
+     <use xlink:href="#kj-reacting_layers-14" transform="translate(503.3125 0)"/>
+     <use xlink:href="#kj-reacting_layers-15" transform="translate(542.515625 0)"/>
+     <use xlink:href="#kj-reacting_layers-16" transform="translate(573.109375 0)"/>
+     <use xlink:href="#kj-reacting_layers-17" transform="translate(623.109375 0)"/>
+     <use xlink:href="#kj-reacting_layers-10" transform="translate(667.515625 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 226.8 126 
+L 342 126 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 244.8 126 
+L 244.8 43.2 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $L$ -->
+    <g style="fill: #1a1a1a" transform="translate(199.7475 87.201) scale(0.085 -0.085)">
+     <use xlink:href="#kj-reacting_layers-2" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $N_A''$ -->
+    <g style="fill: #1a1a1a" transform="translate(347.4 73.9975) scale(0.085 -0.085)">
+     <use xlink:href="#kj-reacting_layers-3" transform="translate(0 0.576391)"/>
+     <use xlink:href="#kj-reacting_layers-4" transform="translate(96.648697 41.865625) scale(0.7)"/>
+     <use xlink:href="#kj-reacting_layers-4" transform="translate(115.891862 41.865625) scale(0.7)"/>
+     <use xlink:href="#kj-reacting_layers-5" transform="translate(80.322266 -33.239062) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $C_{A,0}$ -->
+    <g style="fill: #1a1a1a" transform="translate(319.185 33.8305) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-reacting_layers-24" d="M 934 1381 
+Q 934 997 1082 705 
+Q 1231 413 1514 248 
+Q 1797 84 2181 84 
+Q 2584 84 2957 290 
+Q 3331 497 3595 842 
+Q 3859 1188 3956 1575 
+Q 3969 1613 4006 1613 
+L 4084 1613 
+Q 4109 1613 4125 1595 
+Q 4141 1578 4141 1556 
+Q 4141 1550 4134 1538 
+Q 4025 1094 3711 705 
+Q 3397 316 2959 87 
+Q 2522 -141 2059 -141 
+Q 1559 -141 1162 84 
+Q 766 309 545 709 
+Q 325 1109 325 1613 
+Q 325 2150 565 2676 
+Q 806 3203 1212 3614 
+Q 1619 4025 2139 4269 
+Q 2659 4513 3194 4513 
+Q 3406 4513 3600 4448 
+Q 3794 4384 3959 4253 
+Q 4125 4122 4231 3950 
+L 4738 4500 
+Q 4738 4513 4769 4513 
+L 4806 4513 
+Q 4831 4513 4847 4491 
+Q 4863 4469 4863 4447 
+L 4428 2719 
+Q 4428 2675 4378 2675 
+L 4263 2675 
+Q 4213 2675 4213 2747 
+Q 4238 2888 4238 3084 
+Q 4238 3397 4131 3673 
+Q 4025 3950 3801 4119 
+Q 3578 4288 3256 4288 
+Q 2734 4288 2300 4025 
+Q 1866 3763 1564 3336 
+Q 1263 2909 1098 2389 
+Q 934 1869 934 1381 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-25" d="M 1600 -141 
+Q 816 -141 533 504 
+Q 250 1150 250 2041 
+Q 250 2597 351 3087 
+Q 453 3578 754 3920 
+Q 1056 4263 1600 4263 
+Q 2022 4263 2290 4056 
+Q 2559 3850 2700 3523 
+Q 2841 3197 2892 2823 
+Q 2944 2450 2944 2041 
+Q 2944 1491 2842 1011 
+Q 2741 531 2444 195 
+Q 2147 -141 1600 -141 
+z
+M 1600 25 
+Q 1956 25 2131 390 
+Q 2306 756 2347 1200 
+Q 2388 1644 2388 2144 
+Q 2388 2625 2347 3031 
+Q 2306 3438 2132 3767 
+Q 1959 4097 1600 4097 
+Q 1238 4097 1063 3765 
+Q 888 3434 847 3029 
+Q 806 2625 806 2144 
+Q 806 1788 823 1472 
+Q 841 1156 916 820 
+Q 991 484 1158 254 
+Q 1325 25 1600 25 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-reacting_layers-24" transform="translate(0 0.484375)"/>
+     <use xlink:href="#kj-reacting_layers-5" transform="translate(71.386719 -15.175885) scale(0.7)"/>
+     <use xlink:href="#kj-reacting_layers-7" transform="translate(123.886719 -15.175885) scale(0.7)"/>
+     <use xlink:href="#kj-reacting_layers-25" transform="translate(157.266642 -15.175885) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- no flux through the base -->
+    <g style="fill: #5f5f5f" transform="translate(238.671328 146.550266) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-reacting_layers-26" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-27" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-28" d="M 3373 0 
+L 3373 198 
+C 2944 198 2874 198 2874 486 
+L 2874 4442 
+L 2643 4403 
+C 2618 4403 2611 4410 2586 4422 
+C 2381 4512 2118 4512 2048 4512 
+C 1376 4512 678 4154 678 3488 
+L 678 2758 
+L 173 2758 
+L 173 2560 
+L 678 2560 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 890 19 
+L 1600 0 
+L 1600 198 
+C 1171 198 1101 198 1101 486 
+L 1101 2560 
+L 2451 2560 
+L 2451 486 
+C 2451 198 2381 198 1952 198 
+L 1952 0 
+L 2662 19 
+L 3373 0 
+z
+M 2451 2758 
+L 1082 2758 
+L 1082 3482 
+C 1082 4077 1568 4371 2042 4371 
+C 2099 4371 2272 4371 2451 4314 
+C 2394 4288 2291 4224 2291 4058 
+C 2291 3942 2342 3846 2451 3808 
+L 2451 2758 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-29" d="M 3302 0 
+L 3302 198 
+C 2957 198 2842 211 2694 397 
+L 1837 1504 
+C 2029 1747 2272 2061 2426 2227 
+C 2624 2458 2886 2554 3187 2560 
+L 3187 2758 
+C 3021 2746 2829 2739 2662 2739 
+C 2470 2739 2131 2752 2048 2758 
+L 2048 2560 
+C 2182 2547 2234 2464 2234 2362 
+C 2234 2259 2170 2176 2138 2138 
+L 1741 1638 
+L 1242 2285 
+C 1184 2349 1184 2362 1184 2400 
+C 1184 2496 1280 2554 1408 2560 
+L 1408 2758 
+L 717 2739 
+C 582 2739 282 2746 109 2758 
+L 109 2560 
+C 557 2560 563 2554 864 2170 
+L 1498 1344 
+C 1197 960 1197 947 896 582 
+C 589 211 211 198 77 198 
+L 77 0 
+C 243 13 442 19 608 19 
+L 1216 0 
+L 1216 198 
+C 1075 218 1030 301 1030 397 
+C 1030 538 1216 749 1606 1210 
+L 2093 570 
+C 2144 499 2227 397 2227 358 
+C 2227 301 2170 205 1997 198 
+L 1997 0 
+L 2688 19 
+C 2861 19 3110 13 3302 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-30" d="M 3104 2586 
+C 3104 2694 3027 2899 2778 2899 
+C 2650 2899 2368 2861 2099 2598 
+C 1830 2810 1562 2829 1421 2829 
+C 826 2829 384 2387 384 1894 
+C 384 1613 525 1370 685 1235 
+C 602 1139 486 928 486 704 
+C 486 506 570 262 768 134 
+C 384 26 179 -250 179 -506 
+C 179 -966 813 -1318 1594 -1318 
+C 2349 -1318 3014 -992 3014 -493 
+C 3014 -269 2925 58 2598 237 
+C 2259 416 1888 416 1498 416 
+C 1338 416 1062 416 1018 422 
+C 813 448 678 646 678 851 
+C 678 877 678 1024 787 1152 
+C 1037 973 1299 954 1421 954 
+C 2016 954 2458 1395 2458 1888 
+C 2458 2125 2355 2362 2195 2509 
+C 2426 2726 2656 2758 2771 2758 
+C 2771 2758 2816 2758 2835 2752 
+C 2765 2726 2733 2656 2733 2579 
+C 2733 2470 2816 2394 2918 2394 
+C 2982 2394 3104 2438 3104 2586 
+z
+M 1978 1894 
+C 1978 1722 1971 1517 1875 1357 
+C 1824 1280 1677 1101 1421 1101 
+C 864 1101 864 1741 864 1888 
+C 864 2061 870 2266 966 2426 
+C 1018 2502 1165 2682 1421 2682 
+C 1978 2682 1978 2042 1978 1894 
+z
+M 2682 -506 
+C 2682 -851 2227 -1171 1600 -1171 
+C 954 -1171 512 -845 512 -506 
+C 512 -211 755 26 1037 45 
+L 1414 45 
+C 1965 45 2682 45 2682 -506 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-31" d="M 3334 1382 
+C 3334 2195 2707 2829 1978 2829 
+C 1478 2829 1203 2528 1101 2413 
+L 1101 4442 
+L 179 4371 
+L 179 4173 
+C 627 4173 678 4128 678 3814 
+L 678 0 
+L 838 0 
+L 1069 397 
+C 1165 250 1434 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1389 
+C 2803 1152 2790 768 2605 480 
+C 2470 282 2227 70 1882 70 
+C 1594 70 1363 224 1210 461 
+C 1120 595 1120 614 1120 730 
+L 1120 2048 
+C 1120 2170 1120 2176 1190 2278 
+C 1440 2637 1792 2688 1946 2688 
+C 2234 2688 2464 2522 2618 2278 
+C 2784 2016 2803 1651 2803 1389 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-reacting_layers-26"/>
+     <use xlink:href="#kj-reacting_layers-27" transform="translate(55.59375 0)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(105.59375 0)"/>
+     <use xlink:href="#kj-reacting_layers-28" transform="translate(138.890625 0)"/>
+     <use xlink:href="#kj-reacting_layers-13" transform="translate(194.484375 0)"/>
+     <use xlink:href="#kj-reacting_layers-29" transform="translate(250.078125 0)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(302.875 0)"/>
+     <use xlink:href="#kj-reacting_layers-8" transform="translate(336.171875 0)"/>
+     <use xlink:href="#kj-reacting_layers-9" transform="translate(375.078125 0)"/>
+     <use xlink:href="#kj-reacting_layers-14" transform="translate(430.671875 0)"/>
+     <use xlink:href="#kj-reacting_layers-27" transform="translate(469.875 0)"/>
+     <use xlink:href="#kj-reacting_layers-13" transform="translate(519.875 0)"/>
+     <use xlink:href="#kj-reacting_layers-30" transform="translate(575.46875 0)"/>
+     <use xlink:href="#kj-reacting_layers-9" transform="translate(625.46875 0)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(681.0625 0)"/>
+     <use xlink:href="#kj-reacting_layers-8" transform="translate(714.359375 0)"/>
+     <use xlink:href="#kj-reacting_layers-9" transform="translate(753.265625 0)"/>
+     <use xlink:href="#kj-reacting_layers-10" transform="translate(808.859375 0)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(853.265625 0)"/>
+     <use xlink:href="#kj-reacting_layers-31" transform="translate(886.5625 0)"/>
+     <use xlink:href="#kj-reacting_layers-16" transform="translate(942.15625 0)"/>
+     <use xlink:href="#kj-reacting_layers-12" transform="translate(992.15625 0)"/>
+     <use xlink:href="#kj-reacting_layers-10" transform="translate(1031.5625 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- reaction throughout: $k_1$ -->
+    <g style="fill: #5f5f5f" transform="translate(240.7525 166.333) scale(0.085 -0.085)">
+     <use xlink:href="#kj-reacting_layers-14" transform="translate(0 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-10" transform="translate(39.199966 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-16" transform="translate(83.59993 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-17" transform="translate(133.599884 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-8" transform="translate(177.999847 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-23" transform="translate(216.899811 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-27" transform="translate(244.699783 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-26" transform="translate(294.699738 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(350.299683 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-8" transform="translate(383.599655 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-9" transform="translate(422.499619 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-14" transform="translate(478.099564 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-27" transform="translate(517.29953 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-13" transform="translate(567.299484 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-30" transform="translate(622.899429 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-9" transform="translate(672.899384 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-27" transform="translate(728.499329 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-13" transform="translate(778.499283 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-8" transform="translate(834.099228 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-18" transform="translate(872.999191 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(900.799164 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-19" transform="translate(934.099136 0.59375)"/>
+     <use xlink:href="#kj-reacting_layers-20" transform="translate(986.101089 -14.406212) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- curves: the concentration of A across each layer -->
+    <g style="fill: #5f5f5f" transform="translate(111.270508 16.95425) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-reacting_layers-32" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2451 2554 2522 2406 2522 2285 
+C 2522 2227 2509 2202 2483 2131 
+L 1830 499 
+L 1114 2285 
+C 1075 2368 1075 2394 1075 2394 
+C 1075 2560 1325 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 525 2560 550 2522 634 2323 
+L 1555 51 
+C 1594 -38 1606 -70 1690 -70 
+C 1773 -70 1798 -13 1824 51 
+L 2662 2131 
+C 2720 2278 2829 2554 3251 2560 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-reacting_layers-33" d="M 4589 0 
+L 4589 198 
+L 4474 198 
+C 4090 198 4000 243 3930 454 
+L 2547 4454 
+C 2515 4538 2502 4582 2400 4582 
+C 2298 4582 2278 4544 2246 4454 
+L 922 627 
+C 806 301 550 205 205 198 
+L 205 0 
+L 858 19 
+L 1594 0 
+L 1594 198 
+C 1274 198 1114 358 1114 525 
+C 1114 544 1120 608 1126 621 
+L 1421 1459 
+L 3002 1459 
+L 3341 480 
+C 3347 454 3360 416 3360 390 
+C 3360 198 3002 198 2829 198 
+L 2829 0 
+C 3059 19 3507 19 3750 19 
+L 4589 0 
+z
+M 2931 1658 
+L 1491 1658 
+L 2208 3738 
+L 2931 1658 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-reacting_layers-17"/>
+     <use xlink:href="#kj-reacting_layers-13" transform="translate(44.40625 0)"/>
+     <use xlink:href="#kj-reacting_layers-14" transform="translate(100 0)"/>
+     <use xlink:href="#kj-reacting_layers-32" transform="translate(139.203125 0)"/>
+     <use xlink:href="#kj-reacting_layers-10" transform="translate(189.203125 0)"/>
+     <use xlink:href="#kj-reacting_layers-12" transform="translate(233.609375 0)"/>
+     <use xlink:href="#kj-reacting_layers-18" transform="translate(273.015625 0)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(300.8125 0)"/>
+     <use xlink:href="#kj-reacting_layers-8" transform="translate(334.109375 0)"/>
+     <use xlink:href="#kj-reacting_layers-9" transform="translate(373.015625 0)"/>
+     <use xlink:href="#kj-reacting_layers-10" transform="translate(428.609375 0)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(473.015625 0)"/>
+     <use xlink:href="#kj-reacting_layers-17" transform="translate(506.3125 0)"/>
+     <use xlink:href="#kj-reacting_layers-27" transform="translate(550.71875 0)"/>
+     <use xlink:href="#kj-reacting_layers-26" transform="translate(600.71875 0)"/>
+     <use xlink:href="#kj-reacting_layers-17" transform="translate(656.3125 0)"/>
+     <use xlink:href="#kj-reacting_layers-10" transform="translate(700.71875 0)"/>
+     <use xlink:href="#kj-reacting_layers-26" transform="translate(745.125 0)"/>
+     <use xlink:href="#kj-reacting_layers-8" transform="translate(797.921875 0)"/>
+     <use xlink:href="#kj-reacting_layers-14" transform="translate(836.828125 0)"/>
+     <use xlink:href="#kj-reacting_layers-16" transform="translate(876.03125 0)"/>
+     <use xlink:href="#kj-reacting_layers-8" transform="translate(926.03125 0)"/>
+     <use xlink:href="#kj-reacting_layers-23" transform="translate(964.9375 0)"/>
+     <use xlink:href="#kj-reacting_layers-27" transform="translate(992.734375 0)"/>
+     <use xlink:href="#kj-reacting_layers-26" transform="translate(1042.734375 0)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(1098.328125 0)"/>
+     <use xlink:href="#kj-reacting_layers-27" transform="translate(1131.625 0)"/>
+     <use xlink:href="#kj-reacting_layers-15" transform="translate(1181.625 0)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(1212.21875 0)"/>
+     <use xlink:href="#kj-reacting_layers-33" transform="translate(1245.515625 0)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(1320.515625 0)"/>
+     <use xlink:href="#kj-reacting_layers-16" transform="translate(1353.8125 0)"/>
+     <use xlink:href="#kj-reacting_layers-17" transform="translate(1403.8125 0)"/>
+     <use xlink:href="#kj-reacting_layers-14" transform="translate(1448.21875 0)"/>
+     <use xlink:href="#kj-reacting_layers-27" transform="translate(1487.421875 0)"/>
+     <use xlink:href="#kj-reacting_layers-12" transform="translate(1537.421875 0)"/>
+     <use xlink:href="#kj-reacting_layers-12" transform="translate(1576.828125 0)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(1616.234375 0)"/>
+     <use xlink:href="#kj-reacting_layers-10" transform="translate(1649.53125 0)"/>
+     <use xlink:href="#kj-reacting_layers-16" transform="translate(1693.9375 0)"/>
+     <use xlink:href="#kj-reacting_layers-17" transform="translate(1743.9375 0)"/>
+     <use xlink:href="#kj-reacting_layers-9" transform="translate(1785.546875 0)"/>
+     <use xlink:href="#kj-reacting_layers-11" transform="translate(1841.140625 0)"/>
+     <use xlink:href="#kj-reacting_layers-21" transform="translate(1874.4375 0)"/>
+     <use xlink:href="#kj-reacting_layers-16" transform="translate(1902.234375 0)"/>
+     <use xlink:href="#kj-reacting_layers-22" transform="translate(1949.4375 0)"/>
+     <use xlink:href="#kj-reacting_layers-10" transform="translate(1999.4375 0)"/>
+     <use xlink:href="#kj-reacting_layers-14" transform="translate(2043.84375 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 97.2 126 
+L 98.676923 123.876923 
+L 100.153846 121.753846 
+L 101.630769 119.630769 
+L 103.107692 117.507692 
+L 104.584615 115.384615 
+L 106.061538 113.261538 
+L 107.538462 111.138462 
+L 109.015385 109.015385 
+L 110.492308 106.892308 
+L 111.969231 104.769231 
+L 113.446154 102.646154 
+L 114.923077 100.523077 
+L 116.4 98.4 
+L 117.876923 96.276923 
+L 119.353846 94.153846 
+L 120.830769 92.030769 
+L 122.307692 89.907692 
+L 123.784615 87.784615 
+L 125.261538 85.661538 
+L 126.738462 83.538462 
+L 128.215385 81.415385 
+L 129.692308 79.292308 
+L 131.169231 77.169231 
+L 132.646154 75.046154 
+L 134.123077 72.923077 
+L 135.6 70.8 
+L 137.076923 68.676923 
+L 138.553846 66.553846 
+L 140.030769 64.430769 
+L 141.507692 62.307692 
+L 142.984615 60.184615 
+L 144.461538 58.061538 
+L 145.938462 55.938462 
+L 147.415385 53.815385 
+L 148.892308 51.692308 
+L 150.369231 49.569231 
+L 151.846154 47.446154 
+L 153.323077 45.323077 
+L 154.8 43.2 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 262.926458 126 
+L 262.955306 123.876923 
+L 263.041942 121.753846 
+L 263.186641 119.630769 
+L 263.389864 117.507692 
+L 263.652257 115.384615 
+L 263.974657 113.261538 
+L 264.358089 111.138462 
+L 264.803773 109.015385 
+L 265.313129 106.892308 
+L 265.887777 104.769231 
+L 266.529547 102.646154 
+L 267.240481 100.523077 
+L 268.022842 98.4 
+L 268.879121 96.276923 
+L 269.812043 94.153846 
+L 270.824577 92.030769 
+L 271.919946 89.907692 
+L 273.101637 87.784615 
+L 274.373411 85.661538 
+L 275.739315 83.538462 
+L 277.203699 81.415385 
+L 278.771222 79.292308 
+L 280.446874 77.169231 
+L 282.235989 75.046154 
+L 284.144262 72.923077 
+L 286.177765 70.8 
+L 288.342972 68.676923 
+L 290.646775 66.553846 
+L 293.096506 64.430769 
+L 295.699964 62.307692 
+L 298.465433 60.184615 
+L 301.401718 58.061538 
+L 304.518164 55.938462 
+L 307.824691 53.815385 
+L 311.331822 51.692308 
+L 315.050722 49.569231 
+L 318.993227 47.446154 
+L 323.171886 45.323077 
+L 327.6 43.2 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 51.12 126 
+L 33.48 126 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 51.12 43.2 
+L 33.48 43.2 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 37.8 125.091873 
+Q 37.8 84.6 37.8 44.108127 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 40.32 117.891873 
+L 37.8 125.091873 
+L 35.28 117.891873 
+z
+" clip-path="url(#kj-reacting_layers-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 35.28 51.308127 
+L 37.8 44.108127 
+L 40.32 51.308127 
+z
+" clip-path="url(#kj-reacting_layers-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 156.6 54 
+Q 156.6 68.231689 156.6 82.463379 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 156.6 90 
+L 160.11 80.64 
+L 156.6 83.682 
+L 153.09 80.64 
+z
+" clip-path="url(#kj-reacting_layers-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 223.92 126 
+L 206.28 126 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 223.92 43.2 
+L 206.28 43.2 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 210.6 125.091873 
+Q 210.6 84.6 210.6 44.108127 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 213.12 117.891873 
+L 210.6 125.091873 
+L 208.08 117.891873 
+z
+" clip-path="url(#kj-reacting_layers-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 208.08 51.308127 
+L 210.6 44.108127 
+L 213.12 51.308127 
+z
+" clip-path="url(#kj-reacting_layers-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 329.4 54 
+Q 329.4 68.231689 329.4 82.463379 
+" clip-path="url(#kj-reacting_layers-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 329.4 90 
+L 332.91 80.64 
+L 329.4 83.682 
+L 325.89 80.64 
+z
+" clip-path="url(#kj-reacting_layers-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-reacting_layers-1">
+   <rect x="0" y="0" width="374.4" height="172.8"/>
+  </clipPath>
+ </defs>
+</svg>

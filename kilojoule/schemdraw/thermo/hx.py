@@ -1,9 +1,12 @@
 """ Heat Exchanger """
 
+from __future__ import annotations
+
 import numpy as np
 
 from schemdraw.elements import Element
 from schemdraw.segments import Segment
+from typing import Any
 
 turb_large = 2.5
 turb_small = 1
@@ -13,21 +16,17 @@ turb_xlen = turb_large * np.sqrt(3) / 2
 
 
 class HX(Element):
-    """Heat Exchanger
+    """A heat exchanger, for a cycle diagram: a box with a line across it
+    for each pass of a fluid
 
-    Args:
-        w: Width of heat exchanger
-        h: Height of heat exhanger
-        passes: Number of fluid passes
-
-    Anchors:
-        * 16 compass points (N, S, E, W, NE, NNE, etc.)
-        * `W{n}`/`E{n}` (and `inlet{n}`/`outlet{n}`/`exit{n}`) for each fluid pass `n`
+    Its anchors are the 16 compass points (``N``, ``S``, ``E``, ``W``,
+    ``NE``, ``NNE`` and the rest), and for each pass ``n``, ``W{n}`` and
+    ``E{n}``, also named ``inlet{n}`` and ``outlet{n}`` or ``exit{n}``.
     """
 
     def __init__(
-        self, w: float = 0, h: float = 0, passes: int = 1, coils: bool = True, **kwargs
-    ):
+        self, w: float = 0, h: float = 0, passes: int = 1, coils: bool = True, **kwargs: Any
+    ) -> None:
         """
         :param w: box width (Default value = 0, resolves to 3)
         :param h: box height (Default value = 0, resolves to `passes`)

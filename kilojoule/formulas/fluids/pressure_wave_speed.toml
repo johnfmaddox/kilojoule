@@ -1,0 +1,30 @@
+schema = 1
+name = "Speed of a pressure wave in a pipe"
+aliases = ["water hammer wave speed", "celerity", "speed of sound in a pipe"]
+kind = "law"
+description = "Speed at which a pressure wave travels along a liquid-filled pipe, lowered from the speed of sound in the liquid by the stretch of the pipe's wall"
+equation = "a = sqrt(K_f/rho)/sqrt(1 + K_f*D/(E*t))"
+output = "a"
+note = "In a rigid pipe it is the liquid's speed of sound, 1480 m/s for water. Steel pipes bring it to 1000 to 1300 m/s and plastic ones to a few hundred."
+see_also = ["water_hammer"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+a = { quantity = "wave speed", units = "m/s", positive = true }
+K_f = { quantity = "bulk modulus of the liquid", units = "Pa", latex = 'K', positive = true }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+D = { quantity = "pipe diameter", units = "m", positive = true }
+E = { quantity = "elastic modulus of the pipe's wall", units = "Pa", positive = true }
+t = { quantity = "thickness of the pipe's wall", units = "m", positive = true }
+
+[[examples]]
+given = { K_f = "2.2 GPa", rho = "1000 kg/m^3", D = "0.5 m", E = "200 GPa", t = "0.01 m" }
+expect = { a = 1191.37 }
+
+[[figures]]
+file = "figures/water_hammer.svg"
+symbols = ["a", "D"]
+caption = "A pressure wave travelling up a pipe from a valve that has just closed"
+credit = "Drawn for kiloJoule, MIT license"

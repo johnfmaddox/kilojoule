@@ -1,0 +1,28 @@
+schema = 1
+name = "Strain transformation: shear strain"
+aliases = ["plane strain transformation", "shear strain on a rotated element"]
+kind = "law"
+description = "Shear strain between two directions at right angles, turned counterclockwise from the x and y axes"
+equation = "gamma_n = -(epsilon_x - epsilon_y)*sin(2*theta) + gamma_xy*cos(2*theta)"
+output = "gamma_n"
+see_also = ["plane_strain_normal", "maximum_in_plane_shear_strain"]
+
+[applies_to]
+topic = ["transformation"]
+
+[symbols]
+gamma_n = { quantity = "shear strain between the turned directions", latex = '\gamma_{x^\prime y^\prime}' }
+epsilon_x = { quantity = "normal strain along x", latex = '\varepsilon_x' }
+epsilon_y = { quantity = "normal strain along y", latex = '\varepsilon_y' }
+gamma_xy = { quantity = "shear strain between x and y", latex = '\gamma_{xy}' }
+theta = { quantity = "angle of the directions from the x and y axes, counterclockwise", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { epsilon_x = 0.0005, epsilon_y = -0.0003, gamma_xy = 0.0002, theta = "30 deg" }
+expect = { gamma_n = -0.00059282 }
+
+[[figures]]
+file = "figures/strain_element.svg"
+symbols = ["epsilon_x", "epsilon_y", "gamma_xy"]
+caption = "A small element stretched along x and y and sheared: the strains of plane strain"
+credit = "Drawn for kiloJoule, MIT license"

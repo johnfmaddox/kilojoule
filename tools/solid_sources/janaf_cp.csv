@@ -1,0 +1,25 @@
+# source: M. W. Chase, Jr., NIST-JANAF Thermochemical Tables, 4th ed. (1998). Silica glass: table O-038, silicon oxide (SiO2), liquid, whose rows below 1696 K are the glass. Silicon: table Si-002, silicon (Si), crystal. https://janaf.nist.gov/tables/O-038.html and https://janaf.nist.gov/tables/Si-002.html
+# units: molar heat capacity in J mol^-1 K^-1, T in K
+# For the glass, U.S. Geological Survey Bulletin 2131, p. 218, agrees within 4% from 400 K to 1500 K. Its value at 298.15 K, 37.94, is 14% lower: its fitted equation falls off there.
+T,Silica glass,Silicon
+100,16.154,7.268
+200,32.736,15.636
+250,,18.221
+298.15,44.183,20.000
+300,44.367,20.050
+350,,21.276
+400,52.518,22.142
+450,,22.803
+500,58.082,23.330
+600,62.045,24.154
+700,64.973,24.803
+800,67.208,25.359
+900,68.956,25.874
+1000,70.350,26.338
+1100,71.475,26.778
+1200,72.396,27.196
+1300,73.157,27.614
+1400,73.848,28.033
+1500,74.475,28.451
+1600,,28.870
+1685.000,,29.225

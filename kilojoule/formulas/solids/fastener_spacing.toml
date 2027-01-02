@@ -1,0 +1,29 @@
+schema = 1
+name = "Spacing of fasteners in a built-up beam"
+aliases = ["nail spacing", "bolt pitch", "weld spacing"]
+kind = "law"
+description = "Largest spacing along a built-up beam of fasteners that each carry a given shear force"
+equation = "s = F_f/q"
+output = "s"
+instructions = "Where a joint has several rows of fasteners, F_f is the force of all the fasteners at one place along the beam."
+see_also = ["shear_flow"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["shear"]
+member = ["beam"]
+
+[symbols]
+s = { quantity = "spacing of the fasteners along the beam", units = "m", positive = true }
+F_f = { quantity = "shear force one fastener can carry", units = "N", latex = 'F_f', positive = true }
+q = { quantity = "shear flow along the joint", units = "N/m", positive = true }
+
+[[examples]]
+given = { F_f = "2 kN", q = "250 kN/m" }
+expect = { s = 0.008 }
+
+[[figures]]
+file = "figures/built_up_beam.svg"
+symbols = ["s", "q"]
+caption = "A beam built of boards: the shear flow along a joint is what its fasteners carry"
+credit = "Drawn for kiloJoule, MIT license"

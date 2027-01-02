@@ -1,0 +1,29 @@
+schema = 1
+name = "Hooke's law"
+aliases = ["linear elasticity", "Young's modulus", "elastic modulus", "sigma = E epsilon"]
+kind = "law"
+description = "Normal stress in a linear elastic material under stress in one direction: the modulus of elasticity times the strain"
+equation = "sigma = E*epsilon"
+output = "sigma"
+note = "It holds up to the proportional limit, a little below the yield strength."
+assumptions = ["linear elastic material", "stress in one direction"]
+see_also = ["generalized_hookes_law", "hookes_law_shear", "ramberg_osgood"]
+
+[applies_to]
+topic = ["stress and strain"]
+loading = ["axial"]
+
+[symbols]
+sigma = { quantity = "normal stress", units = "Pa", latex = '\sigma' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+epsilon = { quantity = "normal strain in the direction of the stress", latex = '\varepsilon' }
+
+[[examples]]
+given = { E = "200 GPa", epsilon = 0.001 }
+expect = { sigma = 2e8 }
+
+[[figures]]
+file = "figures/stress_strain_curve.svg"
+symbols = ["E", "sigma", "epsilon"]
+caption = "A stress-strain curve of a ductile metal: the elastic slope, the yield strength by the 0.2 % offset, the ultimate strength, and the true stress above the engineering stress"
+credit = "Drawn for kiloJoule, MIT license"

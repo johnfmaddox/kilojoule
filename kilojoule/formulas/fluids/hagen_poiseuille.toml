@@ -1,0 +1,33 @@
+schema = 1
+name = "Hagen-Poiseuille flow in a tube"
+aliases = ["Poiseuille's law", "laminar pipe flow", "capillary viscometer"]
+kind = "law"
+description = "Flow rate of fully developed laminar flow in a round tube under a pressure difference"
+equation = "Vdot = pi*D**4*Delta_p/(128*mu*L)"
+output = "Vdot"
+note = "The flow goes as the fourth power of the diameter. The velocity profile is a parabola with twice the mean velocity on the axis; the friction factor is 64/Re."
+instructions = "For an inclined tube add rho g times the drop in height to the pressure difference."
+see_also = ["plane_poiseuille", "annulus_poiseuille", "darcy_weisbach"]
+
+[applies_to]
+flow = ["internal"]
+regime = ["laminar"]
+development = ["fully developed"]
+geometry = ["circular tube"]
+
+[symbols]
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+D = { quantity = "tube diameter", units = "m", positive = true }
+Delta_p = { quantity = "pressure difference", units = "Pa", latex = '\Delta p' }
+mu = { quantity = "viscosity of the fluid", units = "Pa*s", latex = '\mu', positive = true }
+L = { quantity = "length of the tube", units = "m", positive = true }
+
+[[examples]]
+given = { D = "0.01 m", Delta_p = "1000 Pa", mu = "1e-3 Pa*s", L = "1 m" }
+expect = { Vdot = 0.000245437 }
+
+[[figures]]
+file = "figures/laminar_flows.svg"
+symbols = ["D", "mu", "Delta_p", "L"]
+caption = "Laminar flow in a tube, between plates, with a sliding plate, and in an annulus"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,19 @@
+schema = 1
+name = "Capillary number"
+aliases = ["Ca", "coating flows", "flow in porous media"]
+kind = "definition"
+description = "Ratio of viscous forces to surface tension"
+equation = "Ca = mu*V/sigma"
+output = "Ca"
+note = "It governs coating, the motion of drops through pores and of menisci in small channels."
+see_also = ["weber_number", "ohnesorge_number"]
+
+[symbols]
+Ca = { quantity = "Capillary number", latex = '\mathrm{Ca}' }
+mu = { quantity = "viscosity of the fluid", units = "Pa*s", latex = '\mu', positive = true }
+V = { quantity = "velocity", units = "m/s" }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+
+[[examples]]
+given = { mu = "1e-3 Pa*s", V = "0.1 m/s", sigma = "0.0728 N/m" }
+expect = { Ca = 0.00137363 }

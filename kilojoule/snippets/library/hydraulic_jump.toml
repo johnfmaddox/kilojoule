@@ -1,0 +1,17 @@
+name = "Hydraulic jump"
+category = "Fluid flow"
+order = 27
+description = "A hydraulic jump from a supercritical depth: the depth after it, the Froude numbers and the head it loses, on the channel's specific energy curve. With a density it has the power dissipated."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+rho = Quantity(998, 'kg/m^3')
+'''
+code = '''
+flume = kj.channels.Channel(kj.channels.Rectangle(b=Quantity(${1:4}, '${2:m}')), Q=Quantity(${3:12}, '${4:m^3/s}'), n=${5:0.013},
+                            slope=${6:0.0008})
+jump = flume.jump(Quantity(${7:0.4}, '${2:m}'), rho=${8:rho})
+jump.plot()
+plt.show()
+jump   # its results as a table; each is also a value: jump.y_2, jump.Fr_1, jump.head_loss, jump.power$0
+'''

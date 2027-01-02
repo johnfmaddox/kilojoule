@@ -1,0 +1,24 @@
+schema = 1
+name = "Miner's rule"
+aliases = ["Palmgren-Miner rule", "linear damage rule", "cumulative damage", "variable amplitude fatigue"]
+kind = "model"
+description = "Fatigue damage of a part that sees cycles at several stress amplitudes: the cycles at each amplitude over the life at that amplitude, added up. Failure is expected when the sum reaches 1"
+display = "D = Sum(n_i/N_i)"
+note = "It takes no account of the order of the loads, and sums at failure in tests run from about 0.7 to 2.2."
+references = [{ key = "Palmgren1924" }, { key = "Miner1945" }]
+see_also = ["basquin_equation"]
+
+[applies_to]
+topic = ["fatigue"]
+loading = ["cyclic"]
+
+[symbols]
+D = { quantity = "damage, 1 at failure" }
+n_i = { quantity = "cycles at amplitude i", latex = 'n_i' }
+N_i = { quantity = "cycles to failure at amplitude i", latex = 'N_i' }
+
+[[figures]]
+file = "figures/miner_blocks.svg"
+symbols = ["n_i", "N_i"]
+caption = "Blocks of cycles at several stress amplitudes, each using up its share of the life at that amplitude"
+credit = "Drawn for kiloJoule, MIT license"

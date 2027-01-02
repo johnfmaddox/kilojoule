@@ -1,0 +1,46 @@
+schema = 1
+name = "Thermoelectric figure of merit"
+aliases = ["Z", "ZT", "figure of merit of a thermoelectric material", "Seebeck coefficient"]
+kind = "definition"
+description = "Figure of merit Z of a thermoelectric module or material: what its efficiency as a generator and its performance as a cooler depend on"
+output = "Z"
+note = "A good thermoelectric has a large Seebeck coefficient and conducts electricity well but heat poorly. Z times the absolute temperature is dimensionless; today's materials reach about 1 near their best temperature."
+instructions = "For a module, S is the voltage it gives per kelvin across it (the sum over its pairs), R_e its electrical resistance and K_t its thermal conductance, the heat it conducts per kelvin with no current. For a material, S is its Seebeck coefficient, rho_e its electrical resistivity and k its thermal conductivity."
+references = [{ key = "Ioffe1957" }]
+see_also = ["thermoelectric_generator_efficiency", "thermoelectric_cooler_cop", "thermoelectric_cooler_max_temperature_difference"]
+
+[applies_to]
+mode = ["conduction"]
+equipment = ["thermoelectric module"]
+
+[options]
+of = ["module", "material"]
+
+[[cases]]
+when = { of = "module" }
+equation = "Z = S**2/(R_e*K_t)"
+
+[[cases]]
+when = { of = "material" }
+equation = "Z = S**2/(rho_e*k)"
+
+[symbols]
+Z = { quantity = "figure of merit", units = "1/K", positive = true }
+S = { quantity = "Seebeck coefficient: of the module, or of the material", units = "V/K", positive = true }
+R_e = { quantity = "electrical resistance of the module", units = "ohm", latex = "R_e", positive = true }
+K_t = { quantity = "thermal conductance of the module", units = "W/K", latex = "K_t", positive = true }
+rho_e = { quantity = "electrical resistivity of the material", units = "ohm*m", latex = "\\rho_e", positive = true }
+k = { quantity = "thermal conductivity of the material", units = "W/m/K", positive = true }
+
+[[examples]]
+given = { S = "0.05 V/K", R_e = "4 ohm", K_t = "0.4 W/K", of = "module" }
+expect = { Z = 0.0015625 }
+
+[[examples]]
+given = { S = "200e-6 V/K", rho_e = "1e-5 ohm*m", k = "1.5 W/m/K", of = "material" }
+expect = { Z = 0.00266667 }
+
+[[figures]]
+file = "figures/thermoelectric_module.svg"
+caption = "A thermoelectric pair between a hot and a cold plate, wired to a load"
+credit = "Drawn for kiloJoule, MIT license"

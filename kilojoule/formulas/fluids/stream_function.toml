@@ -1,0 +1,24 @@
+schema = 1
+name = "Stream function"
+aliases = ["streamlines", "Lagrange stream function", "psi"]
+kind = "definition"
+description = "The function whose derivatives are the velocity components of a plane flow of constant density: here the x component"
+display = "u = partial(psi)/partial(y)"
+note = 'With $v = -\partial\psi/\partial x$ for the y component, the velocity it gives conserves mass whatever the function is. It is constant along each streamline, and its difference between two streamlines is the volume flow rate between them for a unit of depth.'
+instructions = "To find it from a velocity, integrate u over y, which leaves a function of x alone, and find that from v. `kj.flow.Field(...).psi` does this, and `flow.steps('psi')` shows the steps."
+assumptions = ["constant density", "plane flow"]
+see_also = ["stream_function_polar", "stream_function_flow_rate", "velocity_potential", "continuity_incompressible"]
+
+[applies_to]
+flow = "kinematics"
+
+[symbols]
+psi = { quantity = "stream function", units = "m^2/s", latex = '\psi' }
+u = { quantity = "x component of the velocity", units = "m/s" }
+y = { quantity = "position along y", units = "m" }
+
+[[figures]]
+file = "figures/stream_function_flow.svg"
+symbols = ["psi"]
+caption = "Streamlines are lines of constant stream function, and the flow between two of them is the difference of their values"
+credit = "Drawn for kiloJoule, MIT license"

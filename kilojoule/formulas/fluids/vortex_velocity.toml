@@ -1,0 +1,28 @@
+schema = 1
+name = "Free vortex: velocity"
+aliases = ["line vortex", "irrotational vortex", "tornado", "bathtub vortex"]
+kind = "law"
+description = "Speed of the flow around a free vortex"
+equation = "V_theta = Gamma_c/(2*pi*r)"
+output = "V_theta"
+note = "The speed falls as 1/r, which leaves the fluid without vorticity: an element circles the vortex without turning about itself. A real vortex has a core that turns like a solid body, where the speed grows as r instead."
+assumptions = ["constant density", "no vorticity but at the vortex"]
+see_also = ["vortex_stream_function", "circulation", "vorticity_polar"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+V_theta = { quantity = "velocity around the vortex, positive counterclockwise", units = "m/s", latex = 'V_\theta' }
+Gamma_c = { quantity = "circulation of the vortex, positive counterclockwise", units = "m^2/s", latex = '\Gamma' }
+r = { quantity = "distance from the vortex", units = "m", positive = true }
+
+[[examples]]
+given = { Gamma_c = "10 m^2/s", r = "2 m" }
+expect = { V_theta = 0.795775 }
+
+[[figures]]
+file = "figures/line_vortex.svg"
+symbols = ["Gamma_c", "r"]
+caption = "A free vortex: the streamlines are circles, and the lines of constant potential are rays"
+credit = "Drawn for kiloJoule, MIT license"

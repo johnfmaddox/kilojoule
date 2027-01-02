@@ -1,0 +1,28 @@
+schema = 1
+name = "Factor of safety"
+aliases = ["safety factor", "design factor", "allowable stress", "margin of safety"]
+kind = "definition"
+description = "Ratio of the strength of a material to the stress it carries"
+equation = "n = S/sigma"
+output = "n"
+note = "The allowable stress is the strength over the factor chosen. The margin of safety is n - 1."
+instructions = "Use the strength that goes with the way the part would fail: the yield strength against yielding, the ultimate strength against fracture, and the equivalent stress of a failure criterion where the stress has more than one component."
+see_also = ["von_mises_stress", "tresca_stress", "brittle_coulomb_mohr"]
+
+[applies_to]
+topic = ["stress and strain", "failure"]
+
+[symbols]
+n = { quantity = "factor of safety", positive = true }
+S = { quantity = "strength of the material", units = "Pa", positive = true }
+sigma = { quantity = "stress the part carries", units = "Pa", latex = '\sigma' }
+
+[[examples]]
+given = { S = "250 MPa", sigma = "100 MPa" }
+expect = { n = 2.5 }
+
+[[figures]]
+file = "figures/stress_strain_curve.svg"
+symbols = ["sigma"]
+caption = "A stress-strain curve of a ductile metal: the elastic slope, the yield strength by the 0.2 % offset, the ultimate strength, and the true stress above the engineering stress"
+credit = "Drawn for kiloJoule, MIT license"

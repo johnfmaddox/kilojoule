@@ -1,0 +1,28 @@
+schema = 1
+name = "Extra area for fouling"
+aliases = ["over surface", "oversurface", "percent over surface", "fouling allowance", "excess area"]
+kind = "model"
+description = "Fraction by which a heat exchanger's area must exceed the area a clean one needs, so that it still transfers its heat rate when fouled"
+equation = "OS = U_c*Rprimeprime_f"
+output = "OS"
+note = "For the same heat rate and mean temperature difference, U_f*A_f = U_c*A_c, so A_f/A_c = U_c/U_f = 1 + U_c*Rprimeprime_f and OS = A_f/A_c - 1. It is the cleanliness factor's other face: OS = 1/CF - 1."
+instructions = "Times 100 it is the percent over surface. An exchanger built with this allowance transfers more than its duty while it is clean."
+assumptions = ["the same heat rate and mean temperature difference, clean and fouled"]
+see_also = ["fouled_overall_coefficient", "cleanliness_factor", "lmtd_rate_equation"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+OS = { quantity = "extra area for fouling, as a fraction of the clean area", latex = '\mathit{OS}' }
+U_c = { quantity = "overall heat transfer coefficient, clean", units = "W/m^2/K", positive = true }
+Rprimeprime_f = { quantity = "fouling resistance, for a unit of area", units = "m^2*K/W" }
+
+[[examples]]
+given = { U_c = 2000, Rprimeprime_f = 0.0002 }
+expect = { OS = 0.4 }
+
+[[figures]]
+file = "figures/fouling_cleanliness.svg"
+caption = "The cleanliness factor and the extra area that fouling calls for, against the clean coefficient times the fouling resistance"
+credit = "Drawn for kiloJoule, MIT license"

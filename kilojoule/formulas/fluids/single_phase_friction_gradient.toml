@@ -1,0 +1,62 @@
+schema = 1
+name = "Friction of one phase flowing alone"
+aliases = ["superficial pressure gradient"]
+kind = "correlation"
+description = "Frictional pressure gradient of the liquid or the vapor of a two-phase flow as if it flowed alone in the channel"
+equation = "dp_dz = f*m_flux_k**2/(2*rho*D_h)"
+output = "dp_dz"
+note = "Call it twice, once for the liquid and once for the vapor, and join the two with two_phase_friction_gradient."
+instructions = "These friction factors, with the change from laminar to turbulent at 2000, are the ones the Kim and Mudawar correlations were fitted with: don't change to others when using theirs. For a rectangular channel get C_lam from rectangular_duct_laminar_friction (f*Re_D)."
+assumptions = ["smooth channel", "fully developed"]
+references = [{ key = "KimMudawar2012", where = "Table 3" }]
+see_also = ["kim_mudawar_chisholm_parameter", "two_phase_friction_gradient"]
+
+[applies_to]
+flow = "internal"
+phase = "two-phase"
+geometry = ["circular tube", "noncircular duct"]
+
+[intermediates]
+Re_k = "m_flux_k*D_h/mu"
+
+[[cases]]
+when = "Re_k < 2000"
+intermediates = { f = "C_lam/Re_k" }
+
+[[cases]]
+when = "2000 <= Re_k < 20000"
+intermediates = { f = "0.316*Re_k**(-0.25)" }
+
+[[cases]]
+when = "Re_k >= 20000"
+intermediates = { f = "0.184*Re_k**(-0.2)" }
+
+[symbols]
+dp_dz = { quantity = "frictional pressure gradient (a pressure drop per length)", units = "Pa/m", latex = 'dp/dz', positive = true }
+m_flux_k = { quantity = "mass flux of that phase alone: m_flux*(1 - X) of the liquid, m_flux*X of the vapor", units = "kg/s/m^2", latex = "m''_k", positive = true }
+D_h = { quantity = "hydraulic diameter of the channel", units = "m", latex = 'D_h', positive = true }
+rho = { quantity = "density of that phase", units = "kg/m^3", latex = '\rho', positive = true }
+mu = { quantity = "viscosity of that phase", units = "Pa*s", latex = '\mu', positive = true }
+C_lam = { quantity = "Darcy friction factor times Reynolds number in laminar flow (64 for a circular tube, 57 for a square)", latex = '\left(f\,\mathrm{Re}\right)_{\mathrm{lam}}', positive = true, default = 64 }
+Re_k = { quantity = "Reynolds number of that phase alone", latex = '\mathrm{Re}_k', positive = true }
+f = { quantity = "Darcy friction factor", positive = true }
+
+[[uncertainty]]
+none = "counted in the pressure gradient it's used in (two_phase_friction_gradient)"
+
+[[examples]]
+given = { m_flux_k = "200 kg/s/m^2", D_h = "1 mm", rho = "1206.7 kg/m^3", mu = "195 uPa*s" }
+expect = { dp_dz = 1034.23 }
+
+[[examples]]
+given = { m_flux_k = "1000 kg/s/m^2", D_h = "1 mm", rho = "1206.7 kg/m^3", mu = "195 uPa*s" }
+expect = { dp_dz = 15472.7 }
+
+[[examples]]
+given = { m_flux_k = "5000 kg/s/m^2", D_h = "1 mm", rho = "1206.7 kg/m^3", mu = "195 uPa*s" }
+expect = { dp_dz = 250231.0 }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

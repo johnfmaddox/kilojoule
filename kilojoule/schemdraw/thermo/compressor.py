@@ -1,9 +1,12 @@
 """ Compressor """
 
+from __future__ import annotations
+
 import numpy as np
 
 from schemdraw.elements import Element
 from schemdraw.segments import Segment
+from typing import Any
 
 comp_large = 3
 comp_small = 1.25
@@ -11,19 +14,14 @@ comp_xlen = comp_large * np.sqrt(3) / 2
 
 
 class Compressor(Element):
-    """Compressor. Anchors: `in`, `out`,
-    `toplarge`, `topmid, `topsmall`,
-    `botlarge`, `botmid`, `botsmall`,
-    `largetop`, `largemid`, `largebot`
-    `smallmid`.
+    """A compressor, for a cycle diagram
 
-    Parameters
-    ----------
-    shaft : bool
-        Draw work shaft
+    Its anchors are ``in`` and ``out``; ``toplarge``, ``topmid`` and
+    ``topsmall``; ``botlarge``, ``botmid`` and ``botsmall``; ``largetop``,
+    ``largemid`` and ``largebot``; and ``smallmid``.
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         """
         :param *args: passed through to `schemdraw.elements.Element`
         :param shaft: intended to draw a work shaft, per the class

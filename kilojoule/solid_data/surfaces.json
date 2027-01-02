@@ -1,0 +1,951 @@
+{
+ "about": "Radiative properties of real surfaces for kilojoule.solid.Surface. Built by tools/build_solid_tables.py from tools/solid_sources/surfaces.csv; do not edit by hand. The emissivity is the total normal emissivity unless the note says otherwise, used from T_min to T_max in K. Each source is a key in kilojoule/_bibliography.py.",
+ "ambiguous": {
+  "black paint": [
+   "black paint, Chemglaze Z306",
+   "black paint, 3M Black Velvet",
+   "black paint, Parsons",
+   "black paint, Catalac",
+   "black paint, Martin Black Velvet"
+  ],
+  "white paint": [
+   "white paint, house paint",
+   "white paint, A-276",
+   "white paint, A-276, aged",
+   "white paint, Z-93",
+   "white paint, S-13G",
+   "white paint, Catalac",
+   "white paint, Sherwin Williams A8W11",
+   "white paint, magnesium oxide",
+   "white paint, barium sulfate"
+  ],
+  "aluminum paint": [
+   "aluminum paint, brilliant",
+   "aluminum paint, leafing",
+   "aluminum paint, silicone",
+   "aluminum paint, epoxy"
+  ],
+  "anodized aluminum": [
+   "anodized aluminum, black",
+   "anodized aluminum, clear",
+   "anodized aluminum, blue",
+   "anodized aluminum, red",
+   "anodized aluminum, green",
+   "anodized aluminum, gold",
+   "anodized aluminum, chromic",
+   "anodized aluminum, sulfuric"
+  ],
+  "aluminum": [
+   "aluminum, buffed",
+   "aluminum, vapor-deposited",
+   "aluminum, commercial",
+   "aluminum, oxidized"
+  ],
+  "copper": [
+   "copper, buffed",
+   "copper, tarnished",
+   "copper, sanded"
+  ],
+  "gold": [
+   "gold, electroplated",
+   "gold, vapor-deposited"
+  ],
+  "stainless steel": [
+   "stainless steel, polished",
+   "stainless steel, machined",
+   "stainless steel, sandblasted",
+   "stainless steel, rolled"
+  ]
+ },
+ "surfaces": [
+  {
+   "name": "black paint, Chemglaze Z306",
+   "aliases": [
+    "Chemglaze Z306",
+    "Z306"
+   ],
+   "category": "paint",
+   "description": "Chemglaze Black Paint Z306",
+   "emissivity": 0.91,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 7",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.96
+  },
+  {
+   "name": "black paint, 3M Black Velvet",
+   "aliases": [
+    "3M Black Velvet"
+   ],
+   "category": "paint",
+   "description": "3M Black Velvet Paint",
+   "emissivity": 0.91,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 7",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.97
+  },
+  {
+   "name": "black paint, Parsons",
+   "aliases": [
+    "Parsons black"
+   ],
+   "category": "paint",
+   "description": "Parsons Black Paint",
+   "emissivity": 0.91,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 7",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.98
+  },
+  {
+   "name": "black paint, Catalac",
+   "aliases": [
+    "Catalac black"
+   ],
+   "category": "paint",
+   "description": "Catalac Black Paint",
+   "emissivity": 0.88,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 7",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.96
+  },
+  {
+   "name": "black paint, Martin Black Velvet",
+   "aliases": [
+    "Martin Black Velvet"
+   ],
+   "category": "paint",
+   "description": "Martin Black Velvet Paint",
+   "emissivity": 0.94,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 7",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.91
+  },
+  {
+   "name": "black anodize",
+   "aliases": [],
+   "category": "coating",
+   "description": "Anodize Black",
+   "emissivity": 0.88,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 7",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.88
+  },
+  {
+   "name": "black polyethylene",
+   "aliases": [
+    "polyethylene, black"
+   ],
+   "category": "coating",
+   "description": "Polyethylene Black Plastic",
+   "emissivity": 0.92,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 7",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.93
+  },
+  {
+   "name": "white paint, house paint",
+   "aliases": [
+    "white house paint",
+    "house paint"
+   ],
+   "category": "paint",
+   "description": "Mautz White House Paint",
+   "emissivity": 0.9,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 8",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.3
+  },
+  {
+   "name": "white paint, A-276",
+   "aliases": [
+    "Hughson A-276",
+    "A-276"
+   ],
+   "category": "paint",
+   "description": "Hughson White Paint A-276, as applied",
+   "emissivity": 0.88,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 8",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.26
+  },
+  {
+   "name": "white paint, A-276, aged",
+   "aliases": [
+    "A-276, aged"
+   ],
+   "category": "paint",
+   "description": "Hughson White Paint A-276 after 1036 equivalent sun hours of ultraviolet radiation",
+   "emissivity": 0.88,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 8",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.44
+  },
+  {
+   "name": "white paint, Z-93",
+   "aliases": [
+    "Z-93"
+   ],
+   "category": "paint",
+   "description": "Zerlauts Z-93 White Paint, zinc oxide in potassium silicate",
+   "emissivity": 0.92,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 8",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.17
+  },
+  {
+   "name": "white paint, S-13G",
+   "aliases": [
+    "S-13G"
+   ],
+   "category": "paint",
+   "description": "Zerlauts S-13G White Paint",
+   "emissivity": 0.9,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 8",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.2
+  },
+  {
+   "name": "white paint, Catalac",
+   "aliases": [
+    "Catalac white"
+   ],
+   "category": "paint",
+   "description": "Catalac White Paint",
+   "emissivity": 0.9,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 8",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.24
+  },
+  {
+   "name": "white paint, Sherwin Williams A8W11",
+   "aliases": [
+    "Sherwin Williams A8W11"
+   ],
+   "category": "paint",
+   "description": "Sherwin Williams White Paint (A8W11)",
+   "emissivity": 0.87,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 8",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.28
+  },
+  {
+   "name": "white paint, magnesium oxide",
+   "aliases": [
+    "magnesium oxide paint"
+   ],
+   "category": "paint",
+   "description": "Magnesium Oxide White Paint",
+   "emissivity": 0.9,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 8",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.09
+  },
+  {
+   "name": "white paint, barium sulfate",
+   "aliases": [
+    "barium sulfate paint"
+   ],
+   "category": "paint",
+   "description": "Barium Sulphate with Polyvinyl Alcohol",
+   "emissivity": 0.88,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 8",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.06
+  },
+  {
+   "name": "opal glass",
+   "aliases": [],
+   "category": "coating",
+   "description": "Opal Glass",
+   "emissivity": 0.87,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 8",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.28
+  },
+  {
+   "name": "white Tedlar",
+   "aliases": [
+    "Tedlar, white"
+   ],
+   "category": "coating",
+   "description": "Tedlar White Plastic",
+   "emissivity": 0.87,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 8",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.39
+  },
+  {
+   "name": "aluminum paint, brilliant",
+   "aliases": [],
+   "category": "paint",
+   "description": "Brilliant Aluminum Paint",
+   "emissivity": 0.31,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 9",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.3
+  },
+  {
+   "name": "aluminum paint, leafing",
+   "aliases": [],
+   "category": "paint",
+   "description": "NRL Leafing Aluminum Paint, the second of two samples (the first: 0.24, 0.24)",
+   "emissivity": 0.29,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 9",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.28
+  },
+  {
+   "name": "aluminum paint, silicone",
+   "aliases": [],
+   "category": "paint",
+   "description": "Silicone Aluminum Paint",
+   "emissivity": 0.3,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 9",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.29
+  },
+  {
+   "name": "aluminum paint, epoxy",
+   "aliases": [],
+   "category": "paint",
+   "description": "Epoxy Aluminum Paint",
+   "emissivity": 0.81,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 9",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.77
+  },
+  {
+   "name": "anodized aluminum, black",
+   "aliases": [],
+   "category": "coating",
+   "description": "anodized aluminum, black, the second of two samples (the first: 0.65, 0.82)",
+   "emissivity": 0.86,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 10",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.86
+  },
+  {
+   "name": "anodized aluminum, clear",
+   "aliases": [],
+   "category": "coating",
+   "description": "anodized aluminum, clear, the first of two samples (the second: 0.35, 0.84)",
+   "emissivity": 0.76,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 10",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.27
+  },
+  {
+   "name": "anodized aluminum, blue",
+   "aliases": [],
+   "category": "coating",
+   "description": "anodized aluminum, blue, the first of two samples (the second: 0.53, 0.82)",
+   "emissivity": 0.87,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 10",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.67
+  },
+  {
+   "name": "anodized aluminum, red",
+   "aliases": [],
+   "category": "coating",
+   "description": "anodized aluminum, red",
+   "emissivity": 0.88,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 10",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.57
+  },
+  {
+   "name": "anodized aluminum, green",
+   "aliases": [],
+   "category": "coating",
+   "description": "anodized aluminum, green",
+   "emissivity": 0.88,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 10",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.66
+  },
+  {
+   "name": "anodized aluminum, gold",
+   "aliases": [],
+   "category": "coating",
+   "description": "anodized aluminum, gold",
+   "emissivity": 0.82,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 10",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.48
+  },
+  {
+   "name": "anodized aluminum, chromic",
+   "aliases": [],
+   "category": "coating",
+   "description": "chromic acid anodized aluminum",
+   "emissivity": 0.56,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 10",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.44
+  },
+  {
+   "name": "anodized aluminum, sulfuric",
+   "aliases": [],
+   "category": "coating",
+   "description": "sulfuric acid anodized aluminum",
+   "emissivity": 0.87,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 10",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.42
+  },
+  {
+   "name": "aluminum, buffed",
+   "aliases": [
+    "buffed aluminum",
+    "aluminum, polished",
+    "polished aluminum"
+   ],
+   "category": "metal",
+   "description": "Buffed Aluminum",
+   "emissivity": 0.03,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.16
+  },
+  {
+   "name": "copper, buffed",
+   "aliases": [
+    "buffed copper",
+    "copper, polished",
+    "polished copper"
+   ],
+   "category": "metal",
+   "description": "Buffed Copper",
+   "emissivity": 0.03,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.3
+  },
+  {
+   "name": "copper, tarnished",
+   "aliases": [
+    "tarnished copper"
+   ],
+   "category": "metal",
+   "description": "Copper Foil Tape, tarnished",
+   "emissivity": 0.04,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.55
+  },
+  {
+   "name": "copper, sanded",
+   "aliases": [
+    "sanded copper"
+   ],
+   "category": "metal",
+   "description": "Copper Foil Tape, sanded",
+   "emissivity": 0.04,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.26
+  },
+  {
+   "name": "gold, electroplated",
+   "aliases": [
+    "electroplated gold",
+    "gold plate"
+   ],
+   "category": "metal",
+   "description": "Electroplated Gold",
+   "emissivity": 0.03,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.23
+  },
+  {
+   "name": "nickel, electroless",
+   "aliases": [
+    "electroless nickel"
+   ],
+   "category": "metal",
+   "description": "Electroless Nickel",
+   "emissivity": 0.07,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.39
+  },
+  {
+   "name": "platinum foil",
+   "aliases": [],
+   "category": "metal",
+   "description": "Platinum Foil",
+   "emissivity": 0.04,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.33
+  },
+  {
+   "name": "tungsten, polished",
+   "aliases": [
+    "polished tungsten"
+   ],
+   "category": "metal",
+   "description": "Tungsten Polished",
+   "emissivity": 0.03,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.44
+  },
+  {
+   "name": "Inconel X foil",
+   "aliases": [],
+   "category": "metal",
+   "description": "Inconel X Foil (1 mil)",
+   "emissivity": 0.1,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.52
+  },
+  {
+   "name": "stainless steel, polished",
+   "aliases": [
+    "polished stainless steel"
+   ],
+   "category": "metal",
+   "description": "Stainless Steel, polished",
+   "emissivity": 0.11,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.42
+  },
+  {
+   "name": "stainless steel, machined",
+   "aliases": [
+    "machined stainless steel"
+   ],
+   "category": "metal",
+   "description": "Stainless Steel, machined",
+   "emissivity": 0.14,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.47
+  },
+  {
+   "name": "stainless steel, sandblasted",
+   "aliases": [
+    "sandblasted stainless steel"
+   ],
+   "category": "metal",
+   "description": "Stainless Steel, sandblasted",
+   "emissivity": 0.38,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.58
+  },
+  {
+   "name": "stainless steel, rolled",
+   "aliases": [
+    "rolled stainless steel"
+   ],
+   "category": "metal",
+   "description": "Stainless Steel, machine rolled",
+   "emissivity": 0.11,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.39
+  },
+  {
+   "name": "black chrome",
+   "aliases": [],
+   "category": "coating",
+   "description": "Black Chrome, a solar-selective coating",
+   "emissivity": 0.62,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.96
+  },
+  {
+   "name": "black copper",
+   "aliases": [],
+   "category": "coating",
+   "description": "Black Copper",
+   "emissivity": 0.63,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.98
+  },
+  {
+   "name": "black nickel",
+   "aliases": [],
+   "category": "coating",
+   "description": "Black Nickel",
+   "emissivity": 0.66,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 11",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.91
+  },
+  {
+   "name": "aluminum, vapor-deposited",
+   "aliases": [
+    "vapor-deposited aluminum",
+    "aluminized surface"
+   ],
+   "category": "coating",
+   "description": "Aluminum, vapor-deposited on glass",
+   "emissivity": 0.02,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 12",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.08
+  },
+  {
+   "name": "gold, vapor-deposited",
+   "aliases": [
+    "vapor-deposited gold"
+   ],
+   "category": "coating",
+   "description": "Gold, vapor-deposited on glass",
+   "emissivity": 0.02,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 12",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.19
+  },
+  {
+   "name": "silver, vapor-deposited",
+   "aliases": [
+    "vapor-deposited silver"
+   ],
+   "category": "coating",
+   "description": "Silver, vapor-deposited on glass",
+   "emissivity": 0.02,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 12",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.04
+  },
+  {
+   "name": "iron oxide, vapor-deposited",
+   "aliases": [
+    "vapor-deposited iron oxide"
+   ],
+   "category": "coating",
+   "description": "Iron Oxide, vapor-deposited on glass",
+   "emissivity": 0.56,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Henninger1984",
+   "where": "p. 12",
+   "note": "measured at 300 K, used from 0 °C to 100 °C; thickness, preparation and formulation change it",
+   "solar_absorptivity": 0.85
+  },
+  {
+   "name": "clay brick",
+   "aliases": [
+    "brick",
+    "red brick"
+   ],
+   "category": "building",
+   "description": "clay brick",
+   "emissivity": 0.93,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Gross1985",
+   "where": "Table 4, p. 22",
+   "note": "given at 20 °C, used from 0 °C to 100 °C"
+  },
+  {
+   "name": "concrete",
+   "aliases": [],
+   "category": "building",
+   "description": "concrete",
+   "emissivity": 0.94,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Gross1985",
+   "where": "Table 4, p. 22",
+   "note": "given at 20 °C"
+  },
+  {
+   "name": "window glass",
+   "aliases": [
+    "glass"
+   ],
+   "category": "building",
+   "description": "glass",
+   "emissivity": 0.95,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Gross1985",
+   "where": "Table 4, p. 22",
+   "note": "given at 20 °C"
+  },
+  {
+   "name": "gypsum",
+   "aliases": [
+    "gypsum board",
+    "plaster"
+   ],
+   "category": "building",
+   "description": "gypsum",
+   "emissivity": 0.9,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Gross1985",
+   "where": "Table 4, p. 22",
+   "note": "given at 20 °C, used from 0 °C to 100 °C"
+  },
+  {
+   "name": "wood",
+   "aliases": [],
+   "category": "building",
+   "description": "wood",
+   "emissivity": 0.9,
+   "T_min": 273.15,
+   "T_max": 373.15,
+   "source": "Gross1985",
+   "where": "Table 4, p. 22",
+   "note": "given at 20 °C, used from 0 °C to 100 °C"
+  },
+  {
+   "name": "paint, any color",
+   "aliases": [
+    "oil paint",
+    "paint"
+   ],
+   "category": "paint",
+   "description": "paint, all colors",
+   "emissivity": 0.95,
+   "T_min": 273.15,
+   "T_max": 473.15,
+   "source": "Gross1985",
+   "where": "Table 4, p. 22",
+   "note": "given at 100 °C, used from 0 °C to 200 °C"
+  },
+  {
+   "name": "aluminum, commercial",
+   "aliases": [],
+   "category": "metal",
+   "description": "aluminum",
+   "emissivity": 0.09,
+   "T_min": 273.15,
+   "T_max": 473.15,
+   "source": "Gross1985",
+   "where": "Table 4, p. 22",
+   "note": "given at 100 °C, used from 0 °C to 200 °C"
+  },
+  {
+   "name": "aluminum, oxidized",
+   "aliases": [
+    "oxidized aluminum"
+   ],
+   "category": "oxidized metal",
+   "description": "aluminum, oxidized",
+   "emissivity": 0.3,
+   "T_min": 673.15,
+   "T_max": 873.15,
+   "source": "Gross1985",
+   "where": "Table 4, p. 22",
+   "note": "given at 500 °C, used from 400 °C to 600 °C"
+  },
+  {
+   "name": "steel, oxidized",
+   "aliases": [
+    "oxidized steel",
+    "rough oxidized steel",
+    "rusted steel"
+   ],
+   "category": "oxidized metal",
+   "description": "steel, rough and oxidized",
+   "emissivity": 0.95,
+   "T_min": 293.15,
+   "T_max": 673.15,
+   "source": "Gross1985",
+   "where": "Table 4, p. 22",
+   "note": "given for 20 °C to 400 °C"
+  },
+  {
+   "name": "stainless steel 347, oxidized",
+   "aliases": [
+    "oxidized stainless steel",
+    "oxidized stainless steel 347"
+   ],
+   "category": "oxidized metal",
+   "description": "type 347 stainless steel, stably oxidized in air at 2000 °F",
+   "emissivity": 0.89,
+   "T_min": 588.71,
+   "T_max": 1366.48,
+   "source": "Wade1959",
+   "where": "summary and concluding remarks",
+   "note": "total hemispherical; the middle of the 0.87 to 0.91 the report measured from 600 °F to 2000 °F"
+  },
+  {
+   "name": "Haynes alloy C, oxidized",
+   "aliases": [
+    "oxidized Haynes alloy C"
+   ],
+   "category": "oxidized metal",
+   "description": "Haynes alloy C, stably oxidized in air at 2000 °F",
+   "emissivity": 0.93,
+   "T_min": 588.71,
+   "T_max": 1366.48,
+   "source": "Wade1959",
+   "where": "summary and concluding remarks",
+   "note": "total hemispherical; the middle of the 0.90 to 0.96 the report measured from 600 °F to 2000 °F"
+  },
+  {
+   "name": "Haynes alloy 25, oxidized",
+   "aliases": [
+    "oxidized Haynes alloy 25"
+   ],
+   "category": "oxidized metal",
+   "description": "Haynes alloy 25, stably oxidized in air at 2000 °F",
+   "emissivity": 0.87,
+   "T_min": 588.71,
+   "T_max": 1366.48,
+   "source": "Wade1959",
+   "where": "summary and concluding remarks",
+   "note": "total hemispherical; the middle of the 0.85 to 0.89 the report measured from 600 °F to 2000 °F"
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+schema = 1
+name = "Thickness for plane strain fracture toughness"
+aliases = ["ASTM E399 thickness requirement", "plane strain condition", "K_Ic validity"]
+kind = "model"
+description = "Smallest thickness, and crack length, of a test piece for its measured toughness to be the plane strain fracture toughness"
+equation = "B = 2.5*(K_Ic/S_y)**2"
+output = "B"
+note = "A thinner piece is tougher, since more of its plastic zone is in plane stress; the plane strain value is the lower limit that thick parts reach."
+references = [{ key = "ASTME399" }]
+see_also = ["crack_tip_plastic_zone", "stress_intensity_factor"]
+
+[applies_to]
+topic = ["fracture"]
+
+[symbols]
+B = { quantity = "smallest thickness", units = "m", positive = true }
+K_Ic = { quantity = "plane strain fracture toughness", units = "Pa*m**0.5", latex = 'K_{Ic}', positive = true }
+S_y = { quantity = "yield strength", units = "Pa", latex = 'S_y', positive = true }
+
+[[examples]]
+given = { K_Ic = "30 MPa*m**0.5", S_y = "500 MPa" }
+expect = { B = 0.009 }
+
+[[figures]]
+file = "figures/crack_tip.svg"
+symbols = ["S_y"]
+caption = "The stress ahead of a crack tip, which a plastic zone cuts off at the yield strength"
+credit = "Drawn for kiloJoule, MIT license"

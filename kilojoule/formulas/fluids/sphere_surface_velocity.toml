@@ -1,0 +1,32 @@
+schema = 1
+name = "Flow around a sphere: velocity on the surface"
+aliases = ["potential flow past a sphere", "axisymmetric potential flow", "three-dimensional doublet"]
+kind = "law"
+description = "Speed along the surface of a sphere in a uniform stream, by potential flow"
+equation = "V_theta = 3/2*U*sin(theta)"
+output = "V_theta"
+note = "A uniform stream and a point doublet. The largest speed, at the sphere's middle, is 1.5 times the stream's, against 2 for a cylinder: the fluid can pass around a sphere on every side."
+assumptions = ["constant density", "no vorticity", "no separation"]
+see_also = ["sphere_pressure_coefficient", "cylinder_surface_velocity", "sphere_drag_coefficient"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+V_theta = { quantity = "speed along the surface", units = "m/s", latex = 'V_\theta' }
+U = { quantity = "speed of the stream", units = "m/s", positive = true }
+theta = { quantity = "angle around the sphere's center, from the direction the stream comes from or goes to", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { U = "10 m/s", theta = "90 deg" }
+expect = { V_theta = 15 }
+
+[[examples]]
+given = { U = "10 m/s", theta = "30 deg" }
+expect = { V_theta = 7.5 }
+
+[[figures]]
+file = "figures/sphere_flow.svg"
+symbols = ["U", "theta"]
+caption = "Potential flow around a sphere, with the angle measured from the direction the stream comes from or goes to"
+credit = "Drawn for kiloJoule, MIT license"

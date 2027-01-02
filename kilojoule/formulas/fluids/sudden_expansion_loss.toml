@@ -1,0 +1,27 @@
+schema = 1
+name = "Loss coefficient of a sudden expansion"
+aliases = ["Borda-Carnot loss", "abrupt enlargement", "exit loss"]
+kind = "law"
+description = "Loss coefficient of an abrupt enlargement of a pipe, on the velocity in the smaller pipe upstream"
+equation = "K_L = (1 - (d/D)**2)**2"
+output = "K_L"
+note = "From a momentum balance on the jet as it spreads: the Borda-Carnot loss. Into a large tank it is 1, all of the kinetic energy."
+see_also = ["minor_loss", "sudden_contraction_loss"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+K_L = { quantity = "loss coefficient, on the upstream velocity", latex = 'K_L' }
+d = { quantity = "diameter of the smaller pipe", units = "m", positive = true }
+D = { quantity = "diameter of the larger pipe", units = "m", positive = true }
+
+[[examples]]
+given = { d = "0.05 m", D = "0.1 m" }
+expect = { K_L = 0.5625 }
+
+[[figures]]
+file = "figures/area_change.svg"
+symbols = ["d", "D"]
+caption = "A sudden expansion and a sudden contraction of a pipe"
+credit = "Drawn for kiloJoule, MIT license"

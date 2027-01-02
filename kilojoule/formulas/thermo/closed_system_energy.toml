@@ -1,0 +1,28 @@
+schema = 1
+name = "First law, closed system"
+aliases = ["energy balance, closed system"]
+kind = "law"
+description = "Energy balance for a closed system between two states"
+equation = "Q - W = m*(u_2 - u_1)"
+assumptions = ["changes in kinetic and potential energy neglected"]
+
+[applies_to]
+law = "first law"
+system = "closed system"
+
+[symbols]
+Q = { quantity = "heat transfer into the system", units = "kJ" }
+W = { quantity = "work done by the system", units = "kJ" }
+m = { quantity = "mass", units = "kg", positive = true }
+u_1 = { quantity = "specific internal energy, state 1", units = "kJ/kg" }
+u_2 = { quantity = "specific internal energy, state 2", units = "kJ/kg" }
+
+[[examples]]
+given = { W = -50, m = 2, u_1 = 300, u_2 = 350 }
+expect = { Q = 50 }
+
+[[figures]]
+file = "figures/energy_balances.svg"
+symbols = ["Q", "W", "m"]
+caption = "A closed system and a control volume in steady flow: the heat, work and mass that cross each boundary"
+credit = "Drawn for kiloJoule, MIT license"

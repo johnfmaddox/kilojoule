@@ -1,0 +1,19 @@
+name = "Pump's suction head (NPSH)"
+category = "Fluid flow"
+order = 21
+description = "Whether a pump cavitates: the head at its inlet above the liquid's vapor pressure, from its height above the tank it draws from and its suction line's losses, against the head the pump requires. `pump_after=1` puts the first pipe ahead of the pump."
+preset = "fluids"
+before = '''
+rho = Quantity(998, 'kg/m^3')
+mu = Quantity(1.0, 'mPa*s')
+pump = kj.pipes.Pump(Q=Quantity([0, 10, 20, 30], 'L/s'), H=Quantity([40, 37, 28, 13], 'm'),
+                     efficiency=[0, 0.62, 0.78, 0.60], NPSH_r=Quantity([1.5, 1.8, 2.6, 4.0], 'm'))
+'''
+code = '''
+suction = kj.pipes.Pipe(L=Quantity(${1:8}, '${2:m}'), D=Quantity(${3:12}, '${4:cm}'), roughness=Quantity(${5:0.045}, '${6:mm}'), K=${7:1.3})
+discharge = kj.pipes.Pipe(L=Quantity(${8:112}, '${2:m}'), D=Quantity(${9:10}, '${4:cm}'), roughness=Quantity(${5:0.045}, '${6:mm}'), K=${10:3.2})
+line = kj.pipes.System(suction, discharge, rho=${11:rho}, mu=${12:mu}, static_head=Quantity(${13:12}, '${2:m}'), pump_after=1,
+                       z_pump=Quantity(${14:3}, '${2:m}'), p_vapor=Quantity(${15:2.34}, '${16:kPa}'))
+line.solve(pump=${17:pump})
+line   # its results as a table; each is also a value: line.NPSH_available, line.NPSH_required, line.cavitates$0
+'''

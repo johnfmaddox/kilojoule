@@ -1,0 +1,31 @@
+schema = 1
+name = "Kozeny-Carman permeability"
+aliases = ["permeability of a packed bed", "Carman-Kozeny", "hydraulic conductivity of sand"]
+kind = "correlation"
+description = "Permeability of a bed of packed particles from its void fraction and the particles' size"
+equation = "K = epsilon**3*d_p**2/(180*(1 - epsilon)**2)"
+output = "K"
+note = "From treating the pores as winding channels of the bed's hydraulic radius. With 150 in place of 180 it is the viscous term of the Ergun equation."
+references = [{ key = "Ergun1952" }]
+see_also = ["darcy_law", "ergun", "wick_permeability"]
+
+[applies_to]
+flow = ["porous medium"]
+
+[symbols]
+K = { quantity = "permeability", units = "m^2", positive = true }
+epsilon = { quantity = "void fraction of the bed", latex = '\varepsilon', positive = true }
+d_p = { quantity = "diameter of the particles", units = "m", latex = 'd_p', positive = true }
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
+[[examples]]
+given = { epsilon = 0.4, d_p = "2 mm" }
+expect = { K = 3.95062e-09 }
+
+[[figures]]
+file = "figures/packed_bed_flow.svg"
+symbols = ["d_p", "epsilon"]
+caption = "Flow up through a packed bed of particles"
+credit = "Drawn for kiloJoule, MIT license"

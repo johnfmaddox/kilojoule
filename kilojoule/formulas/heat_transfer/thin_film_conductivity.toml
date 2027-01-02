@@ -1,0 +1,47 @@
+schema = 1
+name = "Thermal conductivity of a thin film"
+aliases = ["size effect on thermal conductivity", "nanoscale conduction", "microscale conduction", "boundary scattering", "mean free path"]
+kind = "model"
+description = "Thermal conductivity of a film whose thickness is not much more than the mean free path of the energy carriers (electrons or phonons), across the film and along it"
+output = "k_film"
+note = "The film's surfaces scatter the carriers, so a thin film conducts less than the bulk material, and less across its thickness than along it. The reduction is 5% at a thickness of 7 mean free paths across the film and 4.5 along it."
+instructions = "The electrons' mean free path in a metal at room temperature is a few tens of nanometers (about 40 nm in copper), so the effect matters in metal films thinner than a few hundred nanometers; in crystalline insulators and semiconductors the phonons' is longer."
+assumptions = ["a film of a pure solid", "the carriers scatter diffusely at the film's surfaces"]
+range = ["L >= lambda_mfp"]
+references = [{ key = "FlikTien1990" }]
+see_also = ["fourier_law", "wall_conduction_resistance"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["micro and nanoscale"]
+
+[options]
+direction = ["across the film", "along the film"]
+
+[[cases]]
+when = { direction = "across the film" }
+equation = "k_film = k*(1 - lambda_mfp/(3*L))"
+
+[[cases]]
+when = { direction = "along the film" }
+equation = "k_film = k*(1 - 2*lambda_mfp/(3*pi*L))"
+
+[symbols]
+k_film = { quantity = "thermal conductivity of the film in that direction", units = "W/m/K", latex = "k_{film}", positive = true }
+k = { quantity = "thermal conductivity of the bulk material", units = "W/m/K", positive = true }
+lambda_mfp = { quantity = "mean free path of the energy carriers", units = "m", latex = "\\lambda_{mfp}", positive = true }
+L = { quantity = "thickness of the film", units = "m", positive = true }
+
+[[examples]]
+given = { k = "237 W/m/K", lambda_mfp = "35 nm", L = "100 nm", direction = "across the film" }
+expect = { k_film = 209.35 }
+
+[[examples]]
+given = { k = "237 W/m/K", lambda_mfp = "35 nm", L = "100 nm", direction = "along the film" }
+expect = { k_film = 219.397 }
+
+[[figures]]
+file = "figures/thin_film.svg"
+symbols = ["L", "lambda_mfp", "direction"]
+caption = "A thin film: heat conducted across it and along it"
+credit = "Drawn for kiloJoule, MIT license"

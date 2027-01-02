@@ -1,0 +1,53 @@
+schema = 1
+name = "Nusselt number of a screen or felt matrix"
+aliases = ["Gedeon and Wood", "woven screen heat transfer", "metal felt heat transfer", "regenerator heat transfer", "wire mesh"]
+kind = "correlation"
+description = "Nusselt number between a gas and a stack of woven wire screens or a metal felt it flows through, as in a regenerator"
+equation = "Nu_dh = (1 + a*Pe_dh**0.66)*phi**b"
+output = "Nu_dh"
+note = "The matrix is a stack of woven wire screens or a sintered felt of round wires, as a regenerator's is. Re_dh = rho u d_h/mu with u the mean velocity in the voids, the velocity ahead of the matrix over the porosity, and d_h the hydraulic diameter, d_w phi/(1 - phi) for round wires (matrix_hydraulic_diameter). Pe_dh = Re_dh Pr, and Nu_dh = h d_h/k. The surface it acts on is the wires', 4 (1 - phi)/d_w per volume of matrix."
+instructions = "Fitted to oscillating flow of gas through regenerator samples, together with an added conduction along the flow that the same report gives; alone, it is the report's best estimate of the film coefficient. The screens were tested at peak Reynolds numbers of 1.04 to 3400 and porosities of 0.62 to 0.78, the felts at 0.79 to 1400 and 0.69 to 0.84, and the fit shouldn't be taken far outside them."
+assumptions = ["round wires", "flow normal to the screens, or to the plane the felt's fibers lie in"]
+range = ["0.6 <= phi <= 0.85", "0.79 <= Re_dh <= 3400"]
+references = [{ key = "Gedeon1996", where = "Eqs. (2.8) and (2.10)" }]
+see_also = ["fluids.matrix_hydraulic_diameter", "fluids.matrix_friction_factor", "regenerator_effectiveness", "packed_bed"]
+
+cases = [
+  { when = { matrix = "woven screens" }, a = 0.99, b = 1.79 },
+  { when = { matrix = "metal felt" }, a = 1.16, b = 2.61 },
+]
+
+[applies_to]
+equipment = "heat exchanger"
+geometry = "packed bed"
+convection = "forced"
+
+[intermediates]
+Pe_dh = "Re_dh*Pr"
+
+[options]
+matrix = ["woven screens", "metal felt"]
+
+[symbols]
+Nu_dh = { quantity = "Nusselt number on the hydraulic diameter", latex = '\mathrm{Nu}_{d_h}', positive = true }
+Re_dh = { quantity = "Reynolds number on the hydraulic diameter and the velocity in the voids", latex = '\mathrm{Re}_{d_h}', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+Pe_dh = { quantity = "Peclet number, Re_dh Pr", latex = '\mathrm{Pe}_{d_h}', positive = true }
+phi = { quantity = "porosity, the void volume over the total volume", latex = '\phi', positive = true }
+
+[[uncertainty]]
+unstated = "the report gives confidence intervals of the fitted constants (5% on a), not a scatter of the data about the fit"
+source = "Gedeon1996"
+
+[[examples]]
+given = { Re_dh = 200, Pr = 0.7, phi = 0.7, matrix = "woven screens" }
+expect = { Nu_dh = 14.1678 }
+
+[[examples]]
+given = { Re_dh = 50, Pr = 0.7, phi = 0.8, matrix = "metal felt" }
+expect = { Nu_dh = 7.32885 }
+
+[[figures]]
+file = "figures/screen_matrix.svg"
+caption = "A matrix of woven wire screens: one screen from the front, and the stack from the side with the gas passing through it"
+credit = "Drawn for kiloJoule, MIT license"

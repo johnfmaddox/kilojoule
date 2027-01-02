@@ -1,0 +1,33 @@
+schema = 1
+name = "Overall conductance off the design flow rate"
+aliases = ["off-design UA", "part-load UA", "UA scaling", "off design", "variable UA"]
+kind = "model"
+description = "Overall conductance of a heat exchanger when one stream's flow rate moves off its design value, from the share of the design resistance that is on that stream's side"
+equation = "UA = UA_d/(s*(mdot/mdot_d)**(-n) + 1 - s)"
+display = "UA_d/UA = s*(mdot/mdot_d)**(-n) + 1 - s"
+output = "UA"
+note = "The resistances between the two streams are in series: 1/UA is the varied stream's convection resistance plus the rest (the wall, any deposits and the other stream's convection). At the design point the first is the share s of 1/UA_d. Off it, that stream's coefficient goes as mdot**n (coefficient_flow_factor), so its resistance is multiplied by (mdot/mdot_d)**(-n) while the rest stays. With s = 0 the conductance stays UA_d; with s = 1 it follows the coefficient."
+instructions = "s is 1/(h*A) of the varied stream over 1/UA_d, both at the design point. A stream whose side has most of the resistance (a gas against a liquid) has s near 1."
+assumptions = ["resistances in series", "only one stream's flow rate changes", "the same fluid properties", "the flow stays in one regime"]
+see_also = ["coefficient_flow_factor", "overall_heat_transfer_coefficient", "number_of_transfer_units"]
+
+[applies_to]
+mode = "convection"
+equipment = "heat exchanger"
+
+[symbols]
+UA = { quantity = "overall conductance at the flow rate mdot", units = "W/K", positive = true }
+UA_d = { quantity = "overall conductance at the design point", units = "W/K", latex = 'UA_d', positive = true }
+s = { quantity = "share of the design resistance 1/UA_d on the varied stream's side", latex = 's' }
+mdot = { quantity = "mass flow rate of the varied stream", units = "kg/s", latex = '\dot{m}', positive = true }
+mdot_d = { quantity = "its mass flow rate at the design point", units = "kg/s", latex = '\dot{m}_d', positive = true }
+n = { quantity = "exponent of the Reynolds number in that stream's convection correlation", latex = 'n', default = 0.8 }
+
+[[examples]]
+given = { UA_d = "10000 W/K", s = 0.6, mdot = "1 kg/s", mdot_d = "2 kg/s", n = 0.8 }
+expect = { UA = 6922.0407 }
+
+[[figures]]
+file = "figures/off_design_conductance.svg"
+caption = "The overall conductance over its design value against one stream's flow rate over its design value, for four shares of the design resistance on that stream's side, with an exponent of 0.8"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,33 @@
+schema = 1
+name = "Stress concentration of a hole in a plate of finite width"
+aliases = ["Heywood's formula", "hole in a strip", "net section stress concentration"]
+kind = "correlation"
+description = "Stress concentration factor of a round hole in the middle of a strip in tension, on the stress of the section left beside the hole"
+equation = "K_tn = 2 + (1 - d/w)**3"
+output = "K_tn"
+note = "It falls from 3 for a small hole toward 2 as the hole takes up the strip's width. The nominal stress is the force over (w - d) t."
+assumptions = ["linear elastic material", "hole on the strip's centerline"]
+references = [{ key = "Heywood1952" }]
+see_also = ["stress_concentration_factor", "circular_hole_stress"]
+
+[applies_to]
+topic = ["stress concentration"]
+member = ["plate"]
+
+[[uncertainty]]
+unstated = "a fit to Howland's elastic solution, whose closeness isn't stated here"
+
+[symbols]
+K_tn = { quantity = "stress concentration factor on the net section", latex = 'K_{tn}', positive = true }
+d = { quantity = "diameter of the hole", units = "m", positive = true }
+w = { quantity = "width of the strip", units = "m", positive = true }
+
+[[examples]]
+given = { d = "10 mm", w = "50 mm" }
+expect = { K_tn = 2.512 }
+
+[[figures]]
+file = "figures/plate_with_hole.svg"
+symbols = ["d", "w"]
+caption = "A plate with a round hole in tension: the stress at the hole's edge, across the load, is three times the stress far from it"
+credit = "Drawn for kiloJoule, MIT license"

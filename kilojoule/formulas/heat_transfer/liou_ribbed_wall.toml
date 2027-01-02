@@ -1,0 +1,43 @@
+schema = 1
+name = "Ribs on one wall of a channel (Liou, Hwang and Chen)"
+aliases = ["Liou ribs", "rib-roughened channel", "asymmetric ribs"]
+kind = "correlation"
+description = "Average Nusselt number on the ribbed wall of a channel with square ribs across the flow on that wall alone"
+equation = "Nubar = (e/D_h)**0.402*Re**0.571*(0.941 + 0.308*(p/e/10) - 0.152*(p/e/10)**2)"
+output = "Nubar"
+note = "Nubar = h*D_h/k on the total area of the ribbed wall, ribs included. The transfer is largest for a pitch of about 10 rib heights, where the flow just reattaches between ribs."
+instructions = "For air. With ribs on both walls the flow between them is faster and the transfer higher: use ribbed_channel_stanton."
+assumptions = ["fully developed turbulent flow", "uniform heat flux on the ribbed wall", "square ribs across the flow", "air"]
+range = ["12600 <= Re <= 6e4", "7.2 <= p/e <= 20", "0.067 <= e/D_h <= 0.133"]
+references = [{ key = "Liou1993" }]
+see_also = ["ribbed_channel_stanton", "ribbed_tube_stanton"]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "turbulent"
+development = "fully developed"
+geometry = "noncircular duct"
+surface = "isoflux"
+
+[symbols]
+Nubar = { quantity = "average Nusselt number on the hydraulic diameter", latex = '\overline{\mathrm{Nu}}', positive = true }
+Re = { quantity = "Reynolds number on the hydraulic diameter", latex = '\mathrm{Re}', positive = true }
+D_h = { quantity = "hydraulic diameter of the channel", units = "m", latex = 'D_h', positive = true }
+e = { quantity = "height of the ribs", units = "m", positive = true }
+p = { quantity = "pitch of the ribs along the flow", units = "m", positive = true }
+
+[[figures]]
+file = "figures/ribbed_wall.svg"
+symbols = ["e", "p", "Nubar"]
+caption = "A channel with square ribs of height e, a pitch p apart, on its heated wall; the other wall is smooth"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 7.5
+source = "Liou1993"
+note = "The largest deviation from the authors' computations, not from measurements; their computed local values are within 11 % of another's measurements on average"
+
+[[examples]]
+given = { Re = 37200, D_h = "60 mm", e = "6 mm", p = "60 mm" }
+expect = { Nubar = 177.005 }

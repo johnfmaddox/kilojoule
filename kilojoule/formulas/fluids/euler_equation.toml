@@ -1,0 +1,24 @@
+schema = 1
+name = "Euler's equation"
+aliases = ["inviscid momentum equation", "equation of motion without friction", "pressure gradient"]
+kind = "law"
+description = "Pressure gradient that gives a fluid without friction its acceleration, along x"
+display = "rho*a_x = -partial(p)/partial(x)"
+note = "Newton's second law for a fluid element on which only pressure acts: it accelerates toward lower pressure. Along y, $\\rho a_y = -\\partial p/\\partial y$, with the fluid's weight $-\\rho g$ added on the right when y is up. Integrated along a streamline of a steady flow of constant density, it is Bernoulli's equation."
+instructions = "`kj.flow.Field(...).pressure(rho, at={...})` integrates it for a velocity field."
+assumptions = ["no friction"]
+see_also = ["material_acceleration", "bernoulli"]
+
+[applies_to]
+flow = "kinematics"
+
+[symbols]
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+a_x = { quantity = "x component of the acceleration", units = "m/s^2", latex = "a_x" }
+p = { quantity = "pressure", units = "Pa" }
+x = { quantity = "position along x", units = "m" }
+
+[[figures]]
+file = "figures/fluid_element.svg"
+caption = "What a fluid element does in a short time: it moves, stretches, shears and turns"
+credit = "Drawn for kiloJoule, MIT license"

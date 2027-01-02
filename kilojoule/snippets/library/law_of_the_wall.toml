@@ -1,0 +1,17 @@
+name = "Law of the wall"
+category = "Fluid flow"
+order = 36
+description = "The velocity near a wall in turbulent flow against the distance from it, in wall units and in millimeters, with distances marked on it and the layer each is in."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+rho = Quantity(1.2, 'kg/m^3')
+mu = Quantity(18, 'uPa*s')
+'''
+code = '''
+wall = kj.wall.Wall.of_plate(U=Quantity(${1:20}, '${2:m/s}'), x=Quantity(${3:1.5}, '${4:m}'), rho=${5:rho}, mu=${6:mu})
+y = Quantity([${7:0.05}, ${8:2}], '${9:mm}')
+wall.plot(y=y)
+plt.show()
+print(wall.u(y), [wall.layer(distance) for distance in y])$0
+'''

@@ -1,0 +1,30 @@
+schema = 1
+name = "Stress transformation: shear stress"
+aliases = ["plane stress transformation", "stress on a rotated element", "transformation equations"]
+kind = "law"
+description = "Shear stress on a plane whose normal is turned counterclockwise from the x axis, from the stresses on the x and y faces"
+equation = "tau_n = -(sigma_x - sigma_y)/2*sin(2*theta) + tau_xy*cos(2*theta)"
+output = "tau_n"
+note = "It is positive along the turned y axis, as tau_xy is along y on the x face. It is zero on the principal planes."
+assumptions = ["plane stress: no stress on the faces normal to z"]
+see_also = ["plane_stress_normal", "maximum_in_plane_shear_stress", "principal_angle"]
+
+[applies_to]
+topic = ["transformation"]
+
+[symbols]
+tau_n = { quantity = "shear stress on the turned plane", units = "Pa", latex = '\tau_{x^\prime y^\prime}' }
+sigma_x = { quantity = "normal stress on the x face", units = "Pa", latex = '\sigma_x' }
+sigma_y = { quantity = "normal stress on the y face", units = "Pa", latex = '\sigma_y' }
+tau_xy = { quantity = "shear stress on the x face along y", units = "Pa", latex = '\tau_{xy}' }
+theta = { quantity = "angle of the plane's normal from the x axis, counterclockwise", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { sigma_x = "80 MPa", sigma_y = "-40 MPa", tau_xy = "25 MPa", theta = "30 deg" }
+expect = { tau_n = -3.94615e7 }
+
+[[figures]]
+file = "figures/stress_transformation.svg"
+symbols = ["sigma_x", "sigma_y", "tau_xy", "theta", "tau_n"]
+caption = "A plane stress element, and the same point's stresses on an element turned through an angle"
+credit = "Drawn for kiloJoule, MIT license"

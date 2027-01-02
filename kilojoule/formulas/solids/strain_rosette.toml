@@ -1,0 +1,68 @@
+schema = 1
+name = "Strain rosette"
+aliases = ["rectangular rosette", "delta rosette", "45 degree rosette", "60 degree rosette", "strain gauge rosette"]
+kind = "law"
+description = "Strains along x and y and the shear strain between them, from the readings of three strain gauges: a rectangular rosette at 0, 45 and 90 degrees, or a delta rosette at 0, 60 and 120 degrees"
+output = "strain"
+note = "Gauge a lies along x and the others are turned counterclockwise from it. Three readings in three directions are what it takes to know the strain at a point of a surface."
+instructions = "Follow with principal_strains, and with plane_stress_from_strains for the stresses, or give the readings to `kj.stress.Strain.from_rosette`."
+see_also = ["plane_strain_normal", "principal_strains", "plane_stress_from_strains"]
+
+[applies_to]
+topic = ["transformation"]
+
+[options]
+rosette = ["rectangular", "delta"]
+component = ["epsilon_x", "epsilon_y", "gamma_xy"]
+
+[[cases]]
+when = { rosette = "rectangular", component = "epsilon_x" }
+equation = "strain = epsilon_a"
+
+[[cases]]
+when = { rosette = "rectangular", component = "epsilon_y" }
+equation = "strain = epsilon_c"
+
+[[cases]]
+when = { rosette = "rectangular", component = "gamma_xy" }
+equation = "strain = 2*epsilon_b - epsilon_a - epsilon_c"
+
+[[cases]]
+when = { rosette = "delta", component = "epsilon_x" }
+equation = "strain = epsilon_a"
+
+[[cases]]
+when = { rosette = "delta", component = "epsilon_y" }
+equation = "strain = (2*epsilon_b + 2*epsilon_c - epsilon_a)/3"
+
+[[cases]]
+when = { rosette = "delta", component = "gamma_xy" }
+equation = "strain = 2*(epsilon_b - epsilon_c)/sqrt(3)"
+
+[symbols]
+strain = { quantity = "the strain asked for", latex = '\varepsilon' }
+epsilon_a = { quantity = "reading of gauge a, along x", latex = '\varepsilon_a' }
+epsilon_b = { quantity = "reading of gauge b", latex = '\varepsilon_b' }
+epsilon_c = { quantity = "reading of gauge c", latex = '\varepsilon_c' }
+
+[[examples]]
+given = { epsilon_a = 6e-5, epsilon_b = 0.000135, epsilon_c = 0.000264, rosette = "rectangular", component = "gamma_xy" }
+expect = { strain = -5.4e-5 }
+
+[[examples]]
+given = { epsilon_a = 6e-5, epsilon_b = 0.000135, epsilon_c = 0.000264, rosette = "rectangular", component = "epsilon_y" }
+expect = { strain = 0.000264 }
+
+[[examples]]
+given = { epsilon_a = 6e-5, epsilon_b = 0.000135, epsilon_c = 0.000264, rosette = "delta", component = "epsilon_y" }
+expect = { strain = 0.000246 }
+
+[[examples]]
+given = { epsilon_a = 6e-5, epsilon_b = 0.000135, epsilon_c = 0.000264, rosette = "delta", component = "gamma_xy" }
+expect = { strain = -0.000148956 }
+
+[[figures]]
+file = "figures/strain_rosette.svg"
+symbols = ["rosette", "epsilon_a", "epsilon_b", "epsilon_c"]
+caption = "Strain rosettes: three gauges at 0, 45 and 90 degrees, and at 0, 60 and 120 degrees"
+credit = "Drawn for kiloJoule, MIT license"

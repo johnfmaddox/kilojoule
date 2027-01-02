@@ -1,0 +1,73 @@
+schema = 1
+name = "Flow boiling in a tube (Gungor and Winterton)"
+aliases = ["Gungor-Winterton correlation", "saturated flow boiling", "convective boiling"]
+kind = "correlation"
+description = "Local heat transfer coefficient of saturated flow boiling in a tube, as enhanced convection plus suppressed nucleate boiling, from the heat flux instead of the wall superheat"
+equation = "h = E*h_l + S*h_nb"
+output = "h"
+note = "Of Chen's form, but fitted to 3700 points for water, refrigerants and ethylene glycol, and written with the boiling number, so the heat flux gives the coefficient directly. The nucleate term is Cooper's pool boiling correlation."
+instructions = "For a horizontal tube with a liquid Froude number m''^2/(rho_l^2 g D) below 0.05, where the top of the tube runs partly dry, multiply E by Fr^(0.1 - 2 Fr) and S by sqrt(Fr)."
+assumptions = ["saturated boiling", "the wall wetted: below the critical heat flux"]
+references = [{ key = "KimMudawar2014", where = "Table 10" }]
+see_also = ["liu_winterton", "chen_flow_boiling", "shah_flow_boiling", "kandlikar_flow_boiling", "cooper_pool_boiling"]
+
+[applies_to]
+flow = "internal"
+phase = "flow boiling"
+geometry = "circular tube"
+
+[intermediates]
+Re_l = "m_flux*(1 - X)*D/mu_l"
+h_l = "0.023*Re_l**0.8*Pr_l**0.4*k_l/D"
+X_inv = "(X/(1 - X))**0.9*(rho_l/rho_v)**0.5*(mu_v/mu_l)**0.1"
+Bo = "q_flux/(m_flux*h_fg)"
+E = "1 + 24000*Bo**1.16 + 1.37*X_inv**0.86"
+S = "1/(1 + 1.15e-6*E**2*Re_l**1.17)"
+h_nb = "C_nb*p_r**0.12*(-log10(p_r))**(-0.55)*(M/M_0)**(-0.5)*(q_flux/q_0)**0.67"
+
+[constants]
+C_nb = "55 W/m^2/K"
+M_0 = "1 kg/kmol"
+q_0 = "1 W/m^2"
+
+[symbols]
+h = { quantity = "flow boiling heat transfer coefficient", units = "W/m^2/K", positive = true }
+m_flux = { quantity = "mass flux, mass flow rate per unit cross-sectional area", units = "kg/s/m^2", latex = "m''", positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X', positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+mu_v = { quantity = "viscosity of the vapor", units = "Pa*s", latex = '\mu_v', positive = true }
+k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex = 'k_l', positive = true }
+Pr_l = { quantity = "Prandtl number of the liquid", latex = '\mathrm{Pr}_l', positive = true }
+q_flux = { quantity = "surface heat flux", units = "W/m^2", latex = "q''_s", positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+p_r = { quantity = "reduced pressure, the saturation pressure over the critical pressure", latex = 'p_r', positive = true }
+M = { quantity = "molar mass of the fluid", units = "kg/kmol", positive = true }
+h_nb = { quantity = "nucleate pool boiling coefficient (Cooper)", units = "W/m^2/K", latex = 'h_{nb}', positive = true }
+Re_l = { quantity = "Reynolds number of the liquid flowing alone", latex = '\mathrm{Re}_l', positive = true }
+h_l = { quantity = "coefficient of the liquid flowing alone (Dittus-Boelter)", units = "W/m^2/K", latex = 'h_l', positive = true }
+X_inv = { quantity = "reciprocal of the Martinelli parameter, 1/X_tt", latex = '1/X_{tt}', positive = true }
+Bo = { quantity = "boiling number, q''/(m'' h_fg)", latex = '\mathrm{Bo}', positive = true }
+E = { quantity = "convection enhancement factor", positive = true }
+S = { quantity = "nucleate boiling suppression factor", positive = true }
+
+[[uncertainty]]
+mean = 58.9
+when = "D <= 6.5e-3"
+source = "KimMudawar2013d"
+note = "In small channels, where nucleate boiling dominates; 46 % where convection does"
+
+[[uncertainty]]
+unstated = "its figure for ordinary tubes wasn't found"
+
+[[examples]]
+given = { m_flux = "300 kg/s/m^2", X = 0.2, D = "0.015 m", rho_l = "943 kg/m^3", rho_v = "1.13 kg/m^3", mu_l = "2.32e-4 Pa*s", mu_v = "1.28e-5 Pa*s", k_l = "0.683 W/m/K", Pr_l = 1.44, q_flux = "2e5 W/m^2", h_fg = "2202 kJ/kg", p_r = 0.0092, M = "18.015 kg/kmol" }
+expect = { h = 28017.6 }
+
+[[figures]]
+file = "figures/flow_boiling_tube.svg"
+symbols = ["m_flux", "X", "q_flux", "D"]
+caption = "Flow boiling in a heated tube: bubbles, then an annular film around a vapor core"
+credit = "Drawn for kiloJoule, MIT license"

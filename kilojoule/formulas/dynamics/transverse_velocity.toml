@@ -1,0 +1,28 @@
+schema = 1
+name = "Transverse velocity"
+aliases = ["transverse component of velocity", "circumferential velocity", "polar coordinates", "polar components"]
+kind = "law"
+description = "Component of a particle's velocity across the line from a fixed point, from its distance and the rate at which the line turns"
+equation = "v_theta = r*omega"
+output = "v_theta"
+note = "It is positive the way the angle is measured, counterclockwise."
+see_also = ["radial_velocity", "transverse_acceleration"]
+
+[applies_to]
+motion = "curvilinear"
+components = "polar"
+
+[symbols]
+v_theta = { quantity = "transverse velocity", units = "m/s", latex = 'v_\theta' }
+r = { quantity = "distance from the fixed point", units = "m" }
+omega = { quantity = "rate at which the line to the particle turns", units = "rad/s", latex = '\dot{\theta}' }
+
+[[examples]]
+given = { r = "0.5 m", omega = "4 rad/s" }
+expect = { v_theta = 2.0 }
+
+[[figures]]
+file = "figures/path_polar_components.svg"
+symbols = ["v_theta", "r"]
+caption = "A particle located by its distance r from a fixed point and the angle of that line: the velocity's parts along the line and across it"
+credit = "Drawn for kiloJoule, MIT license"

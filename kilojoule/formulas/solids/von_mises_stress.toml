@@ -1,0 +1,60 @@
+schema = 1
+name = "Von Mises stress"
+aliases = ["distortion energy theory", "equivalent stress", "effective stress", "maximum distortion energy criterion", "Mises-Hencky"]
+kind = "law"
+description = "The single stress that a state of stress is equal to for yielding by the distortion energy criterion, from the principal stresses, the stresses of plane stress, or all six components"
+output = "sigma_vm"
+note = "A ductile material yields when it reaches the yield strength of a tension test. A stress equal in all directions adds nothing to it. In pure shear it is sqrt(3) times the shear stress, so yield in shear is at 0.577 of the yield strength."
+instructions = "The factor of safety against yielding is the yield strength over this stress: see factor_of_safety."
+assumptions = ["isotropic ductile material with the same yield strength in tension and compression"]
+references = [{ key = "VonMises1913" }]
+see_also = ["tresca_stress", "factor_of_safety", "principal_stresses", "octahedral_shear_stress", "distortion_energy_density", "shaft_diameter"]
+
+[applies_to]
+topic = ["failure"]
+material = ["ductile"]
+
+[options]
+state = ["principal", "plane stress", "general"]
+
+[[cases]]
+when = { state = "principal" }
+equation = "sigma_vm = sqrt(((sigma_1 - sigma_2)**2 + (sigma_2 - sigma_3)**2 + (sigma_3 - sigma_1)**2)/2)"
+
+[[cases]]
+when = { state = "plane stress" }
+equation = "sigma_vm = sqrt(sigma_x**2 - sigma_x*sigma_y + sigma_y**2 + 3*tau_xy**2)"
+
+[[cases]]
+when = { state = "general" }
+equation = "sigma_vm = sqrt(((sigma_x - sigma_y)**2 + (sigma_y - sigma_z)**2 + (sigma_z - sigma_x)**2)/2 + 3*(tau_xy**2 + tau_yz**2 + tau_zx**2))"
+
+[symbols]
+sigma_vm = { quantity = "von Mises stress", units = "Pa", latex = '\sigma^\prime' }
+sigma_1 = { quantity = "a principal stress", units = "Pa", latex = '\sigma_1' }
+sigma_2 = { quantity = "a second principal stress", units = "Pa", latex = '\sigma_2' }
+sigma_3 = { quantity = "the third principal stress", units = "Pa", latex = '\sigma_3' }
+sigma_x = { quantity = "normal stress along x", units = "Pa", latex = '\sigma_x' }
+sigma_y = { quantity = "normal stress along y", units = "Pa", latex = '\sigma_y' }
+sigma_z = { quantity = "normal stress along z", units = "Pa", latex = '\sigma_z' }
+tau_xy = { quantity = "shear stress between x and y", units = "Pa", latex = '\tau_{xy}' }
+tau_yz = { quantity = "shear stress between y and z", units = "Pa", latex = '\tau_{yz}' }
+tau_zx = { quantity = "shear stress between z and x", units = "Pa", latex = '\tau_{zx}' }
+
+[[examples]]
+given = { state = "plane stress", sigma_x = "80 MPa", sigma_y = "-40 MPa", tau_xy = "25 MPa" }
+expect = { sigma_vm = 1.14346e8 }
+
+[[examples]]
+given = { state = "principal", sigma_1 = "85 MPa", sigma_2 = "0 MPa", sigma_3 = "-45 MPa" }
+expect = { sigma_vm = 1.14346e8 }
+
+[[examples]]
+given = { state = "general", sigma_x = "80 MPa", sigma_y = "-40 MPa", sigma_z = "0 MPa", tau_xy = "25 MPa", tau_yz = "0 MPa", tau_zx = "0 MPa" }
+expect = { sigma_vm = 1.14346e8 }
+
+[[figures]]
+file = "figures/yield_surfaces.svg"
+symbols = ["sigma_1", "sigma_2"]
+caption = "Failure criteria in the plane of two principal stresses: the distortion energy ellipse around the maximum shear stress hexagon for a ductile material, and the Coulomb-Mohr lines for a brittle one"
+credit = "Drawn for kiloJoule, MIT license"

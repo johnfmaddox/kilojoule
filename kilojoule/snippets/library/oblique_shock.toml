@@ -1,0 +1,16 @@
+name = "Oblique shock"
+category = "Fluid flow"
+order = 9
+description = "The shock a wedge makes, drawn at its own angles, from the Mach number and the angle of the turn. `strong=True` gives the strong shock, and `shock.plot(chart=True)` the curve of deflection against shock angle."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+air = kj.idealgas.Properties('Air')
+'''
+code = '''
+shock = kj.compressible.ObliqueShock(${1:air}, Ma=${2:2}, theta=Quantity(${3:10}, 'deg'),
+                                     T=Quantity(${4:300}, '${5:K}'), p=Quantity(${6:100}, '${7:kPa}'))
+shock.plot()
+plt.show()
+shock   # its results as a table; each is also a value: shock.beta, shock.Ma_2, shock.theta_max$0
+'''

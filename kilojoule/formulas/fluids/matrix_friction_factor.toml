@@ -1,0 +1,57 @@
+schema = 1
+name = "Friction factor of a screen or felt matrix"
+aliases = ["Gedeon and Wood", "woven screen friction factor", "metal felt friction factor", "regenerator pressure drop", "wire mesh"]
+kind = "correlation"
+description = "Darcy friction factor for flow through a stack of woven wire screens or a metal felt, from creeping flow to a Reynolds number of a few thousand"
+equation = "f = a_1/Re_dh + a_2*Re_dh**a_3"
+output = "f"
+note = "The matrix is a stack of woven wire screens or a sintered felt of round wires, as a regenerator's is. Re_dh = rho u d_h/mu with u the mean velocity in the voids, the velocity ahead of the matrix over the porosity, and d_h the hydraulic diameter, d_w phi/(1 - phi) for round wires (matrix_hydraulic_diameter). The pressure gradient is f rho u^2/(2 d_h)."
+instructions = "Fitted to oscillating flow of gas through regenerator samples, taken a moment at a time, and used for steady flow as well. The screens were tested at peak Reynolds numbers of 0.45 to 6100 and the felts at 0.11 to 2500. It has no term for the porosity: that enters through d_h and u. The screens tested had 80 to 200 wires per inch and porosities of 0.62 to 0.78; the felts, wires of 13 to 51 micrometers and porosities of 0.69 to 0.84."
+assumptions = ["round wires", "flow normal to the screens, or to the plane the felt's fibers lie in"]
+references = [{ key = "Gedeon1996", where = "Eqs. (2.4) and (2.5)" }]
+see_also = ["matrix_hydraulic_diameter", "heat_transfer.matrix_nusselt_number", "ergun", "darcy_weisbach"]
+
+range = ["0.11 <= Re_dh <= 6100"]
+
+cases = [
+  { when = { matrix = "woven screens" }, a_1 = 129, a_2 = 2.91, a_3 = -0.103 },
+  { when = { matrix = "metal felt" }, a_1 = 192, a_2 = 4.53, a_3 = -0.067 },
+]
+
+[applies_to]
+flow = ["porous medium"]
+geometry = ["packed bed"]
+
+[options]
+matrix = ["woven screens", "metal felt"]
+
+[symbols]
+f = { quantity = "Darcy friction factor, on the hydraulic diameter and the velocity in the voids", positive = true }
+Re_dh = { quantity = "Reynolds number on the hydraulic diameter and the velocity in the voids", latex = '\mathrm{Re}_{d_h}', positive = true }
+
+[[uncertainty]]
+within = 10
+when = { matrix = "woven screens" }
+source = "Gedeon1996"
+where = "p. 8"
+note = "the worst pressure drop error of the one fit to all three screens"
+
+[[uncertainty]]
+within = 27
+when = { matrix = "metal felt" }
+source = "Gedeon1996"
+where = "p. 8"
+note = "the worst pressure drop error of the one fit to all five felts"
+
+[[examples]]
+given = { Re_dh = 100, matrix = "woven screens" }
+expect = { f = 3.10089 }
+
+[[examples]]
+given = { Re_dh = 20, matrix = "metal felt" }
+expect = { f = 13.3062 }
+
+[[figures]]
+file = "figures/screen_matrix.svg"
+caption = "A matrix of woven wire screens: one screen from the front, and the stack from the side with the gas passing through it"
+credit = "Drawn for kiloJoule, MIT license"

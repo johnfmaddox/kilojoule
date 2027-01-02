@@ -1,0 +1,735 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="324pt" height="187.2pt" viewBox="0 0 324 187.2" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 187.2 
+L 324 187.2 
+L 324 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 18 169.2 
+L 306 169.2 
+L 306 28.8 
+L 18 28.8 
+z
+" clip-path="url(#kj-submerged_surface-1)" style="fill: #c8e8ee"/>
+   </g>
+   <g>
+    <path d="M 57.6 28.8 
+L 109.99744 72.766673 
+" clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 18 28.8 
+L 306 28.8 
+" clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 109.99744 72.766673 
+L 203.76128 151.443876 
+" clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 3; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $F$ -->
+    <g style="fill: #1a1a1a" transform="translate(203.777139 75.003598) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-submerged_surface-2" d="M 300 0 
+Q 238 0 238 84 
+Q 241 100 250 139 
+Q 259 178 276 201 
+Q 294 225 319 225 
+Q 709 225 863 269 
+Q 947 297 984 441 
+L 1863 3956 
+Q 1875 4019 1875 4044 
+Q 1875 4113 1797 4122 
+Q 1678 4147 1338 4147 
+Q 1275 4147 1275 4231 
+Q 1278 4247 1287 4286 
+Q 1297 4325 1314 4348 
+Q 1331 4372 1356 4372 
+L 4738 4372 
+Q 4800 4372 4800 4288 
+L 4647 2963 
+Q 4647 2944 4625 2925 
+Q 4603 2906 4581 2906 
+L 4525 2906 
+Q 4459 2906 4459 2988 
+Q 4500 3278 4500 3463 
+Q 4500 3781 4362 3931 
+Q 4225 4081 4015 4114 
+Q 3806 4147 3438 4147 
+L 2753 4147 
+Q 2578 4147 2522 4117 
+Q 2466 4088 2419 3928 
+L 2009 2297 
+L 2491 2297 
+Q 2728 2297 2875 2322 
+Q 3022 2347 3119 2419 
+Q 3216 2491 3280 2627 
+Q 3344 2763 3397 2988 
+Q 3416 3047 3463 3047 
+L 3519 3047 
+Q 3584 3047 3584 2963 
+L 3194 1381 
+Q 3166 1325 3128 1325 
+L 3072 1325 
+Q 3009 1325 3009 1409 
+Q 3025 1475 3034 1519 
+Q 3044 1563 3058 1645 
+Q 3072 1728 3072 1791 
+Q 3072 1975 2909 2025 
+Q 2747 2075 2484 2075 
+L 1959 2075 
+L 1544 416 
+Q 1528 353 1528 353 
+Q 1528 278 1575 269 
+Q 1741 225 2228 225 
+Q 2291 225 2291 141 
+Q 2269 50 2256 25 
+Q 2244 0 2181 0 
+L 300 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-submerged_surface-2" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $h_c$ -->
+    <g style="fill: #1a1a1a" transform="translate(163.68436 73.053637) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-submerged_surface-3" d="M 341 116 
+Q 341 153 347 172 
+L 1275 3872 
+Q 1300 3981 1306 4044 
+Q 1306 4147 891 4147 
+Q 825 4147 825 4231 
+Q 828 4247 839 4287 
+Q 850 4328 867 4350 
+Q 884 4372 916 4372 
+L 1778 4441 
+L 1797 4441 
+Q 1797 4434 1819 4423 
+Q 1841 4413 1844 4409 
+Q 1856 4378 1856 4359 
+L 1356 2363 
+Q 1750 2828 2291 2828 
+Q 2516 2828 2680 2750 
+Q 2844 2672 2936 2514 
+Q 3028 2356 3028 2138 
+Q 3028 1875 2911 1503 
+Q 2794 1131 2619 672 
+Q 2528 463 2528 288 
+Q 2528 97 2675 97 
+Q 2925 97 3092 364 
+Q 3259 631 3328 941 
+Q 3341 978 3378 978 
+L 3456 978 
+Q 3481 978 3497 961 
+Q 3513 944 3513 922 
+Q 3513 916 3506 903 
+Q 3450 672 3339 448 
+Q 3228 225 3059 76 
+Q 2891 -72 2663 -72 
+Q 2438 -72 2278 83 
+Q 2119 238 2119 459 
+Q 2119 578 2169 709 
+Q 2350 1191 2470 1569 
+Q 2591 1947 2591 2234 
+Q 2591 2419 2519 2541 
+Q 2447 2663 2278 2663 
+Q 1934 2663 1678 2452 
+Q 1422 2241 1234 1894 
+L 800 147 
+Q 775 50 703 -11 
+Q 631 -72 538 -72 
+Q 456 -72 398 -17 
+Q 341 38 341 116 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-submerged_surface-4" d="M 750 763 
+Q 750 484 892 290 
+Q 1034 97 1300 97 
+Q 1681 97 2032 272 
+Q 2384 447 2606 756 
+Q 2625 775 2656 775 
+Q 2688 775 2720 739 
+Q 2753 703 2753 672 
+Q 2753 647 2741 634 
+Q 2506 306 2109 117 
+Q 1713 -72 1288 -72 
+Q 981 -72 747 73 
+Q 513 219 384 462 
+Q 256 706 256 1013 
+Q 256 1444 497 1869 
+Q 738 2294 1138 2561 
+Q 1538 2828 1978 2828 
+Q 2266 2828 2495 2689 
+Q 2725 2550 2725 2278 
+Q 2725 2103 2623 1979 
+Q 2522 1856 2350 1856 
+Q 2247 1856 2176 1920 
+Q 2106 1984 2106 2088 
+Q 2106 2238 2215 2344 
+Q 2325 2450 2472 2450 
+L 2484 2450 
+Q 2409 2559 2267 2611 
+Q 2125 2663 1972 2663 
+Q 1597 2663 1315 2342 
+Q 1034 2022 892 1576 
+Q 750 1131 750 763 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-submerged_surface-3" transform="translate(0 0.609375)"/>
+     <use xlink:href="#kj-submerged_surface-4" transform="translate(57.617188 -14.390587) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $y_c$ -->
+    <g style="fill: #1a1a1a" transform="translate(94.833845 83.465125) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-submerged_surface-5" d="M 538 -916 
+Q 672 -1147 1006 -1147 
+Q 1309 -1147 1531 -934 
+Q 1753 -722 1889 -420 
+Q 2025 -119 2100 197 
+Q 1816 -72 1484 -72 
+Q 1231 -72 1053 15 
+Q 875 103 776 276 
+Q 678 450 678 697 
+Q 678 906 734 1126 
+Q 791 1347 892 1617 
+Q 994 1888 1069 2088 
+Q 1153 2322 1153 2472 
+Q 1153 2663 1013 2663 
+Q 759 2663 595 2402 
+Q 431 2141 353 1819 
+Q 341 1778 300 1778 
+L 225 1778 
+Q 172 1778 172 1838 
+L 172 1856 
+Q 275 2238 487 2533 
+Q 700 2828 1025 2828 
+Q 1253 2828 1411 2678 
+Q 1569 2528 1569 2297 
+Q 1569 2178 1516 2047 
+Q 1488 1969 1388 1706 
+Q 1288 1444 1234 1272 
+Q 1181 1100 1147 934 
+Q 1113 769 1113 603 
+Q 1113 391 1203 244 
+Q 1294 97 1491 97 
+Q 1888 97 2203 581 
+L 2688 2553 
+Q 2709 2638 2787 2698 
+Q 2866 2759 2956 2759 
+Q 3034 2759 3092 2709 
+Q 3150 2659 3150 2578 
+Q 3150 2541 3144 2528 
+L 2509 -19 
+Q 2425 -347 2200 -647 
+Q 1975 -947 1658 -1130 
+Q 1341 -1313 997 -1313 
+Q 831 -1313 668 -1248 
+Q 506 -1184 406 -1056 
+Q 306 -928 306 -756 
+Q 306 -581 409 -453 
+Q 513 -325 684 -325 
+Q 788 -325 858 -389 
+Q 928 -453 928 -556 
+Q 928 -703 818 -812 
+Q 709 -922 563 -922 
+Q 556 -919 550 -917 
+Q 544 -916 538 -916 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-submerged_surface-5" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-submerged_surface-4" transform="translate(49.023438 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $y_p$ -->
+    <g style="fill: #1a1a1a" transform="translate(71.910404 119.992031) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-submerged_surface-6" d="M -159 -1241 
+Q -219 -1241 -219 -1159 
+Q -197 -1019 -134 -1019 
+Q 66 -1019 145 -983 
+Q 225 -947 269 -800 
+L 991 2081 
+Q 1038 2200 1038 2388 
+Q 1038 2663 850 2663 
+Q 650 2663 553 2423 
+Q 456 2184 366 1819 
+Q 366 1778 313 1778 
+L 238 1778 
+Q 222 1778 203 1801 
+Q 184 1825 184 1844 
+Q 253 2122 317 2315 
+Q 381 2509 517 2668 
+Q 653 2828 856 2828 
+Q 1075 2828 1240 2704 
+Q 1406 2581 1453 2369 
+Q 1628 2572 1840 2700 
+Q 2053 2828 2278 2828 
+Q 2547 2828 2745 2684 
+Q 2944 2541 3044 2308 
+Q 3144 2075 3144 1806 
+Q 3144 1394 2933 953 
+Q 2722 513 2361 220 
+Q 2000 -72 1588 -72 
+Q 1400 -72 1248 34 
+Q 1097 141 1013 313 
+L 722 -825 
+Q 706 -919 703 -934 
+Q 703 -1019 1125 -1019 
+Q 1191 -1019 1191 -1100 
+Q 1169 -1184 1155 -1212 
+Q 1141 -1241 1081 -1241 
+L -159 -1241 
+z
+M 1594 97 
+Q 1816 97 2006 280 
+Q 2197 463 2316 691 
+Q 2403 863 2479 1111 
+Q 2556 1359 2612 1640 
+Q 2669 1922 2669 2088 
+Q 2669 2234 2630 2362 
+Q 2591 2491 2502 2577 
+Q 2413 2663 2266 2663 
+Q 2031 2663 1823 2495 
+Q 1616 2328 1447 2081 
+L 1447 2059 
+L 1094 647 
+Q 1138 419 1263 258 
+Q 1388 97 1594 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-submerged_surface-5" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-submerged_surface-6" transform="translate(49.023438 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\theta$ -->
+    <g style="fill: #1a1a1a" transform="translate(96.65 42.66) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-submerged_surface-7" d="M 1031 -72 
+Q 741 -72 566 140 
+Q 391 353 323 653 
+Q 256 953 256 1247 
+L 256 1253 
+Q 256 1572 317 1915 
+Q 378 2259 493 2601 
+Q 609 2944 744 3213 
+Q 838 3400 986 3631 
+Q 1134 3863 1317 4064 
+Q 1500 4266 1711 4389 
+Q 1922 4513 2138 4513 
+L 2144 4513 
+Q 2375 4513 2529 4384 
+Q 2684 4256 2770 4056 
+Q 2856 3856 2890 3628 
+Q 2925 3400 2925 3194 
+Q 2925 2709 2794 2204 
+Q 2663 1700 2431 1228 
+Q 2344 1050 2189 809 
+Q 2034 569 1861 378 
+Q 1688 188 1472 58 
+Q 1256 -72 1038 -72 
+L 1031 -72 
+z
+M 1044 97 
+Q 1256 97 1451 323 
+Q 1647 550 1794 873 
+Q 1941 1197 2052 1536 
+Q 2163 1875 2216 2113 
+L 909 2113 
+Q 809 1709 753 1417 
+Q 697 1125 697 844 
+Q 697 97 1044 97 
+z
+M 959 2338 
+L 2272 2338 
+Q 2341 2619 2381 2808 
+Q 2422 2997 2450 3206 
+Q 2478 3416 2478 3597 
+Q 2478 4347 2138 4347 
+Q 1731 4347 1436 3692 
+Q 1141 3038 959 2338 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-submerged_surface-7" transform="translate(0 0.484375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $c$ -->
+    <g style="fill: #1a1a1a" transform="translate(163.793153 107.03846) scale(0.085 -0.085)">
+     <use xlink:href="#kj-submerged_surface-4" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\rho$ -->
+    <g style="fill: #1a1a1a" transform="translate(267.4 154.13) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-submerged_surface-8" d="M 178 -1203 
+Q 178 -1166 184 -1153 
+L 819 1403 
+Q 909 1747 1129 2076 
+Q 1350 2406 1662 2617 
+Q 1975 2828 2322 2828 
+Q 2600 2828 2808 2683 
+Q 3016 2538 3120 2302 
+Q 3225 2066 3225 1784 
+Q 3225 1475 3098 1144 
+Q 2972 813 2748 538 
+Q 2525 263 2234 95 
+Q 1944 -72 1625 -72 
+Q 1438 -72 1272 39 
+Q 1106 150 1013 331 
+L 634 -1178 
+Q 616 -1269 541 -1325 
+Q 466 -1381 372 -1381 
+Q 294 -1381 236 -1332 
+Q 178 -1284 178 -1203 
+z
+M 1638 97 
+Q 1978 97 2229 445 
+Q 2481 794 2614 1264 
+Q 2747 1734 2747 2059 
+Q 2747 2303 2640 2483 
+Q 2534 2663 2309 2663 
+Q 2031 2663 1818 2452 
+Q 1606 2241 1478 1956 
+Q 1350 1672 1269 1363 
+L 1094 647 
+Q 1134 416 1276 256 
+Q 1419 97 1638 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-submerged_surface-8" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $p_0$ -->
+    <g style="fill: #1a1a1a" transform="translate(222.2 19.23) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-submerged_surface-9" d="M 1600 -141 
+Q 816 -141 533 504 
+Q 250 1150 250 2041 
+Q 250 2597 351 3087 
+Q 453 3578 754 3920 
+Q 1056 4263 1600 4263 
+Q 2022 4263 2290 4056 
+Q 2559 3850 2700 3523 
+Q 2841 3197 2892 2823 
+Q 2944 2450 2944 2041 
+Q 2944 1491 2842 1011 
+Q 2741 531 2444 195 
+Q 2147 -141 1600 -141 
+z
+M 1600 25 
+Q 1956 25 2131 390 
+Q 2306 756 2347 1200 
+Q 2388 1644 2388 2144 
+Q 2388 2625 2347 3031 
+Q 2306 3438 2132 3767 
+Q 1959 4097 1600 4097 
+Q 1238 4097 1063 3765 
+Q 888 3434 847 3029 
+Q 806 2625 806 2144 
+Q 806 1788 823 1472 
+Q 841 1156 916 820 
+Q 991 484 1158 254 
+Q 1325 25 1600 25 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-submerged_surface-6" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-submerged_surface-9" transform="translate(50.292969 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- area $A$ -->
+    <g style="fill: #5f5f5f" transform="translate(209.16128 164.844876) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-submerged_surface-10" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-submerged_surface-11" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-submerged_surface-12" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-submerged_surface-13" transform="scale(0.015625)"/>
+      <path id="kj-submerged_surface-14" d="M 288 0 
+Q 225 0 225 84 
+Q 250 225 306 225 
+Q 566 225 755 328 
+Q 944 431 1081 647 
+Q 1094 659 1094 659 
+L 3378 4513 
+Q 3428 4581 3500 4581 
+L 3584 4581 
+Q 3603 4581 3622 4573 
+Q 3641 4566 3655 4548 
+Q 3669 4531 3669 4513 
+L 4056 378 
+Q 4056 350 4084 294 
+Q 4147 225 4563 225 
+Q 4628 225 4628 141 
+Q 4606 56 4592 28 
+Q 4578 0 4519 0 
+L 2919 0 
+Q 2859 0 2859 84 
+Q 2894 225 2944 225 
+Q 3450 225 3481 397 
+L 3384 1453 
+L 1806 1453 
+L 1294 594 
+Q 1247 525 1247 434 
+Q 1247 322 1355 273 
+Q 1463 225 1594 225 
+Q 1656 225 1656 141 
+Q 1634 50 1621 25 
+Q 1609 0 1550 0 
+L 288 0 
+z
+M 1931 1678 
+L 3359 1678 
+L 3169 3750 
+L 1931 1678 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-submerged_surface-10" transform="translate(0 0.421875)"/>
+     <use xlink:href="#kj-submerged_surface-11" transform="translate(49.999954 0.421875)"/>
+     <use xlink:href="#kj-submerged_surface-12" transform="translate(89.199921 0.421875)"/>
+     <use xlink:href="#kj-submerged_surface-10" transform="translate(133.599884 0.421875)"/>
+     <use xlink:href="#kj-submerged_surface-13" transform="translate(183.599838 0.421875)"/>
+     <use xlink:href="#kj-submerged_surface-14" transform="translate(216.899811 0.421875)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 79.66208 47.312283 
+C 81.821535 44.738745 83.514125 41.807092 84.663147 38.65018 
+C 85.81217 35.493268 86.4 32.159516 86.4 28.8 
+" clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 265.68 16.92 
+L 281.52 16.92 
+L 273.6 28.8 
+z
+" clip-path="url(#kj-submerged_surface-1)" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 268.056 32.34816 
+L 279.144 32.34816 
+" clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 270.432 35.89632 
+L 276.768 35.89632 
+" clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 201.242051 78.837998 
+Q 184.580996 98.69387 168.749917 117.560615 
+" clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 177.777883 112.917365 
+L 168.749917 117.560615 
+L 171.754936 107.863512 
+z
+" clip-path="url(#kj-submerged_surface-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 156.87936 29.708127 
+Q 156.87936 70.452637 156.87936 111.197148 
+" clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 154.35936 36.908127 
+L 156.87936 29.708127 
+L 159.39936 36.908127 
+z
+" clip-path="url(#kj-submerged_surface-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 159.39936 103.997148 
+L 156.87936 111.197148 
+L 154.35936 103.997148 
+z
+" clip-path="url(#kj-submerged_surface-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 55.748772 31.006208 
+L 40.938945 48.655872 
+" clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 155.028132 114.311482 
+L 140.218305 131.961146 
+" clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 44.411453 45.930292 
+Q 93.355468 86.999197 142.299482 128.068102 
+" clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 48.307148 52.488795 
+L 44.411453 45.930292 
+L 51.546798 48.627931 
+z
+" clip-path="url(#kj-submerged_surface-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 138.403787 121.509599 
+L 142.299482 128.068102 
+L 135.164137 125.370463 
+z
+" clip-path="url(#kj-submerged_surface-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 55.748772 31.006208 
+L 23.58368 69.339072 
+" clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 164.680291 122.410606 
+L 132.5152 160.74347 
+" clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 27.056187 66.613492 
+Q 80.826282 111.731959 134.596377 156.850426 
+" clip-path="url(#kj-submerged_surface-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 30.951883 73.171995 
+L 27.056187 66.613492 
+L 34.191532 69.311131 
+z
+" clip-path="url(#kj-submerged_surface-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 130.700681 150.291923 
+L 134.596377 156.850426 
+L 127.461032 154.152787 
+z
+" clip-path="url(#kj-submerged_surface-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 156.87936 114.265274 
+C 157.452199 114.265274 158.001652 114.037683 158.40671 113.632625 
+C 158.811769 113.227567 159.03936 112.678113 159.03936 112.105274 
+C 159.03936 111.532436 158.811769 110.982982 158.40671 110.577924 
+C 158.001652 110.172865 157.452199 109.945274 156.87936 109.945274 
+C 156.306521 109.945274 155.757067 110.172865 155.352009 110.577924 
+C 154.946951 110.982982 154.71936 111.532436 154.71936 112.105274 
+C 154.71936 112.678113 154.946951 113.227567 155.352009 113.632625 
+C 155.757067 114.037683 156.306521 114.265274 156.87936 114.265274 
+z
+" clip-path="url(#kj-submerged_surface-1)" style="fill: #1a1a1a"/>
+   </g>
+   <g>
+    <path d="M 166.53152 122.364398 
+C 167.104359 122.364398 167.653812 122.136807 168.05887 121.731749 
+C 168.463929 121.326691 168.69152 120.777237 168.69152 120.204398 
+C 168.69152 119.631559 168.463929 119.082106 168.05887 118.677047 
+C 167.653812 118.271989 167.104359 118.044398 166.53152 118.044398 
+C 165.958681 118.044398 165.409227 118.271989 165.004169 118.677047 
+C 164.599111 119.082106 164.37152 119.631559 164.37152 120.204398 
+C 164.37152 120.777237 164.599111 121.326691 165.004169 121.731749 
+C 165.409227 122.136807 165.958681 122.364398 166.53152 122.364398 
+z
+" clip-path="url(#kj-submerged_surface-1)" style="fill: #1a1a1a"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-submerged_surface-1">
+   <rect x="0" y="0" width="324" height="187.2"/>
+  </clipPath>
+ </defs>
+</svg>

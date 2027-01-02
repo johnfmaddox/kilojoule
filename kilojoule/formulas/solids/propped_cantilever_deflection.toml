@@ -1,0 +1,38 @@
+schema = 1
+name = "Deflection of a propped cantilever"
+aliases = ["fixed-pinned beam", "propped beam", "statically indeterminate beam"]
+kind = "law"
+description = "Deflection of a beam built in at one end and on a roller at the other, at a distance from the built-in end, under a uniform load"
+equation = "delta = w*x**2*(3*L**2 - 5*L*x + 2*x**2)/(48*E*I)"
+output = "delta"
+function_of = "x"
+note = "The roller carries 3 w L/8, the moment at the built-in end is w L**2/8, and the largest deflection, w L**4/(185 E I), is at 0.579 L from the built-in end."
+instructions = "For other loads use `kj.beams.Beam`."
+assumptions = ["linear elastic material", "uniform section", "small slopes", "deflection from bending alone, not from shear"]
+range = ["0 <= x <= L"]
+references = [{ key = "Timoshenko1955" }]
+see_also = ["beam_maximum_deflection", "fixed_beam_deflection", "cantilever_beam_deflection"]
+
+[applies_to]
+topic = ["deflection"]
+loading = ["bending"]
+member = ["beam"]
+support = ["propped cantilever"]
+
+[symbols]
+delta = { quantity = "deflection, in the direction of the load", units = "m", latex = '\delta' }
+x = { quantity = "distance from the built-in end", units = "m" }
+w = { quantity = "load for a unit of length", units = "N/m" }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+I = { quantity = "second moment of area of the section about its neutral axis", units = "m^4", positive = true }
+L = { quantity = "length of the beam", units = "m", positive = true }
+
+[[examples]]
+given = { w = "5 kN/m", x = "2 m", L = "4 m", E = "200 GPa", I = 8.64e-6 }
+expect = { delta = 0.00385802 }
+
+[[figures]]
+file = "figures/fixed_beams.svg"
+symbols = ["L", "x"]
+caption = "A beam built in at both ends, and one built in at one end and propped at the other"
+credit = "Drawn for kiloJoule, MIT license"

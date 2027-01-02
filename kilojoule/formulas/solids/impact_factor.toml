@@ -1,0 +1,33 @@
+schema = 1
+name = "Impact factor of a falling weight"
+aliases = ["impact load", "dynamic load factor", "suddenly applied load", "drop impact"]
+kind = "law"
+description = "Factor by which a weight dropped from a height multiplies the deflection and the stress it causes resting in place"
+equation = "n_i = 1 + sqrt(1 + 2*h/delta_st)"
+output = "n_i"
+note = "A load put on all at once from no height still gives twice the static deflection. The softer the structure, the smaller the factor."
+assumptions = ["linear elastic structure", "the weight stays on the structure and loses no energy at the blow", "the structure's own mass is small against the weight"]
+see_also = ["axial_strain_energy", "beam_maximum_deflection"]
+
+[applies_to]
+topic = ["energy"]
+loading = ["impact"]
+
+[symbols]
+n_i = { quantity = "impact factor", latex = 'n_i', positive = true }
+h = { quantity = "height the weight falls before it touches", units = "m" }
+delta_st = { quantity = "deflection under the weight at rest", units = "m", latex = '\delta_{st}', positive = true }
+
+[[examples]]
+given = { h = "50 mm", delta_st = "0.5 mm" }
+expect = { n_i = 15.1774 }
+
+[[examples]]
+given = { h = "0 mm", delta_st = "0.5 mm" }
+expect = { n_i = 2.0 }
+
+[[figures]]
+file = "figures/impact.svg"
+symbols = ["h", "delta_st"]
+caption = "A weight dropped onto a beam from a height"
+credit = "Drawn for kiloJoule, MIT license"

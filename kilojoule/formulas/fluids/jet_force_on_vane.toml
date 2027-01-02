@@ -1,0 +1,31 @@
+schema = 1
+name = "Force of a jet on a fixed vane"
+aliases = ["momentum equation", "impact of a jet", "jet deflector", "Pelton bucket"]
+kind = "law"
+description = "Force a jet of fluid exerts along its own direction on a fixed vane or plate that turns it through an angle"
+equation = "F = rho*A*V**2*(1 - cos(theta))"
+output = "F"
+note = "The momentum equation for a control volume around the vane: the mass flow times the change in its velocity along the jet. A flat plate turns the jet 90 degrees; a bucket that reverses it doubles the force. Across the jet the force is rho A V^2 sin(theta)."
+assumptions = ["steady flow", "a free jet at ambient pressure, its speed unchanged along the vane"]
+see_also = ["bernoulli", "euler_turbomachine_head"]
+
+[symbols]
+F = { quantity = "force on the vane, along the jet's first direction", units = "N" }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+A = { quantity = "cross-sectional area of the jet", units = "m^2", positive = true }
+V = { quantity = "speed of the jet", units = "m/s", positive = true }
+theta = { quantity = "angle the jet is turned through", units = "deg", latex = '\theta', default = "90 deg" }
+
+[[examples]]
+given = { rho = "1000 kg/m^3", A = "1e-3 m^2", V = "20 m/s" }
+expect = { F = 400 }
+
+[[examples]]
+given = { rho = "1000 kg/m^3", A = "1e-3 m^2", V = "20 m/s", theta = "180 deg" }
+expect = { F = 800 }
+
+[[figures]]
+file = "figures/jet_vane.svg"
+symbols = ["F", "V", "A", "theta"]
+caption = "A jet turned through an angle by a fixed vane"
+credit = "Drawn for kiloJoule, MIT license"

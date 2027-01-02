@@ -1,0 +1,37 @@
+schema = 1
+name = "Effectiveness from a fluid's temperature effectiveness"
+aliases = ["P-NTU method"]
+kind = "definition"
+description = "Effectiveness of a heat exchanger from the temperature effectiveness of one of its fluids"
+output = "epsilon"
+note = "The effectiveness is the temperature effectiveness of the fluid with the smaller heat capacity rate, which has the larger temperature change: fluid 1's when R_1 <= 1, and fluid 2's, P_1 R_1, otherwise."
+see_also = ["temperature_effectiveness", "fluid_capacity_rate_ratio", "heat_exchanger_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+epsilon = { quantity = "effectiveness", positive = true }
+P_1 = { quantity = "temperature effectiveness of fluid 1", positive = true }
+R_1 = { quantity = "heat capacity rate ratio of fluid 1 to fluid 2", positive = true }
+
+[[cases]]
+when = "R_1 <= 1"
+equation = "epsilon = P_1"
+
+[[cases]]
+when = "R_1 > 1"
+equation = "epsilon = P_1*R_1"
+
+[[examples]]
+given = { P_1 = 0.4, R_1 = 1.6 }
+expect = { epsilon = 0.64 }
+
+[[examples]]
+given = { P_1 = 0.4, R_1 = 0.5 }
+expect = { epsilon = 0.4 }
+
+[[figures]]
+file = "figures/two_fluid_exchanger.svg"
+caption = "A heat exchanger's two fluids, with the inlet and outlet temperatures and the heat capacity rate of each"
+credit = "Drawn for kiloJoule, MIT license"

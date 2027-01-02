@@ -1,0 +1,25 @@
+schema = 1
+name = "Strouhal number"
+aliases = ["Sr", "vortex shedding frequency"]
+kind = "definition"
+description = "Dimensionless frequency of an oscillating flow"
+equation = "St = f*L/V"
+output = "St"
+note = "Vortices shed from a cylinder at a Strouhal number near 0.2 over a wide range of Reynolds numbers."
+see_also = ["cylinder_vortex_shedding"]
+
+[symbols]
+St = { quantity = "Strouhal number", latex = '\mathrm{St}' }
+f = { quantity = "frequency", units = "Hz", positive = true }
+L = { quantity = "characteristic length", units = "m", positive = true }
+V = { quantity = "velocity", units = "m/s" }
+
+[[examples]]
+given = { f = "40 Hz", L = "0.05 m", V = "10 m/s" }
+expect = { St = 0.2 }
+
+[[figures]]
+file = "figures/vortex_street.svg"
+symbols = ["f", "V"]
+caption = "Vortices shed in turn from the two sides of a cylinder"
+credit = "Drawn for kiloJoule, MIT license"

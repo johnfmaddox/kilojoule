@@ -1,0 +1,26 @@
+schema = 1
+name = "Gas mass diffusivity, temperature and pressure scaling"
+kind = "model"
+description = "Binary diffusion coefficient of a gas pair at a new temperature and pressure, from its value at a reference state"
+equation = "D_AB = D_AB_ref*(p_ref/p)*(T/T_ref)**(3/2)"
+output = "D_AB"
+note = "Kinetic theory for ideal gases gives D_AB proportional to p**(-1)*T**(3/2), with T absolute."
+instructions = "Useful over restricted ranges of temperature and pressure, to move a tabulated value (for example at 298 K and 1 atm) to other conditions. It doesn't apply to liquids or solids."
+assumptions = ["ideal gases", "restricted temperature and pressure range"]
+references = [{ key = "Bird2002" }]
+see_also = ["schmidt_number"]
+
+examples = [
+  { given = { D_AB_ref = "2.6e-5 m^2/s", p_ref = "1 atm", p = "2 atm", T = "350 K", T_ref = "298 K" }, expect = { D_AB = 1.6547e-5 } },
+]
+
+[applies_to]
+mode = "diffusion"
+
+[symbols]
+D_AB = { quantity = "binary diffusion coefficient at T and p", units = "m^2/s", latex = 'D_{AB}', positive = true }
+D_AB_ref = { quantity = "binary diffusion coefficient at the reference state", units = "m^2/s", latex = 'D_{AB,\mathrm{ref}}', positive = true }
+p_ref = { quantity = "reference pressure", units = "Pa", latex = 'p_\mathrm{ref}', positive = true }
+p = { quantity = "pressure", units = "Pa", positive = true }
+T = { quantity = "temperature", units = "K", positive = true }
+T_ref = { quantity = "reference temperature", units = "K", latex = 'T_\mathrm{ref}', positive = true }

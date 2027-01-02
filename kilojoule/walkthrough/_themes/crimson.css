@@ -1,0 +1,7 @@
+/* Deep red, with slate blue marks */
+:root {
+  --accent: #9b1c31;
+  --mark: #5b7f95;
+  --new: #e3ecf1;
+  --changed: #fbe1e4;
+}

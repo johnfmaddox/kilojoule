@@ -1,0 +1,33 @@
+schema = 1
+name = "Energy recovery ventilator, total effectiveness"
+aliases = ["total effectiveness", "enthalpy effectiveness", "enthalpy wheel", "energy wheel", "energy recovery ventilator"]
+kind = "definition"
+description = "Total effectiveness of an air-to-air energy recovery exchanger: the enthalpy change of the supply air over the largest possible, the difference between the two entering enthalpies"
+equation = "epsilon_t = mdot_2*(h_1 - h_2)/(mdot_min*(h_1 - h_3))"
+output = "epsilon_t"
+note = "Enthalpies are per mass of dry air (moist_air_enthalpy). The standard writes the numerator and denominator as mdot c_p |t_1 - t_2| + mdot h_fg |W_1 - W_2|, with fixed values of c_p and h_fg for rating: the same thing when heat and moisture go the same way, with the enthalpy of moist air taken as linear. It lies between the sensible and the latent effectiveness."
+instructions = "Solved for h_2 it gives the supply air's leaving enthalpy from a rated effectiveness. The exhaust air's leaving state follows from balances of energy and of water between the two streams. A wheel without a desiccant, or a plate of metal, transfers moisture only where water condenses, and has a latent effectiveness of 0."
+assumptions = ["no leakage between the two streams"]
+references = [{ key = "AHRI2018", where = "Eq. C2" }]
+see_also = ["energy_recovery_sensible_effectiveness", "energy_recovery_latent_effectiveness", "moist_air_enthalpy", "humidity_ratio"]
+
+[applies_to]
+topic = "psychrometrics"
+device = "heat exchanger"
+
+[symbols]
+epsilon_t = { quantity = "total effectiveness", latex = '\varepsilon_t' }
+mdot_2 = { quantity = "mass flow rate of dry air in the supply stream", units = "kg/s", latex = '\dot{m}_2', positive = true }
+mdot_min = { quantity = "the smaller of the supply and exhaust flows of dry air", units = "kg/s", latex = '\dot{m}_{\min}', positive = true }
+h_1 = { quantity = "enthalpy of the supply air entering (outdoor air)", units = "kJ/kg", latex = 'h_1' }
+h_2 = { quantity = "enthalpy of the supply air leaving", units = "kJ/kg", latex = 'h_2' }
+h_3 = { quantity = "enthalpy of the exhaust air entering (return air)", units = "kJ/kg", latex = 'h_3' }
+
+[[examples]]
+given = { mdot_2 = "1 kg/s", mdot_min = "1 kg/s", h_1 = "81.4 kJ/kg", h_2 = "59.4 kJ/kg", h_3 = "50.6 kJ/kg" }
+expect = { epsilon_t = 0.714286 }
+
+[[figures]]
+file = "figures/energy_wheel.svg"
+caption = "An energy recovery wheel between the supply air and the exhaust air, with the stations numbered as the rating standard numbers them"
+credit = "Drawn for kiloJoule, MIT license"

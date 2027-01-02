@@ -1,0 +1,47 @@
+schema = 1
+name = "Notch sensitivity"
+aliases = ["Peterson's equation", "Neuber's equation", "Kuhn-Hardrath", "notch sensitivity factor q"]
+kind = "correlation"
+description = "Notch sensitivity of a material in fatigue from the radius of the notch's root and a length that is a property of the material, by Peterson's or Neuber's form"
+output = "q"
+note = "The sharper the notch against the material's length, the less of its stress concentration counts in fatigue. The material's length falls as its strength rises: hard steels are close to fully notch sensitive."
+instructions = "The material's length must be one fitted for the form used: Peterson's and Neuber's lengths for the same material differ."
+references = [{ key = "Peterson1959" }, { key = "Kuhn1952" }]
+see_also = ["fatigue_notch_factor"]
+
+[applies_to]
+topic = ["fatigue", "stress concentration"]
+loading = ["cyclic"]
+
+[[uncertainty]]
+unstated = "each form is a fit through scattered fatigue tests of notched bars, and no figure for the scatter is given here"
+
+[options]
+form = ["Peterson", "Neuber"]
+
+[[cases]]
+when = { form = "Peterson" }
+equation = "q = 1/(1 + a_m/r)"
+
+[[cases]]
+when = { form = "Neuber" }
+equation = "q = 1/(1 + sqrt(a_m/r))"
+
+[symbols]
+q = { quantity = "notch sensitivity" }
+a_m = { quantity = "length constant of the material for the form used", units = "m", latex = 'a', positive = true }
+r = { quantity = "radius of the notch's root", units = "m", positive = true }
+
+[[examples]]
+given = { form = "Peterson", a_m = "0.1 mm", r = "2 mm" }
+expect = { q = 0.952381 }
+
+[[examples]]
+given = { form = "Neuber", a_m = "0.1 mm", r = "2 mm" }
+expect = { q = 0.817256 }
+
+[[figures]]
+file = "figures/notch.svg"
+symbols = ["r"]
+caption = "A notch in a bar: the stress at its root rises above the nominal stress, the more the sharper the notch"
+credit = "Drawn for kiloJoule, MIT license"

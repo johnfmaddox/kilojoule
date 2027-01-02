@@ -1,17 +1,19 @@
 [build-system]
-requires = ["setuptools>=64", "setuptools-scm>=8"]
+requires = ["setuptools>=77", "setuptools-scm>=8"]  # 77: PEP 639 license expressions
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "kilojoule"
 dynamic = ["version"]
-description = "A convenience package for engineering calculations with a focus on fluids mechanics, thermodynamics, and heat transfer"
+description = "Calculations that show their work: units, property data and worked solutions for engineering and science in Jupyter notebooks"
+keywords = ["thermodynamics", "heat transfer", "fluid mechanics", "engineering education", "units", "Jupyter"]  # as in CITATION.cff
 readme = "README.md"
-license = { file = "LICENSE.txt" }
+license = "MIT AND LPPL-1.3c AND Apache-2.0"  # kiloJoule's code; the bundled Latin Modern fonts (GUST Font License = LPPL 1.3c + a request); the bundled MathJax
+license-files = ["LICENSE.txt", "kilojoule/font_data/GUST-FONT-LICENSE.TXT", "kilojoule/font_data/NOTICE.md", "kilojoule/walkthrough/_mathjax/LICENSE.txt"]
 authors = [
     { name = "Jack Maddox", email = "jackmaddox@gmail.com" },
 ]
-requires-python = ">=3.9"
+requires-python = ">=3.14"
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Education",
@@ -19,14 +21,8 @@ classifiers = [
     "Topic :: Scientific/Engineering",
     "Topic :: Scientific/Engineering :: Physics",
     "Topic :: Education",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
@@ -39,31 +35,69 @@ dependencies = [
     "pint-pandas",
     "uncertainties",
     "coolprop",
-    "pyromat",
-    "regex",
-    "rich",
     "schemdraw",   # required to use the drawing library
     "sigfig",      # required to check solutions
-    "emoji",       # optional for "prettier" solution checking
-    "icecream",
-    "seaborn",
     "ipython",
-    "ipynbname",   # used by kilojoule.export to find the notebook path outside CoCalc
+    # not in a browser's Python (Pyodide, JupyterLite), which has no builds of what they need:
+    "ipynbname; sys_platform != 'emscripten'",   # used by kilojoule.export to find the notebook path outside CoCalc
+    "nbconvert; sys_platform != 'emscripten'",   # used by kilojoule.export.export_html()/export_pdf()
     "pytz",
 ]
 
 [project.urls]
 Homepage = "https://github.com/johnfmaddox/kilojoule"
-Notebooks = "https://github.com/johnfmaddox/kilojoule-notebooks"
+Documentation = "https://kilojoule.readthedocs.io"
 Changelog = "https://github.com/johnfmaddox/kilojoule/blob/main/CHANGELOG.rst"
+
+# The one command, `kilojoule course update` (kilojoule/_cli.py says which module answers to which name)
+[project.scripts]
+kilojoule = "kilojoule._cli:main"
+kj = "kilojoule._cli:main"  # the same command, for short
 
 [project.optional-dependencies]
 jupyter = ["jupyter-resource-usage"]
-test = ["pytest"]
-docs = ["sphinx", "sphinx-rtd-theme"]
+test = ["pytest", "pytest-xdist", "pypdf", "openpyxl", "zxing-cpp", "pypdfium2", "pyyaml", "ipywidgets>=8"]  # pytest-xdist: the tests on several cores, pytest tests/ -n auto --dist loadfile (loadfile keeps the golden replay to one worker)
+widgets = ["ipywidgets>=8"]  # kj.formulas.browse()
+teaching = ["kilojoule[grading,scan,course]"]  # everything for making, publishing and grading coursework
+grading = ["pypdf", "openpyxl"]  # grading packets (pypdf), score sheets (openpyxl)
+course = ["pyyaml"]  # publishing a course file (kilojoule.course publish); students don't need it
+scan = ["pypdf", "zxing-cpp", "pypdfium2"]  # sort_scans: reading worksheets' QR codes (zxing-cpp) from rendered pages (pypdfium2)
+docs = ["sphinx", "furo", "myst-parser", "sphinxcontrib-mermaid"]  # built by Read the Docs; see .readthedocs.yaml
 
 [tool.setuptools.packages.find]
 include = ["kilojoule*"]
+
+[tool.setuptools.package-data]
+"kilojoule.tables" = ["combustion_data/*.csv", "combustion_data/ideal_gas/*.csv"]  # built by tools/build_combustion_tables.py
+"kilojoule.formulas" = ["*/*.toml", "*/figures/*", "*/figures/thumbnails/*", "*/*/*.toml", "*/*/figures/*", "*/*/figures/thumbnails/*", "*/theory/*.md", "*/theory/figures/*", "concepts/*.md", "concepts/figures/*"]  # formula sets and subsets (textbooks/bergman7), one TOML file per formula, their figures and the figures' small copies; each set's theory pages (its topics' introductions) and the concepts the sets share
+"kilojoule.questions" = ["starter.md"]  # what `kilojoule questions new` writes
+"kilojoule.snippets" = ["library/*.toml", "outputs/*"]  # code to start from, and what each gives (tools/build_snippet_outputs.py)
+"kilojoule._uncertainty" = ["data/*.json"]  # what the property sources report as their uncertainty (docs/uncertainty-data.md)
+"kilojoule.gallery" = ["parts.toml", "pictures/*"]  # the parts of a figure (tools/build_gallery.py)
+"kilojoule.walkthrough" = ["player.html", "_themes/*.css", "_mathjax/*"]  # a walkthrough's page, the themes that come with it, and MathJax, which a page carries (tools/build_mathjax.py)
+"kilojoule" = ["nomenclature.toml", "solid_data/*.json", "gas_data/*.csv", "substance_data/*.json", "substance_data/*.csv", "font_data/*"]  # built by tools/build_solid_tables.py, tools/build_gas_transport.py and tools/build_substances.py; font_data: the bundled Latin Modern fonts (kilojoule.fonts)
+
+# The JupyterLab extension (jupyterlab/), where JupyterLab, Jupyter Notebook and
+# JupyterLite look for one. Its pages are the VS Code extension's own files.
+[tool.setuptools.data-files]
+"share/jupyter/labextensions/kilojoule" = ["jupyterlab/package.json"]
+"share/jupyter/labextensions/kilojoule/static" = [
+    "jupyterlab/static/remoteEntry.js",
+    "jupyterlab/static/lab.css",
+    "jupyterlab/static/stops.js",
+    "jupyterlab/static/views.js",
+    "vscode/media/skeleton.js",
+    "vscode/media/groups.js",
+    "vscode/media/page.js",
+    "vscode/media/page.css",
+    "vscode/media/formulas.js",
+    "vscode/media/snippets.js",
+    "vscode/media/figures.js",
+    "vscode/media/properties.js",
+    "vscode/media/plots.js",
+    "vscode/media/footnotes.js",
+    "vscode/media/kj.svg",
+]
 
 [tool.setuptools_scm]
 write_to = "kilojoule/_version.py"

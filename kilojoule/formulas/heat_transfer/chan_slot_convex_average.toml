@@ -1,0 +1,50 @@
+schema = 1
+name = "Chan et al., slot jet on a convex surface, average"
+aliases = ["slot jet on a cylinder, average"]
+kind = "correlation"
+description = "Average Nusselt number over a convex cylindrical surface near the stagnation line of a slot jet from a short contoured nozzle"
+output = "Nubar_W"
+note = "Nubar_W = hbar*W/k and Re_W = V_e*W/nu are based on the slot's width: not twice the width, as in Martin's slot correlations. The average is from the stagnation line to the distance s along the surface."
+instructions = "The value at the stagnation line itself is chan_slot_convex_stagnation; the polynomial in s/W is this average over it, and at s = 0 it gives 1.07 and 1.02, not exactly 1."
+assumptions = ["single slot nozzle, contoured", "convex cylindrical surface", "air"]
+range = ["5600 <= Re_W <= 13200", "2 <= H/W <= 10", "s/W <= 13.6"]
+references = [{ key = "Chan2002" }, { key = "ZuckermanLior2006", where = "Appendix A" }]
+see_also = ["chan_slot_convex_stagnation", "gori_bossi_slot_cylinder", "martin_slot_nozzle"]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+jet = "single slot"
+
+[[cases]]
+when = "H/W <= 8"
+equation = "Nubar_W = 0.514*Re_W**0.50*(H/W)**0.124*(1.068 - 0.31/2*(s/W) + 0.079/3*(s/W)**2 - 0.01154/4*(s/W)**3 + 8.133e-4/5*(s/W)**4 - 2.141e-5/6*(s/W)**5)"
+
+[[cases]]
+when = "H/W > 8"
+equation = "Nubar_W = 1.175*Re_W**0.54*(H/W)**(-0.401)*(1.016 - 0.393/2*(s/W) + 0.1/3*(s/W)**2 - 0.01323/4*(s/W)**3 + 8.503e-4/5*(s/W)**4 - 2.089e-5/6*(s/W)**5)"
+
+[symbols]
+Nubar_W = { quantity = "average Nusselt number, based on the slot width", latex = '\overline{\mathrm{Nu}}_W', positive = true }
+Re_W = { quantity = "Reynolds number at the nozzle exit, based on the slot width", latex = '\mathrm{Re}_W', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+W = { quantity = "slot width", units = "m", positive = true }
+s = { quantity = "distance along the surface from the stagnation line", units = "m", positive = true }
+
+[[figures]]
+file = "figures/impinging_jets.svg"
+symbols = ["H", "W", "Re_W", "s"]
+caption = "Impinging jets: a round nozzle and a slot over a plate, and a slot over a cylinder"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "Zuckerman and Lior's review gives the equation and its range without one; the original paper may state one"
+
+[[examples]]
+given = { Re_W = 1e4, H = "20 mm", W = "5 mm", s = "20 mm" }
+expect = { Nubar_W = 44.1128 }
+
+[[examples]]
+given = { Re_W = 1e4, H = "50 mm", W = "5 mm", s = "20 mm" }
+expect = { Nubar_W = 39.9101 }

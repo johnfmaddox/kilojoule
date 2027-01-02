@@ -1,0 +1,33 @@
+schema = 1
+name = "Velocity profile of a power-law fluid in a pipe"
+aliases = ["non-Newtonian velocity profile", "blunt velocity profile"]
+kind = "law"
+description = "Velocity across a round pipe in fully developed laminar flow of a power-law fluid"
+equation = "u = V*(3*n + 1)/(n + 1)*(1 - (r/R)**((n + 1)/n))"
+output = "u"
+note = "At n = 1 it is the parabola, with twice the mean velocity at the axis. As n falls the profile flattens toward a plug, and the velocity at the axis falls toward the mean."
+instructions = "`kj.rheology.PipeFlow(fluid, D, L).solve(Q=...).velocity(r)` gives it, and `.plot()` draws it beside the parabola."
+assumptions = ["fully developed laminar flow", "no slip at the wall"]
+see_also = ["power_law_pipe_pressure_drop", "power_law_fluid"]
+
+[applies_to]
+flow = ["internal"]
+regime = ["laminar"]
+geometry = ["circular tube"]
+
+[symbols]
+u = { quantity = "velocity at the radius", units = "m/s" }
+V = { quantity = "mean velocity", units = "m/s" }
+n = { quantity = "flow behavior index", positive = true }
+r = { quantity = "distance from the pipe's axis", units = "m" }
+R = { quantity = "radius of the pipe", units = "m", positive = true }
+
+[[examples]]
+given = { V = "1 m/s", n = 0.6, r = "1 cm", R = "2.5 cm" }
+expect = { u = 1.59799 }
+
+[[figures]]
+file = "figures/non_newtonian_profiles.svg"
+symbols = ["u", "r", "R", "n"]
+caption = "Velocity across a pipe in laminar flow at one flow rate: a Newtonian fluid's parabola, a shear-thinning fluid's flatter profile, and a Bingham plastic's plug"
+credit = "Drawn for kiloJoule, MIT license"

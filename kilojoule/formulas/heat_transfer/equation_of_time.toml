@@ -1,0 +1,40 @@
+schema = 1
+name = "Equation of time"
+aliases = ["solar time correction", "Spencer's equation", "apparent solar time"]
+kind = "correlation"
+description = "Difference between solar time and mean (clock) time through the year, from the tilt of the earth's axis and the eccentricity of its orbit"
+equation = "E_t = E_0*(0.000075 + 0.001868*cos(B) - 0.032077*sin(B) - 0.014615*cos(2*B) - 0.04089*sin(2*B))"
+output = "E_t"
+note = "The sun runs up to 16 minutes ahead of the clock in early November and 14 minutes behind in mid February. Spencer's series as Duffie and Beckman print it."
+instructions = "n is the day of the year. Add it to the local mean time to get solar time (solar_time)."
+references = [{ key = "DuffieBeckman2013" }]
+see_also = ["solar_time", "solar_hour_angle", "solar_declination"]
+
+examples = [
+  { given = { n = 45 }, expect = { E_t = -14.2676 } },
+  { given = { n = 307 }, expect = { E_t = 16.3751 } },
+]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["solar"]
+
+[constants]
+E_0 = "229.2 min"
+
+[intermediates]
+B = "2*pi*(n - 1)/365"
+
+[symbols]
+E_t = { quantity = "equation of time: solar time less mean time", units = "min", latex = 'E' }
+n = { quantity = "day of the year", positive = true }
+B = { quantity = "the day as an angle, 2 pi (n - 1)/365", positive = true }
+
+[[figures]]
+file = "figures/sun_through_the_year.svg"
+symbols = ["E_t", "n"]
+caption = "The sun's declination and the equation of time through the year"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a fit to the Earth's orbit"

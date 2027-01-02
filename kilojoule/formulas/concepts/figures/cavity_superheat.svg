@@ -1,0 +1,1364 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="331.2pt" height="223.2pt" viewBox="0 0 331.2 223.2" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_theory_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 223.2 
+L 331.2 223.2 
+L 331.2 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 37.471 190.189 
+L 319.72 190.189 
+L 319.72 8.4255 
+L 37.471 8.4255 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g>
+    <g>
+     <g>
+      <path d="M 37.471 190.189 
+L 37.471 8.4255 
+" clip-path="url(#kj-cavity_superheat-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <defs>
+       <path id="kj-cavity_superheat-2" d="M 0 0 
+L 0 3 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-cavity_superheat-2" x="37.471" y="190.189" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 0.3 -->
+      <g style="fill: #1a1a1a" transform="translate(32.039633 203.54) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-cavity_superheat-3" d="M 2944 2048 
+C 2944 2560 2912 3072 2688 3546 
+C 2394 4160 1869 4262 1600 4262 
+C 1216 4262 749 4096 486 3501 
+C 282 3059 250 2560 250 2048 
+C 250 1568 275 992 538 506 
+C 813 -13 1280 -141 1594 -141 
+C 1939 -141 2426 -6 2707 602 
+C 2912 1043 2944 1542 2944 2048 
+z
+M 2413 2125 
+C 2413 1645 2413 1210 2342 800 
+C 2246 192 1882 0 1594 0 
+C 1344 0 966 160 851 774 
+C 781 1158 781 1747 781 2125 
+C 781 2534 781 2957 832 3302 
+C 954 4064 1434 4122 1594 4122 
+C 1805 4122 2227 4006 2349 3373 
+C 2413 3014 2413 2528 2413 2125 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-cavity_superheat-4" d="M 1229 339 
+C 1229 525 1075 678 890 678 
+C 704 678 550 525 550 339 
+C 550 154 704 0 890 0 
+C 1075 0 1229 154 1229 339 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-cavity_superheat-5" d="M 2925 1094 
+C 2925 1619 2522 2118 1856 2253 
+C 2381 2426 2752 2874 2752 3379 
+C 2752 3904 2189 4262 1574 4262 
+C 928 4262 442 3878 442 3392 
+C 442 3181 582 3059 768 3059 
+C 966 3059 1094 3200 1094 3386 
+C 1094 3706 794 3706 698 3706 
+C 896 4019 1318 4102 1549 4102 
+C 1811 4102 2163 3962 2163 3386 
+C 2163 3309 2150 2938 1984 2656 
+C 1792 2349 1574 2330 1414 2323 
+C 1363 2317 1210 2304 1165 2304 
+C 1114 2298 1069 2291 1069 2227 
+C 1069 2157 1114 2157 1222 2157 
+L 1504 2157 
+C 2029 2157 2266 1722 2266 1094 
+C 2266 224 1824 38 1542 38 
+C 1267 38 787 147 563 525 
+C 787 493 986 634 986 877 
+C 986 1107 813 1235 627 1235 
+C 474 1235 269 1146 269 864 
+C 269 282 864 -141 1562 -141 
+C 2342 -141 2925 442 2925 1094 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-cavity_superheat-3"/>
+       <use xlink:href="#kj-cavity_superheat-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-cavity_superheat-5" transform="translate(77.796875 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 95.968462 190.189 
+L 95.968462 8.4255 
+" clip-path="url(#kj-cavity_superheat-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-cavity_superheat-2" x="95.968462" y="190.189" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 1 -->
+      <g style="fill: #1a1a1a" transform="translate(93.843462 203.54) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-cavity_superheat-6" d="M 2682 0 
+L 2682 198 
+L 2477 198 
+C 1901 198 1882 269 1882 506 
+L 1882 4096 
+C 1882 4250 1882 4262 1734 4262 
+C 1338 3853 774 3853 570 3853 
+L 570 3654 
+C 698 3654 1075 3654 1408 3821 
+L 1408 506 
+C 1408 275 1389 198 813 198 
+L 608 198 
+L 608 0 
+C 832 19 1389 19 1645 19 
+C 1901 19 2458 19 2682 0 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-cavity_superheat-6"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 149.346769 190.189 
+L 149.346769 8.4255 
+" clip-path="url(#kj-cavity_superheat-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-cavity_superheat-2" x="149.346769" y="190.189" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 3 -->
+      <g style="fill: #1a1a1a" transform="translate(147.221769 203.54) scale(0.085 -0.085)">
+       <use xlink:href="#kj-cavity_superheat-5"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 207.844231 190.189 
+L 207.844231 8.4255 
+" clip-path="url(#kj-cavity_superheat-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-cavity_superheat-2" x="207.844231" y="190.189" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 10 -->
+      <g style="fill: #1a1a1a" transform="translate(203.594231 203.54) scale(0.085 -0.085)">
+       <use xlink:href="#kj-cavity_superheat-6"/>
+       <use xlink:href="#kj-cavity_superheat-3" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 261.222538 190.189 
+L 261.222538 8.4255 
+" clip-path="url(#kj-cavity_superheat-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-cavity_superheat-2" x="261.222538" y="190.189" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 30 -->
+      <g style="fill: #1a1a1a" transform="translate(256.972538 203.54) scale(0.085 -0.085)">
+       <use xlink:href="#kj-cavity_superheat-5"/>
+       <use xlink:href="#kj-cavity_superheat-3" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 319.72 190.189 
+L 319.72 8.4255 
+" clip-path="url(#kj-cavity_superheat-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-cavity_superheat-2" x="319.72" y="190.189" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 100 -->
+      <g style="fill: #1a1a1a" transform="translate(313.345 203.54) scale(0.085 -0.085)">
+       <use xlink:href="#kj-cavity_superheat-6"/>
+       <use xlink:href="#kj-cavity_superheat-3" transform="translate(50 0)"/>
+       <use xlink:href="#kj-cavity_superheat-3" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <!-- Radius of the Cavity's Mouth, $r_c$ ($\mu$m) -->
+     <g style="fill: #1a1a1a" transform="translate(106.133 216.04) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-cavity_superheat-7" d="M 4685 563 
+C 4685 602 4685 672 4602 672 
+C 4531 672 4531 614 4525 570 
+C 4486 115 4262 0 4102 0 
+C 3789 0 3738 326 3648 922 
+L 3565 1434 
+C 3450 1843 3136 2054 2784 2176 
+C 3405 2330 3904 2720 3904 3219 
+C 3904 3834 3174 4371 2234 4371 
+L 224 4371 
+L 224 4173 
+L 378 4173 
+C 870 4173 883 4102 883 3872 
+L 883 499 
+C 883 269 870 198 378 198 
+L 224 198 
+L 224 0 
+C 454 19 909 19 1158 19 
+C 1408 19 1862 19 2093 0 
+L 2093 198 
+L 1939 198 
+C 1446 198 1434 269 1434 499 
+L 1434 2118 
+L 2170 2118 
+C 2272 2118 2541 2118 2765 1901 
+C 3008 1670 3008 1472 3008 1043 
+C 3008 627 3008 371 3270 128 
+C 3533 -102 3885 -141 4077 -141 
+C 4576 -141 4685 384 4685 563 
+z
+M 3245 3219 
+C 3245 2778 3091 2259 2144 2259 
+L 1434 2259 
+L 1434 3917 
+C 1434 4064 1434 4141 1574 4160 
+C 1638 4173 1824 4173 1952 4173 
+C 2528 4173 3245 4147 3245 3219 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-8" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-9" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-10" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-11" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-12" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-13" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-14" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-15" d="M 2285 4064 
+C 2285 4301 2048 4512 1709 4512 
+C 1261 4512 717 4173 717 3494 
+L 717 2758 
+L 211 2758 
+L 211 2560 
+L 717 2560 
+L 717 486 
+C 717 198 646 198 218 198 
+L 218 0 
+L 947 19 
+C 1203 19 1504 19 1760 0 
+L 1760 198 
+L 1626 198 
+C 1152 198 1139 269 1139 499 
+L 1139 2560 
+L 1869 2560 
+L 1869 2758 
+L 1120 2758 
+L 1120 3501 
+C 1120 4064 1427 4371 1709 4371 
+C 1728 4371 1824 4371 1920 4326 
+C 1843 4301 1728 4218 1728 4058 
+C 1728 3910 1830 3782 2003 3782 
+C 2189 3782 2285 3910 2285 4064 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-16" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-17" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-18" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-19" d="M 4256 1491 
+C 4256 1555 4256 1600 4173 1600 
+C 4102 1600 4102 1562 4096 1498 
+C 4045 582 3360 58 2662 58 
+C 2272 58 1018 275 1018 2182 
+C 1018 4096 2266 4314 2656 4314 
+C 3354 4314 3923 3731 4051 2797 
+C 4064 2707 4064 2688 4154 2688 
+C 4256 2688 4256 2707 4256 2842 
+L 4256 4358 
+C 4256 4467 4256 4512 4186 4512 
+C 4160 4512 4134 4512 4083 4435 
+L 3763 3962 
+C 3526 4192 3200 4512 2586 4512 
+C 1389 4512 358 3494 358 2189 
+C 358 864 1395 -141 2586 -141 
+C 3629 -141 4256 749 4256 1491 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-20" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2451 2554 2522 2406 2522 2285 
+C 2522 2227 2509 2202 2483 2131 
+L 1830 499 
+L 1114 2285 
+C 1075 2368 1075 2394 1075 2394 
+C 1075 2560 1325 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 525 2560 550 2522 634 2323 
+L 1555 51 
+C 1594 -38 1606 -70 1690 -70 
+C 1773 -70 1798 -13 1824 51 
+L 2662 2131 
+C 2720 2278 2829 2554 3251 2560 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-21" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2413 2554 2515 2445 2515 2285 
+C 2515 2221 2509 2208 2477 2131 
+L 1830 557 
+L 1120 2278 
+C 1094 2342 1082 2368 1082 2394 
+C 1082 2560 1318 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 429 2560 550 2560 640 2336 
+L 1600 0 
+L 1440 -378 
+C 1299 -730 1120 -1171 710 -1171 
+C 678 -1171 531 -1171 410 -1056 
+C 608 -1030 659 -890 659 -787 
+C 659 -621 538 -518 390 -518 
+C 262 -518 122 -602 122 -794 
+C 122 -1082 390 -1312 710 -1312 
+C 1114 -1312 1376 -947 1530 -582 
+L 2656 2150 
+C 2822 2554 3149 2560 3251 2560 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-22" d="M 1114 4288 
+C 1126 4416 1018 4512 890 4512 
+C 762 4512 653 4416 666 4288 
+L 806 2707 
+L 973 2707 
+L 1114 4288 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-23" d="M 5626 0 
+L 5626 198 
+L 5472 198 
+C 4979 198 4966 269 4966 499 
+L 4966 3872 
+C 4966 4102 4979 4173 5472 4173 
+L 5626 4173 
+L 5626 4371 
+L 4544 4371 
+C 4378 4371 4378 4365 4333 4250 
+L 2931 646 
+L 1542 4230 
+C 1485 4371 1466 4371 1318 4371 
+L 237 4371 
+L 237 4173 
+L 390 4173 
+C 883 4173 896 4102 896 3872 
+L 896 672 
+C 896 499 896 198 237 198 
+L 237 0 
+L 986 19 
+L 1734 0 
+L 1734 198 
+C 1075 198 1075 499 1075 672 
+L 1075 4122 
+L 1082 4122 
+L 2624 141 
+C 2656 58 2688 0 2752 0 
+C 2822 0 2842 51 2867 122 
+L 4442 4173 
+L 4448 4173 
+L 4448 499 
+C 4448 269 4435 198 3942 198 
+L 3789 198 
+L 3789 0 
+C 4026 19 4461 19 4710 19 
+C 4960 19 5389 19 5626 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-24" d="M 1299 6 
+C 1299 416 1146 678 890 678 
+C 666 678 550 506 550 339 
+C 550 173 659 0 890 0 
+C 986 0 1075 38 1146 102 
+C 1158 -403 979 -794 698 -1094 
+C 659 -1133 653 -1139 653 -1165 
+C 653 -1210 685 -1235 717 -1235 
+C 794 -1235 1299 -730 1299 6 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-25" d="M 494 109 
+Q 494 147 500 166 
+L 978 2075 
+Q 1025 2253 1025 2388 
+Q 1025 2663 838 2663 
+Q 638 2663 541 2423 
+Q 444 2184 353 1819 
+Q 353 1800 334 1789 
+Q 316 1778 300 1778 
+L 225 1778 
+Q 203 1778 187 1801 
+Q 172 1825 172 1844 
+Q 241 2122 305 2315 
+Q 369 2509 505 2668 
+Q 641 2828 844 2828 
+Q 1066 2828 1233 2700 
+Q 1400 2572 1441 2363 
+Q 1603 2575 1811 2701 
+Q 2019 2828 2266 2828 
+Q 2469 2828 2623 2709 
+Q 2778 2591 2778 2388 
+Q 2778 2225 2676 2104 
+Q 2575 1984 2406 1984 
+Q 2303 1984 2233 2048 
+Q 2163 2113 2163 2216 
+Q 2163 2356 2266 2467 
+Q 2369 2578 2503 2578 
+Q 2400 2663 2253 2663 
+Q 1978 2663 1775 2467 
+Q 1572 2272 1409 1972 
+L 953 141 
+Q 931 53 854 -9 
+Q 778 -72 684 -72 
+Q 606 -72 550 -22 
+Q 494 28 494 109 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-26" d="M 750 763 
+Q 750 484 892 290 
+Q 1034 97 1300 97 
+Q 1681 97 2032 272 
+Q 2384 447 2606 756 
+Q 2625 775 2656 775 
+Q 2688 775 2720 739 
+Q 2753 703 2753 672 
+Q 2753 647 2741 634 
+Q 2506 306 2109 117 
+Q 1713 -72 1288 -72 
+Q 981 -72 747 73 
+Q 513 219 384 462 
+Q 256 706 256 1013 
+Q 256 1444 497 1869 
+Q 738 2294 1138 2561 
+Q 1538 2828 1978 2828 
+Q 2266 2828 2495 2689 
+Q 2725 2550 2725 2278 
+Q 2725 2103 2623 1979 
+Q 2522 1856 2350 1856 
+Q 2247 1856 2176 1920 
+Q 2106 1984 2106 2088 
+Q 2106 2238 2215 2344 
+Q 2325 2450 2472 2450 
+L 2484 2450 
+Q 2409 2559 2267 2611 
+Q 2125 2663 1972 2663 
+Q 1597 2663 1315 2342 
+Q 1034 2022 892 1576 
+Q 750 1131 750 763 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-27" d="M 2118 -1536 
+C 2118 -1517 2118 -1504 2010 -1395 
+C 1210 -589 1005 621 1005 1600 
+C 1005 2714 1248 3827 2035 4627 
+C 2118 4704 2118 4717 2118 4736 
+C 2118 4781 2093 4800 2054 4800 
+C 1990 4800 1414 4365 1037 3552 
+C 710 2848 634 2138 634 1600 
+C 634 1101 704 326 1056 -397 
+C 1440 -1184 1990 -1600 2054 -1600 
+C 2093 -1600 2118 -1581 2118 -1536 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-28" d="M 178 -1203 
+Q 178 -1166 184 -1153 
+L 1125 2625 
+Q 1153 2716 1226 2772 
+Q 1300 2828 1394 2828 
+Q 1475 2828 1531 2779 
+Q 1588 2731 1588 2650 
+Q 1588 2631 1586 2620 
+Q 1584 2609 1581 2597 
+L 1203 1100 
+Q 1141 834 1141 641 
+Q 1141 403 1253 250 
+Q 1366 97 1594 97 
+Q 2059 97 2413 678 
+Q 2416 684 2417 687 
+Q 2419 691 2419 697 
+L 2881 2553 
+Q 2903 2638 2981 2698 
+Q 3059 2759 3150 2759 
+Q 3225 2759 3283 2709 
+Q 3341 2659 3341 2578 
+Q 3341 2541 3334 2528 
+L 2875 684 
+Q 2828 503 2828 372 
+Q 2828 97 3016 97 
+Q 3216 97 3317 344 
+Q 3419 591 3494 941 
+Q 3506 978 3547 978 
+L 3622 978 
+Q 3647 978 3664 958 
+Q 3681 938 3681 916 
+Q 3569 469 3436 198 
+Q 3303 -72 3003 -72 
+Q 2791 -72 2627 50 
+Q 2463 172 2413 378 
+Q 2253 178 2039 53 
+Q 1825 -72 1588 -72 
+Q 1188 -72 959 116 
+L 634 -1178 
+Q 616 -1269 541 -1325 
+Q 466 -1381 372 -1381 
+Q 294 -1381 236 -1332 
+Q 178 -1284 178 -1203 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-29" d="M 5203 0 
+L 5203 198 
+C 4870 198 4710 198 4704 390 
+L 4704 1613 
+C 4704 2163 4704 2362 4506 2592 
+C 4416 2701 4205 2829 3834 2829 
+C 3296 2829 3014 2445 2906 2202 
+C 2816 2758 2342 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+L 3424 198 
+C 2995 198 2925 198 2925 486 
+L 2925 1664 
+C 2925 2330 3379 2688 3789 2688 
+C 4192 2688 4262 2342 4262 1978 
+L 4262 486 
+C 4262 198 4192 198 3763 198 
+L 3763 0 
+L 4486 19 
+L 5203 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-30" d="M 1850 1600 
+C 1850 2099 1779 2874 1427 3597 
+C 1043 4384 493 4800 429 4800 
+C 390 4800 365 4774 365 4736 
+C 365 4717 365 4704 486 4589 
+C 1114 3955 1478 2938 1478 1600 
+C 1478 506 1242 -621 448 -1427 
+C 365 -1504 365 -1517 365 -1536 
+C 365 -1574 390 -1600 429 -1600 
+C 493 -1600 1069 -1165 1446 -352 
+C 1773 352 1850 1062 1850 1600 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-cavity_superheat-7"/>
+      <use xlink:href="#kj-cavity_superheat-8" transform="translate(73.59993 0)"/>
+      <use xlink:href="#kj-cavity_superheat-9" transform="translate(123.599884 0)"/>
+      <use xlink:href="#kj-cavity_superheat-10" transform="translate(179.199829 0)"/>
+      <use xlink:href="#kj-cavity_superheat-11" transform="translate(206.999802 0)"/>
+      <use xlink:href="#kj-cavity_superheat-12" transform="translate(262.599747 0)"/>
+      <use xlink:href="#kj-cavity_superheat-13" transform="translate(301.99971 0)"/>
+      <use xlink:href="#kj-cavity_superheat-14" transform="translate(335.299683 0)"/>
+      <use xlink:href="#kj-cavity_superheat-15" transform="translate(385.299637 0)"/>
+      <use xlink:href="#kj-cavity_superheat-13" transform="translate(415.899612 0)"/>
+      <use xlink:href="#kj-cavity_superheat-16" transform="translate(449.199585 0)"/>
+      <use xlink:href="#kj-cavity_superheat-17" transform="translate(488.099548 0)"/>
+      <use xlink:href="#kj-cavity_superheat-18" transform="translate(543.699493 0)"/>
+      <use xlink:href="#kj-cavity_superheat-13" transform="translate(588.099457 0)"/>
+      <use xlink:href="#kj-cavity_superheat-19" transform="translate(621.399429 0)"/>
+      <use xlink:href="#kj-cavity_superheat-8" transform="translate(693.599365 0)"/>
+      <use xlink:href="#kj-cavity_superheat-20" transform="translate(743.599319 0)"/>
+      <use xlink:href="#kj-cavity_superheat-10" transform="translate(796.399277 0)"/>
+      <use xlink:href="#kj-cavity_superheat-16" transform="translate(824.199249 0)"/>
+      <use xlink:href="#kj-cavity_superheat-21" transform="translate(863.099213 0)"/>
+      <use xlink:href="#kj-cavity_superheat-22" transform="translate(915.89917 0)"/>
+      <use xlink:href="#kj-cavity_superheat-12" transform="translate(943.699142 0)"/>
+      <use xlink:href="#kj-cavity_superheat-13" transform="translate(983.099106 0)"/>
+      <use xlink:href="#kj-cavity_superheat-23" transform="translate(1016.399078 0)"/>
+      <use xlink:href="#kj-cavity_superheat-14" transform="translate(1108.098984 0)"/>
+      <use xlink:href="#kj-cavity_superheat-11" transform="translate(1158.098938 0)"/>
+      <use xlink:href="#kj-cavity_superheat-16" transform="translate(1213.698883 0)"/>
+      <use xlink:href="#kj-cavity_superheat-17" transform="translate(1252.598846 0)"/>
+      <use xlink:href="#kj-cavity_superheat-24" transform="translate(1308.198792 0)"/>
+      <use xlink:href="#kj-cavity_superheat-13" transform="translate(1335.998764 0)"/>
+      <use xlink:href="#kj-cavity_superheat-25" transform="translate(1369.298737 0)"/>
+      <use xlink:href="#kj-cavity_superheat-26" transform="translate(1414.415924 -14.999962) scale(0.7)"/>
+      <use xlink:href="#kj-cavity_superheat-13" transform="translate(1450.385363 0)"/>
+      <use xlink:href="#kj-cavity_superheat-27" transform="translate(1483.685336 0)"/>
+      <use xlink:href="#kj-cavity_superheat-28" transform="translate(1522.585299 0)"/>
+      <use xlink:href="#kj-cavity_superheat-29" transform="translate(1582.790377 0)"/>
+      <use xlink:href="#kj-cavity_superheat-30" transform="translate(1666.090304 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <g>
+     <g>
+      <path d="M 37.471 190.189 
+L 319.72 190.189 
+" clip-path="url(#kj-cavity_superheat-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <defs>
+       <path id="kj-cavity_superheat-31" d="M 0 0 
+L -3 0 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-cavity_superheat-31" x="37.471" y="190.189" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 0.1 -->
+      <g style="fill: #1a1a1a" transform="translate(20.108266 193.6145) scale(0.085 -0.085)">
+       <use xlink:href="#kj-cavity_superheat-3"/>
+       <use xlink:href="#kj-cavity_superheat-4" transform="translate(50 0)"/>
+       <use xlink:href="#kj-cavity_superheat-6" transform="translate(77.796875 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 37.471 129.601167 
+L 319.72 129.601167 
+" clip-path="url(#kj-cavity_superheat-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-cavity_superheat-31" x="37.471" y="129.601167" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 1 -->
+      <g style="fill: #1a1a1a" transform="translate(26.721 133.026667) scale(0.085 -0.085)">
+       <use xlink:href="#kj-cavity_superheat-6"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 37.471 69.013333 
+L 319.72 69.013333 
+" clip-path="url(#kj-cavity_superheat-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-cavity_superheat-31" x="37.471" y="69.013333" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 10 -->
+      <g style="fill: #1a1a1a" transform="translate(22.471 72.438833) scale(0.085 -0.085)">
+       <use xlink:href="#kj-cavity_superheat-6"/>
+       <use xlink:href="#kj-cavity_superheat-3" transform="translate(50 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <path d="M 37.471 8.4255 
+L 319.72 8.4255 
+" clip-path="url(#kj-cavity_superheat-1)" style="fill: none; stroke: #e6e6e6; stroke-width: 0.5; stroke-linecap: round"/>
+     </g>
+     <g>
+      <g>
+       <use xlink:href="#kj-cavity_superheat-31" x="37.471" y="8.4255" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- 100 -->
+      <g style="fill: #1a1a1a" transform="translate(18.221 11.851) scale(0.085 -0.085)">
+       <use xlink:href="#kj-cavity_superheat-6"/>
+       <use xlink:href="#kj-cavity_superheat-3" transform="translate(50 0)"/>
+       <use xlink:href="#kj-cavity_superheat-3" transform="translate(100 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <!-- Superheat Needed, $\Delta T$ (K) -->
+     <g style="fill: #1a1a1a" transform="translate(12.096 149.62725) rotate(-90) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-cavity_superheat-32" d="M 3194 1190 
+C 3194 1830 2771 2355 2234 2483 
+L 1414 2682 
+C 1018 2778 768 3123 768 3494 
+C 768 3942 1114 4333 1613 4333 
+C 2682 4333 2822 3283 2861 2995 
+C 2867 2957 2867 2918 2938 2918 
+C 3021 2918 3021 2950 3021 3072 
+L 3021 4358 
+C 3021 4467 3021 4512 2950 4512 
+C 2906 4512 2899 4506 2854 4429 
+L 2630 4064 
+C 2438 4250 2176 4512 1606 4512 
+C 896 4512 358 3949 358 3270 
+C 358 2739 698 2272 1197 2099 
+C 1267 2074 1594 1997 2042 1888 
+C 2214 1843 2406 1798 2586 1562 
+C 2720 1395 2784 1184 2784 973 
+C 2784 518 2464 58 1926 58 
+C 1741 58 1254 90 915 403 
+C 544 749 525 1158 518 1389 
+C 512 1453 461 1453 442 1453 
+C 358 1453 358 1408 358 1293 
+L 358 13 
+C 358 -96 358 -141 429 -141 
+C 474 -141 480 -128 525 -58 
+C 525 -58 544 -32 755 307 
+C 954 90 1363 -141 1933 -141 
+C 2682 -141 3194 486 3194 1190 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-33" d="M 3334 1382 
+C 3334 2195 2714 2829 1997 2829 
+C 1498 2829 1229 2547 1101 2406 
+L 1101 2829 
+L 179 2758 
+L 179 2560 
+C 634 2560 678 2522 678 2240 
+L 678 -755 
+C 678 -1043 608 -1043 179 -1043 
+L 179 -1242 
+L 896 -1222 
+L 1619 -1242 
+L 1619 -1043 
+C 1190 -1043 1120 -1043 1120 -755 
+L 1120 320 
+L 1120 378 
+C 1152 275 1421 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1382 
+C 2803 608 2355 70 1882 70 
+C 1626 70 1382 198 1210 461 
+C 1120 595 1120 602 1120 730 
+L 1120 2157 
+C 1306 2483 1619 2669 1946 2669 
+C 2413 2669 2803 2106 2803 1382 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-34" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-35" d="M 4582 4173 
+L 4582 4371 
+L 3834 4352 
+L 3085 4371 
+L 3085 4173 
+C 3744 4173 3744 3872 3744 3699 
+L 3744 966 
+L 1485 4288 
+C 1427 4365 1421 4371 1299 4371 
+L 211 4371 
+L 211 4173 
+L 397 4173 
+C 493 4173 621 4166 717 4160 
+C 864 4141 870 4134 870 4013 
+L 870 672 
+C 870 499 870 198 211 198 
+L 211 0 
+L 960 19 
+L 1709 0 
+L 1709 198 
+C 1050 198 1050 499 1050 672 
+L 1050 4000 
+C 1082 3968 1088 3962 1114 3923 
+L 3725 83 
+C 3782 6 3789 0 3834 0 
+C 3923 0 3923 45 3923 166 
+L 3923 3699 
+C 3923 3872 3923 4173 4582 4173 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-36" d="M 347 0 
+Q 294 0 294 50 
+Q 297 56 298 59 
+Q 300 63 300 72 
+L 2503 4513 
+Q 2531 4581 2619 4581 
+L 2706 4581 
+Q 2794 4581 2822 4513 
+L 5025 72 
+Q 5028 66 5029 61 
+Q 5031 56 5031 50 
+Q 5031 0 4978 0 
+L 347 0 
+z
+M 769 513 
+L 4141 513 
+L 2456 3909 
+L 769 513 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-37" d="M 294 84 
+Q 297 100 308 140 
+Q 319 181 336 203 
+Q 353 225 384 225 
+Q 934 225 1113 256 
+Q 1284 300 1319 441 
+L 2194 3956 
+Q 2222 4034 2222 4097 
+Q 2222 4147 1997 4147 
+L 1625 4147 
+Q 1197 4147 964 4015 
+Q 731 3884 622 3668 
+Q 513 3453 341 2963 
+Q 319 2906 275 2906 
+L 219 2906 
+Q 153 2906 153 2988 
+L 609 4313 
+Q 622 4372 672 4372 
+L 4453 4372 
+Q 4519 4372 4519 4288 
+L 4306 2963 
+Q 4306 2944 4284 2925 
+Q 4263 2906 4244 2906 
+L 4184 2906 
+Q 4122 2906 4122 2988 
+Q 4191 3441 4191 3628 
+Q 4191 3853 4097 3968 
+Q 4003 4084 3853 4115 
+Q 3703 4147 3463 4147 
+L 3084 4147 
+Q 2913 4147 2853 4115 
+Q 2794 4084 2753 3928 
+L 1875 416 
+Q 1872 403 1870 390 
+Q 1869 378 1863 359 
+Q 1863 278 1959 256 
+Q 2125 225 2669 225 
+Q 2731 225 2731 141 
+Q 2709 50 2696 25 
+Q 2684 0 2625 0 
+L 359 0 
+Q 294 0 294 84 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-cavity_superheat-38" d="M 4710 0 
+L 4710 198 
+C 4365 198 4230 224 4038 506 
+L 2560 2682 
+L 3712 3789 
+C 3763 3840 4102 4166 4621 4173 
+L 4621 4371 
+C 4454 4352 4250 4352 4077 4352 
+C 3846 4352 3482 4352 3264 4371 
+L 3264 4173 
+C 3520 4166 3558 4019 3558 3962 
+C 3558 3859 3494 3795 3443 3750 
+L 1440 1837 
+L 1440 3872 
+C 1440 4102 1453 4173 1946 4173 
+L 2099 4173 
+L 2099 4371 
+C 1875 4352 1402 4352 1158 4352 
+C 915 4352 435 4352 211 4371 
+L 211 4173 
+L 365 4173 
+C 858 4173 870 4102 870 3872 
+L 870 499 
+C 870 269 858 198 365 198 
+L 211 198 
+L 211 0 
+C 435 19 909 19 1152 19 
+C 1395 19 1875 19 2099 0 
+L 2099 198 
+L 1946 198 
+C 1453 198 1440 269 1440 499 
+L 1440 1619 
+L 2182 2323 
+L 3341 608 
+C 3379 550 3437 467 3437 390 
+C 3437 198 3187 198 3059 198 
+L 3059 0 
+C 3283 19 3731 19 3974 19 
+L 4710 0 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-cavity_superheat-32"/>
+      <use xlink:href="#kj-cavity_superheat-11" transform="translate(55.599945 0)"/>
+      <use xlink:href="#kj-cavity_superheat-33" transform="translate(111.19989 0)"/>
+      <use xlink:href="#kj-cavity_superheat-18" transform="translate(166.799835 0)"/>
+      <use xlink:href="#kj-cavity_superheat-34" transform="translate(211.199799 0)"/>
+      <use xlink:href="#kj-cavity_superheat-17" transform="translate(250.399765 0)"/>
+      <use xlink:href="#kj-cavity_superheat-18" transform="translate(305.99971 0)"/>
+      <use xlink:href="#kj-cavity_superheat-8" transform="translate(350.399673 0)"/>
+      <use xlink:href="#kj-cavity_superheat-16" transform="translate(400.399628 0)"/>
+      <use xlink:href="#kj-cavity_superheat-13" transform="translate(439.299591 0)"/>
+      <use xlink:href="#kj-cavity_superheat-35" transform="translate(472.599564 0)"/>
+      <use xlink:href="#kj-cavity_superheat-18" transform="translate(547.599487 0)"/>
+      <use xlink:href="#kj-cavity_superheat-18" transform="translate(591.999451 0)"/>
+      <use xlink:href="#kj-cavity_superheat-9" transform="translate(636.399414 0)"/>
+      <use xlink:href="#kj-cavity_superheat-18" transform="translate(691.999359 0)"/>
+      <use xlink:href="#kj-cavity_superheat-9" transform="translate(736.399323 0)"/>
+      <use xlink:href="#kj-cavity_superheat-24" transform="translate(791.999268 0)"/>
+      <use xlink:href="#kj-cavity_superheat-13" transform="translate(819.79924 0)"/>
+      <use xlink:href="#kj-cavity_superheat-36" transform="translate(853.099213 0)"/>
+      <use xlink:href="#kj-cavity_superheat-37" transform="translate(936.399994 0)"/>
+      <use xlink:href="#kj-cavity_superheat-13" transform="translate(994.798431 0)"/>
+      <use xlink:href="#kj-cavity_superheat-27" transform="translate(1028.098404 0)"/>
+      <use xlink:href="#kj-cavity_superheat-38" transform="translate(1066.998367 0)"/>
+      <use xlink:href="#kj-cavity_superheat-30" transform="translate(1144.798294 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <path d="M 37.471 28.666183 
+L 42.254881 30.078503 
+L 47.038763 31.525589 
+L 51.822644 33.008114 
+L 56.606525 34.526697 
+L 61.390407 36.08189 
+L 66.174288 37.674174 
+L 70.958169 39.303946 
+L 75.742051 40.971507 
+L 80.525932 42.67706 
+L 85.309814 44.420697 
+L 90.093695 46.202394 
+L 94.877576 48.022009 
+L 99.661458 49.879276 
+L 104.445339 51.773805 
+L 109.22922 53.705081 
+L 114.013102 55.672471 
+L 118.796983 57.675223 
+L 123.580864 59.712479 
+L 128.364746 61.783278 
+L 133.148627 63.88657 
+L 137.932508 66.021223 
+L 142.71639 68.186042 
+L 147.500271 70.379772 
+L 152.284153 72.601121 
+L 157.068034 74.848766 
+L 161.851915 77.121367 
+L 166.635797 79.41758 
+L 171.419678 81.736069 
+L 176.203559 84.075512 
+L 180.987441 86.434615 
+L 185.771322 88.812115 
+L 190.555203 91.20679 
+L 195.339085 93.617462 
+L 200.122966 96.043003 
+L 204.906847 98.482335 
+L 209.690729 100.934436 
+L 214.47461 103.398339 
+L 219.258492 105.873131 
+L 224.042373 108.357957 
+L 228.826254 110.852014 
+L 233.610136 113.354553 
+L 238.394017 115.864878 
+L 243.177898 118.38234 
+L 247.96178 120.906339 
+L 252.745661 123.436319 
+L 257.529542 125.971767 
+L 262.313424 128.51221 
+L 267.097305 131.057214 
+L 271.881186 133.606378 
+L 276.665068 136.159334 
+L 281.448949 138.715746 
+L 286.232831 141.275307 
+L 291.016712 143.837733 
+L 295.800593 146.402766 
+L 300.584475 148.970171 
+L 305.368356 151.539734 
+L 310.152237 154.111257 
+L 314.936119 156.684562 
+L 319.72 159.259486 
+" clip-path="url(#kj-cavity_superheat-1)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 37.471 68.126103 
+L 42.254881 70.387439 
+L 47.038763 72.673299 
+L 51.822644 74.982278 
+L 56.606525 77.312993 
+L 61.390407 79.664092 
+L 66.174288 82.034256 
+L 70.958169 84.422212 
+L 75.742051 86.826735 
+L 80.525932 89.246652 
+L 85.309814 91.680843 
+L 90.093695 94.128248 
+L 94.877576 96.587863 
+L 99.661458 99.058743 
+L 104.445339 101.540001 
+L 109.22922 104.030806 
+L 114.013102 106.530382 
+L 118.796983 109.038008 
+L 123.580864 111.553013 
+L 128.364746 114.074775 
+L 133.148627 116.602721 
+L 137.932508 119.13632 
+L 142.71639 121.675081 
+L 147.500271 124.218556 
+L 152.284153 126.766331 
+L 157.068034 129.318025 
+L 161.851915 131.873291 
+L 166.635797 134.431811 
+L 171.419678 136.993292 
+L 176.203559 139.557467 
+L 180.987441 142.124094 
+L 185.771322 144.69295 
+L 190.555203 147.263832 
+L 195.339085 149.836555 
+L 200.122966 152.410951 
+L 204.906847 154.986867 
+L 209.690729 157.564162 
+L 214.47461 160.142711 
+L 219.258492 162.722397 
+L 224.042373 165.303115 
+L 228.826254 167.884771 
+L 233.610136 170.467276 
+L 238.394017 173.050553 
+L 243.177898 175.634529 
+L 247.96178 178.21914 
+L 252.745661 180.804327 
+L 257.529542 183.390036 
+L 262.313424 185.976218 
+L 267.097305 188.56283 
+L 271.881186 191.149832 
+L 276.665068 193.737186 
+L 281.448949 196.32486 
+L 286.232831 198.912825 
+L 291.016712 201.501052 
+L 295.800593 204.089519 
+L 300.584475 206.678201 
+L 305.368356 209.267079 
+L 310.152237 211.856136 
+L 314.936119 214.445353 
+L 319.72 217.034716 
+" clip-path="url(#kj-cavity_superheat-1)" style="fill: none; stroke: #f47230; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 37.471 190.189 
+L 37.471 8.4255 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 37.471 190.189 
+L 319.72 190.189 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <!-- 1 atm -->
+    <g style="fill: #257de0" transform="translate(216.702694 92.47392) scale(0.085 -0.085)">
+     <use xlink:href="#kj-cavity_superheat-6"/>
+     <use xlink:href="#kj-cavity_superheat-13" transform="translate(50 0)"/>
+     <use xlink:href="#kj-cavity_superheat-8" transform="translate(83.296875 0)"/>
+     <use xlink:href="#kj-cavity_superheat-16" transform="translate(133.296875 0)"/>
+     <use xlink:href="#kj-cavity_superheat-29" transform="translate(172.203125 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- 10 atm -->
+    <g style="fill: #f47230" transform="translate(165.694955 123.729599) scale(0.085 -0.085)">
+     <use xlink:href="#kj-cavity_superheat-6"/>
+     <use xlink:href="#kj-cavity_superheat-3" transform="translate(50 0)"/>
+     <use xlink:href="#kj-cavity_superheat-13" transform="translate(100 0)"/>
+     <use xlink:href="#kj-cavity_superheat-8" transform="translate(133.296875 0)"/>
+     <use xlink:href="#kj-cavity_superheat-16" transform="translate(183.296875 0)"/>
+     <use xlink:href="#kj-cavity_superheat-29" transform="translate(222.203125 0)"/>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-cavity_superheat-1">
+   <rect x="37.471" y="8.4255" width="282.249" height="181.7635"/>
+  </clipPath>
+ </defs>
+</svg>

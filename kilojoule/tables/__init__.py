@@ -1,12 +1,20 @@
 """
     tables
     ~~~~~~
-    Generic base for CSV-backed, interpolated property tables. See
-    :mod:`kilojoule.tables.Bergman` and :mod:`kilojoule.tables.Cengel` for
-    the working, textbook-specific implementations, and
-    :mod:`kilojoule.tables.air`/:mod:`kilojoule.tables.water` for
-    standalone hard-coded tables.
+    Property tables. :mod:`kilojoule.tables.combustion` has tables built
+    from public data that ship with kiloJoule: formation, fuels, ideal
+    gases, air and equilibrium constants. :mod:`kilojoule.tables.Cengel`
+    is deprecated in favor of the combustion tables, and
+    :mod:`kilojoule.tables.Bergman` in favor of :mod:`kilojoule.realfluid`
+    (with its liquids) and :mod:`kilojoule.solid`, and
+    :mod:`kilojoule.tables.air`/:mod:`kilojoule.tables.water` in favor
+    of :mod:`kilojoule.realfluid`, which their functions use. This
+    module's :class:`Properties` reads a table from a CSV file and
+    interpolates in it.
 """
+
+from __future__ import annotations
+
 from kilojoule.units import Quantity
 from kilojoule.common import (
     preferred_units_from_type,
@@ -21,6 +29,10 @@ import pint
 import pint_pandas
 import functools
 import os
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 _transport_property_data_path = os.path.join(
     os.path.realpath(os.path.join(__file__, os.pardir, "Data"))
@@ -43,7 +55,8 @@ class Properties:
     interpolated linearly against another column.
     """
 
-    def __init__(self, material=None, file=None, unit_system="kSI_K", verbose=False):
+    def __init__(self, material: str | None = None, file: str | Path | None = None, unit_system: str = "kSI_K",
+                 verbose: bool = False) -> None:
         """
         :param material: name of the data file to load, without extension, from the `Data` directory (Default value = None)
         :param file: explicit path to a data file, used instead of looking `material` up (Default value = None)
@@ -63,7 +76,7 @@ class Properties:
             prop_func = functools.partial(self._property_lookup, p)
             setattr(self, f"{p}", prop_func)
 
-    def find_file(self, material):
+    def find_file(self, material: str) -> str:
         """Locate the data file for a given material name in the `Data` directory
 
         :param material: name of the data file to load, without extension
@@ -71,7 +84,7 @@ class Properties:
         """
         return os.path.join(_transport_property_data_path, f"{material}.csv")
 
-    def read_table(self):
+    def read_table(self) -> None:
         """Read `self.file` into `self.df` and build the symbol/unit lookup dictionaries
 
         Populates `self.symbol_to_units`, `self.units_to_symbol`, and
@@ -110,6 +123,9 @@ class Properties:
         dep_units = self.symbol_to_units[dependent_property]
         # Build interpolation function using scipy.interpolate.interp1d
         interp_func = interp1d(ind_series, dep_series)
+        from ._table import _record_libraries
+
+        _record_libraries("pandas", "SciPy")
         # Run the interp_func and apply the appropriate units
         result = Quantity(
             interp_func(independent_value.to(ind_units).magnitude), dep_units

@@ -1,0 +1,19 @@
+name = "Fix the states"
+category = "Tables"
+order = 1
+description = "Two known properties for each state, and the rest looked up into the states table."
+preset = "thermo"
+code = '''
+%%kilojoule
+${1:water} = kj.realfluid.Properties('${2:Water}')   #[hide]
+
+"#### State ${3:1}: ${4:superheated vapor into the turbine}"
+pressure[${3:1}] = Quantity(${5:3000}, '${6:kPa}')
+temperature[${3:1}] = Quantity(${7:400}, '${8:degC}')
+kj.states.fix(${3:1}, ${1:water})
+
+"#### State ${9:2}: ${10:wet mixture out}"
+pressure[${9:2}] = Quantity(${11:10}, '${12:kPa}')
+quality[${9:2}] = ${13:0.9}
+kj.states.fix(${9:2}, ${1:water})$0
+'''

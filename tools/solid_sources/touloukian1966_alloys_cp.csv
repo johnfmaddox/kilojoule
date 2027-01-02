@@ -1,0 +1,43 @@
+# source: Y. S. Touloukian (ed.), "Recommended Values of the Thermophysical Properties of Eight Alloys, Major Constituents and Their Oxides", NASA CR-71699, Thermophysical Properties Research Center, Purdue University (February 1966), Chapter V, Tables V-14 to V-21, pp. 325-346. https://ntrs.nasa.gov/citations/19660014513 (NTRS: distribution public, "government public use permitted")
+# units: specific heat at constant pressure in cal g^-1 K^-1 (thermochemical calorie, 4.184 J), T in K. The report prints values as a mantissa times a power of ten given on the first row of each decade; they are written out here.
+# notation, normalized from the report's footnotes: x* calculated from the Kopp-Neumann law (asterisk); (x) extrapolated (dagger)
+# Table V-15 (6061-T6) at 500 K: the second digit is damaged in the scan and read as 2.36, the value that keeps the column's steps of 0.11 per 100 K from 400 to 900 K.
+# Table V-15 (6061-T6) at 40 K: the 8 of 1.85 x 10^-2 is damaged in the scan and looks like a 3; read as 1.85 at higher resolution.
+# Table V-17 (dilute beryllium alloy) at 300 K: the middle digit is damaged in the scan; read as 4.34 x 10^-1.
+# transcribed by hand from the scanned pages (NTRS copy) and checked against the scan's text layer
+T,Aluminum alloy 2219-T852,Aluminum alloy 6061-T6,Aluminum alloy 7075-T6,Beryllium (dilute) alloy,Stainless steel 304A,Stainless steel 347,Inconel X-750,Titanium alloy A-110AT
+1,1.19E-5*,1.23E-5*,1.33E-5*,,2.07E-5*,2.09E-5*,2.47E-5*,1.71E-5*
+2,2.42E-5*,2.49E-5*,2.71E-5*,,4.09E-5*,4.13E-5*,4.91E-5*,3.50E-5*
+3,3.97E-5*,4.08E-5*,4.42E-5*,,6.26E-5*,6.33E-5*,7.52E-5*,5.46E-5*
+4,5.92E-5*,6.07E-5*,6.54E-5*,,8.60E-5*,8.70E-5*,1.03E-4*,7.69E-5*
+5,9.07E-5*,9.31E-5*,9.87E-5*,3.35E-5*,1.12E-4*,1.13E-4*,1.34E-4*,1.04E-4
+6,1.23E-4*,1.26E-4*,1.34E-4*,4.10E-5*,1.43E-4*,1.45E-4*,1.76E-4*,1.38E-4*
+7,1.66E-4*,1.70E-4*,1.79E-4*,5.05E-5*,1.75E-4*,1.77E-4*,2.15E-4*,1.79E-4*
+8,2.21E-4*,2.25E-4*,2.40E-4*,6.20E-5*,2.09E-4*,2.12E-4*,2.55E-4*,2.29E-4*
+9,2.78E-4*,2.84E-4*,3.06E-4*,7.50E-5*,2.44E-4*,2.48E-4*,2.99E-4*,2.90E-4*
+10,3.53E-4*,3.61E-4*,3.90E-4*,9.10E-5*,2.89E-4*,2.94E-4*,3.48E-4*,3.60E-4*
+15,9.00E-4*,9.40E-4*,1.10E-3*,1.99E-4*,5.90E-4*,5.90E-4*,7.00E-4*,8.80E-4*
+20,1.98E-3*,2.01E-3*,2.33E-3*,3.80E-4*,1.07E-3*,1.09E-3*,1.24E-3*,1.92E-3*
+30,7.41E-3*,7.54E-3*,8.24E-3*,1.12E-3*,3.09E-3*,3.15E-3*,3.68E-3*,6.28E-3*
+40,1.81E-2*,1.85E-2*,1.93E-2*,2.34E-3*,6.96E-3*,7.08E-3*,8.43E-3*,1.40E-2*
+50,3.30E-2*,3.38E-2*,3.44E-2*,4.44E-3*,1.26E-2*,1.28E-2*,1.53E-2*,2.42E-2*
+60,5.13E-2*,5.14E-2*,5.40E-2*,8.11E-3*,2.58E-2*,2.60E-2*,2.67E-2*,3.55E-2*
+70,6.92E-2*,6.97E-2*,7.10E-2*,1.36E-2*,3.57E-2*,3.59E-2*,3.65E-2*,4.64E-2
+80,8.37E-2*,8.65E-2*,8.56E-2*,2.14E-2*,4.45E-2*,4.46E-2*,4.70E-2*,5.66E-2*
+90,9.94E-2*,1.02E-1*,1.01E-1*,3.27E-2*,5.17E-2*,5.40E-2*,5.65E-2*,6.65E-2*
+100,1.12E-1*,1.15E-1*,1.13E-1*,4.79E-2*,5.85E-2*,6.30E-2*,6.55E-2,7.30E-2*
+150,1.60E-1*,1.62E-1*,1.55E-1,1.45E-1*,8.10E-2*,8.70E-2,8.20E-2,1.00E-1
+200,1.83E-1*,1.90E-1*,1.75E-1,2.63E-1*,9.30E-2*,9.70E-2,9.10E-2,1.14E-1*
+300,2.08E-1*,2.15E-1*,2.00E-1,4.34E-1,1.08E-1*,1.08E-1,1.04E-1,1.28E-1
+400,2.17E-1*,2.25E-1*,2.19E-1,5.21E-1,1.17E-1,1.17E-1,1.12E-1,1.35E-1
+500,2.28E-1*,2.36E-1*,2.29E-1,5.70E-1,1.26E-1,1.23E-1,1.18E-1,1.40E-1
+600,2.38E-1*,2.47E-1*,2.50E-1,6.11E-1,1.33E-1,1.30E-1,1.20E-1,1.46E-1
+700,2.48E-1*,2.58E-1*,2.78E-1,6.45E-1,1.38E-1,1.35E-1,1.25E-1,1.51E-1
+800,2.59E-1*,2.69E-1*,(3.10E-1),6.68E-1,1.42E-1,1.40E-1,1.30E-1,1.60E-1
+900,2.69E-1*,2.80E-1*,,6.92E-1,1.48E-1,1.45E-1,1.40E-1,1.68E-1
+1000,,,,7.17E-1,1.50E-1,1.49E-1,1.49E-1,1.76E-1
+1100,,,,7.41E-1,1.52E-1,1.52E-1,1.60E-1,1.82E-1
+1200,,,,7.64E-1,1.54E-1,1.56E-1,1.80E-1,1.91E-1
+1300,,,,7.88E-1,1.57E-1,1.60E-1,(2.15E-1),
+1400,,,,8.00E-1,1.60E-1,1.64E-1,,
+1500,,,,(8.20E-1),(1.62E-1),1.68E-1,,

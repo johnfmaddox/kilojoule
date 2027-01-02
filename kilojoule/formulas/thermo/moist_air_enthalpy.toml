@@ -1,0 +1,35 @@
+schema = 1
+name = "Enthalpy of moist air"
+aliases = ["psychrometric enthalpy", "enthalpy of humid air", "sensible and latent heat of air"]
+kind = "model"
+description = "Enthalpy of moist air per unit mass of dry air, from its temperature and humidity ratio"
+equation = "h = c_pa*(T - T_ref) + omega*(h_g0 + c_pv*(T - T_ref))"
+output = "h"
+note = "The dry air's sensible enthalpy plus, for each unit of vapor, the enthalpy of vaporization at 0 C and the vapor's sensible enthalpy. It is the quantity on the slanted lines of a psychrometric chart and nearly constant along lines of constant wet-bulb temperature."
+assumptions = ["dry air and water vapor as ideal gases with constant specific heats"]
+references = [{ key = "ASHRAE2021" }]
+see_also = ["humidity_ratio", "adiabatic_mixing", "moist_air_specific_volume"]
+
+[applies_to]
+topic = "psychrometrics"
+
+[constants]
+c_pa = "1.006 kJ/kg/K"
+c_pv = "1.86 kJ/kg/K"
+h_g0 = "2501 kJ/kg"
+T_ref = "273.15 K"
+
+[symbols]
+h = { quantity = "enthalpy per unit mass of dry air, zero for dry air and liquid water at 0 C", units = "kJ/kg" }
+T = { quantity = "dry-bulb temperature", units = "K" }
+omega = { quantity = "humidity ratio, mass of water vapor per mass of dry air", latex = '\omega' }
+
+[[examples]]
+given = { T = "298.15 K", omega = 0.01 }
+expect = { h = 50.625 }
+
+[[figures]]
+file = "figures/psychrometric_chart.svg"
+symbols = ["omega", "T"]
+caption = "Humidity ratio against temperature at several relative humidities, at one atmosphere"
+credit = "Drawn for kiloJoule, MIT license"

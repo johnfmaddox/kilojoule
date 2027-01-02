@@ -1,0 +1,955 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="345.6pt" height="140.4pt" viewBox="0 0 345.6 140.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_theory_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 140.4 
+L 345.6 140.4 
+L 345.6 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 14.4 93.6 
+L 158.4 93.6 
+L 158.4 21.6 
+L 14.4 21.6 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #f2f2f2"/>
+   </g>
+   <g>
+    <path d="M 187.2 93.6 
+L 331.2 93.6 
+L 331.2 21.6 
+L 187.2 21.6 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #f2f2f2"/>
+   </g>
+   <g>
+    <path d="M 14.4 21.6 
+L 158.4 21.6 
+L 158.4 15.84 
+L 14.4 15.84 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #e3e6ea; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 14.4 99.36 
+L 158.4 99.36 
+L 158.4 93.6 
+L 14.4 93.6 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #e3e6ea; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 187.2 21.6 
+L 331.2 21.6 
+L 331.2 15.84 
+L 187.2 15.84 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #e3e6ea; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 187.2 99.36 
+L 331.2 99.36 
+L 331.2 93.6 
+L 187.2 93.6 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #e3e6ea; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 43.2 93.6 
+L 43.2 21.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $2V$ -->
+    <g style="fill: #1a1a1a" transform="translate(125.28 60.66) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-mean_velocity-2" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-3" d="M 1409 -72 
+L 897 4006 
+Q 850 4147 416 4147 
+Q 353 4147 353 4231 
+Q 366 4300 384 4336 
+Q 403 4372 459 4372 
+L 2022 4372 
+Q 2056 4372 2072 4347 
+Q 2088 4322 2088 4288 
+Q 2063 4147 2003 4147 
+Q 1503 4147 1472 3975 
+L 1894 628 
+L 3866 3775 
+Q 3922 3881 3922 3944 
+Q 3922 4056 3820 4101 
+Q 3719 4147 3584 4147 
+Q 3519 4147 3519 4231 
+Q 3531 4281 3540 4309 
+Q 3550 4338 3569 4355 
+Q 3588 4372 3628 4372 
+L 4863 4372 
+Q 4922 4372 4922 4288 
+Q 4897 4147 4838 4147 
+Q 4356 4147 4084 3725 
+Q 4072 3713 4063 3713 
+L 1703 -72 
+Q 1656 -141 1581 -141 
+L 1491 -141 
+Q 1419 -141 1409 -72 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-mean_velocity-2" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-mean_velocity-3" transform="translate(50 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- laminar flow: the real profile -->
+    <g style="fill: #5f5f5f" transform="translate(33.59043 127.880734) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-mean_velocity-4" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-5" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-6" d="M 5203 0 
+L 5203 198 
+C 4870 198 4710 198 4704 390 
+L 4704 1613 
+C 4704 2163 4704 2362 4506 2592 
+C 4416 2701 4205 2829 3834 2829 
+C 3296 2829 3014 2445 2906 2202 
+C 2816 2758 2342 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+L 3424 198 
+C 2995 198 2925 198 2925 486 
+L 2925 1664 
+C 2925 2330 3379 2688 3789 2688 
+C 4192 2688 4262 2342 4262 1978 
+L 4262 486 
+C 4262 198 4192 198 3763 198 
+L 3763 0 
+L 4486 19 
+L 5203 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-7" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-8" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-9" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-10" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-11" d="M 3373 0 
+L 3373 198 
+C 2944 198 2874 198 2874 486 
+L 2874 4442 
+L 2643 4403 
+C 2618 4403 2611 4410 2586 4422 
+C 2381 4512 2118 4512 2048 4512 
+C 1376 4512 678 4154 678 3488 
+L 678 2758 
+L 173 2758 
+L 173 2560 
+L 678 2560 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 890 19 
+L 1600 0 
+L 1600 198 
+C 1171 198 1101 198 1101 486 
+L 1101 2560 
+L 2451 2560 
+L 2451 486 
+C 2451 198 2381 198 1952 198 
+L 1952 0 
+L 2662 19 
+L 3373 0 
+z
+M 2451 2758 
+L 1082 2758 
+L 1082 3482 
+C 1082 4077 1568 4371 2042 4371 
+C 2099 4371 2272 4371 2451 4314 
+C 2394 4288 2291 4224 2291 4058 
+C 2291 3942 2342 3846 2451 3808 
+L 2451 2758 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-12" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-13" d="M 4499 2560 
+L 4499 2758 
+C 4358 2746 4173 2739 4032 2739 
+L 3437 2758 
+L 3437 2560 
+C 3667 2554 3808 2438 3808 2253 
+C 3808 2214 3808 2202 3776 2118 
+L 3194 480 
+L 2560 2266 
+C 2534 2342 2528 2355 2528 2387 
+C 2528 2560 2778 2560 2906 2560 
+L 2906 2758 
+L 2240 2739 
+C 2048 2739 1862 2746 1670 2758 
+L 1670 2560 
+C 1907 2560 2010 2547 2074 2464 
+C 2106 2426 2176 2234 2221 2112 
+L 1670 563 
+L 1062 2272 
+C 1030 2349 1030 2362 1030 2387 
+C 1030 2560 1280 2560 1408 2560 
+L 1408 2758 
+L 710 2739 
+L 115 2758 
+L 115 2560 
+C 435 2560 512 2541 589 2336 
+L 1395 70 
+C 1427 -19 1446 -70 1530 -70 
+C 1613 -70 1626 -32 1658 58 
+L 2304 1869 
+L 2957 51 
+C 2982 -19 3002 -70 3085 -70 
+C 3168 -70 3187 -13 3213 51 
+L 3962 2150 
+C 4077 2470 4275 2554 4499 2560 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-14" d="M 1229 2419 
+C 1229 2605 1075 2758 890 2758 
+C 704 2758 550 2605 550 2419 
+C 550 2234 704 2080 890 2080 
+C 1075 2080 1229 2234 1229 2419 
+z
+M 1229 339 
+C 1229 525 1075 678 890 678 
+C 704 678 550 525 550 339 
+C 550 154 704 0 890 0 
+C 1075 0 1229 154 1229 339 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-15" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-16" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-17" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-18" d="M 3334 1382 
+C 3334 2195 2714 2829 1997 2829 
+C 1498 2829 1229 2547 1101 2406 
+L 1101 2829 
+L 179 2758 
+L 179 2560 
+C 634 2560 678 2522 678 2240 
+L 678 -755 
+C 678 -1043 608 -1043 179 -1043 
+L 179 -1242 
+L 896 -1222 
+L 1619 -1242 
+L 1619 -1043 
+C 1190 -1043 1120 -1043 1120 -755 
+L 1120 320 
+L 1120 378 
+C 1152 275 1421 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1382 
+C 2803 608 2355 70 1882 70 
+C 1626 70 1382 198 1210 461 
+C 1120 595 1120 602 1120 730 
+L 1120 2157 
+C 1306 2483 1619 2669 1946 2669 
+C 2413 2669 2803 2106 2803 1382 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-19" d="M 3373 0 
+L 3373 198 
+C 2944 198 2874 198 2874 486 
+L 2874 2835 
+L 2067 2778 
+C 1965 2771 1952 2765 1952 2765 
+C 1939 2758 1926 2758 1837 2758 
+L 1082 2758 
+L 1082 3482 
+C 1082 4115 1632 4371 2029 4371 
+C 2221 4371 2451 4307 2579 4160 
+C 2317 4147 2278 3968 2278 3866 
+C 2278 3654 2445 3571 2566 3571 
+C 2714 3571 2861 3674 2861 3866 
+C 2861 4243 2509 4512 2035 4512 
+C 1440 4512 678 4186 678 3488 
+L 678 2758 
+L 173 2758 
+L 173 2560 
+L 678 2560 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 890 19 
+L 1600 0 
+L 1600 198 
+C 1171 198 1101 198 1101 486 
+L 1101 2560 
+L 2112 2560 
+C 2406 2560 2451 2477 2451 2214 
+L 2451 486 
+C 2451 198 2381 198 1952 198 
+L 1952 0 
+L 2662 19 
+L 3373 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-mean_velocity-4"/>
+     <use xlink:href="#kj-mean_velocity-5" transform="translate(27.796875 0)"/>
+     <use xlink:href="#kj-mean_velocity-6" transform="translate(77.796875 0)"/>
+     <use xlink:href="#kj-mean_velocity-7" transform="translate(161.09375 0)"/>
+     <use xlink:href="#kj-mean_velocity-8" transform="translate(188.890625 0)"/>
+     <use xlink:href="#kj-mean_velocity-5" transform="translate(244.484375 0)"/>
+     <use xlink:href="#kj-mean_velocity-9" transform="translate(294.484375 0)"/>
+     <use xlink:href="#kj-mean_velocity-10" transform="translate(333.6875 0)"/>
+     <use xlink:href="#kj-mean_velocity-11" transform="translate(366.984375 0)"/>
+     <use xlink:href="#kj-mean_velocity-12" transform="translate(422.578125 0)"/>
+     <use xlink:href="#kj-mean_velocity-13" transform="translate(469.78125 0)"/>
+     <use xlink:href="#kj-mean_velocity-14" transform="translate(541.984375 0)"/>
+     <use xlink:href="#kj-mean_velocity-10" transform="translate(569.78125 0)"/>
+     <use xlink:href="#kj-mean_velocity-15" transform="translate(603.078125 0)"/>
+     <use xlink:href="#kj-mean_velocity-16" transform="translate(641.984375 0)"/>
+     <use xlink:href="#kj-mean_velocity-17" transform="translate(697.578125 0)"/>
+     <use xlink:href="#kj-mean_velocity-10" transform="translate(741.984375 0)"/>
+     <use xlink:href="#kj-mean_velocity-9" transform="translate(775.28125 0)"/>
+     <use xlink:href="#kj-mean_velocity-17" transform="translate(814.484375 0)"/>
+     <use xlink:href="#kj-mean_velocity-5" transform="translate(858.890625 0)"/>
+     <use xlink:href="#kj-mean_velocity-4" transform="translate(908.890625 0)"/>
+     <use xlink:href="#kj-mean_velocity-10" transform="translate(936.6875 0)"/>
+     <use xlink:href="#kj-mean_velocity-18" transform="translate(969.984375 0)"/>
+     <use xlink:href="#kj-mean_velocity-9" transform="translate(1025.578125 0)"/>
+     <use xlink:href="#kj-mean_velocity-12" transform="translate(1064.78125 0)"/>
+     <use xlink:href="#kj-mean_velocity-19" transform="translate(1114.78125 0)"/>
+     <use xlink:href="#kj-mean_velocity-4" transform="translate(1170.375 0)"/>
+     <use xlink:href="#kj-mean_velocity-17" transform="translate(1198.171875 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 216 93.6 
+L 216 21.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $V$ -->
+    <g style="fill: #1a1a1a" transform="translate(260.28 60.66) scale(0.1 -0.1)">
+     <use xlink:href="#kj-mean_velocity-3" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- the same flow rate at the mean velocity -->
+    <g style="fill: #5f5f5f" transform="translate(185.512305 127.83425) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-mean_velocity-20" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-21" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2451 2554 2522 2406 2522 2285 
+C 2522 2227 2509 2202 2483 2131 
+L 1830 499 
+L 1114 2285 
+C 1075 2368 1075 2394 1075 2394 
+C 1075 2560 1325 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 525 2560 550 2522 634 2323 
+L 1555 51 
+C 1594 -38 1606 -70 1690 -70 
+C 1773 -70 1798 -13 1824 51 
+L 2662 2131 
+C 2720 2278 2829 2554 3251 2560 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-22" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-mean_velocity-23" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2413 2554 2515 2445 2515 2285 
+C 2515 2221 2509 2208 2477 2131 
+L 1830 557 
+L 1120 2278 
+C 1094 2342 1082 2368 1082 2394 
+C 1082 2560 1318 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 429 2560 550 2560 640 2336 
+L 1600 0 
+L 1440 -378 
+C 1299 -730 1120 -1171 710 -1171 
+C 678 -1171 531 -1171 410 -1056 
+C 608 -1030 659 -890 659 -787 
+C 659 -621 538 -518 390 -518 
+C 262 -518 122 -602 122 -794 
+C 122 -1082 390 -1312 710 -1312 
+C 1114 -1312 1376 -947 1530 -582 
+L 2656 2150 
+C 2822 2554 3149 2560 3251 2560 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-mean_velocity-15"/>
+     <use xlink:href="#kj-mean_velocity-16" transform="translate(38.90625 0)"/>
+     <use xlink:href="#kj-mean_velocity-17" transform="translate(94.5 0)"/>
+     <use xlink:href="#kj-mean_velocity-10" transform="translate(138.90625 0)"/>
+     <use xlink:href="#kj-mean_velocity-20" transform="translate(172.203125 0)"/>
+     <use xlink:href="#kj-mean_velocity-5" transform="translate(211.609375 0)"/>
+     <use xlink:href="#kj-mean_velocity-6" transform="translate(261.609375 0)"/>
+     <use xlink:href="#kj-mean_velocity-17" transform="translate(344.90625 0)"/>
+     <use xlink:href="#kj-mean_velocity-10" transform="translate(389.3125 0)"/>
+     <use xlink:href="#kj-mean_velocity-11" transform="translate(422.609375 0)"/>
+     <use xlink:href="#kj-mean_velocity-12" transform="translate(478.203125 0)"/>
+     <use xlink:href="#kj-mean_velocity-13" transform="translate(525.40625 0)"/>
+     <use xlink:href="#kj-mean_velocity-10" transform="translate(597.609375 0)"/>
+     <use xlink:href="#kj-mean_velocity-9" transform="translate(630.90625 0)"/>
+     <use xlink:href="#kj-mean_velocity-5" transform="translate(670.109375 0)"/>
+     <use xlink:href="#kj-mean_velocity-15" transform="translate(720.109375 0)"/>
+     <use xlink:href="#kj-mean_velocity-17" transform="translate(759.015625 0)"/>
+     <use xlink:href="#kj-mean_velocity-10" transform="translate(803.421875 0)"/>
+     <use xlink:href="#kj-mean_velocity-5" transform="translate(836.71875 0)"/>
+     <use xlink:href="#kj-mean_velocity-15" transform="translate(886.71875 0)"/>
+     <use xlink:href="#kj-mean_velocity-10" transform="translate(925.625 0)"/>
+     <use xlink:href="#kj-mean_velocity-15" transform="translate(958.921875 0)"/>
+     <use xlink:href="#kj-mean_velocity-16" transform="translate(997.828125 0)"/>
+     <use xlink:href="#kj-mean_velocity-17" transform="translate(1053.421875 0)"/>
+     <use xlink:href="#kj-mean_velocity-10" transform="translate(1097.828125 0)"/>
+     <use xlink:href="#kj-mean_velocity-6" transform="translate(1131.125 0)"/>
+     <use xlink:href="#kj-mean_velocity-17" transform="translate(1214.421875 0)"/>
+     <use xlink:href="#kj-mean_velocity-5" transform="translate(1258.828125 0)"/>
+     <use xlink:href="#kj-mean_velocity-8" transform="translate(1308.828125 0)"/>
+     <use xlink:href="#kj-mean_velocity-10" transform="translate(1364.421875 0)"/>
+     <use xlink:href="#kj-mean_velocity-21" transform="translate(1397.71875 0)"/>
+     <use xlink:href="#kj-mean_velocity-17" transform="translate(1447.71875 0)"/>
+     <use xlink:href="#kj-mean_velocity-4" transform="translate(1492.125 0)"/>
+     <use xlink:href="#kj-mean_velocity-12" transform="translate(1519.921875 0)"/>
+     <use xlink:href="#kj-mean_velocity-22" transform="translate(1572.71875 0)"/>
+     <use xlink:href="#kj-mean_velocity-7" transform="translate(1617.125 0)"/>
+     <use xlink:href="#kj-mean_velocity-15" transform="translate(1644.921875 0)"/>
+     <use xlink:href="#kj-mean_velocity-23" transform="translate(1681.03125 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 43.2 93.6 
+L 54.11475 90.9 
+L 64.179 88.2 
+L 73.39275 85.5 
+L 81.756 82.8 
+L 88.075688 80.55 
+L 93.80475 78.3 
+L 98.943188 76.05 
+L 103.491 73.8 
+L 106.704 72 
+L 109.539 70.2 
+L 111.996 68.4 
+L 114.075 66.6 
+L 115.776 64.8 
+L 117.099 63 
+L 117.843188 61.65 
+L 118.37475 60.3 
+L 118.693687 58.95 
+L 118.8 57.6 
+L 118.693687 56.25 
+L 118.37475 54.9 
+L 117.843188 53.55 
+L 117.099 52.2 
+L 116.142188 50.85 
+L 114.535688 49.05 
+L 112.551187 47.25 
+L 110.188688 45.45 
+L 107.448188 43.65 
+L 104.329688 41.85 
+L 100.833188 40.05 
+L 95.931 37.8 
+L 90.438187 35.55 
+L 84.35475 33.3 
+L 77.680688 31.05 
+L 68.892188 28.35 
+L 59.253187 25.65 
+L 48.763687 22.95 
+L 43.2 21.6 
+L 43.2 21.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 253.8 93.6 
+L 253.8 21.6 
+L 253.8 21.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 43.2 84.6 
+Q 57.563319 84.6 71.926639 84.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 76.275 84.6 
+L 70.875 82.575 
+L 72.63 84.6 
+L 70.875 86.625 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 43.2 75.6 
+Q 69.374954 75.6 95.549908 75.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 99.9 75.6 
+L 94.5 73.575 
+L 96.255 75.6 
+L 94.5 77.625 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 43.2 66.6 
+Q 76.463752 66.6 109.727504 66.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 114.075 66.6 
+L 108.675 64.575 
+L 110.43 66.6 
+L 108.675 68.625 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 43.2 57.6 
+Q 78.824377 57.6 114.448755 57.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 118.8 57.6 
+L 113.4 55.575 
+L 115.155 57.6 
+L 113.4 59.625 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 43.2 48.6 
+Q 76.463752 48.6 109.727504 48.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 114.075 48.6 
+L 108.675 46.575 
+L 110.43 48.6 
+L 108.675 50.625 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 43.2 39.6 
+Q 69.374954 39.6 95.549908 39.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 99.9 39.6 
+L 94.5 37.575 
+L 96.255 39.6 
+L 94.5 41.625 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 43.2 30.6 
+Q 57.563319 30.6 71.926639 30.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 76.275 30.6 
+L 70.875 28.575 
+L 72.63 30.6 
+L 70.875 32.625 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 216 84.6 
+Q 232.724377 84.6 249.448755 84.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 253.8 84.6 
+L 248.4 82.575 
+L 250.155 84.6 
+L 248.4 86.625 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 216 75.6 
+Q 232.724377 75.6 249.448755 75.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 253.8 75.6 
+L 248.4 73.575 
+L 250.155 75.6 
+L 248.4 77.625 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 216 66.6 
+Q 232.724377 66.6 249.448755 66.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 253.8 66.6 
+L 248.4 64.575 
+L 250.155 66.6 
+L 248.4 68.625 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 216 57.6 
+Q 232.724377 57.6 249.448755 57.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 253.8 57.6 
+L 248.4 55.575 
+L 250.155 57.6 
+L 248.4 59.625 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 216 48.6 
+Q 232.724377 48.6 249.448755 48.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 253.8 48.6 
+L 248.4 46.575 
+L 250.155 48.6 
+L 248.4 50.625 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 216 39.6 
+Q 232.724377 39.6 249.448755 39.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 253.8 39.6 
+L 248.4 37.575 
+L 250.155 39.6 
+L 248.4 41.625 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 216 30.6 
+Q 232.724377 30.6 249.448755 30.6 
+" clip-path="url(#kj-mean_velocity-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 253.8 30.6 
+L 248.4 28.575 
+L 250.155 30.6 
+L 248.4 32.625 
+z
+" clip-path="url(#kj-mean_velocity-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-mean_velocity-1">
+   <rect x="0" y="0" width="345.6" height="140.4"/>
+  </clipPath>
+ </defs>
+</svg>

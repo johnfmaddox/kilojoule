@@ -1,0 +1,27 @@
+schema = 1
+name = "Average speed"
+aliases = ["mean speed", "distance over time"]
+kind = "definition"
+description = "Average speed of a particle over an interval of time: the distance it travels divided by the time taken"
+equation = "v_sp = s_T/Delta_t"
+output = "v_sp"
+note = "The distance travelled is the length of the path, counted as positive whichever way the particle moves, so it is found in parts between the instants at which the velocity is zero."
+see_also = ["average_velocity", "particle_velocity"]
+
+[applies_to]
+motion = "rectilinear"
+
+[symbols]
+v_sp = { quantity = "average speed", units = "m/s", latex = 'v_{\mathrm{sp}}', positive = true }
+s_T = { quantity = "distance travelled", units = "m", latex = 's_T', positive = true }
+Delta_t = { quantity = "time taken", units = "s", positive = true }
+
+[[examples]]
+given = { s_T = "11 m", Delta_t = "4 s" }
+expect = { v_sp = 2.75 }
+
+[[figures]]
+file = "figures/displacement_and_distance.svg"
+symbols = ["s_T"]
+caption = "A particle that turns back: its displacement is the change in its position, and the distance it travels is the length of its path"
+credit = "Drawn for kiloJoule, MIT license"

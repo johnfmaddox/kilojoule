@@ -8,15 +8,13 @@
 """
 from __future__ import annotations
 
-from typing import Sequence, Union
+from typing import Any, Sequence, Union
 import warnings
 import math
 
-from icecream import ic
 
 import re
 
-from schemdraw.types import XY, Point
 from schemdraw.segments import (
     Segment,
     SegmentCircle,
@@ -25,7 +23,7 @@ from schemdraw.segments import (
 )
 from schemdraw.elements import Element, Element2Term, Label
 from schemdraw.elements.twoterm import gap
-from schemdraw.types import XY, Point, BilateralDirection
+from schemdraw.types import XY, Point, BilateralDirection, Halign, LabelLoc, Valign
 from schemdraw import util
 from kilojoule.schemdraw.thermo.common import default_style
 
@@ -50,7 +48,7 @@ car_dir_angle = {car_dir_names[i]: 360 * i / 16 for i in range(16)}
 dir_angle.update(car_dir_angle)
 
 
-def angle_between(start, end):
+def angle_between(start: Sequence[float], end: Sequence[float]) -> float:
     """Angle of the line from `start` to `end`, in degrees, measured
     counterclockwise from the positive x-axis
 
@@ -62,7 +60,7 @@ def angle_between(start, end):
     return angle
 
 
-def mid_between(start, end):
+def mid_between(start: Sequence[float], end: Sequence[float]) -> tuple[float, float]:
     """Half of the displacement from `start` to `end`
 
     .. note:: despite the name, this is not the absolute midpoint -- add
@@ -76,42 +74,31 @@ def mid_between(start, end):
 
 
 class Pipe(Element):
-    """Connect the .at() and .to() positions with lines depending on shape
+    """A pipe, for a cycle diagram: lines from its ``.at()`` position to
+    its ``.to()`` position, by way of the turns its shape names
 
-    Args:
-    shape: a list of shape descriptors for each lenght of a multi-segment line
-           each descriptor is centered on a mode (`N`, `S`, etc.) with an optional
-           numeric unit length before the mode and an optional fixed length after
-           the mode.  The `A` mode will treat the first (required) complete number
-           following it as the angle in degrees and the second (optional) number
-           (separated by a `:`) as the length.  Combinations of cardinal directions
-           `N`, `S`, `E`, and `W` up to a lenght of three are allowed, i.e. `SE`, `NNW`:
-                `N`: north
-                `S`: south
-                `E`: east
-                `W`: west
-                `up`: north
-                `down`: south
-                `left`: west
-                `right`: east
-                `A`: angle - followed by a number representing the angle in degrees
-    k: Minimum distance before the pipe changes directions in fixed length not provided.
-    arrow: arrowhead specifier, such as '->', '<-', '<->', or '-o'
+    The shape is text with a piece for each stretch of the pipe. A piece
+    is a direction: ``N``, ``S``, ``E`` or ``W`` (or ``up``, ``down``,
+    ``left``, ``right``), or up to three of them together, such as ``SE``
+    or ``NNW``. A number before the direction is the stretch's length in
+    units; a number after it is a fixed length. ``A`` is an angle: the
+    number after it is the angle in degrees, and a second number, after a
+    ``:``, is the length.
     """
 
     def __init__(
         self,
         shape: str = "-",
         k: float = 1,
-        arrow: str = None,
+        arrow: str | None = None,
         verbose: bool = False,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         """
         :param shape: shape descriptor string; see the class docstring (Default value = "-")
         :param k: minimum segment length used when a segment's length isn't otherwise fixed (Default value = 1)
         :param arrow: arrowhead specifier, e.g. '->', '<-', '<->', '-o' (Default value = None)
-        :param verbose: print debug information while parsing/placing the shape (Default value = False)
+        :param verbose: unused; kept so existing calls still work (Default value = False)
         :param **kwargs: passed through to `schemdraw.elements.Element`
         """
         super().__init__(**kwargs)
@@ -129,12 +116,12 @@ class Pipe(Element):
         self.verbose = verbose
 
     def to(self, xy: XY, dx: float = 0, dy: float = 0) -> "Pipe":
-        """Specify ending position
+        """Say where the pipe ends
 
-        Args:
-            xy: Ending position of element
-            dx: X-offset from xy position
-            dy: Y-offset from xy position
+        :param xy: the position it ends at
+        :param dx: how far to move that position along x
+        :param dy: how far to move that position along y
+        :returns: the pipe
         """
         xy = Point(xy)
         self._userparams["to"] = Point((xy.x + dx, xy.y + dy))
@@ -155,7 +142,7 @@ class Pipe(Element):
         self._userparams["delta"] = Point((dx, dy))
         return self
 
-    def up(self, length: float = None) -> "Pipe":
+    def up(self, length: float | None = None) -> "Pipe":
         """Set the direction to up"""
         if length:
             self._userparams["shape"] = f"N{length}"
@@ -163,7 +150,7 @@ class Pipe(Element):
             self._userparams["shape"] = "N"
         return self
 
-    def down(self, length: float = None) -> "Pipe":
+    def down(self, length: float | None = None) -> "Pipe":
         """Set the direction to down"""
         if length:
             self._userparams["shape"] = f"S{length}"
@@ -171,7 +158,7 @@ class Pipe(Element):
             self._userparams["shape"] = "S"
         return self
 
-    def left(self, length: float = None) -> "Pipe":
+    def left(self, length: float | None = None) -> "Pipe":
         """Set the direction to left"""
         if length:
             self._userparams["shape"] = f"W{length}"
@@ -179,7 +166,7 @@ class Pipe(Element):
             self._userparams["shape"] = "W"
         return self
 
-    def right(self, length: float = None) -> "Pipe":
+    def right(self, length: float | None = None) -> "Pipe":
         """Set the direction to right"""
         if length:
             self._userparams["shape"] = f"E{length}"
@@ -210,34 +197,38 @@ class Pipe(Element):
     def label(
         self,
         label: str | Sequence[str],
-        loc: LabelLoc = None,
+        loc: LabelLoc | None = None,
         ofst: XY | float | None = None,
-        halign: Halign = None,
-        valign: Valign = None,
+        halign: Halign | None = None,
+        valign: Valign | None = None,
         rotate: bool | float = False,
-        line: int = None,
-        side: str = None,
+        line: int | None = None,
+        side: str | None = None,
         outline: bool = False,
-        **kwargs,
-    ):
-        """Add a label to the Element.
+        **kwargs: Any,
+    ) -> Pipe:
+        """Put a label on the pipe
 
-        Args:
-            label: The text string or list of strings. If list, each string will
-                be evenly spaced along the element (e.g. ['-', 'V', '+'])
-            loc: Label position within the Element. Either ('top', 'bottom', 'left',
-                'right'), or the name of an anchor within the Element.
-            ofst: Offset from default label position
-            halign: Horizontal text alignment ('center', 'left', 'right')
-            valign: Vertical text alignment ('center', 'top', 'bottom')
-            rotate: True to rotate label with element, or specify rotation
-                angle in degrees
-            fontsize: Size of label font
-            font: Name/font-family of label text
-            mathfont: Name/font-family of math text
-            color: Color of label
-            line: Line segment to place label
-            side: side of line to place label on ('top', 'above', 'below', 'bottom', 'left', 'right')
+        :param label: the text; or a list of texts, which are spaced evenly
+            along the pipe
+        :param loc: where on the pipe the label goes: ``"top"``,
+            ``"bottom"``, ``"left"`` or ``"right"``, or the name of one of its
+            anchors
+        :param ofst: how far the label is moved from where it would go
+        :param halign: how the text is lined up across: ``"center"``,
+            ``"left"`` or ``"right"``
+        :param valign: how the text is lined up up and down: ``"center"``,
+            ``"top"`` or ``"bottom"``
+        :param rotate: ``True`` turns the label with the pipe; a number is an
+            angle in degrees
+        :param line: which stretch of the pipe the label goes on, by its
+            number
+        :param side: which side of that stretch the label is on: ``"top"``,
+            ``"above"``, ``"below"``, ``"bottom"``, ``"left"`` or ``"right"``
+        :param outline: ``True`` draws an outline around the label
+        :param **kwargs: how the text is drawn: ``fontsize=``, ``font=``,
+            ``mathfont=``, ``color=``
+        :returns: the pipe
         """
         lbl = {
             "label": label,
@@ -257,14 +248,14 @@ class Pipe(Element):
     def state_label(
         self,
         label: str | Sequence[str],
-        loc: LabelLoc = None,
+        loc: LabelLoc | None = None,
         ofst: XY | float | None = None,
         arrow: str | bool = True,
-        line: int = None,
-        side: str = None,
+        line: int | None = None,
+        side: str | None = None,
         outline: bool = True,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> Pipe:
         """Add a state label with optional flow arrow"""
         state_label = {
             "label": label,
@@ -281,13 +272,19 @@ class Pipe(Element):
         return self
 
     def flow_arrow(
-        self, loc: LabelLoc = None, arrow: str | bool = True, line: int = None, **kwargs
-    ):
+        self, loc: LabelLoc | None = None, arrow: str | bool = True, line: int | None = None, **kwargs: Any
+    ) -> Pipe:
         """Add a flow arrow"""
         flow_arrow = {"loc": loc, "arrow": arrow, "line": line}
         flow_arrow.update(kwargs)
         self._userparams["flow arrows"].append(flow_arrow)
         return self
+
+    def _text_style(self):
+        """The drawing's type, for the labels a Pipe places itself:
+        SegmentText is 14 pt sans-serif unless told otherwise"""
+        style = {k: self._dwgparams.get(k) for k in ("fontsize", "font", "mathfont")}
+        return {k: v for k, v in style.items() if v is not None}
 
     def _place_line_labels(self):
         """Add state labels to the marked segments"""
@@ -306,19 +303,17 @@ class Pipe(Element):
                     pos=(0, 0),
                     label=line_label["label"],
                     align=("center", "center"),
+                    **self._text_style(),
                 )
                 bbox = txt.get_bbox()
-                # Note: the SegmentText.get_bbox() method subtracts 0.2 from the min and adds 0.4 to the max
-                # the calculations below correct for that padding before calculating the radius
-                txt_dx = bbox.xmax - 0.4 - bbox.xmin - 0.2
-                txt_dy = bbox.ymax - 0.4 - bbox.ymin + 0.2
+                # room around the text, in proportion to it: 0.2 u at 14 pt
+                pad = 0.4 * txt.fontsize / 14
+                txt_dx = bbox.xmax - bbox.xmin
+                txt_dy = bbox.ymax - bbox.ymin + pad
                 radius_scale = line_label.get(
                     "radius_scale", default_style["state label radius scale"]
                 )
-                radius = radius_scale * max(
-                    (bbox.xmax + 0.2 - bbox.xmin - 0.4) / 2,
-                    (bbox.ymax + 0.2 - bbox.ymin - 0.4) / 2,
-                )
+                radius = radius_scale * (max(txt_dx, bbox.ymax - bbox.ymin) + pad) / 2
             else:
                 radius = 0
             loc = line_label.get("loc", None) or None
@@ -466,13 +461,14 @@ class Pipe(Element):
                     align=(halign, valign),
                     rotation=rotate,
                     rotation_mode="anchor",
+                    **self._text_style(),
                 )
             )
 
             # Draw circle/ellipse around state text label
             if outline:
                 # default to half the drawing line width for the state outline
-                lw = line_label.get("lw", default_style["lw"]) / 2
+                lw = line_label.get("lw", self._dwgparams.get("lw", default_style["lw"])) / 2
                 label_shape = line_label.get(
                     "shape", default_style["state label shape"]
                 )
@@ -544,11 +540,13 @@ class Pipe(Element):
                 )
             )
             self.segments.append(
+                # the bar across the tip: a line, since schemdraw draws an
+                # arrow's "|" 2 pt wide whatever the drawing's line weight
                 Segment(
-                    [p0, p2],
-                    arrow="|-",
-                    arrowwidth=arrowwidth,
-                    arrowlength=arrowlength,
+                    [
+                        (p0[0] - arrowwidth / 2 * sintheta, p0[1] + arrowwidth / 2 * costheta),
+                        (p0[0] + arrowwidth / 2 * sintheta, p0[1] - arrowwidth / 2 * costheta),
+                    ]
                 )
             )
 
@@ -589,7 +587,7 @@ class Pipe(Element):
             "theta": angle,
         }
 
-    def intersect(self, other: Element, **kwargs):
+    def intersect(self, other: Element, **kwargs: Any) -> Pipe:
         """Mark other elements to intersect"""
         intersect = {"other": other}
         intersect["radius"] = kwargs.get("radius", default_style["intersect radius"])
@@ -597,7 +595,7 @@ class Pipe(Element):
         self._userparams["intersects"].append(intersect)
         return self
 
-    def crossover(self, other: Element, **kwargs):
+    def crossover(self, other: Element, **kwargs: Any) -> Pipe:
         """Mark other elements to crossover"""
         crossover = {"other": other}
         crossover["radius"] = kwargs.get("radius", default_style["crossover radius"])
@@ -716,11 +714,9 @@ class Pipe(Element):
 
     def _place(self, dwgxy: XY, dwgtheta: float, **dwgparams) -> tuple[Point, float]:
         """Calculate absolute placement of Element"""
-        if self.verbose:
-            ic.enable()
-        else:
-            ic.disable()
-        self._dwgparams = dwgparams
+        # in place: self.params is a ChainMap over this very dict
+        self._dwgparams.clear()
+        self._dwgparams.update(dwgparams)
 
         self.params["theta"] = 0
         xy = self.dwgxy = self.params.get("at", dwgxy)
@@ -761,7 +757,7 @@ class Pipe(Element):
         # split shape string if needed
         if isinstance(shape, str):
             # Split shape string on `white space`, `,`, or `;`
-            dirs = re.split("[\s,;]+", shape)
+            dirs = re.split(r"[\s,;]+", shape)
         elif isinstance(shape, list):
             dirs = shape
         else:
@@ -935,7 +931,7 @@ class Pipe(Element):
 class StateLabelInline(Element2Term):
     """Flow direction arrow with state label"""
 
-    def __init__(self, *d, label: str = None, **kwargs):
+    def __init__(self, *d: Any, label: str | None = None, **kwargs: Any) -> None:
         """
         :param *d: passed through to `schemdraw.elements.Element2Term`
         :param label: text to label the arrow with, placed above it (Default value = None)
@@ -955,10 +951,7 @@ class StateLabelInline(Element2Term):
         )
         self.segments.append(
             Segment(
-                [(arrowlength, 0), (2 * arrowlength, 0)],
-                arrow="|-",
-                arrowwidth=arrowwidth,
-                arrowlength=arrowlength,
+                [(arrowlength, arrowwidth / 2), (arrowlength, -arrowwidth / 2)],
             )
         )
         self.anchors["center"] = (arrowlength, 0)
@@ -973,7 +966,7 @@ class StateLabelInline(Element2Term):
 class Crossover(Element):
     """Crossover element showing that intersecting lines are not joined"""
 
-    def __init__(self, *d, radius: float = 0.25, **kwargs):
+    def __init__(self, *d: Any, radius: float = 0.25, **kwargs: Any) -> None:
         """
         :param *d: passed through to `schemdraw.elements.Element`
         :param radius: radius of the drawn hop/arc (Default value = 0.25)
@@ -993,16 +986,10 @@ class Crossover(Element):
 
 
 class EnergyArrow(Element):
-    """Flow direction arrow, inline with element.
+    """An arrow for the direction of a flow or of energy, in line with an
+    element
 
-    Use `.at()` method to place arrow on an Element instance
-
-    Args:
-        direction: arrow direction 'in' or 'out' of element
-        ofst: Offset along lead length
-        start: Arrow at start or end of element
-        headlength: Length of arrowhead
-        headwidth: Width of arrowhead
+    Use ``.at()`` to put the arrow on an element.
     """
 
     def __init__(
@@ -1012,8 +999,8 @@ class EnergyArrow(Element):
         start: bool = True,
         headlength: float = 0.3,
         headwidth: float = 0.3,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         """
         :param direction: arrow direction, 'in' or 'out' of the element it's placed on (Default value = "in")
         :param ofst: offset along the lead length (Default value = 0.8)
@@ -1047,15 +1034,13 @@ class EnergyArrow(Element):
         )
 
     def at(self, xy: XY | Element) -> "Element":  # type: ignore[override]
-        """Specify EnergyArrow position.
+        """Say where the arrow goes
 
-        If xy is an Element, arrow will be placed
-        along the element's leads and the arrow color will
-        be inherited.
+        On an element, the arrow is put along the element's leads and takes
+        the element's color.
 
-        Args:
-            xy: The absolute (x, y) position or an
-            Element instance to place the arrow on
+        :param xy: a position, ``(x, y)``, or the element to put the arrow on
+        :returns: the arrow
         """
         if isinstance(xy, Element):
             super().at(xy.center)

@@ -1,0 +1,32 @@
+schema = 1
+name = "Net positive suction head from a tank"
+aliases = ["NPSH available", "suction lift", "pump cavitation", "suction head"]
+kind = "law"
+description = "Net positive suction head at a pump's inlet, from the pressure on the liquid it draws from, its height above that liquid, and the suction line's losses"
+equation = "NPSH = (p_source - p_v)/(rho*g) - z_pump - h_suction"
+output = "NPSH"
+note = "It is the definition of the suction head with the energy balance from the source's surface to the pump's inlet. A pump above the liquid has a positive height and loses by it; one below gains. It must exceed the suction head the pump requires, or the liquid boils at the inlet."
+instructions = "`kj.pipes.System(..., z_pump=..., p_vapor=..., pump_after=1)` works it out where a pump runs, with the pipes ahead of the pump as the suction line; `System.NPSH_available` and `System.cavitates` have the result."
+see_also = ["npsh_available", "pump_operating_point", "cavitation_number"]
+
+[applies_to]
+equipment = ["pump"]
+
+[symbols]
+NPSH = { quantity = "net positive suction head available", units = "m", latex = '\mathrm{NPSH}' }
+p_source = { quantity = "absolute pressure on the surface of the liquid drawn from", units = "Pa", latex = 'p_{source}', default = "101.325 kPa" }
+p_v = { quantity = "vapor pressure of the liquid", units = "Pa", latex = 'p_v' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+z_pump = { quantity = "height of the pump's inlet above that surface", units = "m", latex = 'z_{pump}' }
+h_suction = { quantity = "head lost in the suction line", units = "m", latex = 'h_{L,s}', default = "0 m" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { p_v = "2.34 kPa", rho = "998 kg/m^3", z_pump = "3 m", h_suction = "0.8 m" }
+expect = { NPSH = 6.31389 }
+
+[[figures]]
+file = "figures/suction_line.svg"
+symbols = ["NPSH", "z_pump", "h_suction", "p_source"]
+caption = "A pump drawing from a tank below it: the lift and the suction line's losses take from the head at its inlet"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,30 @@
+schema = 1
+name = "Transverse acceleration"
+aliases = ["transverse component of acceleration", "polar coordinates", "polar components", "Coriolis term"]
+kind = "law"
+description = "Component of a particle's acceleration across the line from a fixed point"
+equation = "a_theta = r*alpha + 2*r_dot*omega"
+output = "a_theta"
+note = "The second term, the Coriolis term, is there when the particle moves along the line while the line turns."
+see_also = ["radial_acceleration", "transverse_velocity"]
+
+[applies_to]
+motion = "curvilinear"
+components = "polar"
+
+[symbols]
+a_theta = { quantity = "transverse acceleration", units = "m/s^2", latex = 'a_\theta' }
+r = { quantity = "distance from the fixed point", units = "m" }
+alpha = { quantity = "rate of change of the line's turning rate", units = "rad/s^2", latex = '\ddot{\theta}' }
+r_dot = { quantity = "rate of change of the distance", units = "m/s", latex = '\dot{r}' }
+omega = { quantity = "rate at which the line to the particle turns", units = "rad/s", latex = '\dot{\theta}' }
+
+[[examples]]
+given = { r = "0.5 m", alpha = "2 rad/s^2", r_dot = "0.3 m/s", omega = "4 rad/s" }
+expect = { a_theta = 3.4 }
+
+[[figures]]
+file = "figures/path_polar_components.svg"
+symbols = ["r"]
+caption = "A particle located by its distance r from a fixed point and the angle of that line: the velocity's parts along the line and across it"
+credit = "Drawn for kiloJoule, MIT license"

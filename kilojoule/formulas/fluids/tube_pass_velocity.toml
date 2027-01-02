@@ -1,0 +1,32 @@
+schema = 1
+name = "Velocity in the tubes of a multipass exchanger"
+aliases = ["tube-side velocity", "tube side velocity"]
+kind = "definition"
+description = "Mean velocity in the tubes of a heat exchanger whose N_t tubes are divided evenly among N_p passes"
+equation = "V = mdot*N_p/(rho*N_t*A_c)"
+output = "V"
+note = "Each pass has N_t/N_p tubes side by side, which share the flow. A round tube's flow area is pi*D**2/4. More passes for the same tubes mean a higher velocity: a better convection coefficient, and a pressure drop that rises with about the cube of the number of passes."
+see_also = ["tube_passes_pressure_drop", "mass_flow_reynolds_number"]
+
+[applies_to]
+flow = "internal"
+geometry = ["circular tube", "noncircular duct"]
+equipment = "heat exchanger"
+
+[symbols]
+V = { quantity = "mean velocity in the tubes", units = "m/s", positive = true }
+mdot = { quantity = "mass flow rate of the stream", units = "kg/s", latex = '\dot{m}', positive = true }
+rho = { quantity = "fluid density", units = "kg/m^3", latex = '\rho', positive = true }
+N_t = { quantity = "number of tubes, all passes together", latex = 'N_t', positive = true }
+N_p = { quantity = "number of passes", latex = 'N_p', positive = true, default = 1 }
+A_c = { quantity = "flow area of one tube", units = "m^2", latex = 'A_c', positive = true }
+
+[[examples]]
+given = { mdot = "2 kg/s", rho = "1000 kg/m^3", N_t = 40, N_p = 2, A_c = "2e-4 m^2" }
+expect = { V = 0.5 }
+
+[[figures]]
+file = "figures/tube_passes.svg"
+symbols = ["V", "N_t", "N_p"]
+caption = "A stream's path through the tubes of an exchanger with two passes: in at one header, along half the tubes, around in the far header and back along the rest"
+credit = "Drawn for kiloJoule, MIT license"

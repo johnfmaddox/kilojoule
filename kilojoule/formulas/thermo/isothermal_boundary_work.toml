@@ -1,0 +1,30 @@
+schema = 1
+name = "Boundary work, isothermal ideal gas"
+kind = "model"
+description = "Specific boundary work of a quasi-equilibrium isothermal process of an ideal gas (p*v = constant)"
+equation = "w_b = p_1*v_1*ln(v_2/v_1)"
+output = "w_b"
+note = "p_1*v_1 = R*T."
+assumptions = ["closed system", "quasi-equilibrium process", "ideal gas", "isothermal"]
+see_also = ["polytropic_boundary_work"]
+
+[applies_to]
+law = "first law"
+system = "closed system"
+substance = "ideal gas"
+
+[symbols]
+w_b = { quantity = "specific boundary work done by the system", units = "kJ/kg" }
+p_1 = { quantity = "pressure at state 1", units = "kPa", positive = true }
+v_1 = { quantity = "specific volume at state 1", units = "m^3/kg", positive = true }
+v_2 = { quantity = "specific volume at state 2", units = "m^3/kg", positive = true }
+
+[[examples]]
+given = { p_1 = 100, v_1 = 0.861, v_2 = 0.5 }
+expect = { w_b = -46.794 }
+
+[[figures]]
+file = "figures/boundary_work.svg"
+symbols = ["w_b", "v_1", "v_2", "p_1"]
+caption = "Boundary work is the area under a process on pressure-volume axes: here a polytropic expansion, beside an isothermal one"
+credit = "Drawn for kiloJoule, MIT license"

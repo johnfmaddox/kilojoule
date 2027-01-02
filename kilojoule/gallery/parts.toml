@@ -1,0 +1,415 @@
+# The gallery's parts, in the order they're listed (see __init__.py).
+# After a change: python tools/build_gallery.py [ID ...]
+
+# ------------------------------------------------------------ whole figures
+
+[schematic]
+name = "Schematic"
+category = "Whole figures"
+description = "A wall between two fluids, to change into yours. Everything is placed in drawing units, half an inch each. To write the figure to files, end with `fs.save(fig, \"wall\", \"attachments\")`."
+frame = "none"
+code = '''
+fig, ax = fs.canvas(${1:9}, ${2:4.4})
+fs.fluid(ax, 0, 1, 3.6, 3, "hot")
+fs.fluid(ax, 5, 1, 3.6, 3, "cold")
+fs.material(ax, 3.6, 1, 1.4, 3, "metal")
+fs.heat_arrow(ax, (2.2, 2), (6.6, 2))
+fs.label(ax, (7, 2), "${3:q''}", role="unknown", ha="left")
+fs.label(ax, (1.4, 3.3), r"${4:T_{\\infty,1\}}", Quantity(${5:80}, "degC"))
+fs.label(ax, (7, 3.3), r"${6:T_{\\infty,2\}}", Quantity(${7:20}, "degC"))
+fs.dimension(ax, (3.6, 1), (5, 1), -0.4, "L", Quantity(${8:12}, "mm"))$0
+'''
+
+[cycle]
+name = "Cycle diagram"
+category = "Whole figures"
+description = "A Rankine cycle with numbered states. Each pipe runs from one component's anchor to another's, turning as `shape` says: `\"S W\"` goes down, then left."
+frame = "none"
+code = '''
+with fs.drawing() as d:
+    boiler = d.add(thermo.HX().right().label("${1:boiler}"))
+    turbine = d.add(thermo.Turbine().right().at((5, -3.5)).label("${2:turbine}"))
+    condenser = d.add(thermo.HX().right().at((0, -7)).label("${3:condenser}", loc="bottom"))
+    pump = d.add(thermo.Pump().up().at((-2, -4.25)).label("${4:pump}"))
+    d.add(thermo.Shaft().right().at(turbine.E))
+    d.add(thermo.Pipe().at(pump.outlet).to(boiler.W1).shape("N E").state_label("2"))
+    d.add(thermo.Pipe().at(boiler.E1).to(turbine.topsmall).shape("E S").state_label("3"))
+    d.add(thermo.Pipe().at(turbine.botlarge).to(condenser.E1).shape("S W").state_label("4"))
+    d.add(thermo.Pipe().at(condenser.W1).to(pump.W).shape("W N").state_label("1"))$0
+'''
+
+[plot]
+name = "Plot"
+category = "Whole figures"
+description = "Axes for a data plot at its printed size, with light gridlines. The lines take the style's colors in order: `fs.SERIES[0]`, `fs.SERIES[1]` and so on. The width is `\"full\"`, `\"two-thirds\"`, `\"half\"` or a number of inches."
+frame = "none"
+code = '''
+distance = np.linspace(0, 10, 100)
+
+fig, ax = fs.plot_axes("${1|two-thirds,full,half|}", ${2:2.8})
+ax.plot(distance, 20 + 60*np.exp(-distance/3), color=fs.SERIES[0], lw=fs.LW["data"], label="${3:fin}")
+ax.plot(distance, 20 + 60*np.exp(-distance/6), color=fs.SERIES[1], lw=fs.LW["data"], label="${4:wider fin}")
+ax.set_xlabel("${5:Distance from the base (cm)}")
+ax.set_ylabel("${6:Temperature (°C)}")
+ax.legend(frameon=False)$0
+'''
+
+[network]
+name = "Thermal resistances"
+category = "Whole figures"
+description = "Resistances in series, with a node at each position in `nodes`. It returns the middle of each one, for its label."
+size = [9, 2.4]
+code = '''
+nodes = ${1:[1, 3.3, 5.6, 7.9]}
+middles = fs.resistor_chain(ax, nodes, ${2:1.2})
+for node, name in zip(nodes, ${3:["T_1", "T_2", "T_3", "T_4"]}):
+    fs.label(ax, (node, 0.75), name)
+for (x_mid, y_mid), name in zip(middles, ${4:["R_1", "R_2", "R_3"]}):
+    fs.label(ax, (x_mid, y_mid + 0.55), name)$0
+'''
+
+# -------------------------------------------------------- solids and fluids
+
+[metal]
+name = "Metal"
+category = "Solids and fluids"
+description = "A cut solid: the lower left corner, the width and the height. Metal has the ANSI section lines for steel."
+size = [4, 2.4]
+code = 'fs.material(ax, ${1:0.5}, ${2:0.4}, ${3:3}, ${4:1.6}, "metal")$0'
+
+[masonry]
+name = "Brick, concrete"
+category = "Solids and fluids"
+description = "A cut solid: the lower left corner, the width and the height. Masonry has the ANSI section lines for brick."
+size = [4, 2.4]
+code = 'fs.material(ax, ${1:0.5}, ${2:0.4}, ${3:3}, ${4:1.6}, "masonry")$0'
+
+[insulation]
+name = "Insulation"
+category = "Solids and fluids"
+description = "A layer of insulation: the lower left corner, the width and the height. Its loops run along the longer side."
+size = [4, 2.4]
+code = 'fs.material(ax, ${1:0.5}, ${2:0.7}, ${3:3}, ${4:1}, "insulation")$0'
+
+[wood]
+name = "Wood"
+category = "Solids and fluids"
+description = "A cut solid: the lower left corner, the width and the height."
+size = [4, 2.4]
+code = 'fs.material(ax, ${1:0.5}, ${2:0.4}, ${3:3}, ${4:1.6}, "wood")$0'
+
+[board]
+name = "Board, plaster"
+category = "Solids and fluids"
+description = "Drywall, plaster or another board: the lower left corner, the width and the height."
+size = [4, 2.4]
+code = 'fs.material(ax, ${1:0.5}, ${2:0.4}, ${3:3}, ${4:1.6}, "board")$0'
+
+[glass]
+name = "Glass"
+category = "Solids and fluids"
+description = "A pane of glass: the lower left corner, the width and the height."
+size = [4, 2.4]
+code = 'fs.material(ax, ${1:1.7}, ${2:0.3}, ${3:0.6}, ${4:1.8}, "glass")$0'
+
+[any_outline]
+name = "Solid of any outline"
+category = "Solids and fluids"
+description = "A cut solid with the corners you give, such as a tapered fin."
+size = [4, 2.4]
+code = 'fs.material_polygon(ax, ${1:[(0.5, 0.4), (3.6, 1), (3.6, 1.4), (0.5, 2)]}, "${2|metal,masonry,insulation,wood,board,glass|}")$0'
+
+[rod]
+name = "Rod or sphere"
+category = "Solids and fluids"
+description = "A round solid, cut across. `section_lines()` draws the pattern on any matplotlib patch."
+size = [3, 3]
+code = '''
+solid = ax.add_patch(Circle(${1:(1.5, 1.5)}, ${2:1.1}, facecolor=fs.MATERIALS["metal"]["fill"], edgecolor=fs.INK, lw=fs.LW["outline"]))
+fs.section_lines(ax, solid, "metal")$0
+'''
+
+[tube]
+name = "Tube"
+category = "Solids and fluids"
+description = "A tube cut across: its center, its outside diameter and its wall, with the fluid inside."
+size = [3, 3]
+code = 'fs.tube(ax, ${1:(1.5, 1.5)}, ${2:2.2}, wall=${3:0.2}, inside="${4|water,air,neutral,hot,cold|}")$0'
+
+[water]
+name = "Water"
+category = "Solids and fluids"
+description = "A region of water, in its own blue: the lower left corner, the width and the height."
+size = [4, 2.4]
+code = 'fs.fluid(ax, ${1:0.5}, ${2:0.4}, ${3:3}, ${4:1.6}, "water")$0'
+
+[other_fluid]
+name = "Other fluid"
+category = "Solids and fluids"
+description = "A region of any fluid but water and air, in gray: the lower left corner, the width and the height. Air is left empty."
+size = [4, 2.4]
+code = 'fs.fluid(ax, ${1:0.5}, ${2:0.4}, ${3:3}, ${4:1.6}, "neutral")$0'
+
+[hot_cold]
+name = "Hot and cold"
+category = "Solids and fluids"
+description = "The same fluid at two temperatures. For two different fluids, use each one's own tint."
+size = [6, 2.4]
+around = 'fs.material(ax, 2.7, 0.2, 0.6, 2, "metal")'
+code = '''
+fs.fluid(ax, ${1:0.4}, ${2:0.2}, ${3:2.3}, ${4:2}, "hot")
+fs.fluid(ax, ${5:3.3}, ${2:0.2}, ${3:2.3}, ${4:2}, "cold")$0
+'''
+
+# ------------------------------------------------------------------- arrows
+
+[heat_arrow]
+name = "Heat transfer"
+category = "Arrows"
+description = "One broad arrow, from its tail to its tip. Leave it out of the solid where there's room."
+size = [5, 1.6]
+code = '''
+fs.heat_arrow(ax, ${1:(0.5, 0.8)}, ${2:(3, 0.8)})
+fs.label(ax, ${3:(3.3, 0.8)}, r"${4:\\dot{Q\}}", ha="left")$0
+'''
+
+[heat_flux]
+name = "Uniform heat flux"
+category = "Arrows"
+description = "A row of heat arrows, for a flux that's the same everywhere on a surface."
+size = [6, 2.6]
+around = 'fs.material(ax, 0.5, 0.2, 4, 0.7, "metal")'
+code = '''
+for position in ${1:(1, 2, 3, 4)}:
+    fs.heat_arrow(ax, (position, ${2:2.2}), (position, ${3:1}), width=0.14)
+fs.label(ax, ${4:(4.5, 1.7)}, "${5:q''}", ha="left")$0
+'''
+
+[flow_arrow]
+name = "Fluid motion"
+category = "Arrows"
+description = "Thin arrows that show which way a fluid flows, from tail to tip."
+size = [5, 2]
+code = '''
+for height in ${1:(0.5, 1, 1.5)}:
+    fs.flow_arrow(ax, (${2:0.4}, height), (${3:2.2}, height))
+fs.label(ax, ${4:(2.5, 1)}, r"${5:u_\\infty, T_\\infty}", ha="left")$0
+'''
+
+[axis_arrow]
+name = "Coordinate direction"
+category = "Arrows"
+description = "A thin black arrow for the direction of a coordinate, such as x along a fin. It can't be read as a flow."
+size = [3, 1.2]
+code = '''
+fs.axis_arrow(ax, ${1:(0.5, 0.6)}, ${2:(1.8, 0.6)})
+fs.label(ax, ${3:(2.0, 0.6)}, "${4:x}", size="small", ha="left")$0
+'''
+
+[velocity_arrow]
+name = "Velocity"
+category = "Arrows"
+description = "The velocity of a point, from the point to where it heads: one filled head. Draw a figure's velocities to one scale."
+size = [5, 1.6]
+code = '''
+fs.velocity_arrow(ax, ${1:(0.5, 0.8)}, ${2:(2.8, 0.8)})
+fs.label(ax, ${3:(3.1, 0.8)}, "${4:v_A}", ha="left")$0
+'''
+
+[acceleration_arrow]
+name = "Acceleration"
+category = "Arrows"
+description = "The acceleration of a point: two filled heads, so it isn't read as a velocity without the color. Its scale is its own, not the velocities'."
+size = [5, 1.6]
+code = '''
+fs.acceleration_arrow(ax, ${1:(0.5, 0.8)}, ${2:(2.8, 0.8)})
+fs.label(ax, ${3:(3.1, 0.8)}, "${4:a_A}", ha="left")$0
+'''
+
+[rotation_arrow]
+name = "Rotation"
+category = "Arrows"
+description = "An angular velocity: an arc about a point, from one angle to another in degrees. It turns counterclockwise when the second angle is the greater. `kind=\"acceleration\"` gives it the two heads of an angular acceleration."
+size = [4, 2.4]
+code = '''
+fs.rotation_arrow(ax, ${1:(1.4, 0.7)}, ${2:0.9}, ${3:20}, ${4:140})
+fs.label(ax, ${5:(2.6, 1.4)}, r"${6:\\omega}", ha="left")$0
+'''
+
+[radiation_arrow]
+name = "Radiation"
+category = "Arrows"
+description = "A wavy arrow, from its tail to its tip. Always give it a label."
+size = [5, 1.6]
+code = '''
+fs.radiation_arrow(ax, ${1:(0.5, 0.8)}, ${2:(3, 0.8)})
+fs.label(ax, ${3:(3.3, 0.8)}, "${4:G}", ha="left")$0
+'''
+
+[sun]
+name = "Sun"
+category = "Arrows"
+description = "The sun as a source of radiation: its center."
+size = [5, 3]
+code = '''
+fs.sun(ax, ${1:(1, 2)})
+fs.radiation_arrow(ax, ${2:(1.7, 1.6)}, ${3:(3.3, 0.6)})
+fs.label(ax, ${4:(3.5, 0.6)}, "${5:G_S}", ha="left")$0
+'''
+
+# ---------------------------------------------------- labels and dimensions
+
+[given]
+name = "Known quantity"
+category = "Labels and dimensions"
+description = "A symbol and its value. The symbol is LaTeX math without the `$`."
+size = [4, 1.2]
+code = 'fs.label(ax, ${1:(2, 0.6)}, r"${2:T_\\infty}", Quantity(${3:20}, "${4:degC}"))$0'
+
+[unknown]
+name = "Unknown quantity"
+category = "Labels and dimensions"
+description = "A quantity to find: `role=\"unknown\"` adds the “= ?”."
+size = [4, 1.2]
+code = 'fs.label(ax, ${1:(2, 0.6)}, r"${2:T_s}", role="unknown")$0'
+
+[caption]
+name = "Words"
+category = "Labels and dimensions"
+description = "A plain caption, in gray, such as a part's name."
+size = [4, 1.2]
+code = 'fs.label(ax, ${1:(2, 0.6)}, text="${2:insulation}")$0'
+
+[label_on_pattern]
+name = "Label on a pattern"
+category = "Labels and dimensions"
+description = "`caption_box()` puts a label on see-through gray, so it can be read over section lines."
+size = [4, 2.4]
+around = 'fs.material(ax, 0.5, 0.4, 3, 1.6, "metal")'
+code = 'fs.label(ax, ${1:(2, 1.2)}, r"${2:T_s}", Quantity(${3:65}, "${4:degC}"), bbox=fs.caption_box())$0'
+
+[dimension]
+name = "Dimension"
+category = "Labels and dimensions"
+description = "A dimension line between two points, `offset` to the left of the way from the first to the second. A negative offset puts it on the right: under a line drawn left to right."
+size = [4, 2.6]
+around = 'fs.material(ax, 0.5, 1.2, 3, 1.1, "metal")'
+code = 'fs.dimension(ax, ${1:(0.5, 1.2)}, ${2:(3.5, 1.2)}, ${3:-0.4}, "${4:L}", Quantity(${5:12}, "${6:mm}"))$0'
+
+[diameter]
+name = "Diameter"
+category = "Labels and dimensions"
+description = "A dimension across a circle, beside it, and a mark at the circle's center."
+size = [4.2, 3]
+around = 'fs.tube(ax, (1.5, 1.5), 2.2, wall=0.2)'
+code = '''
+fs.center_mark(ax, ${1:(1.5, 1.5)}, ${2:1.1})
+fs.dimension(ax, (${3:1.5}, ${4:0.4}), (${3:1.5}, ${5:2.6}), ${6:-1.5}, "${7:D}", label_pad=0.3)$0
+'''
+
+[marker]
+name = "Numbered location"
+category = "Labels and dimensions"
+description = "A number in a circle, for a place the problem asks about."
+size = [4, 2.4]
+around = 'fs.material(ax, 0.5, 0.4, 3, 1.6, "metal")'
+code = 'fs.marker(ax, ${1:(3.5, 1.2)}, ${2:1})$0'
+
+[guide]
+name = "Alignment line"
+category = "Labels and dimensions"
+description = "A dotted line between two points, to line one thing up with another."
+size = [4, 2.6]
+around = '''
+fs.material(ax, 0.5, 1.2, 1.5, 1.1, "metal")
+fs.label(ax, (2, 0.3), "x = L")
+'''
+code = 'fs.guide(ax, ${1:(2, 1.2)}, ${2:(2, 0.6)})$0'
+
+# -------------------------------------------------------- cycle components
+
+[turbine]
+name = "Turbine"
+category = "Cycle components"
+description = "Connect pipes at `topsmall` or `botsmall` (in) and `toplarge` or `botlarge` (out), and shafts at `W` and `E`."
+frame = "drawing"
+code = '${1:turbine} = d.add(thermo.Turbine().right().at(${2:(0, 0)}).label("${3:turbine}"))$0'
+
+[compressor]
+name = "Compressor"
+category = "Cycle components"
+description = "Connect pipes at `botlarge` or `toplarge` (in) and `topsmall` or `botsmall` (out), and shafts at `W` and `E`."
+frame = "drawing"
+code = '${1:compressor} = d.add(thermo.Compressor().right().at(${2:(0, 0)}).label("${3:compressor}"))$0'
+
+[pump]
+name = "Pump"
+category = "Cycle components"
+description = "Connect pipes at `inlet` and `outlet`. `.up()` in place of `.right()` turns it to pump upward."
+frame = "drawing"
+code = '${1:pump} = d.add(thermo.Pump().right().at(${2:(0, 0)}).label("${3:pump}"))$0'
+
+[heat_exchanger]
+name = "Boiler, condenser"
+category = "Cycle components"
+description = "A heat exchanger with one stream. Connect pipes at `W1` and `E1`."
+frame = "drawing"
+code = '${1:boiler} = d.add(thermo.HX().right().at(${2:(0, 0)}).label("${3:boiler}"))$0'
+
+[two_streams]
+name = "Heat exchanger, two streams"
+category = "Cycle components"
+description = "Two streams that exchange heat, such as a regenerator's. Connect pipes at `W1` and `E1` for one, `W2` and `E2` for the other."
+frame = "drawing"
+code = '${1:regenerator} = d.add(thermo.HX(passes=2).right().at(${2:(0, 0)}).label("${3:regenerator}"))$0'
+
+[throttle]
+name = "Expansion valve"
+category = "Cycle components"
+description = "A valve that throttles. Connect pipes at `inlet` and `outlet`."
+frame = "drawing"
+code = '${1:throttle} = d.add(thermo.Throttle().right().at(${2:(0, 0)}))$0'
+
+[valve]
+name = "Valve"
+category = "Cycle components"
+description = "A valve with a handle. Connect pipes at `inlet` and `outlet`."
+frame = "drawing"
+code = '${1:valve} = d.add(thermo.Valve().right().at(${2:(0, 0)}))$0'
+
+[shaft]
+name = "Shaft"
+category = "Cycle components"
+description = "A shaft from a turbine, a compressor or a pump. It's cut off at its end; `cut=False` leaves it whole, to join another machine's."
+frame = "drawing"
+around = 'turbine = d.add(thermo.Turbine().right())'
+code = 'd.add(thermo.Shaft().right().at(${1:turbine.E}))$0'
+
+[pipe]
+name = "Pipe with a state"
+category = "Cycle components"
+description = "A pipe from one anchor to another, with a numbered state and an arrow. `shape` says how it turns: `\"S E\"` goes down, then right. Leave out `.state_label()` for a plain pipe."
+frame = "drawing"
+around = '''
+turbine = d.add(thermo.Turbine().right())
+condenser = d.add(thermo.HX().right().at((4, -3)))
+'''
+code = 'd.add(thermo.Pipe().at(${1:turbine.botlarge}).to(${2:condenser.W1}).shape("${3:S E}").state_label("${4:4}"))$0'
+
+[crossover]
+name = "Pipes that cross"
+category = "Cycle components"
+description = "A pipe that hops over another it doesn't join: `crossover()` takes the other pipe."
+frame = "drawing"
+around = 'first = d.add(thermo.Pipe().at((0, 0)).to((4, 0)).shape("E"))'
+code = 'd.add(thermo.Pipe().at(${1:(2, -1.5)}).to(${2:(2, 1.5)}).shape("${3:N}").crossover(${4:first}))$0'
+
+[piston_cylinder]
+name = "Piston and cylinder"
+category = "Cycle components"
+description = "A closed system with a moving boundary."
+frame = "drawing"
+code = '''
+d.add(piston.Cylinder(height=1.5).up().at(${1:(0, 0)}))
+d.add(piston.Piston().right().at(${2:(0, 2)}))$0
+'''

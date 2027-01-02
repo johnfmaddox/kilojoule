@@ -1,0 +1,28 @@
+schema = 1
+name = "Thrust of a jet engine"
+aliases = ["turbojet thrust", "jet propulsion", "momentum thrust"]
+kind = "law"
+description = "Net thrust of a turbojet from the change in momentum of the air that passes through it"
+equation = "F = mdot*(Vel_e - Vel_0)"
+output = "F"
+note = "The fuel's mass and any difference between the exit pressure and the ambient pressure are neglected. The propulsive power is the thrust times the flight velocity."
+see_also = ["propulsive_efficiency", "brayton_efficiency"]
+
+[applies_to]
+cycle = "gas power"
+
+[symbols]
+F = { quantity = "net thrust", units = "N" }
+mdot = { quantity = "mass flow rate of air through the engine", units = "kg/s", latex = '\dot{m}', positive = true }
+Vel_e = { quantity = "velocity of the exhaust relative to the aircraft", units = "m/s" }
+Vel_0 = { quantity = "flight velocity", units = "m/s", latex = 'V_0' }
+
+[[examples]]
+given = { mdot = "50 kg/s", Vel_e = "900 m/s", Vel_0 = "250 m/s" }
+expect = { F = 32500 }
+
+[[figures]]
+file = "figures/jet_engine.svg"
+symbols = ["F", "mdot", "Vel_e", "Vel_0"]
+caption = "A jet engine: air in at the flight speed, exhaust out faster"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,28 @@
+schema = 1
+name = "Pumps in series"
+aliases = ["booster pump", "staged pumps", "multistage pump"]
+kind = "law"
+description = "Head of like pumps one after another: at each flow rate their heads add"
+equation = "h_pump = n*h_one"
+output = "h_pump"
+note = "The same flow passes through each. Pumps in series suit a steep system curve, one that is mostly friction or a high lift; the flow rises by less than the number of pumps, since the system takes more head at more flow."
+instructions = "`kj.pipes.Pump(...).in_series(2)` is the pumps together, as one pump."
+see_also = ["pumps_in_parallel", "pump_operating_point"]
+
+[applies_to]
+equipment = ["pump"]
+
+[symbols]
+h_pump = { quantity = "head of the pumps together", units = "m", latex = 'h_{pump}' }
+n = { quantity = "number of pumps", positive = true }
+h_one = { quantity = "head of one pump at the flow rate", units = "m", latex = 'h_{one}' }
+
+[[examples]]
+given = { n = 2, h_one = "28 m" }
+expect = { h_pump = 56 }
+
+[[figures]]
+file = "figures/pumps_combined.svg"
+symbols = ["h_pump", "h_one"]
+caption = "Two like pumps in series give twice the head at each flow rate, and in parallel twice the flow at each head"
+credit = "Drawn for kiloJoule, MIT license"

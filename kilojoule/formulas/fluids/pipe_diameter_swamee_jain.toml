@@ -1,0 +1,42 @@
+schema = 1
+name = "Pipe diameter for a flow rate and head loss (Swamee–Jain)"
+aliases = ["pipe sizing", "type 3 pipe problem", "explicit pipe diameter", "Swamee-Jain diameter"]
+kind = "correlation"
+description = "Diameter of a pipe that carries a flow rate at a head loss, in one explicit expression in place of iterating on the friction factor"
+equation = "D = 0.66*(epsilon**1.25*(L*Vdot**2/(g*h_L))**4.75 + nu*Vdot**9.4*(L/(g*h_L))**5.2)**0.04"
+output = "D"
+range = ["1e-6 <= epsilon/D <= 1e-2"]
+note = "For turbulent flow, at Reynolds numbers from 5000 to 3e8, and a pipe without fittings. It is a fit to the Colebrook equation, within 3 % of its diameter over that range."
+instructions = "`kj.pipes.Pipe.sized(Q=..., head_loss=..., L=..., rho=..., mu=...)` finds the diameter without these limits, fittings included, and shows this formula beside it."
+references = [{ key = "Swamee1976" }]
+see_also = ["pipe_flow_rate_swamee_jain", "swamee_jain", "head_loss", "churchill_friction_factor"]
+
+[applies_to]
+flow = ["internal"]
+regime = ["turbulent"]
+geometry = ["circular tube"]
+
+[symbols]
+D = { quantity = "pipe diameter", units = "m", positive = true }
+epsilon = { quantity = "roughness height", units = "m" }
+L = { quantity = "length of the pipe", units = "m", positive = true }
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}', positive = true }
+h_L = { quantity = "head loss", units = "m", latex = 'h_L', positive = true }
+nu = { quantity = "kinematic viscosity", units = "m^2/s", latex = '\nu', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[uncertainty]]
+within = 3
+source = "White2016"
+where = "Sec. 6.6"
+note = "The Moody chart's 15 % in the friction factor, as a diameter, which goes as its fifth root"
+
+[[examples]]
+given = { epsilon = "0.045 mm", L = "120 m", Vdot = "18 L/s", h_L = "5 m", nu = "1.004e-6 m^2/s" }
+expect = { D = 0.105032 }
+
+[[figures]]
+file = "figures/tube_roughness.svg"
+symbols = ["D", "epsilon"]
+caption = "A circular tube of diameter D with flow at mean velocity V (Re_D = V D/nu); the wall's roughness height is epsilon (ε)"
+credit = "Drawn for kiloJoule, MIT license"

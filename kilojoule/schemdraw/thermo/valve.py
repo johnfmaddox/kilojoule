@@ -1,29 +1,28 @@
 """ Valve """
 
+from __future__ import annotations
+
 import numpy as np
 
 from schemdraw.elements import Element
 from schemdraw.segments import Segment
+from typing import Any
 
 valve_length = 0.5
 valve_height = valve_length
 
 
 class Valve(Element):
-    """Valve. Anchors: `inlet`, `outlet`,
-    `N`, `S`, `E`, `W`, etc.
+    """A valve, for a cycle diagram
 
-    Parameters
-    ----------
-    Handle : bool
-        Draw valve handle
+    Its anchors are ``inlet`` and ``outlet``, and the compass points:
+    ``N``, ``S``, ``E``, ``W`` and those between.
 
-    .. note:: `S` is set to `self.anchors["center"]` (i.e. `y=0`), unlike
-       every other bowtie-perimeter anchor here -- looks like it should be
-       the bottom point, `(valve_length / 2, ybot)`, mirroring `N`.
+    .. note:: ``S`` is at the valve's center, not at its bottom point,
+       unlike the other anchors around its outline.
     """
 
-    def __init__(self, *args, handle=True, **kwargs):
+    def __init__(self, *args: Any, handle: bool = True, **kwargs: Any) -> None:
         """
         :param *args: passed through to `schemdraw.elements.Element`
         :param handle: draw the valve handle (Default value = True)
@@ -85,17 +84,14 @@ class Valve(Element):
 
 
 class Throttle(Valve):
-    """A :class:`Valve` with no handle by default (a fixed restriction,
-    e.g. an expansion valve/throttle). Anchors: `inlet`, `outlet`,
-    `N`, `S`, `E`, `W`, etc.
+    """A valve with no handle: a fixed restriction, such as an expansion
+    valve or a throttle
 
-    Parameters
-    ----------
-    Handle : bool
-        Draw valve handle
+    Its anchors are ``inlet`` and ``outlet``, and the compass points:
+    ``N``, ``S``, ``E``, ``W`` and those between.
     """
 
-    def __init__(self, *args, handle=False, **kwargs):
+    def __init__(self, *args: Any, handle: bool = False, **kwargs: Any) -> None:
         """
         :param *args: passed through to :class:`Valve`
         :param handle: draw the valve handle (Default value = False, unlike `Valve`)

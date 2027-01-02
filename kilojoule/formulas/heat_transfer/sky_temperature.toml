@@ -1,0 +1,50 @@
+schema = 1
+name = "Effective sky temperature"
+aliases = ["sky temperature", "clear sky emissivity", "Swinbank", "Berdahl and Martin", "night sky radiation", "longwave radiation from the sky"]
+kind = "correlation"
+description = "Temperature of the blackbody that would send a surface the same thermal radiation as a clear sky does, from the air temperature near the ground, and the dew point if it's known"
+output = "T_sky"
+note = "A clear sky is colder than the air, the more so the drier the air, which is why surfaces facing it cool below the air temperature at night. Swinbank's form needs only the air temperature; Berdahl and Martin's uses the dew point as the measure of the water vapor overhead. Clouds raise the sky temperature toward the air's."
+instructions = "The net radiation a surface exchanges with the sky is then epsilon sigma (T_s^4 - T_sky^4)."
+assumptions = ["a clear sky"]
+references = [{ key = "DuffieBeckman2013" }]
+see_also = ["small_surface_radiation_exchange", "radiation_coefficient", "solar_irradiation"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["solar"]
+
+[options]
+model = ["Swinbank", "Berdahl and Martin"]
+
+[constants]
+C_s = "0.0552 K"
+T_0 = "1 K"
+T_ice = "273.15 K"
+T_100 = "100 K"
+
+[[cases]]
+when = { model = "Swinbank" }
+equation = "T_sky = C_s*(T_a/T_0)**1.5"
+
+[[cases]]
+when = { model = "Berdahl and Martin" }
+intermediates = { tau = "(T_dp - T_ice)/T_100" }
+equation = "T_sky = T_a*(0.711 + 0.56*tau + 0.73*tau**2)**0.25"
+
+[symbols]
+T_sky = { quantity = "effective sky temperature", units = "K", latex = 'T_{sky}', positive = true }
+T_a = { quantity = "air temperature near the ground", units = "K", latex = 'T_a', positive = true }
+T_dp = { quantity = "dew point temperature", units = "K", latex = 'T_{dp}', positive = true }
+tau = { quantity = "dew point in hundreds of degrees Celsius", latex = '\tau' }
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
+[[examples]]
+given = { T_a = "288.15 K", model = "Swinbank" }
+expect = { T_sky = 270.002 }
+
+[[examples]]
+given = { T_a = "288.15 K", T_dp = "278.15 K", model = "Berdahl and Martin" }
+expect = { T_sky = 267.33 }

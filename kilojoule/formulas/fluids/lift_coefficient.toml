@@ -1,0 +1,29 @@
+schema = 1
+name = "Lift coefficient"
+aliases = ["lift force", "wing lift", "airfoil"]
+kind = "definition"
+description = "Dimensionless lift force on a wing or body"
+equation = "C_L = F_L/(A_p*rho*V**2/2)"
+output = "C_L"
+note = "A wing's lift coefficient rises in a straight line with the angle of attack up to about 1.2 to 1.6, where the flow separates and the wing stalls."
+see_also = ["airfoil_lift_coefficient", "induced_drag_coefficient", "drag_coefficient"]
+
+[applies_to]
+flow = ["external"]
+
+[symbols]
+C_L = { quantity = "lift coefficient", latex = 'C_L' }
+F_L = { quantity = "lift force, normal to the free stream", units = "N", latex = 'F_L' }
+A_p = { quantity = "planform area of the wing, its chord times its span", units = "m^2", latex = 'A_p', positive = true }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+V = { quantity = "free-stream velocity", units = "m/s", positive = true }
+
+[[examples]]
+given = { F_L = "5000 N", A_p = "16 m^2", rho = "1.2 kg/m^3", V = "50 m/s" }
+expect = { C_L = 0.208333 }
+
+[[figures]]
+file = "figures/wing.svg"
+symbols = ["F_L", "V", "A_p"]
+caption = "An airfoil at an angle of attack, and a wing's planform"
+credit = "Drawn for kiloJoule, MIT license"

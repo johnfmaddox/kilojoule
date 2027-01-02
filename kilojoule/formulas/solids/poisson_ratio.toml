@@ -1,0 +1,28 @@
+schema = 1
+name = "Poisson's ratio"
+aliases = ["lateral contraction", "lateral strain"]
+kind = "definition"
+description = "Ratio of the sideways contraction of a stretched bar to its stretch, both as strains"
+equation = "nu = -epsilon_lat/epsilon_long"
+output = "nu"
+note = "About 0.3 for steels, 0.33 for aluminum alloys, 0.5 for rubber and for any material that keeps its volume."
+see_also = ["shear_modulus", "generalized_hookes_law"]
+
+[applies_to]
+topic = ["stress and strain"]
+loading = ["axial"]
+
+[symbols]
+nu = { quantity = "Poisson's ratio", latex = '\nu' }
+epsilon_lat = { quantity = "strain across the load", latex = '\varepsilon_{lat}' }
+epsilon_long = { quantity = "strain along the load", latex = '\varepsilon_{long}' }
+
+[[examples]]
+given = { epsilon_lat = -0.0003, epsilon_long = 0.001 }
+expect = { nu = 0.3 }
+
+[[figures]]
+file = "figures/axial_bar.svg"
+symbols = []
+caption = "A bar in tension: the force over the section's area is the stress, and the stretch over the length is the strain; the bar narrows as it stretches"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,56 @@
+schema = 1
+name = "Lytle and Webb, close round jet, average"
+kind = "correlation"
+description = "Average Nusselt number over a circle of one or two nozzle diameters' radius under a round air jet from a pipe less than one diameter from the surface"
+equation = "Nubar_D = C*Re_D**m*(H/D)**n"
+output = "Nubar_D"
+note = "Nubar_D = hbar*D/k and Re_D = V_e*D/nu, with V_e the jet's average exit velocity. The average is over the circle of radius r under the jet."
+instructions = "Give the circle with extent=: its radius is 1 or 2 nozzle diameters. For a nozzle this close to the surface, the flow speeds up as it turns outward, and the Nusselt number has a second, ring-shaped peak: see lytle_webb_peak_radius."
+assumptions = ["single round nozzle, pipe", "gas jet, normal to the surface"]
+range = ["3600 <= Re_D <= 27600", "0.1 <= H/D <= 1"]
+references = [{ key = "Lytle1994" }, { key = "ZuckermanLior2006", where = "Appendix A" }]
+see_also = ["lytle_webb_stagnation", "lytle_webb_peak_radius", "goldstein_behbahani_jet", "goldstein_heppelmann_jet", "martin_round_nozzle", "tawfek_jet", "wen_jang_jet"]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+jet = "single round"
+
+[options]
+extent = ["r/D = 1", "r/D = 2"]
+
+[[cases]]
+when = { extent = "r/D = 1" }
+C = 0.424
+m = 0.57
+n = -0.33
+
+[[cases]]
+when = { extent = "r/D = 2" }
+C = 0.150
+m = 0.67
+n = -0.36
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number, based on the nozzle diameter", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Re_D = { quantity = "Reynolds number at the nozzle exit", latex = '\mathrm{Re}_D', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+D = { quantity = "nozzle diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/impinging_jets.svg"
+symbols = ["D", "H", "Re_D", "Nubar_D"]
+caption = "Impinging jets: a round nozzle and a slot over a plate, and a slot over a cylinder"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "Zuckerman and Lior's review gives the equation and its range without one; the original paper may state one"
+
+[[examples]]
+given = { Re_D = 1e4, H = "5 mm", D = "10 mm", extent = "r/D = 1" }
+expect = { Nubar_D = 101.556 }
+
+[[examples]]
+given = { Re_D = 1e4, H = "5 mm", D = "10 mm", extent = "r/D = 2" }
+expect = { Nubar_D = 92.1429 }

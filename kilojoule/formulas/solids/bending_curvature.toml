@@ -1,0 +1,31 @@
+schema = 1
+name = "Moment-curvature relation"
+aliases = ["curvature of a beam", "M/EI", "radius of curvature", "flexural rigidity"]
+kind = "law"
+description = "Curvature of a beam's neutral axis under a bending moment: the moment over the flexural rigidity, E I"
+equation = "kappa = M/(E*I)"
+output = "kappa"
+note = "The radius of curvature is 1/kappa."
+assumptions = ["linear elastic material", "straight beam whose sections stay plane"]
+see_also = ["flexure_formula", "bending_strain", "elastic_curve_equation"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["bending"]
+member = ["beam"]
+
+[symbols]
+kappa = { quantity = "curvature of the neutral axis", units = "1/m", latex = '\kappa' }
+M = { quantity = "bending moment at the section", units = "N*m" }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+I = { quantity = "second moment of area of the section about its neutral axis", units = "m^4", positive = true }
+
+[[examples]]
+given = { M = "5 kN*m", E = "200 GPa", I = 8.64e-6 }
+expect = { kappa = 0.00289352 }
+
+[[figures]]
+file = "figures/beam_curvature.svg"
+symbols = ["M", "kappa"]
+caption = "A length of a bent beam: its neutral axis curves to a radius, the fibers above shorten and those below lengthen"
+credit = "Drawn for kiloJoule, MIT license"

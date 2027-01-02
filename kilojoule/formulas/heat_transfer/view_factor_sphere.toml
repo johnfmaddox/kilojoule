@@ -1,0 +1,48 @@
+schema = 1
+name = "View factor, a sphere to a disk or a rectangle"
+aliases = ["sphere to disk", "sphere to rectangle", "configuration factor of a sphere", "solid angle"]
+kind = "model"
+description = "Fraction of the radiation leaving a sphere that reaches a coaxial disk, or a rectangle with one corner on the perpendicular from the sphere's center"
+output = "F_ij"
+note = "The sphere's radius doesn't appear: a sphere sends to any surface the fraction of all directions that the surface fills as seen from the sphere's center, its solid angle over 4 pi, as long as the whole sphere is in front of the surface (h larger than the sphere's radius). To a large plane the factor is 1/2."
+instructions = "A rectangle centered on the perpendicular is four of the quarter rectangles; one anywhere in the plane is sums and differences of rectangles that each have a corner at the foot of the perpendicular. A coaxial ring is the difference of two disks. F_ji follows by reciprocity with the sphere's area pi D^2."
+assumptions = ["diffuse surfaces, uniform radiosity", "the whole sphere on the front side of the surface's plane", "nothing between the surfaces"]
+references = [{ key = "HowellCatalog" }]
+see_also = ["view_factor_3d", "view_factor_element", "view_factor_reciprocity", "view_factor_spheres", "view_factor_between_angles"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+geometry = ["sphere"]
+
+[options]
+geometry = ["coaxial disk", "rectangle with a corner on the axis"]
+
+[[cases]]
+when = { geometry = "coaxial disk" }
+equation = "F_ij = (1 - 1/sqrt(1 + (r_j/h)**2))/2"
+
+[[cases]]
+when = { geometry = "rectangle with a corner on the axis" }
+equation = "F_ij = arctan(a*b/(h*sqrt(h**2 + a**2 + b**2)))/(4*pi)"
+
+[symbols]
+F_ij = { quantity = "view factor from the sphere, i, to surface j", latex = "F_{ij}" }
+h = { quantity = "distance from the sphere's center to the plane of surface j", units = "m", positive = true }
+r_j = { quantity = "radius of the disk", units = "m", positive = true }
+a = { quantity = "one side of the rectangle", units = "m", positive = true }
+b = { quantity = "the other side of the rectangle", units = "m", positive = true }
+
+[[figures]]
+file = "figures/view_factors_sphere.svg"
+symbols = ["h", "r_j", "a", "b", "geometry"]
+caption = "A sphere, i, over a coaxial disk and over a rectangle that has one corner at the foot of the perpendicular from the sphere's center"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { r_j = 1, h = 1, geometry = "coaxial disk" }
+expect = { F_ij = 0.146447 }
+
+[[examples]]
+given = { a = 1, b = 1, h = 1, geometry = "rectangle with a corner on the axis" }
+expect = { F_ij = 0.0416667 }

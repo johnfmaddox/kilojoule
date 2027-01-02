@@ -1,0 +1,32 @@
+schema = 1
+name = "Power-law fluid"
+aliases = ["Ostwald-de Waele model", "shear-thinning fluid", "pseudoplastic", "dilatant", "non-Newtonian fluid", "consistency index"]
+kind = "model"
+description = "Shear stress of a fluid whose apparent viscosity changes with the shear rate as a power of it"
+equation = "tau = K*(gamma_dot/gamma_0)**n"
+output = "tau"
+note = "With n below 1 the fluid thins as it is sheared, as paints, polymer solutions and food pastes do; above 1 it thickens; at 1 it is Newtonian, and K is its viscosity. The model fits a range of shear rates and fails at very low and very high ones, where real fluids level off."
+instructions = "K is tabulated in Pa s^n, whose units change with n. Here it is in Pa, as the shear stress at a shear rate of 1/s, which is the same number. `kj.rheology.PowerLaw(K, n, rho)` is the fluid, and takes K either way; it has `.stress(rate)` and `.apparent_viscosity(rate)`."
+see_also = ["bingham_plastic", "metzner_reed_reynolds_number", "power_law_pipe_pressure_drop"]
+
+[applies_to]
+flow = ["internal"]
+
+[constants]
+gamma_0 = "1 1/s"
+
+[symbols]
+tau = { quantity = "shear stress", units = "Pa", latex = '\tau' }
+K = { quantity = "consistency index: the shear stress at a shear rate of 1/s, which is the number tabulated in Pa s^n", units = "Pa", latex = 'K', positive = true }
+gamma_dot = { quantity = "shear rate", units = "1/s", latex = '\dot{\gamma}', positive = true }
+n = { quantity = "flow behavior index", positive = true }
+
+[[examples]]
+given = { K = "2.5 Pa", gamma_dot = "100 1/s", n = 0.6 }
+expect = { tau = 39.6223 }
+
+[[figures]]
+file = "figures/flow_curves.svg"
+symbols = ["tau", "gamma_dot", "n"]
+caption = "Shear stress against shear rate: a Newtonian fluid, a shear-thinning and a shear-thickening power-law fluid, and a Bingham plastic with its yield stress"
+credit = "Drawn for kiloJoule, MIT license"

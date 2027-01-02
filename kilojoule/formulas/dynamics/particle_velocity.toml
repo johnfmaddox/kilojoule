@@ -1,0 +1,23 @@
+schema = 1
+name = "Velocity of a particle"
+aliases = ["instantaneous velocity", "rate of change of position", "rectilinear velocity"]
+kind = "definition"
+description = "Velocity of a particle moving along a line: the rate at which its position changes"
+display = "v = d(s)/d(t)"
+note = "The velocity is the slope of the position plotted against time. It is positive while the particle moves the way s is measured, and negative the other way; its size is the speed."
+instructions = "In a `%%kilojoule` cell, `v = kj.d(s)/kj.d(t)` works it out for a position written as a function of `t = kj.Variable('s')`."
+see_also = ["particle_acceleration", "acceleration_from_position", "average_velocity"]
+
+[applies_to]
+motion = "rectilinear"
+
+[symbols]
+v = { quantity = "velocity", units = "m/s" }
+s = { quantity = "position along the line, from a fixed origin", units = "m" }
+t = { quantity = "time", units = "s" }
+
+[[figures]]
+file = "figures/rectilinear_motion.svg"
+symbols = ["s", "v"]
+caption = "A particle on a line: its position s from the origin O, its velocity and its acceleration"
+credit = "Drawn for kiloJoule, MIT license"

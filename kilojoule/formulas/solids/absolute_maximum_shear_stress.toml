@@ -1,0 +1,31 @@
+schema = 1
+name = "Absolute maximum shear stress"
+aliases = ["maximum shear stress in three dimensions", "largest shear stress"]
+kind = "law"
+description = "Largest shear stress on any plane through a point: half the difference of the largest and the smallest principal stress"
+equation = "tau_abs = (sigma_1 - sigma_3)/2"
+output = "tau_abs"
+note = "In plane stress the principal stress normal to the plane is zero and counts as one of the three: when the two in-plane ones have the same sign, the largest shear stress is half the larger of them, on a plane tilted out of the x-y plane."
+see_also = ["maximum_in_plane_shear_stress", "tresca_stress", "principal_stresses", "octahedral_shear_stress"]
+
+[applies_to]
+topic = ["transformation"]
+
+[symbols]
+tau_abs = { quantity = "absolute maximum shear stress", units = "Pa", latex = '\tau_{abs}' }
+sigma_1 = { quantity = "largest principal stress", units = "Pa", latex = '\sigma_1' }
+sigma_3 = { quantity = "smallest principal stress", units = "Pa", latex = '\sigma_3' }
+
+[[examples]]
+given = { sigma_1 = "85 MPa", sigma_3 = "-45 MPa" }
+expect = { tau_abs = 6.5e7 }
+
+[[examples]]
+given = { sigma_1 = "120 MPa", sigma_3 = "0 MPa" }
+expect = { tau_abs = 6e7 }
+
+[[figures]]
+file = "figures/mohr_circles_3d.svg"
+symbols = ["sigma_1", "sigma_3", "tau_abs"]
+caption = "The three Mohr's circles of a state of stress: the largest shear stress of all is the radius of the outer one"
+credit = "Drawn for kiloJoule, MIT license"

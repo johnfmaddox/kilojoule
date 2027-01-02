@@ -1,0 +1,26 @@
+schema = 1
+name = "Pumping power"
+kind = "law"
+description = "Power a pump or fan delivers to the fluid to overcome a pressure drop"
+equation = "Pdot = Delta_p*Vdot"
+output = "Pdot"
+note = "Vdot = mdot/rho. Divide by the pump's efficiency for the shaft power."
+assumptions = ["incompressible flow"]
+see_also = ["darcy_weisbach"]
+
+examples = [
+  { given = { Delta_p = "8000 Pa", Vdot = "0.004 m^3/s" }, expect = { Pdot = 32 } },
+]
+
+[applies_to]
+flow = "internal"
+
+[symbols]
+Pdot = { quantity = "pumping power", units = "W", latex = 'P' }
+Delta_p = { quantity = "pressure drop", units = "Pa", latex = '\Delta p' }
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}', positive = true }
+
+[[figures]]
+file = "figures/tube_flow.svg"
+caption = "Flow through a circular tube of diameter D and length L, at mean velocity u_m and mean temperature T_m; the wall is at T_s or has a heat flux q_s''"
+credit = "Drawn for kiloJoule, MIT license"

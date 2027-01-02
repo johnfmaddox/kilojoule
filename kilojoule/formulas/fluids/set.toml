@@ -1,0 +1,116 @@
+schema = 1
+title = "Fluid mechanics"
+description = "Fluid statics, flow fields and potential flow, Bernoulli and the energy balance of pipe systems, friction and fittings, pumps, drag and lift, open channels, compressible flow, porous media and two-phase flow, with the dimensionless groups they use."
+version = "2026.12"
+
+[applies_to]
+flow = ["internal", "external", "hydrostatic", "kinematics", "potential", "open channel", "compressible", "porous medium"]
+regime = ["laminar", "transition", "turbulent"]
+development = ["fully developed", "developing"]
+geometry = ["circular tube", "noncircular duct", "annulus", "parallel plates", "helical coil", "flat plate", "sphere", "tube bank", "noncircular cylinder", "chevron plate", "packed bed"]
+phase = ["two-phase"]
+surface = ["smooth", "rough"]
+equipment = ["heat exchanger", "pump", "turbine", "flow meter"]
+
+# The pages its docs are split into, in the order the docs show them. A
+# formula goes on the page that lists its ID; otherwise on the page of the
+# first [[page_rules]] entry, below, that it fits.
+
+[[pages]]
+name = "basics"
+title = "Basic relations and dimensionless groups"
+description = "Bernoulli's equation, the Reynolds number and the other dimensionless groups, the Buckingham Pi theorem, and simple laminar flows."
+ids = [
+    "bernoulli", "torricelli", "jet_force_on_vane", "pressure_coefficient",
+    "reynolds_number", "skin_friction_coefficient",
+    "archimedes_number", "capillary_number", "cavitation_number", "froude_number", "knudsen_number",
+    "ohnesorge_number", "strouhal_number", "weber_number",
+    "couette_shear_stress", "falling_film_thickness",
+    "buckingham_pi_theorem",
+]
+
+[[pages]]
+name = "statics"
+title = "Fluid statics"
+description = "Hydrostatic pressure, manometers, forces on surfaces, buoyancy, surface tension and the standard atmosphere."
+
+[[pages]]
+name = "kinematics"
+title = "Flow fields: velocity, acceleration and vorticity"
+description = "The acceleration of a fluid particle, continuity, the stream function and the velocity potential, vorticity, strain and circulation, and Euler's equation."
+
+[[pages]]
+name = "potential-flow"
+title = "Potential flow"
+description = "A uniform stream, sources, vortices and doublets, and the flows they add up to: around a half body, an oval, a cylinder with and without lift, and a sphere."
+
+[[pages]]
+name = "pipe-flow"
+title = "Flow in pipes and ducts"
+description = "Friction factors, laminar flows, entry lengths, fittings, head loss and the energy balance of a pipe system, pipes in series, in parallel and in networks, the force on a bend, and liquids that aren't Newtonian."
+
+[[pages]]
+name = "pumps-meters"
+title = "Pumps, turbines and flow meters"
+description = "Pump power, head and similarity, cavitation margin, turbines, and orifice, nozzle, venturi and Pitot meters."
+
+[[pages]]
+name = "external-flow"
+title = "External flow: drag, lift and boundary layers"
+description = "Flat plates, cylinders, spheres, bluff bodies, airfoils and tube banks, and the law of the wall."
+
+[[pages]]
+name = "open-channel"
+title = "Open-channel flow"
+description = "Manning's equation, channel sections, specific energy, critical depth, hydraulic jumps, water surface profiles, gates and weirs."
+
+[[pages]]
+name = "compressible"
+title = "Compressible flow"
+description = "Speed of sound, isentropic nozzle flow, choking, shocks, and Fanno and Rayleigh flow."
+ids = ["mach_number"]
+
+[[pages]]
+name = "two-phase-porous"
+title = "Two-phase flow and porous media"
+description = "Two-phase friction and void fraction, Darcy's law, packed beds and fluidization."
+
+[[page_rules]]
+page = "kinematics"
+where = { flow = "kinematics" }
+
+[[page_rules]]
+page = "potential-flow"
+where = { flow = "potential" }
+
+[[page_rules]]
+page = "two-phase-porous"
+where = { phase = true }
+
+[[page_rules]]
+page = "two-phase-porous"
+where = { flow = "porous medium" }
+
+[[page_rules]]
+page = "open-channel"
+where = { flow = "open channel" }
+
+[[page_rules]]
+page = "compressible"
+where = { flow = "compressible" }
+
+[[page_rules]]
+page = "statics"
+where = { flow = "hydrostatic" }
+
+[[page_rules]]
+page = "pumps-meters"
+where = { equipment = ["pump", "turbine", "flow meter"] }
+
+[[page_rules]]
+page = "pipe-flow"
+where = { flow = "internal" }
+
+[[page_rules]]
+page = "external-flow"
+where = { flow = "external" }

@@ -1,0 +1,31 @@
+schema = 1
+name = "Energy grade line"
+aliases = ["EGL", "total head", "energy line"]
+kind = "definition"
+description = "Total head of a flow at a place: its pressure head, velocity head and height together"
+equation = "EGL = p/(rho*g) + V**2/(2*g) + z"
+output = "EGL"
+note = "It is the height to which the liquid rises in a Pitot tube there. Along a pipe it falls by the head lost, steadily with friction and in a step at each fitting, and rises in a step by a pump's head."
+instructions = "`kj.pipes.System(...).plot_grade_lines()` draws it along a solved line of pipes, with the hydraulic grade line below it."
+see_also = ["hydraulic_grade_line", "mechanical_energy_balance", "head_loss"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+EGL = { quantity = "height of the energy grade line", units = "m", latex = '\mathrm{EGL}' }
+p = { quantity = "gage pressure", units = "Pa" }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+V = { quantity = "mean velocity", units = "m/s" }
+z = { quantity = "height above the datum", units = "m", default = "0 m" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { p = "80 kPa", rho = "998 kg/m^3", V = "2.5 m/s", z = "4 m" }
+expect = { EGL = 12.4927 }
+
+[[figures]]
+file = "figures/grade_lines.svg"
+symbols = ["EGL"]
+caption = "The energy grade line falls along a pipe by the head lost; the hydraulic grade line is a velocity head below it"
+credit = "Drawn for kiloJoule, MIT license"

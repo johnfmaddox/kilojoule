@@ -1,0 +1,29 @@
+schema = 1
+name = "Center of pressure on a plane surface"
+aliases = ["line of action of the hydrostatic force", "force on a gate"]
+kind = "law"
+description = "Where the hydrostatic force acts on a flat submerged surface, measured along the surface from the free surface"
+equation = "y_p = y_c + I_c/(y_c*A)"
+output = "y_p"
+note = "Always below the centroid, by less the deeper the surface. For a vertical rectangle with its top at the surface it's two thirds of the way down."
+instructions = "I_c is b a^3/12 for a rectangle of width b and height a (along the plane), pi R^4/4 for a circle and b a^3/36 for a triangle. For a surface tilted at the angle theta from horizontal, y = h/sin(theta). It takes the free surface to be at the pressure on the surface's other side; with an extra pressure p_0 on the fluid, measure y from the level p_0/(rho g) above the free surface."
+see_also = ["hydrostatic_force"]
+
+[applies_to]
+flow = ["hydrostatic"]
+
+[symbols]
+y_p = { quantity = "distance of the center of pressure from the free surface, along the surface's plane", units = "m", latex = 'y_p' }
+y_c = { quantity = "distance of the centroid from the free surface, along the surface's plane", units = "m", latex = 'y_c', positive = true }
+I_c = { quantity = "second moment of the surface's area about the horizontal axis through its centroid", units = "m^4", latex = 'I_{xx,c}', positive = true }
+A = { quantity = "area of the surface", units = "m^2", positive = true }
+
+[[examples]]
+given = { y_c = "1.5 m", I_c = "4.5 m^4", A = "6 m^2" }
+expect = { y_p = 2 }
+
+[[figures]]
+file = "figures/submerged_surface.svg"
+symbols = ["A", "y_p", "y_c"]
+caption = "The hydrostatic force on a tilted plane surface and its center of pressure"
+credit = "Drawn for kiloJoule, MIT license"

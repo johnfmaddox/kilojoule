@@ -1,0 +1,17 @@
+name = "Streamline through a point"
+category = "Fluid flow"
+order = 3
+description = "The streamline through a point, drawn in the flow. `line.equation` is the curve where it can be solved for, and `line.points(x=..., y=...)` its points for a plot of your own."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+x = kj.Variable('m', name='x')
+y = kj.Variable('m', name='y')
+flow = kj.flow.Field(kj.vector([Quantity(8, 'm/s') + Quantity(3, '1/s')*x, -Quantity(3, '1/s')*y]), kj.Cartesian(x, y))
+'''
+code = '''
+line = ${1:flow}.streamline(x=Quantity(${2:2}, '${3:m}'), y=Quantity(${4:1}, '${3:m}'))
+${1:flow}.plot(x=(${5:0}, ${6:10}), y=(${7:-5}, ${8:5}), through=line.point)
+plt.show()
+line.psi   # the stream function's value on it$0
+'''

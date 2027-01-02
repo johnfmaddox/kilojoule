@@ -1,0 +1,57 @@
+schema = 1
+name = "Tube bank, friction factor"
+aliases = ["Zukauskas friction factor", "tube bank Euler number"]
+kind = "correlation"
+description = "Friction factor of a row of tubes in a bank in cross flow, for a square aligned bank or an equilateral staggered one"
+output = "f"
+note = "Read from Zukauskas's charts. f is the pressure drop of one row over rho*V_max**2/2, twice the Euler number. Re_D_max uses the largest velocity in the bank, in the narrowest gap between tubes."
+instructions = "For other pitches, multiply by chi from tube_bank_pitch_correction; tube_bank_pressure_drop does, and takes the number of rows. The curves are for S_L/D (aligned) or S_T/D (staggered) of 1.25, 1.5, 2 and 2.5, and this interpolates between them; the cases reach 0.01 farther, for pitches that are rounded, with the end curve's value. The curves for wide pitches start at a larger Reynolds number."
+assumptions = ["steady flow", "circular tubes", "many rows", "S_T = S_L if aligned, equilateral triangles if staggered"]
+references = [{ key = "Zukauskas1972", where = "Figs. 63 and 64" }]
+see_also = ["tube_bank_pitch_correction", "tube_bank_pressure_drop", "tube_bank_maximum_velocity"]
+
+examples = [
+  { given = { Re_D_max = 1e4, S_T = "25 mm", S_L = "25 mm", D = "20 mm", arrangement = "aligned" }, expect = { f = 0.446 } },
+  { given = { Re_D_max = 1e5, S_T = "40 mm", S_L = "40 mm", D = "20 mm", arrangement = "aligned" }, expect = { f = 0.181 } },
+  { given = { Re_D_max = 100, S_T = "30 mm", S_L = "26 mm", D = "20 mm", arrangement = "staggered" }, expect = { f = 1.48 } },
+  { given = { Re_D_max = 1e6, S_T = "50 mm", S_L = "43.3 mm", D = "20 mm", arrangement = "staggered" }, expect = { f = 0.182 } },
+]
+
+[applies_to]
+flow = "external"
+geometry = "tube bank"
+
+[symbols]
+f = { quantity = "friction factor of a row", positive = true }
+Re_D_max = { quantity = "Reynolds number at the largest velocity in the bank", latex = '\mathrm{Re}_{D,\max}', positive = true }
+S_T = { quantity = "transverse pitch", units = "m", latex = 'S_T', positive = true }
+S_L = { quantity = "longitudinal pitch", units = "m", latex = 'S_L', positive = true }
+D = { quantity = "tube outside diameter", units = "m", positive = true }
+
+[options]
+arrangement = ["aligned", "staggered"]
+
+[[cases]]
+when = { arrangement = "aligned", condition = "1.24 <= S_L/D <= 1.51 and 30 <= Re_D_max <= 2e6" }
+equation = "f = aligned_bank_friction(Re_D_max, S_L/D)"
+
+[[cases]]
+when = { arrangement = "aligned", condition = "1.51 < S_L/D <= 2.51 and 1700 <= Re_D_max <= 2e6" }
+equation = "f = aligned_bank_friction(Re_D_max, S_L/D)"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "1.24 <= S_T/D <= 1.51 and 10 <= Re_D_max <= 3e6" }
+equation = "f = staggered_bank_friction(Re_D_max, S_T/D)"
+
+[[cases]]
+when = { arrangement = "staggered", condition = "1.51 < S_T/D <= 2.51 and 110 <= Re_D_max <= 3e6" }
+equation = "f = staggered_bank_friction(Re_D_max, S_T/D)"
+
+[[figures]]
+file = "figures/tube_bank.svg"
+symbols = ["S_T", "S_L", "D", "arrangement"]
+caption = "A bank of tubes in cross flow, with the rows aligned and staggered, and the pitches between the tubes' centers"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a factor of tube_bank_pressure_drop, part of that correlation"

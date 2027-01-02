@@ -1,0 +1,33 @@
+schema = 1
+name = "Rayleigh flow: stagnation temperature ratio"
+aliases = ["Rayleigh line", "duct flow with heat addition", "thermal choking", "combustor"]
+kind = "law"
+description = "Ratio of the stagnation temperature of a frictionless ideal gas flow with heating in a constant-area duct to its value where the flow would be sonic"
+equation = "ratio = (gamma + 1)*Ma**2*(2 + (gamma - 1)*Ma**2)/(1 + gamma*Ma**2)**2"
+output = "ratio"
+note = "Heating raises the stagnation temperature and drives the flow toward Mach 1, where the ratio is 1; no more heat can then be added without changing the flow upstream. The heat added per unit mass between two Mach numbers is c_p times the change in stagnation temperature."
+assumptions = ["ideal gas with constant specific heats", "no friction, constant area"]
+references = [{ key = "Ames1953" }]
+see_also = ["fanno_length", "isentropic_flow_ratio"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+ratio = { quantity = "stagnation temperature over its value at the sonic point, T_0/T_0*", latex = 'T_0/T_0^*' }
+Ma = { quantity = "Mach number", latex = '\mathrm{Ma}', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { Ma = 0.5, gamma = 1.4 }
+expect = { ratio = 0.691358 }
+
+[[examples]]
+given = { Ma = 2, gamma = 1.4 }
+expect = { ratio = 0.793388 }
+
+[[figures]]
+file = "figures/duct_flow.svg"
+symbols = ["Ma"]
+caption = "Flow in a duct of constant area with friction (Fanno) and with heating (Rayleigh)"
+credit = "Drawn for kiloJoule, MIT license"

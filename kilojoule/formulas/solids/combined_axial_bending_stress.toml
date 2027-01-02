@@ -1,0 +1,33 @@
+schema = 1
+name = "Stress from an axial force and a bending moment"
+aliases = ["combined loading", "eccentric load", "P/A + My/I", "superposition of stresses"]
+kind = "law"
+description = "Normal stress on a section that carries an axial force and a bending moment together"
+equation = "sigma = P/A - M*y/I"
+output = "sigma"
+note = "A force that acts a distance e off the centroid is the same force at the centroid with a moment P e. The neutral axis then no longer passes through the centroid."
+assumptions = ["linear elastic material", "deflections small enough that the axial force adds no moment"]
+see_also = ["normal_stress", "flexure_formula", "secant_formula"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["bending", "axial", "combined"]
+member = ["beam"]
+
+[symbols]
+sigma = { quantity = "normal stress along the member", units = "Pa", latex = '\sigma' }
+P = { quantity = "axial force, positive in tension", units = "N" }
+A = { quantity = "cross-sectional area", units = "m^2", positive = true }
+M = { quantity = "bending moment at the section", units = "N*m" }
+y = { quantity = "distance from the centroidal axis, positive upward", units = "m" }
+I = { quantity = "second moment of area of the section about its neutral axis", units = "m^4", positive = true }
+
+[[examples]]
+given = { P = "100 kN", A = "7200 mm^2", M = "5 kN*m", y = "-60 mm", I = 8.64e-6 }
+expect = { sigma = 4.86111e7 }
+
+[[figures]]
+file = "figures/beam_bending_stress.svg"
+symbols = ["M", "y"]
+caption = "A beam's section under a bending moment: the stress grows in proportion to the distance from the neutral axis"
+credit = "Drawn for kiloJoule, MIT license"

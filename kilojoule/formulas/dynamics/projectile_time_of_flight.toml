@@ -1,0 +1,29 @@
+schema = 1
+name = "Projectile: time of flight over level ground"
+aliases = ["flight time", "hang time", "projectile motion", "ballistics"]
+kind = "law"
+description = "Time a projectile takes to return to the height it was launched from"
+equation = "t_f = 2*v_0*sin(theta)/g"
+output = "t_f"
+note = "It reaches its peak at half this time."
+assumptions = ["no air resistance", "constant gravitational acceleration"]
+see_also = ["projectile_range", "projectile_peak_height", "projectile_height"]
+
+[applies_to]
+motion = "projectile"
+
+[symbols]
+t_f = { quantity = "time of flight", units = "s", positive = true }
+v_0 = { quantity = "launch speed", units = "m/s", positive = true }
+theta = { quantity = "launch angle above the horizontal", units = "deg", latex = '\theta' }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { v_0 = "20 m/s", theta = "30 deg", g = "9.81 m/s^2" }
+expect = { t_f = 2.03874 }
+
+[[figures]]
+file = "figures/projectile_path.svg"
+symbols = ["v_0", "theta"]
+caption = "A projectile: its launch speed and angle, the height of its peak and its range over level ground"
+credit = "Drawn for kiloJoule, MIT license"

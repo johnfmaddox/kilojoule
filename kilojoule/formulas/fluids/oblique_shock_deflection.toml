@@ -1,0 +1,33 @@
+schema = 1
+name = "Oblique shock: flow deflection"
+aliases = ["theta-beta-Mach relation", "wedge flow", "oblique shock chart", "supersonic ramp"]
+kind = "law"
+description = "Angle through which an oblique shock turns a supersonic flow, from the Mach number ahead and the angle of the shock to the flow"
+equation = "theta = rad_1*arctan(2/tan(beta)*(Ma_1**2*sin(beta)**2 - 1)/(Ma_1**2*(gamma + cos(2*beta)) + 2))"
+output = "theta"
+note = "Only the velocity normal to the shock changes: the normal Mach number Ma_1 sin(beta) goes into the normal shock relations for the pressure, density and temperature. For a wedge of given angle solve this for beta: there are two answers, of which the smaller, the weak shock, is the one seen; beyond a largest deflection the shock detaches and stands ahead of the body."
+instructions = "The shock angle lies between the Mach angle, arcsin(1/Ma_1), where the deflection is zero, and 90 degrees, a normal shock."
+references = [{ key = "Ames1953" }]
+see_also = ["normal_shock", "prandtl_meyer_angle"]
+
+[applies_to]
+flow = ["compressible"]
+
+[constants]
+rad_1 = "1 rad"
+
+[symbols]
+theta = { quantity = "deflection of the flow", units = "deg", latex = '\theta' }
+beta = { quantity = "angle of the shock to the flow ahead of it", units = "deg", latex = '\beta', positive = true }
+Ma_1 = { quantity = "Mach number ahead of the shock", latex = '\mathrm{Ma}_1', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { beta = "40 deg", Ma_1 = 2, gamma = 1.4 }
+expect = { theta = 10.6229 }
+
+[[figures]]
+file = "figures/shocks.svg"
+symbols = ["Ma_1", "beta", "theta"]
+caption = "A normal shock, an oblique shock on a wedge, and an expansion fan around a corner"
+credit = "Drawn for kiloJoule, MIT license"

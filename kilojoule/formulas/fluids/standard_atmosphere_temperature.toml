@@ -1,0 +1,66 @@
+schema = 1
+name = "Standard atmosphere: temperature"
+aliases = ["U.S. Standard Atmosphere", "ISA", "International Standard Atmosphere", "lapse rate", "temperature at altitude"]
+kind = "model"
+description = "Temperature of the U.S. Standard Atmosphere, 1976, at an altitude up to 47 km"
+output = "T"
+note = "A mean, mid-latitude atmosphere: 15 C at sea level, falling 6.5 K per kilometer through the troposphere to 216.65 K (-56.5 C) at 11 km, constant to 20 km, then rising 1 K per kilometer to 32 km and 2.8 K per kilometer to 47 km. The same as the International Standard Atmosphere up to 32 km."
+instructions = "The altitude is geopotential, which allows for gravity weakening with height: for a geometric altitude z, h = r z/(r + z) with r = 6356.766 km. The two differ by 0.2% at 11 km and 0.5% at 32 km."
+range = ["h <= 47000"]
+references = [{ key = "USStandardAtmosphere1976" }]
+see_also = ["standard_atmosphere_pressure", "hydrostatic_pressure", "speed_of_sound"]
+
+[applies_to]
+flow = ["hydrostatic"]
+
+[constants]
+T_0 = "288.15 K"
+T_11 = "216.65 K"
+T_32 = "228.65 K"
+L_1 = "6.5 K/km"
+L_3 = "1 K/km"
+L_4 = "2.8 K/km"
+h_20 = "20 km"
+h_32 = "32 km"
+
+[[cases]]
+when = { condition = "h <= 11000" }
+equation = "T = T_0 - L_1*h"
+
+[[cases]]
+when = { condition = "h > 11000 and h <= 20000" }
+equation = "T = T_11"
+
+[[cases]]
+when = { condition = "h > 20000 and h <= 32000" }
+equation = "T = T_11 + L_3*(h - h_20)"
+
+[[cases]]
+when = { condition = "h > 32000" }
+equation = "T = T_32 + L_4*(h - h_32)"
+
+[symbols]
+T = { quantity = "temperature", units = "K", positive = true }
+h = { quantity = "geopotential altitude above sea level", units = "m" }
+
+[[examples]]
+given = { h = "5 km" }
+expect = { T = 255.65 }
+
+[[examples]]
+given = { h = "15 km" }
+expect = { T = 216.65 }
+
+[[examples]]
+given = { h = "25 km" }
+expect = { T = 221.65 }
+
+[[examples]]
+given = { h = "40 km" }
+expect = { T = 251.05 }
+
+[[figures]]
+file = "figures/standard_atmosphere.svg"
+symbols = ["T", "h"]
+caption = "Temperature and pressure of the standard atmosphere against altitude"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,57 @@
+schema = 1
+name = "Work of compressing an ideal gas in steady flow"
+aliases = ["compressor work", "reversible steady-flow work", "integral of v dp", "multistage compression"]
+kind = "model"
+description = "Work per unit mass to compress an ideal gas reversibly in a steady-flow compressor, by an isentropic, a polytropic or an isothermal process"
+output = "w_in"
+note = "The reversible steady-flow work is the integral of v dp. Cooling the gas as it is compressed lowers the work: isothermal compression takes the least, isentropic the most. With intercooling between two stages back to the inlet temperature, the least total work is with equal pressure ratios, sqrt(p_2/p_1) each."
+assumptions = ["ideal gas with constant specific heats", "reversible", "kinetic and potential energy changes neglected"]
+see_also = ["isentropic_temperature", "compressor_isentropic_efficiency", "polytropic_boundary_work"]
+
+[applies_to]
+substance = "ideal gas"
+system = "control volume"
+operation = "steady"
+device = "compressor"
+
+[options]
+process = ["isentropic", "polytropic", "isothermal"]
+
+[[cases]]
+when = { process = "isentropic" }
+equation = "w_in = gamma*R*T_1/(gamma - 1)*((p_2/p_1)**((gamma - 1)/gamma) - 1)"
+
+[[cases]]
+when = { process = "polytropic" }
+equation = "w_in = n*R*T_1/(n - 1)*((p_2/p_1)**((n - 1)/n) - 1)"
+
+[[cases]]
+when = { process = "isothermal" }
+equation = "w_in = R*T_1*ln(p_2/p_1)"
+
+[symbols]
+w_in = { quantity = "work into the compressor per unit mass", units = "kJ/kg", latex = 'w_{in}' }
+R = { quantity = "gas constant of the gas", units = "kJ/kg/K", positive = true }
+T_1 = { quantity = "temperature at state 1", units = "K", positive = true }
+p_1 = { quantity = "pressure at state 1", units = "kPa", positive = true }
+p_2 = { quantity = "pressure at state 2", units = "kPa", positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+n = { quantity = "polytropic exponent", positive = true }
+
+[[examples]]
+given = { R = "0.287 kJ/kg/K", T_1 = "300 K", p_1 = "100 kPa", p_2 = "800 kPa", gamma = 1.4, process = "isentropic" }
+expect = { w_in = 244.53 }
+
+[[examples]]
+given = { R = "0.287 kJ/kg/K", T_1 = "300 K", p_1 = "100 kPa", p_2 = "800 kPa", n = 1.3, process = "polytropic" }
+expect = { w_in = 229.78 }
+
+[[examples]]
+given = { R = "0.287 kJ/kg/K", T_1 = "300 K", p_1 = "100 kPa", p_2 = "800 kPa", process = "isothermal" }
+expect = { w_in = 179.04 }
+
+[[figures]]
+file = "figures/compression_paths.svg"
+symbols = ["p_1", "p_2", "process", "w_in"]
+caption = "Pressure against volume for isothermal, polytropic and isentropic compression between two pressures"
+credit = "Drawn for kiloJoule, MIT license"

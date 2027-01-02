@@ -1,0 +1,28 @@
+schema = 1
+name = "Entropy rise across a shock"
+aliases = ["shock loss", "irreversibility of a shock", "stagnation pressure loss"]
+kind = "law"
+description = "Entropy an ideal gas gains across a shock, for a unit of its mass, from the fall of its stagnation pressure"
+equation = "Delta_s = -R_gas*ln(p_0_ratio)"
+output = "Delta_s"
+note = "The stagnation temperature doesn't change across a shock, so the entropy of the stagnation states differs by the pressure term alone. It is positive only for a shock in a supersonic flow, which is why none stands in a subsonic one. It holds for any adiabatic flow with losses, a duct with friction for one."
+assumptions = ["ideal gas", "adiabatic, with no work"]
+range = ["p_0_ratio <= 1"]
+see_also = ["normal_shock", "fanno_flow_ratio"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+Delta_s = { quantity = "specific entropy behind less ahead", units = "J/kg/K", latex = '\Delta s' }
+R_gas = { quantity = "gas constant of the gas, the universal constant over its molar mass", units = "J/kg/K", latex = "R", positive = true }
+p_0_ratio = { quantity = "stagnation pressure behind over stagnation pressure ahead", latex = "p_{02}/p_{01}", positive = true }
+
+[[examples]]
+given = { R_gas = "287.05 J/kg/K", p_0_ratio = 0.720874 }
+expect = { Delta_s = 93.9489 }
+
+[[figures]]
+file = "figures/shock_control_volume.svg"
+caption = "A control volume around a normal shock: what enters at 1 leaves at 2"
+credit = "Drawn for kiloJoule, MIT license"

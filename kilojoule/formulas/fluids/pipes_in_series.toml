@@ -1,0 +1,28 @@
+schema = 1
+name = "Pipes in series"
+aliases = ["series pipes", "compound pipe"]
+kind = "law"
+description = "Head lost in pipes one after another: the same flow passes through each, and their head losses add"
+equation = "h_L = h_a + h_b"
+output = "h_L"
+note = "More pipes add the same way. Each pipe's loss is at its own velocity, which differs where the diameters do."
+instructions = "`kj.pipes.System(pipe_a, pipe_b, ...)` takes the pipes in the order of the flow."
+see_also = ["pipes_in_parallel", "head_loss", "system_head"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+h_L = { quantity = "head lost in the pipes together", units = "m", latex = 'h_L' }
+h_a = { quantity = "head lost in the first pipe", units = "m", latex = 'h_{L,a}' }
+h_b = { quantity = "head lost in the second pipe", units = "m", latex = 'h_{L,b}' }
+
+[[examples]]
+given = { h_a = "4.2 m", h_b = "1.9 m" }
+expect = { h_L = 6.1 }
+
+[[figures]]
+file = "figures/pipes_series_parallel.svg"
+symbols = ["h_a", "h_b"]
+caption = "In series the flow is the same and the head losses add; in parallel the head loss is the same and the flows add"
+credit = "Drawn for kiloJoule, MIT license"

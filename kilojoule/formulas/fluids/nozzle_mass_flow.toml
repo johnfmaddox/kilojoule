@@ -1,0 +1,37 @@
+schema = 1
+name = "Mass flow rate of a gas flow"
+aliases = ["mass flow function", "flow function", "corrected flow", "nozzle flow rate"]
+kind = "law"
+description = "Mass flow rate of an ideal gas through an area, from the Mach number there and the flow's stagnation state"
+equation = "m_dot = A*p_0*Ma*sqrt(gamma/(R_gas*T_0))*(1 + (gamma - 1)/2*Ma**2)**(-(gamma + 1)/(2*(gamma - 1)))"
+output = "m_dot"
+note = "Density times velocity times area, with each written by the Mach number. For a given stagnation state the flow for a unit of area is largest at Mach 1, which is why the throat is where a nozzle chokes: choked_mass_flow is this at Mach 1."
+assumptions = ["ideal gas with constant specific heats"]
+references = [{ key = "Ames1953" }]
+see_also = ["choked_mass_flow", "area_mach_ratio", "isentropic_flow_ratio"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+m_dot = { quantity = "mass flow rate", units = "kg/s", latex = '\dot{m}' }
+A = { quantity = "area of the flow", units = "m^2", positive = true }
+p_0 = { quantity = "stagnation pressure of the flow", units = "Pa", latex = "p_0", positive = true }
+T_0 = { quantity = "stagnation temperature of the flow", units = "K", latex = "T_0", positive = true }
+Ma = { quantity = "Mach number", latex = '\mathrm{Ma}', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+R_gas = { quantity = "gas constant of the gas, the universal constant over its molar mass", units = "J/kg/K", latex = "R", positive = true }
+
+[[examples]]
+given = { A = "1e-4 m^2", p_0 = "500 kPa", T_0 = "300 K", Ma = 1, gamma = 1.4, R_gas = "287.05 J/kg/K" }
+expect = { m_dot = 0.116668 }
+
+[[examples]]
+given = { A = "3e-4 m^2", p_0 = "500 kPa", T_0 = "300 K", Ma = 0.5, gamma = 1.4, R_gas = "287.05 J/kg/K" }
+expect = { m_dot = 0.261227 }
+
+[[figures]]
+file = "figures/nozzle_regimes.svg"
+symbols = ["Ma"]
+caption = "The pressure along a converging-diverging nozzle as the back pressure is lowered: subsonic, a shock in the nozzle, and supersonic to the exit"
+credit = "Drawn for kiloJoule, MIT license"

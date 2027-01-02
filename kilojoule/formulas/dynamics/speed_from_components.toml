@@ -1,0 +1,29 @@
+schema = 1
+name = "Speed from the velocity's components"
+aliases = ["magnitude of the velocity", "resultant velocity", "velocity components"]
+kind = "definition"
+description = "Speed of a particle from the rectangular components of its velocity"
+equation = "v = sqrt(v_x**2 + v_y**2 + v_z**2)"
+output = "v"
+note = "The same relation gives the size of any vector from its components, an acceleration's among them."
+see_also = ["velocity_direction", "particle_velocity_vector"]
+
+[applies_to]
+motion = "curvilinear"
+components = "rectangular"
+
+[symbols]
+v = { quantity = "speed", units = "m/s", positive = true }
+v_x = { quantity = "x component of the velocity", units = "m/s" }
+v_y = { quantity = "y component of the velocity", units = "m/s" }
+v_z = { quantity = "z component of the velocity", units = "m/s", default = "0 m/s" }
+
+[[examples]]
+given = { v_x = "3 m/s", v_y = "-4 m/s" }
+expect = { v = 5.0 }
+
+[[figures]]
+file = "figures/velocity_components.svg"
+symbols = ["v", "v_x", "v_y"]
+caption = "The velocity of a particle on a curved path, tangent to the path, with its x and y components"
+credit = "Drawn for kiloJoule, MIT license"

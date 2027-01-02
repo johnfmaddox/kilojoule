@@ -1,0 +1,29 @@
+schema = 1
+name = "Equation of the elastic curve"
+aliases = ["beam differential equation", "Euler-Bernoulli beam equation", "EI v'' = M", "double integration method"]
+kind = "law"
+description = "The equation a beam's deflected shape satisfies: its flexural rigidity times the second derivative of the deflection is the bending moment"
+display = "E*I*d(v, 2)/d(x)**2 = M"
+note = "Integrating the moment twice gives the slope and then the deflection, with a constant each time that the supports fix: no deflection at a pin or a roller, and no deflection or slope at a built-in end."
+instructions = "`kj.beams.Beam` does this for any supports and loads, and shows the steps."
+assumptions = ["linear elastic material", "uniform section", "small slopes", "deflection from bending alone, not from shear"]
+references = [{ key = "Timoshenko1955" }]
+see_also = ["bending_curvature", "moment_shear_relation", "cantilever_beam_deflection", "simply_supported_beam_deflection"]
+
+[applies_to]
+topic = ["deflection"]
+loading = ["bending"]
+member = ["beam"]
+
+[symbols]
+v = { quantity = "deflection of the beam, positive upward", units = "m" }
+x = { quantity = "position along the beam", units = "m" }
+M = { quantity = "bending moment at the section", units = "N*m" }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+I = { quantity = "second moment of area of the section about its neutral axis", units = "m^4", positive = true }
+
+[[figures]]
+file = "figures/beam_curvature.svg"
+symbols = ["M"]
+caption = "A length of a bent beam: its neutral axis curves to a radius, the fibers above shorten and those below lengthen"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,41 @@
+schema = 1
+name = "Flow rate of a pipe at a head loss (Swamee–Jain)"
+aliases = ["type 2 pipe problem", "explicit flow rate", "Swamee-Jain flow rate", "discharge of a pipe"]
+kind = "correlation"
+description = "Flow rate a head loss drives through a pipe, in one explicit expression in place of iterating on the friction factor"
+equation = "Vdot = -0.965*sqrt(g*D**5*h_L/L)*ln(epsilon/(3.7*D) + sqrt(3.17*nu**2*L/(g*D**3*h_L)))"
+output = "Vdot"
+note = "For turbulent flow, at Reynolds numbers above 2000, and a pipe without fittings. It is the Colebrook equation solved for the flow rate, which it gives in closed form, so the two agree within a tenth of a percent."
+instructions = "`kj.pipes.System(pipe, rho=..., mu=...).solve(head=...)` finds the flow rate in any regime, fittings and static head included."
+references = [{ key = "Swamee1976" }]
+see_also = ["pipe_diameter_swamee_jain", "swamee_jain", "head_loss", "churchill_friction_factor"]
+
+[applies_to]
+flow = ["internal"]
+regime = ["turbulent"]
+geometry = ["circular tube"]
+
+[symbols]
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+D = { quantity = "pipe diameter", units = "m", positive = true }
+h_L = { quantity = "head loss", units = "m", latex = 'h_L', positive = true }
+L = { quantity = "length of the pipe", units = "m", positive = true }
+epsilon = { quantity = "roughness height", units = "m", default = "0 m" }
+nu = { quantity = "kinematic viscosity", units = "m^2/s", latex = '\nu', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[uncertainty]]
+within = 8
+source = "White2016"
+where = "Sec. 6.6"
+note = "The Moody chart's 15 % in the friction factor, as a flow rate, which goes as its inverse square root"
+
+[[examples]]
+given = { D = "10 cm", h_L = "5 m", L = "120 m", epsilon = "0.045 mm", nu = "1.004e-6 m^2/s" }
+expect = { Vdot = 0.0165185 }
+
+[[figures]]
+file = "figures/tube_roughness.svg"
+symbols = ["D", "epsilon"]
+caption = "A circular tube of diameter D with flow at mean velocity V (Re_D = V D/nu); the wall's roughness height is epsilon (ε)"
+credit = "Drawn for kiloJoule, MIT license"

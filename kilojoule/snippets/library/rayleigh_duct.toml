@@ -1,0 +1,16 @@
+name = "Duct with heating (Rayleigh)"
+category = "Fluid flow"
+order = 14
+description = "A gas heated in a duct of constant area: its outlet, the most heat it can take, and its states on the Rayleigh line. `choked=True` in place of `q=` gives the flow at that limit."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+air = kj.idealgas.Properties('Air')
+'''
+code = '''
+burner = kj.compressible.Rayleigh(${1:air}, Ma=${2:0.2}, T=Quantity(${3:500}, '${4:K}'), p=Quantity(${5:400}, '${6:kPa}'),
+                                  q=Quantity(${7:600}, '${8:kJ/kg}'))
+burner.plot()
+plt.show()
+burner   # its results as a table; each is also a value: burner.Ma_2, burner.T_2, burner.q_max$0
+'''

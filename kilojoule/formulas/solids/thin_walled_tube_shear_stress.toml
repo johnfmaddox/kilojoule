@@ -1,0 +1,33 @@
+schema = 1
+name = "Shear stress in a thin-walled closed tube"
+aliases = ["Bredt's formula", "Bredt-Batho", "shear flow in torsion", "closed section torsion"]
+kind = "law"
+description = "Average shear stress through the wall of a closed thin-walled tube of any shape under a torque"
+equation = "tau = T/(2*t*A_m)"
+output = "tau"
+note = "The shear flow, q = tau t = T/(2 A_m), is the same all the way round, so the stress is largest where the wall is thinnest."
+assumptions = ["closed section", "wall thin against the tube's width", "linear elastic material"]
+references = [{ key = "Bredt1896" }]
+see_also = ["thin_walled_tube_twist", "hollow_shaft_shear_stress", "thin_open_section_shear_stress"]
+
+[applies_to]
+topic = ["torsion"]
+loading = ["torsion"]
+member = ["shaft"]
+section = ["thin-walled"]
+
+[symbols]
+tau = { quantity = "average shear stress through the wall", units = "Pa", latex = '\tau' }
+T = { quantity = "torque on the section", units = "N*m" }
+t = { quantity = "thickness of the wall there", units = "m", positive = true }
+A_m = { quantity = "area enclosed by the wall's median line", units = "m^2", latex = 'A_m', positive = true }
+
+[[examples]]
+given = { T = "500 N*m", t = "3 mm", A_m = "2000 mm^2" }
+expect = { tau = 4.16667e7 }
+
+[[figures]]
+file = "figures/thin_walled_tube.svg"
+symbols = ["T", "t", "A_m"]
+caption = "A closed thin-walled tube in torsion: the shear flow around the wall, and the area its median line encloses"
+credit = "Drawn for kiloJoule, MIT license"

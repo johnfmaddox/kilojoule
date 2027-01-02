@@ -1,0 +1,27 @@
+schema = 1
+name = "Shear modulus of an isotropic material"
+aliases = ["modulus of rigidity", "G from E and nu", "elastic constants"]
+kind = "law"
+description = "Shear modulus of an isotropic linear elastic material from its modulus of elasticity and Poisson's ratio"
+equation = "G = E/(2*(1 + nu))"
+output = "G"
+assumptions = ["isotropic linear elastic material"]
+see_also = ["hookes_law_shear", "elastic_bulk_modulus"]
+
+[applies_to]
+topic = ["stress and strain"]
+
+[symbols]
+G = { quantity = "shear modulus (modulus of rigidity)", units = "Pa", positive = true }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+nu = { quantity = "Poisson's ratio", latex = '\nu' }
+
+[[examples]]
+given = { E = "200 GPa", nu = 0.3 }
+expect = { G = 7.69231e10 }
+
+[[figures]]
+file = "figures/shear_element.svg"
+symbols = []
+caption = "A block sheared by a stress on its faces: the shear strain is the angle its sides turn by"
+credit = "Drawn for kiloJoule, MIT license"

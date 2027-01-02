@@ -1,0 +1,39 @@
+schema = 1
+name = "Flow in a corner: stream function"
+aliases = ["wedge flow", "stagnation point flow", "flow in a sector", "flow around a corner"]
+kind = "law"
+description = "Stream function of the potential flow between two walls that meet at the angle pi/n, one of them along the x axis"
+equation = "psi = A*(r/r_ref)**n*sin(n*theta/rad_1)"
+output = "psi"
+note = "It is zero on both walls, at angles 0 and pi/n. With n = 2 it is the flow toward a flat wall at a stagnation point, 2 A x y/r_ref^2; with n = 1 a uniform stream; with n below 1 the flow around the outside of a corner, where the speed is without bound at the corner."
+assumptions = ["constant density", "no vorticity"]
+range = ["n >= 0.5"]
+see_also = ["corner_flow_potential", "uniform_flow_stream_function"]
+
+[applies_to]
+flow = "potential"
+
+[constants]
+rad_1 = "1 rad"
+
+[symbols]
+psi = { quantity = "stream function", units = "m^2/s", latex = '\psi' }
+A = { quantity = "strength of the flow: the stream function's largest value at the reference distance", units = "m^2/s" }
+r = { quantity = "distance from the corner", units = "m", positive = true }
+theta = { quantity = "angle from the wall along the x axis", units = "deg", latex = '\theta' }
+n = { quantity = "pi over the angle between the walls", positive = true }
+r_ref = { quantity = "reference distance", units = "m", latex = 'r_{\mathrm{ref}}', positive = true, default = "1 m" }
+
+[[examples]]
+given = { A = "3 m^2/s", r = "2 m", theta = "30 deg", n = 2 }
+expect = { psi = 10.3923 }
+
+[[examples]]
+given = { A = "3 m^2/s", r = "2 m", theta = "30 deg", n = 1.5 }
+expect = { psi = 6 }
+
+[[figures]]
+file = "figures/corner_flow.svg"
+symbols = ["n", "r", "theta"]
+caption = "Flow in a corner of angle pi/n: inside a right angle (n = 2), which is also half of the flow toward a wall at a stagnation point, and around the outside of one (n = 2/3)"
+credit = "Drawn for kiloJoule, MIT license"

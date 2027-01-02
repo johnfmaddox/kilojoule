@@ -1,7 +1,7 @@
 """
     test_example_notebooks
     ~~~~~~~~~~~~~~~~~~~~~~~
-    Execute a tree of course-example Jupyter notebooks against an
+    Execute a tree of example Jupyter notebooks against an
     installed `kilojoule` (e.g. a fresh TestPyPI release in a throwaway
     venv) and report the first genuine error encountered, folder by
     folder, notebook by notebook.
@@ -9,8 +9,7 @@
     Intended as a smoke test before promoting a `devel` release: build a
     venv, install the candidate `kilojoule` version into it (and register
     it as a Jupyter kernel), then run this script pointed at a directory
-    of real course notebooks that exercise the library in ways unit tests
-    don't.
+    of notebooks of your own that use the library in ways unit tests don't.
 
     Known, expected error patterns (see `KNOWN_OK_SNIPPETS`) are not
     treated as failures -- e.g. `export_html()`'s headless-nbconvert
@@ -26,7 +25,7 @@
             --examples-dir "path/to/Notebooks/Examples" \\
             --venv-python "path/to/venv/Scripts/python.exe" \\
             --kernel kj-testpypi \\
-            [--folders "06 - Chapter 13 Gas Mixtures" "07 - Chapter 14 Gas-Vapor Mixtures" ...] \\
+            [--folders "Gas Mixtures" "Humid Air" ...] \\
             [--outdir path/to/scratch/nb-executed]
 
     If `--folders` is omitted, every immediate subdirectory of

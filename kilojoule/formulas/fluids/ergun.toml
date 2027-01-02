@@ -1,0 +1,37 @@
+schema = 1
+name = "Ergun equation"
+aliases = ["packed bed pressure drop", "Blake-Kozeny and Burke-Plummer", "fixed bed", "pebble bed"]
+kind = "correlation"
+description = "Pressure drop of a fluid flowing through a packed bed of particles, from slow viscous flow to fast inertial flow"
+equation = "Delta_p = L*(150*mu*V*(1 - epsilon)**2/(epsilon**3*d_p**2) + 1.75*rho*V**2*(1 - epsilon)/(epsilon**3*d_p))"
+output = "Delta_p"
+note = "The first term is the viscous loss of slow flow (Blake-Kozeny) and the second the inertial loss of fast flow (Burke-Plummer); they are equal at a particle Reynolds number rho V d_p/mu of about 86 (1 - epsilon). The pressure drop is very sensitive to the void fraction: randomly packed spheres have 0.36 to 0.42."
+instructions = "For particles that are not spheres, d_p is 6 times their volume over their surface area."
+references = [{ key = "Ergun1952" }]
+see_also = ["darcy_law", "kozeny_carman", "minimum_fluidization_velocity", "packed_bed"]
+
+[applies_to]
+flow = ["porous medium"]
+geometry = ["packed bed"]
+
+[symbols]
+Delta_p = { quantity = "pressure difference", units = "Pa", latex = '\Delta p' }
+L = { quantity = "depth of the bed", units = "m", positive = true }
+mu = { quantity = "viscosity of the fluid", units = "Pa*s", latex = '\mu', positive = true }
+V = { quantity = "superficial velocity: the flow rate over the bed's whole cross-section", units = "m/s" }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+epsilon = { quantity = "void fraction of the bed", latex = '\varepsilon', positive = true }
+d_p = { quantity = "diameter of the particles", units = "m", latex = 'd_p', positive = true }
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
+[[examples]]
+given = { L = "1 m", mu = "1.8e-5 Pa*s", V = "0.5 m/s", rho = "1.2 kg/m^3", epsilon = 0.4, d_p = "2 mm" }
+expect = { Delta_p = 4359.37 }
+
+[[figures]]
+file = "figures/packed_bed_flow.svg"
+symbols = ["V", "L", "Delta_p", "d_p", "epsilon"]
+caption = "Flow up through a packed bed of particles"
+credit = "Drawn for kiloJoule, MIT license"

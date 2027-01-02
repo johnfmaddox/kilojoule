@@ -1,0 +1,24 @@
+schema = 1
+name = "Colburn j factor, mass transfer"
+kind = "definition"
+description = "Colburn j factor for mass transfer, the mass transfer Stanton number corrected for the Schmidt number"
+equation = "j_m = h_m/V*Sc**(2/3)"
+display = "j_m = St_m*Sc**(2/3)"
+output = "j_m"
+note = "St_m = h_m/V is the mass transfer Stanton number; V is the velocity the correlation is based on."
+instructions = "Correlations for packed beds give j_m; solve this for h_m."
+references = [{ key = "Chilton1934" }]
+see_also = ["mass_transfer_stanton_number", "chilton_colburn_mass_analogy", "packed_bed_mass_transfer"]
+
+examples = [
+  { given = { h_m = "0.02 m/s", V = "10 m/s", Sc = 0.6 }, expect = { j_m = 0.0014228 } },
+]
+
+[applies_to]
+mode = "convection"
+
+[symbols]
+j_m = { quantity = "Colburn j factor for mass transfer", latex = 'j_m', positive = true }
+h_m = { quantity = "convection mass transfer coefficient", units = "m/s", latex = 'h_m', positive = true }
+V = { quantity = "fluid velocity", units = "m/s", positive = true }
+Sc = { quantity = "Schmidt number", latex = '\mathrm{Sc}', positive = true }

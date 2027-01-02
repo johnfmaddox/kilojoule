@@ -1,0 +1,32 @@
+schema = 1
+name = "Linearized supersonic flow: pressure coefficient"
+aliases = ["Ackeret theory", "linearized supersonic theory", "thin airfoil in supersonic flow"]
+kind = "model"
+description = "Pressure coefficient on a surface that turns a supersonic flow through a small angle"
+equation = "C_p = 2*theta/(rad_1*sqrt(Ma**2 - 1))"
+output = "C_p"
+note = "Positive where the surface turns the flow into itself, a weak shock, and negative where it turns the flow away, a weak expansion: to first order the two differ only in sign, and the pressure at a point depends on the surface's slope there alone. Within a few percent of the exact shock and expansion relations up to about 5 degrees at Mach 2."
+assumptions = ["small deflections", "no shock strong enough to count", "ideal gas with constant specific heats"]
+range = ["Ma > 1"]
+see_also = ["supersonic_thin_airfoil_lift", "oblique_shock_angle", "prandtl_meyer_angle", "prandtl_glauert_correction"]
+
+[applies_to]
+flow = ["compressible"]
+
+[constants]
+rad_1 = "1 rad"
+
+[symbols]
+C_p = { quantity = "pressure coefficient, on the stream's dynamic pressure", latex = "C_p" }
+theta = { quantity = "angle the surface turns the flow through, positive into the flow", units = "deg", latex = '\theta' }
+Ma = { quantity = "Mach number of the stream", latex = '\mathrm{Ma}', positive = true }
+
+[[examples]]
+given = { theta = "5 deg", Ma = 2 }
+expect = { C_p = 0.100767 }
+
+[[figures]]
+file = "figures/supersonic_plate.svg"
+symbols = ["Ma"]
+caption = "A flat plate at an angle of attack in a supersonic flow: an expansion fan and a shock at each edge, and an even pressure on each side"
+credit = "Drawn for kiloJoule, MIT license"

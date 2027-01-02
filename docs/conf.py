@@ -8,9 +8,9 @@
 # serve to show the default.
 
 import os
+import re
 import sys
 import inspect
-import shutil
 
 # -- Path setup --------------------------------------------------------------
 
@@ -24,41 +24,37 @@ __location__ = os.path.join(
 # NOTE: this repo uses a flat layout (kilojoule/ lives at the repo root, not
 # under src/), so the docs root's parent is what needs to be on sys.path.
 sys.path.insert(0, os.path.join(__location__, ".."))
+# the docs' own extensions
+sys.path.insert(0, os.path.join(__location__, "_ext"))
 
-# -- Run sphinx-apidoc -------------------------------------------------------
-# This hack is necessary since RTD does not issue `sphinx-apidoc` before running
-# `sphinx-build -b html . _build/html`. See Issue:
-# https://github.com/rtfd/readthedocs.org/issues/1139
-# DON'T FORGET: Check the box "Install your project inside a virtualenv using
-# setup.py install" in the RTD Advanced Settings.
-# Additionally it helps us to avoid running apidoc manually
+# -- The reference -----------------------------------------------------------
+# docs/reference/*.md say what's documented, name by name: the functions and
+# classes a notebook calls, grouped by what they're for. autodoc writes each
+# one's signature and docstring, so it imports kilojoule: build in an
+# environment where it is installed. sphinx-apidoc isn't used: it would list
+# the internal and deprecated modules too, and miss a name like kj.setup,
+# which lives in a private module.
 
-try:  # for Sphinx >= 1.7
-    from sphinx.ext import apidoc
+# A class shows what its docstring says and what its __init__'s does: some
+# describe their arguments in one and some in the other.
+autoclass_content = "both"
+# Members in the order a page names them, or the order they're written in.
+autodoc_member_order = "bysource"
+# An argument's type is shown with its description, from the type hint on the
+# signature, so the signature itself stays short enough to read.
+autodoc_typehints = "description"
+autodoc_typehints_description_target = "documented_params"
+
+# kiloJoule's Quantity is a class Pint builds, which calls itself
+# pint.SubstanceQuantity. In the reference it goes by the name a notebook
+# writes, which is also its entry's (reference/quantities.md).
+try:
+    from kilojoule.units import Quantity as _Quantity
 except ImportError:
-    from sphinx import apidoc
-
-output_dir = os.path.join(__location__, "api")
-module_dir = os.path.join(__location__, "../kilojoule")
-try:
-    shutil.rmtree(output_dir)
-except FileNotFoundError:
     pass
-
-try:
-    import sphinx
-    from pkg_resources import parse_version
-
-    cmd_line_template = "sphinx-apidoc -f -o {outputdir} {moduledir}"
-    cmd_line = cmd_line_template.format(outputdir=output_dir, moduledir=module_dir)
-
-    args = cmd_line.split(" ")
-    if parse_version(sphinx.__version__) >= parse_version("1.7"):
-        args = args[1:]
-
-    apidoc.main(args)
-except Exception as e:
-    print("Running `sphinx-apidoc` failed!\n{}".format(e))
+else:
+    _Quantity.__module__ = "kilojoule"
+    _Quantity.__qualname__ = _Quantity.__name__ = "Quantity"
 
 # -- General configuration ---------------------------------------------------
 
@@ -78,13 +74,89 @@ extensions = [
     "sphinx.ext.ifconfig",
     "sphinx.ext.mathjax",
     "sphinx.ext.napoleon",
+    "myst_parser",
+    "sphinxcontrib.mermaid",
+    # a page per built-in formula set, written into formulas/ each build
+    "kilojoule.formulas._sphinx",
+    # a term a guide or a reference entry uses links to the page that explains
+    # it: the glossary (glossary.md) or a concept page of the formulas
+    "kj_terms",
 ]
+
+# The formula pages: the docs' contents (index.md) list the subjects and the
+# concepts, so the pages' own first page doesn't list them again. A theory
+# page that has a walkthrough shows the one built into _static/walkthroughs.
+kilojoule_formulas_toctree = False
+kilojoule_formulas_order = ["thermo", "fluids", "heat_transfer", "mass_transfer", "solids", "dynamics"]  # the order they're taught in
+kilojoule_formulas_walkthroughs = "../_static/walkthroughs"
+
+# Terms linked to the pages that explain them (docs/_ext/kj_terms.py). A word
+# that means something else on a page is left alone there: a correlation
+# between two uncertain values isn't a correlation of heat transfer data, and
+# a plot's markers aren't a line's.
+kilojoule_terms_not = {
+    "uncertainty": ["correlation", "markers"],
+    "uncertainty-theory": ["correlation", "continuity"],
+    "uncertainty-data": ["correlation"],
+}
+# "Specific energy" is the open-channel one only on the channels' pages, and
+# three words of solid mechanics are everyday words anywhere else
+_SOLIDS = ["stress", "sections", "beams", "columns", "reference/solids"]
+kilojoule_terms_only = {"specific energy": ["channels", "reference/fluids"],
+                        "compatibility": _SOLIDS, "superposition": _SOLIDS, "crack": _SOLIDS}
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
 
-# The suffix of source filenames.
-source_suffix = ".rst"
+# Source files: reStructuredText, and Markdown read by MyST.
+source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
+
+# MyST: $...$ and $$...$$ as math, ::: fences for admonitions, and an anchor
+# on each heading down to level 4, so links like [Decisions](#decisions)
+# work. ```mermaid blocks, which GitHub and Obsidian draw, are drawn here too.
+# amsmath: a \begin{align} block with no $$ around it is an equation, as in
+# the outputs the front page includes (docs/front/out)
+myst_enable_extensions = ["dollarmath", "colon_fence", "amsmath"]
+myst_heading_anchors = 4
+myst_fence_as_directive = ["mermaid"]
+
+# The Markdown pages use GitHub/Obsidian callouts (> [!NOTE] ...), which MyST
+# would show as a plain quote. Turn each into an admonition as it is read.
+_CALLOUT = re.compile(r"^> ?\[!(\w+)\][+-]?([^\n]*)\n((?:>[^\n]*(?:\n|$))*)", re.M)
+_ADMONITIONS = {"attention", "caution", "danger", "error", "hint",
+                "important", "note", "tip", "warning", "seealso", "todo"}
+
+
+def _callout(match):
+    kind, title = match.group(1).lower(), match.group(2).strip()
+    body = re.sub(r"^> ?", "", match.group(3), flags=re.M)
+    if title or kind not in _ADMONITIONS:
+        head = f":::{{admonition}} {title or kind.capitalize()}\n:class: {kind}\n"
+    else:
+        head = f":::{{{kind}}}\n"
+    return f"{head}{body.rstrip()}\n:::\n"
+
+
+def _markdown_callouts(app, docname, source):
+    if str(app.env.doc2path(docname)).endswith(".md"):
+        source[0] = _CALLOUT.sub(_callout, source[0])
+
+
+# A docstring names a starred argument as it's written, ``:param *known:`` and
+# ``:param **kwargs:``, which reStructuredText reads as the start of emphasis.
+# Escape the stars as the docstring is read, so the library's docstrings can
+# stay as they read best in the code.
+_STARRED = re.compile(r"^(\s*:(?:param|type)\s+(?:[\w.]+\s+)?)(\*{1,2})(?=\w)")
+
+
+def _starred_arguments(app, what, name, obj, options, lines):
+    for i, line in enumerate(lines):
+        lines[i] = _STARRED.sub(lambda m: m.group(1) + "\\*" * len(m.group(2)), line)
+
+
+def setup(app):
+    app.connect("source-read", _markdown_callouts)
+    app.connect("autodoc-process-docstring", _starred_arguments)
 
 # The encoding of source files.
 # source_encoding = 'utf-8-sig'
@@ -93,7 +165,7 @@ source_suffix = ".rst"
 master_doc = "index"
 
 # General information about the project.
-project = "kilojoule"
+project = "kiloJoule"
 copyright = "2021, Jack Maddox"
 
 # The version info for the project you're documenting, acts as replacement for
@@ -117,7 +189,14 @@ release = ""  # Is set by calling `setup.py docs`
 
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
+# front/out: what the front page's examples give (tools/build_front_page.py),
+# included by index.md and not pages themselves. walkthroughs/*: what
+# tools/build_walkthrough.py builds its pages from (docs/walkthroughs.md).
+# These patterns are applied inside _static too, so "walkthroughs/*" would
+# leave the built pages (_static/walkthroughs/*.html) out of the site.
+# api: pages sphinx-apidoc writes, if it's run by hand.
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "front/out", "walkthroughs/*.md",
+                    "walkthroughs/*.ipynb", "api"]
 
 # The reST default role (used for this markup: `text`) to use for all documents.
 # default_role = None
@@ -133,8 +212,8 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 # output. They are ignored by default.
 # show_authors = False
 
-# The name of the Pygments (syntax highlighting) style to use.
-pygments_style = "sphinx"
+# The Pygments (syntax highlighting) style is the theme's: one for its
+# light scheme and one for its dark.
 
 # A list of ignored prefixes for module index sorting.
 # modindex_common_prefix = []
@@ -145,14 +224,31 @@ pygments_style = "sphinx"
 
 # -- Options for HTML output -------------------------------------------------
 
-# The theme to use for HTML and HTML Help pages.  See the documentation for
-# a list of builtin themes.
-html_theme = "alabaster"
+# The theme to use for HTML and HTML Help pages: Furo, which has a light and
+# a dark scheme, a list of the page's sections at the right, and a layout
+# that works on a phone.
+html_theme = "furo"
 
-# Theme options are theme-specific and customize the look and feel of a theme
-# further.  For a list of options available for each theme, see the
-# documentation.
-html_theme_options = {"sidebar_width": "300px", "page_width": "1200px"}
+# Furo shows the logo for the reader's scheme (both within the static path,
+# built by tools/build_logo.py) at the top of the sidebar. The logo has the
+# name in it, so the name isn't written under it. Links and the sidebar's
+# highlights take the logo's navy, lightened in the dark scheme so it reads.
+html_theme_options = {
+    "light_logo": "logo/kilojoule-logo.svg",
+    "dark_logo": "logo/kilojoule-logo-dark.svg",
+    "sidebar_hide_name": True,
+    "light_css_variables": {
+        "color-brand-primary": "#1f4e79",
+        "color-brand-content": "#1f4e79",
+    },
+    "dark_css_variables": {
+        "color-brand-primary": "#8ab8e6",
+        "color-brand-content": "#8ab8e6",
+    },
+}
+
+# The browser tab's title, without the version: a working copy's is long
+html_title = "kiloJoule"
 
 # Add any paths that contain custom themes here, relative to this directory.
 # html_theme_path = []
@@ -173,15 +269,21 @@ else:
 # of the sidebar.
 # html_logo = ""
 
-# The name of an image file (within the static path) to use as favicon of the
-# docs.  This file should be a Windows icon file (.ico) being 16x16 or 32x32
-# pixels large.
-# html_favicon = None
+# The favicon of the docs (16, 32 and 48 px), relative to this directory.
+html_favicon = "_static/logo/favicon.ico"
 
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
 html_static_path = ["_static"]
+
+# The docs' own styles: pictures on white in the dark scheme, and the front
+# page's layout (its lead, its links, the outputs under each example)
+html_css_files = ["kilojoule.css"]
+
+# A walkthrough in a frame (the front page, walkthroughs.md) says how tall it
+# is at each step; this makes its frame fit.
+html_js_files = ["walkthrough-frame.js"]
 
 # If not '', a 'Last updated on:' timestamp is inserted at every page bottom,
 # using the given strftime format.
@@ -242,7 +344,7 @@ latex_elements = {
 # Grouping the document tree into LaTeX files. List of tuples
 # (source start file, target name, title, author, documentclass [howto/manual]).
 latex_documents = [
-    ("index", "user_guide.tex", "kilojoule Documentation", "Jack Maddox", "manual")
+    ("index", "user_guide.tex", "kiloJoule Documentation", "Jack Maddox", "manual")
 ]
 
 # The name of an image file (relative to this directory) to place at the top of

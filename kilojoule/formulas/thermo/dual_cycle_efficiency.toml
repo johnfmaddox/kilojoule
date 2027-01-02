@@ -1,0 +1,31 @@
+schema = 1
+name = "Efficiency of the ideal dual cycle"
+aliases = ["dual cycle", "limited-pressure cycle", "Sabathe cycle", "mixed cycle"]
+kind = "model"
+description = "Thermal efficiency of the air-standard dual cycle, in which heat is added first at constant volume and then at constant pressure"
+equation = "eta = 1 - (r_p*r_c**gamma - 1)/(r**(gamma - 1)*((r_p - 1) + gamma*r_p*(r_c - 1)))"
+output = "eta"
+note = "A closer model of modern engines than either the Otto or the Diesel cycle, and it contains both: with a cutoff ratio of 1 it is the Otto cycle, with a pressure ratio of 1 the Diesel cycle."
+assumptions = ["air as an ideal gas with constant specific heats", "internally reversible processes"]
+see_also = ["otto_efficiency", "diesel_efficiency"]
+
+[applies_to]
+cycle = "gas power"
+device = "heat engine"
+
+[symbols]
+eta = { quantity = "thermal efficiency", latex = '\eta_{th}', positive = true }
+r = { quantity = "compression ratio, the largest volume over the smallest", positive = true }
+r_c = { quantity = "cutoff ratio: the volume after combustion over the volume before", latex = 'r_c', positive = true }
+r_p = { quantity = "pressure ratio of the constant-volume heat addition", latex = 'r_p', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { r = 16, r_c = 1.5, r_p = 1.6, gamma = 1.4 }
+expect = { eta = 0.650447 }
+
+[[figures]]
+file = "figures/reciprocating_cycles.svg"
+symbols = ["r", "r_c", "r_p"]
+caption = "Pressure against volume for the air-standard Otto, Diesel and dual cycles"
+credit = "Drawn for kiloJoule, MIT license"

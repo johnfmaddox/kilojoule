@@ -1,10 +1,13 @@
 """ Pump """
 
+from __future__ import annotations
+
 import numpy as np
 
 from schemdraw.elements import Element
 from schemdraw.segments import Segment
 from schemdraw.segments import SegmentArc
+from typing import Any
 
 radius = 0.75
 
@@ -18,7 +21,7 @@ class Pump(Element):
 
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         """
         :param *args: passed through to `schemdraw.elements.Element`
         :param **kwargs: passed through to `schemdraw.elements.Element`

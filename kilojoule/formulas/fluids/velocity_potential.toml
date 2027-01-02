@@ -1,0 +1,24 @@
+schema = 1
+name = "Velocity potential"
+aliases = ["potential flow", "irrotational flow", "phi", "potential function"]
+kind = "definition"
+description = "The function whose gradient is the velocity of a flow without vorticity: here the x component"
+display = "u = partial(phi)/partial(x)"
+note = "With $v = \\partial\\phi/\\partial y$ for the y component. A velocity that is a gradient has no vorticity, so only a flow without vorticity has a potential; with constant density the potential then satisfies Laplace's equation. Lines of constant potential cross the streamlines at right angles."
+instructions = "To find it from a velocity, integrate u over x, which leaves a function of y alone, and find that from v. `kj.flow.Field(...).phi` does this."
+assumptions = ["no vorticity"]
+see_also = ["velocity_potential_polar", "laplace_equation", "stream_function", "vorticity"]
+
+[applies_to]
+flow = "kinematics"
+
+[symbols]
+phi = { quantity = "velocity potential", units = "m^2/s", latex = '\phi' }
+u = { quantity = "x component of the velocity", units = "m/s" }
+x = { quantity = "position along x", units = "m" }
+
+[[figures]]
+file = "figures/equipotentials.svg"
+symbols = ["phi"]
+caption = "Streamlines and lines of constant velocity potential cross at right angles"
+credit = "Drawn for kiloJoule, MIT license"

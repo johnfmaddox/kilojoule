@@ -1,0 +1,16 @@
+name = "Expansion fan"
+category = "Fluid flow"
+order = 10
+description = "A supersonic flow turning away around a corner, drawn at its own angles. In place of `theta=`, give the Mach number behind, `Ma_2=`, or the pressure ratio, `p_ratio=`."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+air = kj.idealgas.Properties('Air')
+'''
+code = '''
+fan = kj.compressible.Expansion(${1:air}, Ma=${2:2}, theta=Quantity(${3:15}, 'deg'),
+                                T=Quantity(${4:300}, '${5:K}'), p=Quantity(${6:100}, '${7:kPa}'))
+fan.plot()
+plt.show()
+fan   # its results as a table; each is also a value: fan.Ma_2, fan.p_2, fan.T_2$0
+'''

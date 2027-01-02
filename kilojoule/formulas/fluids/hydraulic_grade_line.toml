@@ -1,0 +1,30 @@
+schema = 1
+name = "Hydraulic grade line"
+aliases = ["HGL", "piezometric head", "piezometric line"]
+kind = "definition"
+description = "Piezometric head of a flow at a place: its pressure head and height together"
+equation = "HGL = p/(rho*g) + z"
+output = "HGL"
+note = "It is the height to which the liquid rises in an open tube tapped into the pipe there, a velocity head below the energy grade line. Where the pipe is above it, the pressure in the pipe is below the atmosphere's."
+instructions = "`kj.pipes.System(...).plot_grade_lines()` draws it along a solved line of pipes."
+see_also = ["energy_grade_line", "mechanical_energy_balance"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+HGL = { quantity = "height of the hydraulic grade line", units = "m", latex = '\mathrm{HGL}' }
+p = { quantity = "gage pressure", units = "Pa" }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+z = { quantity = "height above the datum", units = "m", default = "0 m" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { p = "80 kPa", rho = "998 kg/m^3", z = "4 m" }
+expect = { HGL = 12.1741 }
+
+[[figures]]
+file = "figures/grade_lines.svg"
+symbols = ["HGL"]
+caption = "The energy grade line falls along a pipe by the head lost; the hydraulic grade line is a velocity head below it"
+credit = "Drawn for kiloJoule, MIT license"

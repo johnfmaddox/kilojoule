@@ -1,0 +1,31 @@
+schema = 1
+name = "Free vortex: velocity potential"
+aliases = ["line vortex", "irrotational vortex"]
+kind = "law"
+description = "Velocity potential of a free vortex"
+equation = "phi = Gamma_c*theta/(2*pi*rad_1)"
+output = "phi"
+note = "The lines of constant potential are rays from the vortex. Going once around it the potential rises by the circulation."
+assumptions = ["constant density", "no vorticity but at the vortex"]
+see_also = ["vortex_stream_function", "vortex_velocity"]
+
+[applies_to]
+flow = "potential"
+
+[constants]
+rad_1 = "1 rad"
+
+[symbols]
+phi = { quantity = "velocity potential", units = "m^2/s", latex = '\phi' }
+Gamma_c = { quantity = "circulation of the vortex, positive counterclockwise", units = "m^2/s", latex = '\Gamma' }
+theta = { quantity = "angle around the vortex, from the x axis", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { Gamma_c = "10 m^2/s", theta = "90 deg" }
+expect = { phi = 2.5 }
+
+[[figures]]
+file = "figures/line_vortex.svg"
+symbols = ["Gamma_c", "theta"]
+caption = "A free vortex: the streamlines are circles, and the lines of constant potential are rays"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,32 @@
+schema = 1
+name = "Thermoelectric cooler, power"
+aliases = ["Peltier cooler power", "TEC power", "thermoelectric cooling"]
+kind = "model"
+description = "Electrical power supplied to a thermoelectric cooler: the work against the Seebeck voltage and the Joule heating"
+equation = "P = S*I*(T_h - T_c) + I**2*R_e"
+output = "P"
+note = "It's the hot side's heat rate less the cold side's. The voltage across the module is P/I = S (T_h - T_c) + I R_e."
+references = [{ key = "Ioffe1957" }]
+see_also = ["thermoelectric_cooler_heat_rate", "thermoelectric_cooler_cop"]
+
+examples = [
+  { given = { S = "0.05 V/K", I = "2 A", R_e = "4 ohm", T_h = "300 K", T_c = "270 K" }, expect = { P = 19 } },
+]
+
+[applies_to]
+mode = ["conduction"]
+equipment = ["thermoelectric module"]
+
+[symbols]
+P = { quantity = "electrical power supplied", units = "W" }
+I = { quantity = "current driven through the module", units = "A" }
+S = { quantity = "Seebeck coefficient of the module, the voltage per kelvin across it", units = "V/K", positive = true }
+R_e = { quantity = "electrical resistance of the module", units = "ohm", latex = "R_e", positive = true }
+T_h = { quantity = "temperature of the module's hot side", units = "K", latex = "T_h", positive = true }
+T_c = { quantity = "temperature of the module's cold side", units = "K", latex = "T_c", positive = true }
+
+[[figures]]
+file = "figures/thermoelectric_module.svg"
+symbols = ["T_h", "T_c", "I"]
+caption = "A thermoelectric pair between a hot and a cold plate, wired to a load"
+credit = "Drawn for kiloJoule, MIT license"

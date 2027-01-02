@@ -1,0 +1,31 @@
+schema = 1
+name = "Contact modulus"
+aliases = ["effective modulus", "reduced modulus", "E star", "combined modulus"]
+kind = "definition"
+description = "The single modulus that stands for the elasticity of two bodies pressed together"
+equation = "E_star = 1/((1 - nu_1**2)/E_1 + (1 - nu_2**2)/E_2)"
+output = "E_star"
+note = "For two bodies of one material it is E/(2 (1 - nu**2))."
+references = [{ key = "Johnson1985" }]
+see_also = ["hertz_sphere_contact_radius", "hertz_cylinder_contact_width", "effective_contact_radius"]
+
+[applies_to]
+topic = ["contact"]
+loading = ["contact"]
+
+[symbols]
+E_star = { quantity = "contact modulus of the two materials", units = "Pa", latex = 'E^*', positive = true }
+nu_1 = { quantity = "Poisson's ratio of body 1", latex = '\nu_1' }
+E_1 = { quantity = "modulus of elasticity of body 1", units = "Pa", positive = true }
+nu_2 = { quantity = "Poisson's ratio of body 2", latex = '\nu_2' }
+E_2 = { quantity = "modulus of elasticity of body 2", units = "Pa", positive = true }
+
+[[examples]]
+given = { nu_1 = 0.3, E_1 = "200 GPa", nu_2 = 0.3, E_2 = "200 GPa" }
+expect = { E_star = 1.0989e11 }
+
+[[figures]]
+file = "figures/hertz_contact.svg"
+symbols = []
+caption = "Two spheres, and two parallel cylinders, pressed together: the contact patch and the pressure over it"
+credit = "Drawn for kiloJoule, MIT license"

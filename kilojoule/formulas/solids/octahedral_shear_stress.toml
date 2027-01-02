@@ -1,0 +1,28 @@
+schema = 1
+name = "Octahedral shear stress"
+aliases = ["shear stress on the octahedral planes"]
+kind = "definition"
+description = "Shear stress on the planes equally inclined to the three principal directions"
+equation = "tau_oct = sqrt((sigma_1 - sigma_2)**2 + (sigma_2 - sigma_3)**2 + (sigma_3 - sigma_1)**2)/3"
+output = "tau_oct"
+note = "It is sqrt(2)/3 of the von Mises stress, so yielding by the distortion energy criterion is this stress reaching a fixed value. The normal stress on the same planes is the mean normal stress."
+see_also = ["von_mises_stress", "mean_normal_stress", "absolute_maximum_shear_stress"]
+
+[applies_to]
+topic = ["transformation", "failure"]
+
+[symbols]
+tau_oct = { quantity = "octahedral shear stress", units = "Pa", latex = '\tau_{oct}' }
+sigma_1 = { quantity = "a principal stress", units = "Pa", latex = '\sigma_1' }
+sigma_2 = { quantity = "a second principal stress", units = "Pa", latex = '\sigma_2' }
+sigma_3 = { quantity = "the third principal stress", units = "Pa", latex = '\sigma_3' }
+
+[[examples]]
+given = { sigma_1 = "85 MPa", sigma_2 = "0 MPa", sigma_3 = "-45 MPa" }
+expect = { tau_oct = 5.39032e7 }
+
+[[figures]]
+file = "figures/mohr_circles_3d.svg"
+symbols = ["sigma_1", "sigma_2", "sigma_3"]
+caption = "The three Mohr's circles of a state of stress: the largest shear stress of all is the radius of the outer one"
+credit = "Drawn for kiloJoule, MIT license"

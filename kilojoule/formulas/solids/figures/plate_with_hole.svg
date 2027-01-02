@@ -1,0 +1,774 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="338.4pt" height="180pt" viewBox="0 0 338.4 180" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 180 
+L 338.4 180 
+L 338.4 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 54 147.6 
+L 277.2 147.6 
+L 277.2 25.2 
+L 54 25.2 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 165.6 104.4 
+C 170.373656 104.4 174.952438 102.503406 178.327922 99.127922 
+C 181.703406 95.752438 183.6 91.173656 183.6 86.4 
+C 183.6 81.626344 181.703406 77.047562 178.327922 73.672078 
+C 174.952438 70.296594 170.373656 68.4 165.6 68.4 
+C 160.826344 68.4 156.247562 70.296594 152.872078 73.672078 
+C 149.496594 77.047562 147.6 81.626344 147.6 86.4 
+C 147.6 91.173656 149.496594 95.752438 152.872078 99.127922 
+C 156.247562 102.503406 160.826344 104.4 165.6 104.4 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $\sigma$ -->
+    <g style="fill: #1a1a1a" transform="translate(316.135 89.001) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-plate_with_hole-2" d="M 1197 -72 
+Q 913 -72 692 64 
+Q 472 200 351 431 
+Q 231 663 231 941 
+Q 231 1238 365 1566 
+Q 500 1894 733 2166 
+Q 966 2438 1259 2598 
+Q 1553 2759 1863 2759 
+L 3475 2759 
+Q 3541 2759 3587 2715 
+Q 3634 2672 3634 2597 
+Q 3634 2503 3567 2433 
+Q 3500 2363 3406 2363 
+L 2625 2363 
+Q 2809 2088 2809 1697 
+Q 2809 1375 2684 1062 
+Q 2559 750 2337 492 
+Q 2116 234 1820 81 
+Q 1525 -72 1197 -72 
+z
+M 1203 97 
+Q 1553 97 1823 370 
+Q 2094 644 2237 1039 
+Q 2381 1434 2381 1772 
+Q 2381 2047 2229 2205 
+Q 2078 2363 1806 2363 
+Q 1434 2363 1173 2113 
+Q 913 1863 783 1484 
+Q 653 1106 653 756 
+Q 653 481 798 289 
+Q 944 97 1203 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-plate_with_hole-2" transform="translate(0 0.890625)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $3\sigma$ -->
+    <g style="fill: #1a1a1a" transform="translate(219.33 70.281) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-plate_with_hole-3" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-plate_with_hole-3" transform="translate(0 0.390625)"/>
+     <use xlink:href="#kj-plate_with_hole-2" transform="translate(50 0.390625)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $r$ -->
+    <g style="fill: #1a1a1a" transform="translate(193.548336 110.87972) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-plate_with_hole-4" d="M 494 109 
+Q 494 147 500 166 
+L 978 2075 
+Q 1025 2253 1025 2388 
+Q 1025 2663 838 2663 
+Q 638 2663 541 2423 
+Q 444 2184 353 1819 
+Q 353 1800 334 1789 
+Q 316 1778 300 1778 
+L 225 1778 
+Q 203 1778 187 1801 
+Q 172 1825 172 1844 
+Q 241 2122 305 2315 
+Q 369 2509 505 2668 
+Q 641 2828 844 2828 
+Q 1066 2828 1233 2700 
+Q 1400 2572 1441 2363 
+Q 1603 2575 1811 2701 
+Q 2019 2828 2266 2828 
+Q 2469 2828 2623 2709 
+Q 2778 2591 2778 2388 
+Q 2778 2225 2676 2104 
+Q 2575 1984 2406 1984 
+Q 2303 1984 2233 2048 
+Q 2163 2113 2163 2216 
+Q 2163 2356 2266 2467 
+Q 2369 2578 2503 2578 
+Q 2400 2663 2253 2663 
+Q 1978 2663 1775 2467 
+Q 1572 2272 1409 1972 
+L 953 141 
+Q 931 53 854 -9 
+Q 778 -72 684 -72 
+Q 606 -72 550 -22 
+Q 494 28 494 109 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-plate_with_hole-4" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\theta$ -->
+    <g style="fill: #1a1a1a" transform="translate(210.4025 104.121) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-plate_with_hole-5" d="M 1031 -72 
+Q 741 -72 566 140 
+Q 391 353 323 653 
+Q 256 953 256 1247 
+L 256 1253 
+Q 256 1572 317 1915 
+Q 378 2259 493 2601 
+Q 609 2944 744 3213 
+Q 838 3400 986 3631 
+Q 1134 3863 1317 4064 
+Q 1500 4266 1711 4389 
+Q 1922 4513 2138 4513 
+L 2144 4513 
+Q 2375 4513 2529 4384 
+Q 2684 4256 2770 4056 
+Q 2856 3856 2890 3628 
+Q 2925 3400 2925 3194 
+Q 2925 2709 2794 2204 
+Q 2663 1700 2431 1228 
+Q 2344 1050 2189 809 
+Q 2034 569 1861 378 
+Q 1688 188 1472 58 
+Q 1256 -72 1038 -72 
+L 1031 -72 
+z
+M 1044 97 
+Q 1256 97 1451 323 
+Q 1647 550 1794 873 
+Q 1941 1197 2052 1536 
+Q 2163 1875 2216 2113 
+L 909 2113 
+Q 809 1709 753 1417 
+Q 697 1125 697 844 
+Q 697 97 1044 97 
+z
+M 959 2338 
+L 2272 2338 
+Q 2341 2619 2381 2808 
+Q 2422 2997 2450 3206 
+Q 2478 3416 2478 3597 
+Q 2478 4347 2138 4347 
+Q 1731 4347 1436 3692 
+Q 1141 3038 959 2338 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-plate_with_hole-5" transform="translate(0 0.484375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $d$ -->
+    <g style="fill: #1a1a1a" transform="translate(163.3475 81.801) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-plate_with_hole-6" d="M 1113 -72 
+Q 709 -72 476 233 
+Q 244 538 244 953 
+Q 244 1363 456 1803 
+Q 669 2244 1030 2536 
+Q 1391 2828 1806 2828 
+Q 1994 2828 2145 2723 
+Q 2297 2619 2381 2444 
+L 2741 3872 
+Q 2766 3981 2772 4044 
+Q 2772 4147 2356 4147 
+Q 2291 4147 2291 4231 
+Q 2294 4247 2305 4287 
+Q 2316 4328 2333 4350 
+Q 2350 4372 2381 4372 
+L 3244 4441 
+Q 3322 4441 3322 4359 
+L 2400 678 
+Q 2356 572 2356 372 
+Q 2356 97 2541 97 
+Q 2741 97 2845 351 
+Q 2950 606 3022 941 
+Q 3034 978 3072 978 
+L 3150 978 
+Q 3175 978 3190 956 
+Q 3206 934 3206 916 
+Q 3094 469 2961 198 
+Q 2828 -72 2528 -72 
+Q 2313 -72 2147 54 
+Q 1981 181 1941 391 
+Q 1528 -72 1113 -72 
+z
+M 1119 97 
+Q 1350 97 1567 270 
+Q 1784 444 1941 678 
+Q 1947 684 1947 703 
+L 2297 2113 
+Q 2259 2338 2131 2500 
+Q 2003 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-plate_with_hole-6" transform="translate(0 0.609375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $w$ -->
+    <g style="fill: #1a1a1a" transform="translate(81.54 89.001) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-plate_with_hole-7" d="M 691 744 
+Q 691 878 727 1053 
+Q 763 1228 806 1364 
+Q 850 1500 954 1781 
+Q 1059 2063 1069 2088 
+Q 1153 2322 1153 2472 
+Q 1153 2663 1013 2663 
+Q 759 2663 595 2402 
+Q 431 2141 353 1819 
+Q 341 1778 300 1778 
+L 225 1778 
+Q 172 1778 172 1838 
+L 172 1856 
+Q 275 2238 487 2533 
+Q 700 2828 1025 2828 
+Q 1253 2828 1411 2678 
+Q 1569 2528 1569 2297 
+Q 1569 2178 1516 2047 
+Q 1441 1853 1339 1581 
+Q 1238 1309 1181 1087 
+Q 1125 866 1125 659 
+Q 1125 409 1256 253 
+Q 1388 97 1638 97 
+Q 1978 97 2203 616 
+Q 2194 653 2194 722 
+Q 2194 894 2247 1113 
+L 2606 2553 
+Q 2628 2638 2706 2698 
+Q 2784 2759 2875 2759 
+Q 2950 2759 3008 2709 
+Q 3066 2659 3066 2578 
+Q 3066 2541 3059 2528 
+L 2700 1100 
+Q 2638 844 2638 641 
+Q 2638 400 2748 248 
+Q 2859 97 3097 97 
+Q 3509 97 3775 641 
+Q 3875 834 3998 1212 
+Q 4122 1591 4122 1791 
+Q 4122 1975 4062 2083 
+Q 4003 2191 3898 2316 
+Q 3794 2441 3794 2503 
+Q 3794 2625 3898 2729 
+Q 4003 2834 4128 2834 
+Q 4281 2834 4348 2693 
+Q 4416 2553 4416 2375 
+Q 4416 2159 4344 1826 
+Q 4272 1494 4162 1158 
+Q 4053 822 3956 622 
+Q 3606 -72 3084 -72 
+Q 2816 -72 2594 31 
+Q 2372 134 2266 359 
+Q 2163 175 1995 51 
+Q 1828 -72 1625 -72 
+Q 1203 -72 947 129 
+Q 691 331 691 744 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-plate_with_hole-7" transform="translate(0 0.71875)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 158.4 97.2 
+L 122.4 127.8 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $a = d/2$ -->
+    <g style="fill: #1a1a1a" transform="translate(97.8725 131.963) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-plate_with_hole-8" d="M 1113 -72 
+Q 709 -72 476 233 
+Q 244 538 244 953 
+Q 244 1363 456 1803 
+Q 669 2244 1030 2536 
+Q 1391 2828 1806 2828 
+Q 1997 2828 2147 2725 
+Q 2297 2622 2381 2444 
+Q 2453 2700 2663 2700 
+Q 2744 2700 2798 2651 
+Q 2853 2603 2853 2522 
+Q 2853 2503 2851 2493 
+Q 2850 2484 2847 2472 
+L 2400 684 
+Q 2356 494 2356 372 
+Q 2356 97 2541 97 
+Q 2741 97 2845 351 
+Q 2950 606 3022 941 
+Q 3034 978 3072 978 
+L 3150 978 
+Q 3175 978 3190 956 
+Q 3206 934 3206 916 
+Q 3094 469 2961 198 
+Q 2828 -72 2528 -72 
+Q 2313 -72 2147 54 
+Q 1981 181 1941 391 
+Q 1528 -72 1113 -72 
+z
+M 1119 97 
+Q 1350 97 1567 270 
+Q 1784 444 1941 678 
+Q 1947 684 1947 697 
+L 2291 2088 
+L 2297 2106 
+Q 2259 2334 2132 2498 
+Q 2006 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-plate_with_hole-9" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-plate_with_hole-10" d="M 359 -1472 
+Q 359 -1453 366 -1447 
+L 2591 4722 
+Q 2603 4759 2634 4779 
+Q 2666 4800 2706 4800 
+Q 2763 4800 2798 4765 
+Q 2834 4731 2834 4672 
+L 2834 4647 
+L 609 -1522 
+Q 572 -1600 488 -1600 
+Q 434 -1600 396 -1562 
+Q 359 -1525 359 -1472 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-plate_with_hole-11" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-plate_with_hole-8"/>
+     <use xlink:href="#kj-plate_with_hole-9" transform="translate(72.78326 0)"/>
+     <use xlink:href="#kj-plate_with_hole-6" transform="translate(170.468864 0)"/>
+     <use xlink:href="#kj-plate_with_hole-10" transform="translate(222.470818 0)"/>
+     <use xlink:href="#kj-plate_with_hole-11" transform="translate(272.470818 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 165.6 68.4 
+L 165.6 25.2 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 165.6 86.4 
+L 226.8 86.4 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 189.897372 115.35648 
+C 194.125554 111.808613 197.525793 107.377336 199.858434 102.37497 
+C 202.191076 97.372604 203.4 91.9195 203.4 86.4 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 210.96 68.4 
+L 205.289652 67.292308 
+L 200.970049 66.184615 
+L 197.624096 65.076923 
+L 194.993261 63.969231 
+L 192.896596 62.861538 
+L 191.205071 61.753846 
+L 189.825114 60.646154 
+L 188.687816 59.538462 
+L 187.741713 58.430769 
+L 186.947872 57.323077 
+L 186.276485 56.215385 
+L 185.704483 55.107692 
+L 185.213827 54 
+L 184.790279 52.892308 
+L 184.422499 51.784615 
+L 184.101383 50.676923 
+L 183.819566 49.569231 
+L 183.571045 48.461538 
+L 183.350892 47.353846 
+L 183.155042 46.246154 
+L 182.980113 45.138462 
+L 182.823282 44.030769 
+L 182.682177 42.923077 
+L 182.554794 41.815385 
+L 182.439434 40.707692 
+L 182.334649 39.6 
+L 182.239198 38.492308 
+L 182.152015 37.384615 
+L 182.072179 36.276923 
+L 181.998894 35.169231 
+L 181.931465 34.061538 
+L 181.869287 32.953846 
+L 181.811832 31.846154 
+L 181.758634 30.738462 
+L 181.709283 29.630769 
+L 181.663417 28.523077 
+L 181.620715 27.415385 
+L 181.580893 26.307692 
+L 181.543697 25.2 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 165.6 86.4 
+L 200.310531 127.7664 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 54 135 
+Q 39.6 135 25.974728 135 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 35.334728 138.9312 
+L 25.974728 135 
+L 35.334728 131.0688 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 277.2 135 
+Q 291.6 135 305.225272 135 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 295.865272 131.0688 
+L 305.225272 135 
+L 295.865272 138.9312 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 54 109.8 
+Q 39.6 109.8 25.974728 109.8 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 35.334728 113.7312 
+L 25.974728 109.8 
+L 35.334728 105.8688 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 277.2 109.8 
+Q 291.6 109.8 305.225272 109.8 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 295.865272 105.8688 
+L 305.225272 109.8 
+L 295.865272 113.7312 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 54 86.4 
+Q 39.6 86.4 25.974728 86.4 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 35.334728 90.3312 
+L 25.974728 86.4 
+L 35.334728 82.4688 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 277.2 86.4 
+Q 291.6 86.4 305.225272 86.4 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 295.865272 82.4688 
+L 305.225272 86.4 
+L 295.865272 90.3312 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 54 63 
+Q 39.6 63 25.974728 63 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 35.334728 66.9312 
+L 25.974728 63 
+L 35.334728 59.0688 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 277.2 63 
+Q 291.6 63 305.225272 63 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 295.865272 59.0688 
+L 305.225272 63 
+L 295.865272 66.9312 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 54 37.8 
+Q 39.6 37.8 25.974728 37.8 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 35.334728 41.7312 
+L 25.974728 37.8 
+L 35.334728 33.8688 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 277.2 37.8 
+Q 291.6 37.8 305.225272 37.8 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 295.865272 33.8688 
+L 305.225272 37.8 
+L 295.865272 41.7312 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 165.6 68.4 
+Q 188.28 68.4 210.185272 68.4 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 205.145272 66.2832 
+L 210.185272 68.4 
+L 205.145272 70.5168 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 165.6 54.6 
+Q 175.535219 54.6 184.695709 54.6 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 179.655709 52.4832 
+L 184.695709 54.6 
+L 179.655709 56.7168 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 165.6 40.8 
+Q 174.024313 40.8 181.673897 40.8 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 176.633897 38.6832 
+L 181.673897 40.8 
+L 176.633897 42.9168 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 165.6 27 
+Q 173.602729 27 180.83073 27 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 175.79073 24.8832 
+L 180.83073 27 
+L 175.79073 29.1168 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 148.4544 86.4 
+Q 165.6 86.4 182.7456 86.4 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 154.2144 88.56 
+L 148.4544 86.4 
+L 154.2144 84.24 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 176.9856 84.24 
+L 182.7456 86.4 
+L 176.9856 88.56 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 75.6 146.7456 
+Q 75.6 86.4 75.6 26.0544 
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 77.76 140.9856 
+L 75.6 146.7456 
+L 73.44 140.9856 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 73.44 31.8144 
+L 75.6 26.0544 
+L 77.76 31.8144 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 200.310531 129.9264 
+C 200.88337 129.9264 201.432823 129.698809 201.837882 129.293751 
+C 202.24294 128.888692 202.470531 128.339239 202.470531 127.7664 
+C 202.470531 127.193561 202.24294 126.644107 201.837882 126.239049 
+C 201.432823 125.833991 200.88337 125.6064 200.310531 125.6064 
+C 199.737692 125.6064 199.188238 125.833991 198.78318 126.239049 
+C 198.378122 126.644107 198.150531 127.193561 198.150531 127.7664 
+C 198.150531 128.339239 198.378122 128.888692 198.78318 129.293751 
+C 199.188238 129.698809 199.737692 129.9264 200.310531 129.9264 
+z
+" clip-path="url(#kj-plate_with_hole-1)" style="fill: #1a1a1a"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-plate_with_hole-1">
+   <rect x="0" y="0" width="338.4" height="180"/>
+  </clipPath>
+ </defs>
+</svg>

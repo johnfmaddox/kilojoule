@@ -1,0 +1,393 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="345.6pt" height="140.4pt" viewBox="0 0 345.6 140.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 140.4 
+L 345.6 140.4 
+L 345.6 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <!-- $A$ -->
+    <g style="fill: #1a1a1a" transform="translate(22.0125 120.681) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-relative_velocity_triangle-1" d="M 288 0 
+Q 225 0 225 84 
+Q 250 225 306 225 
+Q 566 225 755 328 
+Q 944 431 1081 647 
+Q 1094 659 1094 659 
+L 3378 4513 
+Q 3428 4581 3500 4581 
+L 3584 4581 
+Q 3603 4581 3622 4573 
+Q 3641 4566 3655 4548 
+Q 3669 4531 3669 4513 
+L 4056 378 
+Q 4056 350 4084 294 
+Q 4147 225 4563 225 
+Q 4628 225 4628 141 
+Q 4606 56 4592 28 
+Q 4578 0 4519 0 
+L 2919 0 
+Q 2859 0 2859 84 
+Q 2894 225 2944 225 
+Q 3450 225 3481 397 
+L 3384 1453 
+L 1806 1453 
+L 1294 594 
+Q 1247 525 1247 434 
+Q 1247 322 1355 273 
+Q 1463 225 1594 225 
+Q 1656 225 1656 141 
+Q 1634 50 1621 25 
+Q 1609 0 1550 0 
+L 288 0 
+z
+M 1931 1678 
+L 3359 1678 
+L 3169 3750 
+L 1931 1678 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-relative_velocity_triangle-1" transform="translate(0 0.421875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $B$ -->
+    <g style="fill: #1a1a1a" transform="translate(39.97 60.921) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-relative_velocity_triangle-2" d="M 319 0 
+Q 256 0 256 84 
+Q 259 100 268 137 
+Q 278 175 293 200 
+Q 309 225 341 225 
+Q 522 225 656 234 
+Q 791 244 884 269 
+Q 959 297 1006 441 
+L 1881 3956 
+Q 1894 4019 1894 4044 
+Q 1894 4113 1819 4122 
+Q 1697 4147 1356 4147 
+Q 1294 4147 1294 4231 
+Q 1297 4247 1306 4286 
+Q 1316 4325 1333 4348 
+Q 1350 4372 1375 4372 
+L 3669 4372 
+Q 3878 4372 4083 4320 
+Q 4288 4269 4461 4156 
+Q 4634 4044 4736 3876 
+Q 4838 3709 4838 3488 
+Q 4838 3247 4714 3040 
+Q 4591 2834 4395 2681 
+Q 4200 2528 3973 2429 
+Q 3747 2331 3500 2284 
+Q 3675 2284 3854 2215 
+Q 4034 2147 4175 2028 
+Q 4316 1909 4402 1743 
+Q 4488 1578 4488 1388 
+Q 4488 1003 4219 684 
+Q 3950 366 3542 183 
+Q 3134 0 2753 0 
+L 319 0 
+z
+M 1497 275 
+Q 1497 225 1716 225 
+L 2631 225 
+Q 2944 225 3231 398 
+Q 3519 572 3692 859 
+Q 3866 1147 3866 1459 
+Q 3866 1650 3786 1820 
+Q 3706 1991 3556 2089 
+Q 3406 2188 3213 2188 
+L 1966 2188 
+L 1522 416 
+Q 1497 328 1497 275 
+z
+M 2009 2356 
+L 2981 2356 
+Q 3288 2356 3577 2512 
+Q 3866 2669 4048 2937 
+Q 4231 3206 4231 3506 
+Q 4231 3784 4057 3965 
+Q 3884 4147 3609 4147 
+L 2731 4147 
+Q 2559 4147 2500 4115 
+Q 2441 4084 2400 3928 
+L 2009 2356 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-relative_velocity_triangle-2" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $v_A$ -->
+    <g style="fill: #1a1a1a" transform="translate(75.65 117.72) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-relative_velocity_triangle-3" d="M 684 722 
+Q 684 866 718 1037 
+Q 753 1209 787 1320 
+Q 822 1431 944 1753 
+Q 1066 2075 1069 2088 
+Q 1153 2322 1153 2472 
+Q 1153 2663 1013 2663 
+Q 759 2663 595 2402 
+Q 431 2141 353 1819 
+Q 341 1778 300 1778 
+L 225 1778 
+Q 172 1778 172 1838 
+L 172 1856 
+Q 275 2238 487 2533 
+Q 700 2828 1025 2828 
+Q 1253 2828 1411 2678 
+Q 1569 2528 1569 2297 
+Q 1569 2178 1516 2047 
+Q 1391 1722 1319 1526 
+Q 1247 1331 1186 1089 
+Q 1125 847 1125 641 
+Q 1125 400 1236 248 
+Q 1347 97 1581 97 
+Q 2025 97 2381 781 
+Q 2494 1003 2594 1303 
+Q 2694 1603 2694 1791 
+Q 2694 1984 2631 2092 
+Q 2569 2200 2469 2317 
+Q 2369 2434 2369 2503 
+Q 2369 2628 2472 2731 
+Q 2575 2834 2700 2834 
+Q 2853 2834 2920 2693 
+Q 2988 2553 2988 2375 
+Q 2988 2163 2927 1869 
+Q 2866 1575 2758 1259 
+Q 2650 944 2559 763 
+Q 2138 -72 1575 -72 
+Q 1172 -72 928 129 
+Q 684 331 684 722 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-relative_velocity_triangle-3" transform="translate(0 0.71875)"/>
+     <use xlink:href="#kj-relative_velocity_triangle-1" transform="translate(48.388672 -14.94151) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $v_B$ -->
+    <g style="fill: #1a1a1a" transform="translate(90 31.86) scale(0.1 -0.1)">
+     <use xlink:href="#kj-relative_velocity_triangle-3" transform="translate(0 0.71875)"/>
+     <use xlink:href="#kj-relative_velocity_triangle-2" transform="translate(48.388672 -14.281212) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $v_A$ -->
+    <g style="fill: #1a1a1a" transform="translate(252.05 121.32) scale(0.1 -0.1)">
+     <use xlink:href="#kj-relative_velocity_triangle-3" transform="translate(0 0.71875)"/>
+     <use xlink:href="#kj-relative_velocity_triangle-1" transform="translate(48.388672 -14.94151) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $v_{B/A}$ -->
+    <g style="fill: #1a1a1a" transform="translate(319.65 78.73) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-relative_velocity_triangle-4" d="M 359 -1472 
+Q 359 -1453 366 -1447 
+L 2591 4722 
+Q 2603 4759 2634 4779 
+Q 2666 4800 2706 4800 
+Q 2763 4800 2798 4765 
+Q 2834 4731 2834 4672 
+L 2834 4647 
+L 609 -1522 
+Q 572 -1600 488 -1600 
+Q 434 -1600 396 -1562 
+Q 359 -1525 359 -1472 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-relative_velocity_triangle-3" transform="translate(0 0.71875)"/>
+     <use xlink:href="#kj-relative_velocity_triangle-2" transform="translate(48.388672 -17.336823) scale(0.7)"/>
+     <use xlink:href="#kj-relative_velocity_triangle-4" transform="translate(101.435547 -17.336823) scale(0.7)"/>
+     <use xlink:href="#kj-relative_velocity_triangle-1" transform="translate(136.435547 -17.336823) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $v_B$ -->
+    <g style="fill: #1a1a1a" transform="translate(248.4 74.34) scale(0.1 -0.1)">
+     <use xlink:href="#kj-relative_velocity_triangle-3" transform="translate(0 0.71875)"/>
+     <use xlink:href="#kj-relative_velocity_triangle-2" transform="translate(48.388672 -14.281212) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- so -->
+    <g style="fill: #5f5f5f" transform="translate(181.600234 74.601) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-relative_velocity_triangle-5" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-relative_velocity_triangle-6" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-relative_velocity_triangle-5"/>
+     <use xlink:href="#kj-relative_velocity_triangle-6" transform="translate(39.40625 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 36 108 
+Q 73.484637 102.295816 110.969275 96.591632 
+" clip-path="url(#kj-relative_velocity_triangle-7)" style="fill: none; stroke: #1f8a4c; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 118.8 95.4 
+L 110.55225 93.851181 
+L 111.3863 99.332083 
+z
+" clip-path="url(#kj-relative_velocity_triangle-7)" style="fill: #1f8a4c; stroke: #1f8a4c; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 54 68.4 
+Q 104.5047 41.46416 155.009399 14.52832 
+" clip-path="url(#kj-relative_velocity_triangle-7)" style="fill: none; stroke: #1f8a4c; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 162 10.8 
+L 153.704929 12.082438 
+L 156.31387 16.974203 
+z
+" clip-path="url(#kj-relative_velocity_triangle-7)" style="fill: #1f8a4c; stroke: #1f8a4c; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 212.4 111.6 
+Q 249.884637 105.895816 287.369275 100.191632 
+" clip-path="url(#kj-relative_velocity_triangle-7)" style="fill: none; stroke: #1f8a4c; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 295.2 99 
+L 286.95225 97.451181 
+L 287.7863 102.932083 
+z
+" clip-path="url(#kj-relative_velocity_triangle-7)" style="fill: #1f8a4c; stroke: #1f8a4c; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 295.2 99 
+Q 305.865857 79.953827 316.531714 60.907654 
+" clip-path="url(#kj-relative_velocity_triangle-7)" style="fill: none; stroke: #1f8a4c; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 320.4 54 
+L 314.113127 59.553245 
+L 318.950301 62.262062 
+z
+" clip-path="url(#kj-relative_velocity_triangle-7)" style="fill: #1f8a4c; stroke: #1f8a4c; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 212.4 111.6 
+Q 262.9047 84.66416 313.409399 57.72832 
+" clip-path="url(#kj-relative_velocity_triangle-7)" style="fill: none; stroke: #1f8a4c; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 320.4 54 
+L 312.104929 55.282438 
+L 314.71387 60.174203 
+z
+" clip-path="url(#kj-relative_velocity_triangle-7)" style="fill: #1f8a4c; stroke: #1f8a4c; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 36 112.68 
+C 37.241151 112.68 38.431634 112.186886 39.30926 111.30926 
+C 40.186886 110.431634 40.68 109.241151 40.68 108 
+C 40.68 106.758849 40.186886 105.568366 39.30926 104.69074 
+C 38.431634 103.813114 37.241151 103.32 36 103.32 
+C 34.758849 103.32 33.568366 103.813114 32.69074 104.69074 
+C 31.813114 105.568366 31.32 106.758849 31.32 108 
+C 31.32 109.241151 31.813114 110.431634 32.69074 111.30926 
+C 33.568366 112.186886 34.758849 112.68 36 112.68 
+z
+" clip-path="url(#kj-relative_velocity_triangle-7)" style="fill: #1a1a1a"/>
+   </g>
+   <g>
+    <path d="M 54 73.08 
+C 55.241151 73.08 56.431634 72.586886 57.30926 71.70926 
+C 58.186886 70.831634 58.68 69.641151 58.68 68.4 
+C 58.68 67.158849 58.186886 65.968366 57.30926 65.09074 
+C 56.431634 64.213114 55.241151 63.72 54 63.72 
+C 52.758849 63.72 51.568366 64.213114 50.69074 65.09074 
+C 49.813114 65.968366 49.32 67.158849 49.32 68.4 
+C 49.32 69.641151 49.813114 70.831634 50.69074 71.70926 
+C 51.568366 72.586886 52.758849 73.08 54 73.08 
+z
+" clip-path="url(#kj-relative_velocity_triangle-7)" style="fill: #1a1a1a"/>
+   </g>
+   <g>
+    <path d="M 212.4 113.76 
+C 212.972839 113.76 213.522293 113.532409 213.927351 113.127351 
+C 214.332409 112.722293 214.56 112.172839 214.56 111.6 
+C 214.56 111.027161 214.332409 110.477707 213.927351 110.072649 
+C 213.522293 109.667591 212.972839 109.44 212.4 109.44 
+C 211.827161 109.44 211.277707 109.667591 210.872649 110.072649 
+C 210.467591 110.477707 210.24 111.027161 210.24 111.6 
+C 210.24 112.172839 210.467591 112.722293 210.872649 113.127351 
+C 211.277707 113.532409 211.827161 113.76 212.4 113.76 
+z
+" clip-path="url(#kj-relative_velocity_triangle-7)" style="fill: #1a1a1a"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-relative_velocity_triangle-7">
+   <rect x="0" y="0" width="345.6" height="140.4"/>
+  </clipPath>
+ </defs>
+</svg>

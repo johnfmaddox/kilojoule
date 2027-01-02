@@ -1,0 +1,31 @@
+schema = 1
+name = "Flexural rigidity of a plate"
+aliases = ["plate stiffness", "bending stiffness of a plate"]
+kind = "definition"
+description = "Bending stiffness of a flat plate for a unit of its width, which takes the place of a beam's E I"
+equation = "D_p = E*t**3/(12*(1 - nu**2))"
+output = "D_p"
+note = "It is a strip's E I for a unit of width, raised by 1/(1 - nu**2) because the plate beside the strip stops it from curving across its width."
+references = [{ key = "Timoshenko1959" }]
+see_also = ["circular_plate_deflection", "circular_plate_stress"]
+
+[applies_to]
+topic = ["plates"]
+member = ["plate"]
+loading = ["bending", "pressure"]
+
+[symbols]
+D_p = { quantity = "flexural rigidity", units = "N*m", latex = 'D', positive = true }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+t = { quantity = "thickness of the plate", units = "m", positive = true }
+nu = { quantity = "Poisson's ratio", latex = '\nu' }
+
+[[examples]]
+given = { E = "200 GPa", t = "5 mm", nu = 0.3 }
+expect = { D_p = 2289.38 }
+
+[[figures]]
+file = "figures/circular_plate.svg"
+symbols = ["t"]
+caption = "A round plate under uniform pressure with its edge clamped, and with its edge simply supported"
+credit = "Drawn for kiloJoule, MIT license"

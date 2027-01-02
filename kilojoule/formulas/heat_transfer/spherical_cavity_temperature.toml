@@ -1,0 +1,70 @@
+schema = 1
+name = "Solid around a spherical cavity, temperature"
+aliases = ["region outside a sphere", "infinite solid with a spherical hole", "buried sphere, transient"]
+kind = "model"
+description = "Temperature in a large solid, initially at T_i, around a spherical cavity whose surface is suddenly held at T_s, given a constant heat flux, or exposed to a fluid"
+output = "T"
+function_of = "r"
+note = "Unlike a plane surface's, the temperatures here settle: the first term alone is the steady state, T_i + (T_s - T_i) r_o/r for a held surface. Leave out r to get T as a function of the radius."
+instructions = "The cavity's surface is suddenly held at T_s (surface = \"constant temperature\"), receives a constant flux q_o (\"constant heat flux\"), or is exposed to a fluid at T_inf with coefficient h (\"convection\"). It serves a sphere buried deep in the ground, or a small heated bead in a large body. erfcx(z) = exp(z^2) erfc(z)."
+assumptions = ["transient conduction along the radius only", "constant properties", "uniform initial temperature", "a solid much larger than the cavity"]
+range = ["r >= r_o", "t > 0"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["semi_infinite_solid_temperature", "infinite_medium_conduction", "conduction_shape_factor"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient"]
+geometry = ["sphere"]
+
+[intermediates]
+eta = "(r - r_o)/(2*sqrt(alpha*t))"
+
+[options]
+surface = ["constant temperature", "constant heat flux", "convection"]
+
+[[cases]]
+when = { surface = "constant temperature" }
+equation = "T = T_i + (T_s - T_i)*(r_o/r)*erfc(eta)"
+
+[[cases]]
+when = { surface = "constant heat flux" }
+equation = "T = T_i + q_o*r_o**2/(k*r)*(erfc(eta) - exp(-eta**2)*erfcx(eta + sqrt(alpha*t)/r_o))"
+
+[[cases]]
+when = { surface = "convection" }
+equation = "T = T_i + (T_inf - T_i)*(Bi/(1 + Bi))*(r_o/r)*(erfc(eta) - exp(-eta**2)*erfcx(eta + (1 + Bi)*sqrt(alpha*t)/r_o))"
+intermediates = { Bi = "h*r_o/k" }
+
+[symbols]
+T = { quantity = "temperature at radius r and time t", units = "K" }
+r = { quantity = "distance from the cavity's center", units = "m", positive = true }
+r_o = { quantity = "radius of the cavity", units = "m", latex = "r_o", positive = true }
+t = { quantity = "time since the change at the surface", units = "s", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+eta = { quantity = "similarity variable, (r - r_o)/(2 sqrt(alpha t))", latex = "\\eta" }
+T_i = { quantity = "initial temperature", units = "K" }
+T_s = { quantity = "surface temperature, held from t = 0", units = "K" }
+q_o = { quantity = "heat flux into the solid at the cavity's surface, from t = 0", units = "W/m^2", latex = "q''_o" }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+T_inf = { quantity = "fluid temperature, from t = 0", units = "K" }
+Bi = { quantity = "Biot number, h r_o/k", latex = "\\mathrm{Bi}" }
+
+[[figures]]
+file = "figures/semi_infinite_more.svg"
+symbols = ["r", "r_o", "T_i"]
+caption = "More starts for a semi-infinite solid: an energy pulse at its surface, a surface temperature that rises steadily, a layer at the surface that starts warmer than the rest, and the solid outside a spherical cavity"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { alpha = 1.2e-05, t = 300.0, T_i = 293.15, T_s = 393.15, r_o = 0.03, r = 0.04, surface = "constant temperature" }
+expect = { T = 361.114 }
+
+[[examples]]
+given = { alpha = 1.2e-05, t = 300.0, T_i = 293.15, q_o = 50000.0, k = 40.0, r_o = 0.03, r = 0.04, surface = "constant heat flux" }
+expect = { T = 311.744 }
+
+[[examples]]
+given = { alpha = 1.2e-05, t = 300.0, T_i = 293.15, T_inf = 393.15, h = 2500, k = 40.0, r_o = 0.03, r = 0.04, surface = "convection" }
+expect = { T = 332.842 }

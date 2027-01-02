@@ -1,0 +1,12 @@
+name = "Model test at the same Reynolds number"
+category = "Fluid flow"
+order = 41
+description = "The speed a scale model is tested at so that its Reynolds number is the prototype's: a dimensionless group's value for the prototype, and the model's speed that gives the same."
+preset = "fluids"
+code = '''
+groups = kj.dimensional.pi_groups({'F': 'N', 'rho': 'kg/m^3', 'V': 'm/s', 'D': 'm', 'mu': 'Pa*s'}, repeating=['rho', 'V', 'D'])
+reynolds = groups[1]
+prototype = reynolds.value(rho=Quantity(${1:1.2}, 'kg/m^3'), V=Quantity(${2:30}, 'm/s'), D=Quantity(${3:2}, 'm'), mu=Quantity(${4:18}, 'uPa*s'))
+V_model = reynolds.solve('V', like=prototype, rho=Quantity(${5:998}, 'kg/m^3'), D=Quantity(${6:20}, 'cm'), mu=Quantity(${7:1}, 'mPa*s'))
+V_model.to('m/s')$0
+'''

@@ -1,0 +1,96 @@
+schema = 1
+name = "Flow boiling in a tube (Shah)"
+aliases = ["Shah correlation", "Shah chart", "saturated flow boiling", "convective boiling"]
+kind = "correlation"
+description = "Local heat transfer coefficient of saturated flow boiling in a tube, as the larger of a nucleate boiling value and a convective boiling value, each a multiple of the liquid's own coefficient"
+output = "h"
+note = "Shah's chart in equations. The convective value S depends on N alone; the nucleate value E depends on the boiling number, and on N too once boiling is suppressed. (E + S + |E - S|)/2 is the larger of the two."
+instructions = "N is from shah_boiling_parameter. Fitted to water, refrigerants and organic fluids in vertical and horizontal tubes."
+assumptions = ["saturated boiling", "the wall wetted: below the critical heat flux"]
+references = [{ key = "KimMudawar2014", where = "Table 10" }]
+see_also = ["shah_boiling_parameter", "gungor_winterton", "liu_winterton", "chen_flow_boiling", "kandlikar_flow_boiling"]
+
+[applies_to]
+flow = "internal"
+phase = "flow boiling"
+geometry = "circular tube"
+
+[intermediates]
+Re_l = "m_flux*(1 - X)*D/mu_l"
+h_l = "0.023*Re_l**0.8*Pr_l**0.4*k_l/D"
+Bo = "q_flux/(m_flux*h_fg)"
+S = "1.8/N**0.8"
+
+[[cases]]
+when = { condition = "N > 1 and q_flux/(m_flux*h_fg) > 3e-5" }
+intermediates = { E = "230*Bo**0.5" }
+equation = "h = (E + S + abs(E - S))/2*h_l"
+
+[[cases]]
+when = { condition = "N > 1 and q_flux/(m_flux*h_fg) <= 3e-5" }
+intermediates = { E = "1 + 46*Bo**0.5" }
+equation = "h = (E + S + abs(E - S))/2*h_l"
+
+[[cases]]
+when = { condition = "N > 0.1 and N <= 1 and q_flux/(m_flux*h_fg) >= 11e-4" }
+intermediates = { E = "14.7*Bo**0.5*exp(2.74*N**(-0.1))" }
+equation = "h = (E + S + abs(E - S))/2*h_l"
+
+[[cases]]
+when = { condition = "N > 0.1 and N <= 1 and q_flux/(m_flux*h_fg) < 11e-4" }
+intermediates = { E = "15.43*Bo**0.5*exp(2.74*N**(-0.1))" }
+equation = "h = (E + S + abs(E - S))/2*h_l"
+
+[[cases]]
+when = { condition = "N <= 0.1 and q_flux/(m_flux*h_fg) >= 11e-4" }
+intermediates = { E = "14.7*Bo**0.5*exp(2.47*N**(-0.15))" }
+equation = "h = (E + S + abs(E - S))/2*h_l"
+
+[[cases]]
+when = { condition = "N <= 0.1 and q_flux/(m_flux*h_fg) < 11e-4" }
+intermediates = { E = "15.43*Bo**0.5*exp(2.47*N**(-0.15))" }
+equation = "h = (E + S + abs(E - S))/2*h_l"
+
+[symbols]
+h = { quantity = "flow boiling heat transfer coefficient", units = "W/m^2/K", positive = true }
+N = { quantity = "Shah's parameter", positive = true }
+m_flux = { quantity = "mass flux, mass flow rate per unit cross-sectional area", units = "kg/s/m^2", latex = "m''", positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X', positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex = 'k_l', positive = true }
+Pr_l = { quantity = "Prandtl number of the liquid", latex = '\mathrm{Pr}_l', positive = true }
+q_flux = { quantity = "surface heat flux", units = "W/m^2", latex = "q''_s", positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+Re_l = { quantity = "Reynolds number of the liquid flowing alone", latex = '\mathrm{Re}_l', positive = true }
+h_l = { quantity = "coefficient of the liquid flowing alone (Dittus-Boelter)", units = "W/m^2/K", latex = 'h_l', positive = true }
+Bo = { quantity = "boiling number, q''/(m'' h_fg)", latex = '\mathrm{Bo}', positive = true }
+E = { quantity = "nucleate boiling multiplier", positive = true }
+S = { quantity = "convective boiling multiplier", positive = true }
+
+[[uncertainty]]
+mean = 34.2
+when = "D <= 6.5e-3"
+source = "KimMudawar2013d"
+note = "In small channels, where convection dominates; 31 % where nucleate boiling does"
+
+[[uncertainty]]
+unstated = "its figure for ordinary tubes wasn't found"
+
+[[examples]]
+given = { N = 0.104938, m_flux = "300 kg/s/m^2", X = 0.2, D = "0.015 m", mu_l = "2.32e-4 Pa*s", k_l = "0.683 W/m/K", Pr_l = 1.44, q_flux = "2e5 W/m^2", h_fg = "2202 kJ/kg" }
+expect = { h = 29825 }
+
+[[examples]]
+given = { N = 2.0, m_flux = "300 kg/s/m^2", X = 0.2, D = "0.015 m", mu_l = "2.32e-4 Pa*s", k_l = "0.683 W/m/K", Pr_l = 1.44, q_flux = "2e5 W/m^2", h_fg = "2202 kJ/kg" }
+expect = { h = 10922.6 }
+
+[[examples]]
+given = { N = 0.5, m_flux = "300 kg/s/m^2", X = 0.2, D = "0.015 m", mu_l = "2.32e-4 Pa*s", k_l = "0.683 W/m/K", Pr_l = 1.44, q_flux = "2e5 W/m^2", h_fg = "2202 kJ/kg" }
+expect = { h = 13814.7 }
+
+[[figures]]
+file = "figures/flow_boiling_tube.svg"
+symbols = ["m_flux", "X", "q_flux", "D"]
+caption = "Flow boiling in a heated tube: bubbles, then an annular film around a vapor core"
+credit = "Drawn for kiloJoule, MIT license"

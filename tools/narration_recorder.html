@@ -1,0 +1,713 @@
+<!doctype html>
+<!-- The recorder for a walkthrough's or a deck's narration, served by
+     tools/record_narration.py: the walkthrough or the slides in a frame,
+     and above it the buttons and the timeline for the take of the step or
+     slide that's showing.
+     It talks only to that program, on this computer. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recording narration</title>
+<style>
+:root {
+  --navy: #1f4e79; --orange: #e07a2f; --line: #d9dee4; --panel: #f6f8fa;
+  --ink: #1f2328; --quiet: #5b6673; --red: #c0392b; --green: #2e7d4f;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; color: var(--ink); background: #fff;
+       font: 0.95rem/1.4 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+#rec { flex: none; padding: 8px 14px 10px; background: var(--panel); border-bottom: 2px solid var(--navy); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.row + .row { margin-top: 8px; }
+h1 { margin: 0; font-size: 1rem; color: var(--navy); flex: 1 1 12em; min-width: 0;
+     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+h1 span { color: var(--quiet); font-weight: 400; }
+button, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: 0.38; cursor: default; }
+button:focus-visible, select:focus-visible, canvas:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.act { min-width: 6.6em; padding: 6px 12px; border: 1px solid var(--navy); border-radius: 6px;
+       background: #fff; color: var(--navy); font-weight: 600; }
+#record { border-color: var(--red); color: var(--red); }
+[data-mode="recording"] #record { background: var(--red); color: #fff; opacity: 1; }
+#finish { border-color: var(--green); color: var(--green); margin-left: auto; }
+#finish.ready { background: var(--green); color: #fff; }
+#clock { min-width: 11.5em; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--quiet); }
+[data-mode="recording"] #clock { color: var(--red); }
+label { color: var(--quiet); font-size: 0.85rem; }
+#carry-label { display: inline-flex; align-items: center; gap: 5px; }
+select { max-width: 16em; padding: 3px 4px; }
+
+/* the microphone's level: the band is where speech should reach */
+#meter { position: relative; width: 150px; height: 12px; border: 1px solid var(--line); border-radius: 6px;
+         background: linear-gradient(to right, #fff 0 60%, #e3f1e8 60% 90%, #f7dcd8 90% 100%); overflow: hidden; }
+#level { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--navy); opacity: 0.8; }
+#level.hot { background: var(--red); }
+
+#timeline { display: block; width: 100%; height: 84px; margin-top: 8px; border: 1px solid var(--line);
+            border-radius: 6px; background: #fff; touch-action: none; }
+#says { margin: 6px 0 0; min-height: 1.4em; font-size: 0.88rem; color: var(--quiet); }
+#says.check { color: #8a4b08; }
+#says.wrong { color: var(--red); }
+#says select { max-width: 22em; margin-left: 6px; font-size: 0.85rem; }
+#says button { padding: 0 8px; margin-left: 6px; border: 1px solid var(--line); border-radius: 999px;
+               background: #fff; color: var(--navy); font-size: 0.82rem; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 5px; flex: 1 1 auto; }
+.chip { min-width: 2.5em; padding: 2px 7px; border: 2px solid var(--line); border-radius: 999px;
+        background: #fff; color: var(--quiet); font-weight: 600; font-size: 0.85rem; }
+.chip.on { border-color: var(--navy); color: var(--navy); }
+.chip.take { background: #fff3d6; }               /* a take that isn't written as a clip yet */
+.chip.written, .chip.before { background: #e3f1e8; }  /* its clip is written */
+.chip.busy { background: #eee; }
+.chip.check { border-style: dashed; }
+.move { padding: 2px 9px; border: 1px solid var(--navy); border-radius: 6px; background: #fff; color: var(--navy);
+        font-weight: 600; }
+#walkthrough { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; }
+
+dialog { max-width: min(46em, 92vw); border: 1px solid var(--line); border-radius: 8px; padding: 16px 20px; }
+dialog::backdrop { background: rgba(31, 35, 40, 0.35); }
+dialog h2 { margin: 0 0 8px; font-size: 1.05rem; color: var(--navy); }
+dialog ul { margin: 6px 0; padding-left: 1.2em; }
+dialog li { margin: 2px 0; }
+dialog .check { color: #8a4b08; }
+dialog code { font: 0.86em ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
+dialog .end { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
+</style>
+</head>
+<body data-mode="idle">
+<header id="rec">
+  <div class="row">
+    <h1 id="title">Recording narration</h1>
+    <label for="mic">Microphone</label>
+    <select id="mic"><option value="">(asked for at the first Record)</option></select>
+    <div id="meter" role="img" aria-label="The microphone's level" title="Speech should reach the green band and stay out of the red"><div id="level"></div></div>
+    <button type="button" class="act" id="finish" disabled title="Write the clips and build the page that plays them">Save and build</button>
+  </div>
+  <div class="row">
+    <button type="button" class="act" id="record" title="Record what's showing (R)">&#9679; Record</button>
+    <button type="button" class="act" id="pause" title="Pause, and go on with the same take (P)">&#10074;&#10074; Pause</button>
+    <button type="button" class="act" id="stop" title="Stop: the take is saved and cleaned (S)">&#9632; Stop</button>
+    <button type="button" class="act" id="play" title="Play this take, cleaned, as it will sound (L)">&#9654; Play</button>
+    <button type="button" class="act" id="over" title="Drop this take and record it again (O)">&#8634; Start over</button>
+    <span id="clock" aria-live="off"></span>
+    <label id="carry-label" title="While recording, Next saves this take and starts the next one, so the whole is read in one go">
+      <input type="checkbox" id="carry" checked> Next keeps recording</label>
+  </div>
+  <canvas id="timeline" tabindex="0" aria-label="The take's timeline: the part kept is marked; drag its ends to change it, click to move the playhead"></canvas>
+  <p id="says" aria-live="polite"></p>
+  <div class="row">
+    <button type="button" class="move" id="back" title="The step before (left arrow)">&#9664;</button>
+    <div class="chips" id="chips" role="group" aria-label="Steps"></div>
+    <button type="button" class="move" id="next" title="The next step (right arrow)">&#9654;</button>
+  </div>
+</header>
+<iframe id="walkthrough" title="The walkthrough" src="/walkthrough.html"></iframe>
+
+<dialog id="report">
+  <h2 id="report-title"></h2>
+  <div id="report-body"></div>
+  <div class="end"><a id="report-open" href="/walkthrough.html" target="_blank" rel="noopener">Open the built page</a>
+    <button type="button" class="act" id="report-close">Close</button></div>
+</dialog>
+
+<script>
+(() => {
+  const TOKEN = "%%TOKEN%%";
+  const $ = (id) => document.getElementById(id);
+  const frame = $("walkthrough"), canvas = $("timeline"), says = $("says"), clock = $("clock");
+  const buttons = { record: $("record"), pause: $("pause"), stop: $("stop"), play: $("play"), over: $("over"),
+                    finish: $("finish"), back: $("back"), next: $("next") };
+  const audio = new Audio();
+
+  let state = null;            // what the server says: the steps and their takes
+  let at = 1;                  // the step that's showing
+  let mode = "idle";           // idle, recording or paused
+  let recording = 0;           // the step the take being recorded is for
+  let chunks = [], count = 0, live = [];  // the take so far: its samples, how many, its loudest every block
+  let context = null, stream = null, rate = 48000, level = 0;
+  let building = false, message = null, drag = null, playedOnce = false;
+  const busy = new Set();      // steps whose take is being saved and cleaned
+  const sounds = new Map();    // a step's cleaned take, fetched: {version, url}
+
+  const step = (number = at) => state && state.steps[number - 1];
+  const take = (number = at) => { const s = step(number); return s && s.take; };
+  const noun = () => (state && state.noun) || "step";
+  const time = (seconds) => {
+    const whole = Math.max(seconds, 0);
+    return `${Math.floor(whole / 60)}:${(whole % 60).toFixed(1).padStart(4, "0")}`;
+  };
+
+  async function api(path, options = {}) {
+    const headers = Object.assign({ "X-KJ-Token": TOKEN }, options.headers || {});
+    const response = await fetch(path, Object.assign({}, options, { headers }));
+    let value = null;
+    try { value = await response.json(); } catch (error) { /* not JSON: an error page */ }
+    if (!response.ok) throw new Error((value && value.error) || `the recorder's program answered ${response.status}`);
+    return value;
+  }
+
+  // -- the walkthrough in the frame: which step it shows, and showing another
+
+  function hook() {
+    const inside = frame.contentDocument;
+    if (!inside || !inside.getElementById("kj-counter") || inside.documentElement.dataset.kjRecorder) return;
+    inside.documentElement.dataset.kjRecorder = "1";
+    inside.documentElement.classList.add("fit");   // a deck's slide is seen whole in the frame
+    const sheet = inside.createElement("style");
+    // its own Play and Listen would sound over a take; the recorder's Play is the one to use
+    sheet.textContent = "#kj-play, .kj-hear { display: none !important; }";
+    inside.head.appendChild(sheet);
+    // what's read aloud, where it isn't the step's text: a notebook's script is in the page's notes
+    const notes = inside.getElementById("kj-notes");
+    if (notes && !inside.documentElement.classList.contains("notes")) notes.click();
+    const counter = inside.getElementById("kj-counter");
+    const read = () => {
+      const found = /Step (\d+) of/.exec(counter.textContent);
+      if (found) shown(Number(found[1]));
+    };
+    new MutationObserver(read).observe(counter, { childList: true, characterData: true, subtree: true });
+    read();
+    inside.addEventListener("keydown", (event) => keys(event, true));
+    if (at > 1) go(at);
+  }
+
+  function go(number) {
+    if (!state) return;
+    const to = Math.max(1, Math.min(state.steps.length, number));
+    const inside = frame.contentDocument;
+    const dot = inside && inside.querySelectorAll(".kj-dot")[to - 1];
+    if (dot) dot.click(); else shown(to);
+  }
+
+  // The frame shows another step. A take being recorded is for the step it
+  // was started on: it's stopped and saved, and, when asked, the next begins.
+  function shown(number) {
+    if (number === at) return;
+    at = number;
+    silence();
+    message = null;
+    if (mode !== "idle" && recording !== number) {
+      const on = mode === "recording" && $("carry").checked && !take(number) && !(step(number) || {}).clip;
+      stop();
+      if (on) begin();
+    }
+    render();
+  }
+
+  // -- the microphone
+
+  const TAP = `class Tap extends AudioWorkletProcessor {
+    constructor() { super(); this.held = new Float32Array(2048); this.filled = 0; }
+    process(inputs) {
+      const heard = inputs[0][0];
+      if (!heard) return true;
+      for (let i = 0; i < heard.length; i++) {
+        this.held[this.filled++] = heard[i];
+        if (this.filled === this.held.length) { this.port.postMessage(this.held.slice()); this.filled = 0; }
+      }
+      return true;
+    }
+  }
+  registerProcessor("kj-tap", Tap);`;
+
+  async function listen(device) {
+    if (context) { await context.close(); context = null; }
+    if (stream) { stream.getTracks().forEach((track) => track.stop()); stream = null; }
+    // as the microphone hears it: the cleaning is done the same way for every take, afterwards
+    const audioWanted = { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    if (device) audioWanted.deviceId = { exact: device };
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: audioWanted });
+    } catch (error) {
+      if (!device) throw error;
+      stream = await navigator.mediaDevices.getUserMedia({ audio: Object.assign(audioWanted, { deviceId: undefined }) });
+    }
+    context = new AudioContext();
+    rate = context.sampleRate;
+    await context.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP], { type: "text/javascript" })));
+    const tap = new AudioWorkletNode(context, "kj-tap");
+    tap.port.onmessage = (event) => heard(event.data);
+    const mute = context.createGain();
+    mute.gain.value = 0;                 // heard by the recorder, not played back into the room
+    context.createMediaStreamSource(stream).connect(tap).connect(mute).connect(context.destination);
+    const using = stream.getAudioTracks()[0].getSettings().deviceId || "";
+    const list = (await navigator.mediaDevices.enumerateDevices()).filter((one) => one.kind === "audioinput");
+    const select = $("mic");
+    select.replaceChildren(...list.map((one, n) => {
+      const option = document.createElement("option");
+      option.value = one.deviceId;
+      option.textContent = one.label || `Microphone ${n + 1}`;
+      return option;
+    }));
+    select.value = using;
+    try { localStorage.setItem("kj-recorder-mic", using); } catch (error) { /* private window */ }
+  }
+
+  function heard(block) {
+    let most = 0;
+    for (let i = 0; i < block.length; i++) { const size = Math.abs(block[i]); if (size > most) most = size; }
+    level = Math.max(most, level * 0.8);
+    if (mode !== "recording") return;
+    chunks.push(block);
+    count += block.length;
+    live.push(most);
+    if (count / rate > 1500) stop();     // 25 minutes: no step is that long
+  }
+
+  // -- a take
+
+  async function begin() {
+    silence();
+    message = null;
+    try {
+      if (!context) {
+        let wanted = "";
+        try { wanted = localStorage.getItem("kj-recorder-mic") || ""; } catch (error) { /* private window */ }
+        await listen(wanted);
+      }
+      if (context.state === "suspended") await context.resume();
+    } catch (error) {
+      message = { wrong: `No microphone: ${error.message || error.name}. Allow it for this page, or choose another.` };
+      render();
+      return;
+    }
+    chunks = []; count = 0; live = [];
+    recording = at;
+    mode = "recording";
+    render();
+  }
+
+  function file() {
+    const data = new DataView(new ArrayBuffer(44 + 2 * count));
+    const text = (offset, letters) => { for (let i = 0; i < letters.length; i++) data.setUint8(offset + i, letters.charCodeAt(i)); };
+    text(0, "RIFF"); data.setUint32(4, 36 + 2 * count, true); text(8, "WAVEfmt ");
+    data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, 1, true);
+    data.setUint32(24, rate, true); data.setUint32(28, 2 * rate, true);
+    data.setUint16(32, 2, true); data.setUint16(34, 16, true);
+    text(36, "data"); data.setUint32(40, 2 * count, true);
+    let offset = 44;
+    for (const block of chunks) {
+      for (let i = 0; i < block.length; i++, offset += 2) {
+        const size = Math.max(-1, Math.min(1, block[i]));
+        data.setInt16(offset, Math.round(size * 32767), true);
+      }
+    }
+    return new Blob([data], { type: "audio/wav" });
+  }
+
+  function stop() {
+    if (mode === "idle") return;
+    const number = recording, seconds = count / rate;
+    mode = "idle";
+    if (seconds < 0.3) {
+      message = { check: "That take was shorter than a third of a second, so it wasn't kept." };
+      chunks = [];
+      render();
+      return;
+    }
+    const sent = file();
+    chunks = [];
+    send(number, sent);
+  }
+
+  async function send(number, sent) {
+    busy.add(number);
+    render();
+    try {
+      state.steps[number - 1] = await api(`/api/take?step=${number}`, { method: "POST", body: sent });
+      forget(number);
+    } catch (error) {
+      message = { wrong: `The take for ${noun()} ${number} wasn't saved: ${error.message}` };
+    }
+    busy.delete(number);
+    render();
+  }
+
+  // -- playing a take, cleaned
+
+  function forget(number) {
+    const had = sounds.get(number);
+    if (had) { URL.revokeObjectURL(had.url); sounds.delete(number); }
+    if (number === at) silence();
+  }
+
+  function silence() {
+    if (!audio.paused) audio.pause();
+    audio.removeAttribute("src");
+    audio.dataset.step = "";
+    playedOnce = false;
+  }
+
+  async function ready() {
+    const s = step(), version = s.take ? s.take.version : `clip:${s.clip}`;
+    let have = sounds.get(at);
+    if (!have || have.version !== version) {
+      if (have) URL.revokeObjectURL(have.url);
+      const response = await fetch(`/api/clip?step=${at}&v=${encodeURIComponent(version)}`);
+      if (!response.ok) throw new Error("its sound couldn't be fetched");
+      have = { version, url: URL.createObjectURL(await response.blob()) };
+      sounds.set(at, have);
+    }
+    if (audio.dataset.step !== `${at}:${version}`) {
+      audio.src = have.url;
+      audio.dataset.step = `${at}:${version}`;
+      await new Promise((done) => audio.addEventListener("loadedmetadata", done, { once: true }));
+    }
+  }
+
+  async function play() {
+    if (!audio.paused) { audio.pause(); audio.currentTime = 0; render(); return; }
+    try {
+      await ready();
+      if (audio.ended || audio.currentTime > audio.duration - 0.05) audio.currentTime = 0;
+      await audio.play();
+      playedOnce = true;
+    } catch (error) {
+      message = { wrong: `It can't be played: ${error.message}` };
+    }
+    render();
+  }
+
+  for (const what of ["play", "pause", "ended"]) audio.addEventListener(what, () => render());
+
+  // -- the timeline
+
+  function span() {
+    if (mode !== "idle" && recording === at) return Math.max(10, count / rate);
+    const t = take();
+    return t ? t.length : 10;
+  }
+
+  function kept() {
+    const t = take();
+    if (!t) return null;
+    return drag ? [drag.start, drag.end] : [t.start, t.end];
+  }
+
+  function draw() {
+    const ratio = window.devicePixelRatio || 1;
+    const wide = canvas.clientWidth, tall = canvas.clientHeight;
+    if (canvas.width !== Math.round(wide * ratio) || canvas.height !== Math.round(tall * ratio)) {
+      canvas.width = Math.round(wide * ratio);
+      canvas.height = Math.round(tall * ratio);
+    }
+    const pen = canvas.getContext("2d");
+    pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+    pen.clearRect(0, 0, wide, tall);
+    const middle = tall / 2, total = span();
+    const bars = (peaks, seconds, color, from = 0, to = Infinity) => {
+      pen.fillStyle = color;
+      const each = seconds / peaks.length;
+      for (let x = 0; x < wide; x++) {
+        const t = (x + 0.5) / wide * total;
+        if (t < from || t >= to || t >= seconds) continue;
+        const first = Math.floor(t / each), last = Math.max(first + 1, Math.floor((t + total / wide) / each));
+        let most = 0;
+        for (let i = first; i < last && i < peaks.length; i++) if (peaks[i] > most) most = peaks[i];
+        const high = Math.max(1, Math.sqrt(most) * (tall - 10));   // the root, so quiet speech shows
+        pen.fillRect(x, middle - high / 2, 1, high);
+      }
+    };
+    const words = (text) => {
+      pen.fillStyle = "#5b6673";
+      pen.font = '14px -apple-system, "Segoe UI", sans-serif';
+      pen.textAlign = "center";
+      pen.textBaseline = "middle";
+      pen.fillText(text, wide / 2, middle);
+    };
+    if (mode !== "idle" && recording === at) {
+      bars(live, count / rate, mode === "recording" ? "#c0392b" : "#b7848a");
+      const x = count / rate / total * wide;
+      pen.fillStyle = "#c0392b";
+      pen.fillRect(Math.min(x, wide - 2), 0, 2, tall);
+      return;
+    }
+    if (busy.has(at)) { words("Saving and cleaning the take ..."); return; }
+    const t = take();
+    if (!t) {
+      const s = step();
+      words(!state ? "" : s && s.clip ? `This ${noun()} has a recording from before (${s.clip}). Play plays it; Start over records it again.`
+                                      : `No take for this ${noun()} yet. Press Record and speak.`);
+      return;
+    }
+    const [start, end] = kept();
+    pen.fillStyle = "#eef4fa";
+    pen.fillRect(start / total * wide, 0, (end - start) / total * wide, tall);
+    bars(t.peaks, t.length, "#c3c9d0", 0, start);
+    bars(t.peaks, t.length, "#c3c9d0", end, Infinity);
+    bars(t.peaks, t.length, "#1f4e79", start, end);
+    pen.fillStyle = "#e07a2f";
+    for (const edge of [start, end]) {
+      const x = Math.max(1.5, Math.min(wide - 1.5, edge / total * wide));
+      pen.fillRect(x - 1.5, 0, 3, tall);
+      pen.fillRect(x - 5, 0, 10, 7);
+      pen.fillRect(x - 5, tall - 7, 10, 7);
+    }
+    if (audio.dataset.step && audio.dataset.step.startsWith(`${at}:`) && (playedOnce || audio.currentTime > 0)) {
+      pen.fillStyle = "#1f2328";
+      pen.fillRect((t.start + audio.currentTime) / total * wide - 0.5, 0, 1.5, tall);
+    }
+  }
+
+  function seconds(event) {
+    const box = canvas.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)) * span();
+  }
+
+  canvas.addEventListener("pointerdown", (event) => {
+    const t = take();
+    if (!t || mode !== "idle" || busy.has(at)) return;
+    const where = seconds(event), near = 9 / canvas.clientWidth * span();
+    const toStart = Math.abs(where - t.start), toEnd = Math.abs(where - t.end);
+    if (Math.min(toStart, toEnd) <= near) {
+      silence();
+      drag = { edge: toStart <= toEnd ? "start" : "end", start: t.start, end: t.end };
+      canvas.setPointerCapture(event.pointerId);
+    } else if (where >= t.start && where <= t.end) {
+      ready().then(() => { audio.currentTime = Math.min(where - t.start, audio.duration); playedOnce = true; render(); })
+             .catch(() => {});
+    }
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    const t = take();
+    if (!t) { canvas.style.cursor = ""; return; }
+    const where = seconds(event), near = 9 / canvas.clientWidth * span();
+    canvas.style.cursor = drag || Math.min(Math.abs(where - t.start), Math.abs(where - t.end)) <= near ? "ew-resize" : "";
+    if (!drag) return;
+    if (drag.edge === "start") drag.start = Math.min(where, drag.end - 0.2);
+    else drag.end = Math.max(where, drag.start + 0.2);
+    render();
+  });
+  const dropped = async () => {
+    if (!drag) return;
+    const keep = [drag.start, drag.end], number = at;
+    drag = null;
+    await cut(number, keep);
+  };
+  canvas.addEventListener("pointerup", dropped);
+  canvas.addEventListener("pointercancel", () => { drag = null; render(); });
+
+  async function cut(number, keep) {
+    busy.add(number);
+    render();
+    try {
+      state.steps[number - 1] = await api(`/api/trim?step=${number}`, { method: "POST", body: JSON.stringify({ keep }) });
+      forget(number);
+    } catch (error) {
+      message = { wrong: error.message };
+    }
+    busy.delete(number);
+    render();
+  }
+
+  async function still(number) {
+    try { state.steps[number - 1] = await api(`/api/fits?step=${number}`, { method: "POST" }); }
+    catch (error) { message = { wrong: error.message }; }
+    render();
+  }
+
+  async function give(number, name) {
+    try {
+      state = await api(`/api/give?step=${number}`, { method: "POST", body: JSON.stringify({ name }) });
+      forget(number);
+    } catch (error) { message = { wrong: error.message }; }
+    render();
+  }
+
+  // -- what's on the page
+
+  function render() {
+    document.body.dataset.mode = mode;
+    document.body.dataset.step = String(at);
+    if (!state) return;
+    const t = take(), s = step(), mine = mode !== "idle" && recording === at;
+    const waiting = busy.has(at) || building;
+    $("title").innerHTML = "";
+    $("title").append(`${state.title} `, Object.assign(document.createElement("span"),
+                      { textContent: `\u2014 ${noun()} ${at} of ${state.steps.length}: ${s.title}` }));
+    buttons.record.disabled = mode !== "idle" || waiting || Boolean(t);
+    buttons.pause.disabled = mode === "idle";
+    buttons.pause.textContent = mode === "paused" ? "\u25CF Resume" : "\u275A\u275A Pause";
+    buttons.stop.disabled = mode === "idle";
+    buttons.play.disabled = mode !== "idle" || waiting || !(t || s.clip);
+    buttons.play.textContent = !audio.paused ? "\u25A0 Stop playing" : playedOnce ? "\u21BB Play again" : "\u25B6 Play";
+    buttons.over.disabled = waiting || !(mode !== "idle" || t || s.clip);
+    buttons.back.disabled = at <= 1;
+    buttons.next.disabled = at >= state.steps.length;
+    const unsaved = state.steps.filter((one) => one.take && !one.take.written).length;
+    const without = state.steps.filter((one) => !one.take && !one.clip).length;
+    buttons.finish.disabled = !unsaved || mode !== "idle" || busy.size > 0 || building;
+    buttons.finish.classList.toggle("ready", unsaved > 0 && without === 0 && mode === "idle");
+
+    clock.textContent = mine ? `${mode === "paused" ? "Paused at" : "Recording"} ${time(count / rate)}`
+      : t ? `Kept ${time(drag ? drag.end - drag.start : t.seconds)} of ${time(t.length)}` : "";
+
+    says.className = "";
+    says.replaceChildren();
+    if (message) {
+      says.className = message.wrong ? "wrong" : "check";
+      says.textContent = message.wrong || message.check;
+    } else if (building) {
+      says.textContent = `Writing the clips and building the page: ${state.wait} ...`;
+    } else if (mode !== "idle" && !mine) {
+      says.textContent = `Recording ${noun()} ${recording}.`;
+    } else if (mine) {
+      says.textContent = mode === "paused" ? "Paused. Resume goes on with the same take; Stop keeps what's recorded."
+        : "Recording. A pause before and after the reading is fine: it's cut away."
+          + ($("carry").checked && at < state.steps.length ? " Next saves this take and goes on recording the next." : "");
+    } else if (t && t.notes.length) {
+      says.className = "check";
+      says.textContent = "Check: " + t.notes.join(" ");
+    } else if (s.changed) {
+      says.className = "check";
+      says.textContent = `This ${noun()} has changed since it was recorded. Play it: if it no longer fits, Start over records it again.`;
+      const fits = Object.assign(document.createElement("button"), { type: "button", textContent: "It still fits" });
+      fits.addEventListener("click", () => still(at));
+      says.append(fits);
+    } else if (t) {
+      says.textContent = t.manual ? "The part kept was set by hand." : "The part kept is where speech was found. "
+        + "Play it; drag an orange end if a word is cut or a noise is left in.";
+      if (!t.written) says.append(" It isn't written as a clip until Save and build.");
+    } else if (!s.clip && state.lost.length && mode === "idle" && !waiting) {
+      // recordings whose step or slide has gone, or changed past knowing: one may be this one's
+      says.textContent = `Recordings with no ${noun()} now:`;
+      const which = document.createElement("select");
+      which.setAttribute("aria-label", `A recording with no ${noun()}`);
+      which.replaceChildren(...state.lost.map((one) => Object.assign(document.createElement("option"), { value: one.name, textContent: one.title })));
+      const use = Object.assign(document.createElement("button"), { type: "button", id: "give", textContent: `It's this ${noun()}'s` });
+      use.addEventListener("click", () => give(at, which.value));
+      says.append(which, use);
+    } else if (without === 0 && unsaved > 0) {
+      says.textContent = `Every ${noun()} has a recording. Save and build writes the clips and the page.`;
+    }
+    if (t && t.manual && !message && !mine) {
+      const again = Object.assign(document.createElement("button"), { type: "button", textContent: "Find the speech again" });
+      again.addEventListener("click", () => cut(at, null));
+      says.append(again);
+    }
+
+    const chips = $("chips");
+    if (chips.children.length !== state.steps.length) {
+      chips.replaceChildren(...state.steps.map((one) => {
+        const chip = Object.assign(document.createElement("button"), { type: "button", className: "chip" });
+        chip.addEventListener("click", () => go(one.number));
+        return chip;
+      }));
+    }
+    state.steps.forEach((one, n) => {
+      const chip = chips.children[n];
+      const kind = busy.has(one.number) ? "busy" : one.take ? (one.take.written ? "written" : "take") : one.clip ? "before" : "";
+      const check = one.changed || (one.take && one.take.notes.length > 0);
+      chip.className = `chip ${kind}${one.number === at ? " on" : ""}${check ? " check" : ""}`;
+      const sign = mode !== "idle" && recording === one.number ? " \u25CF" : check ? " !" : kind === "written" || kind === "before" ? " \u2713" : "";
+      chip.textContent = `${one.number}${sign}`;
+      chip.title = `${one.number}. ${one.title}: ` + (kind === "busy" ? "being saved" : kind === "take" ? "a take, not written as a clip yet"
+        : kind === "written" ? "its clip is written" : kind === "before" ? "a recording from before" : "no recording")
+        + (check ? "; has something to check" : "");
+      if (one.number === at) chip.setAttribute("aria-current", "step"); else chip.removeAttribute("aria-current");
+    });
+    draw();
+  }
+
+  // while a take is recorded or played, the timeline and the level move
+  function tick() {
+    const bar = $("level");
+    const decibels = level > 0 ? 20 * Math.log10(level) : -100;
+    bar.style.width = `${Math.max(0, Math.min(100, (decibels + 60) / 60 * 100))}%`;
+    bar.classList.toggle("hot", decibels > -3);
+    if (mode === "recording" || !audio.paused) {
+      if (mode !== "idle" && recording === at) clock.textContent = `Recording ${time(count / rate)}`;
+      draw();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // -- saving, and building the page
+
+  async function finish() {
+    building = true;
+    message = null;
+    silence();
+    render();
+    let done = null;
+    try {
+      done = await api("/api/finish", { method: "POST" });
+      state = done.state;
+    } catch (error) {
+      message = { wrong: error.message };
+      try { state = await api("/api/state"); } catch (again) { /* the program has ended */ }
+    }
+    building = false;
+    render();
+    if (!done) return;
+    frame.src = `/walkthrough.html?${Date.now()}#${at}`;
+    $("report-title").textContent = `${done.written.length} clip${done.written.length === 1 ? "" : "s"} written, and the page built`;
+    const body = $("report-body");
+    body.replaceChildren();
+    const list = document.createElement("ul");
+    for (const one of done.written) {
+      const item = document.createElement("li");
+      item.append(`${noun()[0].toUpperCase()}${noun().slice(1)} ${one.number}, ${one.title}: `, Object.assign(document.createElement("code"), { textContent: one.file }),
+                  ` (${one.seconds} s, ${Math.round(one.bytes / 1024)} kB)`);
+      if (one.notes.length) item.append(Object.assign(document.createElement("div"), { className: "check", textContent: "Check: " + one.notes.join(" ") }));
+      list.append(item);
+    }
+    body.append(list);
+    const line = (text, ...more) => { const p = document.createElement("p"); p.append(text, ...more); body.append(p); };
+    if (done.silent.length) line(`No recording yet: ${noun()}${done.silent.length === 1 ? "" : "s"} ${done.silent.join(", ")}. The page gives one without a recording time to be read.`);
+    line("The page: ", Object.assign(document.createElement("code"), { textContent: done.page }), ` (${Math.round(done.bytes / 1024)} kB)`);
+    if (noun() === "step") line("The clips are named in ", Object.assign(document.createElement("code"), { textContent: done.file }), ".");
+    else line("Which slide each clip is for is kept with the clips, in narration.json: the deck can change and each keeps its recording.");
+    if (done.kind === "wav") line("The clips are WAV files. With the soundfile package installed (pip install soundfile) they're MP3, a tenth the size.");
+    $("report").showModal();
+  }
+
+  // -- buttons and keys
+
+  buttons.record.addEventListener("click", begin);
+  buttons.pause.addEventListener("click", () => { if (mode !== "idle") { mode = mode === "paused" ? "recording" : "paused"; render(); } });
+  buttons.stop.addEventListener("click", stop);
+  buttons.play.addEventListener("click", play);
+  buttons.over.addEventListener("click", () => {
+    if (mode !== "idle" && recording !== at) stop();
+    begin();
+  });
+  buttons.finish.addEventListener("click", finish);
+  buttons.back.addEventListener("click", () => go(at - 1));
+  buttons.next.addEventListener("click", () => go(at + 1));
+  $("report-close").addEventListener("click", () => $("report").close());
+  $("mic").addEventListener("change", (event) => {
+    if (mode !== "idle") stop();
+    listen(event.target.value).catch((error) => { message = { wrong: `That microphone can't be used: ${error.message}` }; render(); });
+  });
+  $("carry").addEventListener("change", render);
+
+  function keys(event, inside) {
+    if (event.altKey || event.ctrlKey || event.metaKey || $("report").open) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    const press = { r: buttons.record, p: buttons.pause, s: buttons.stop, l: buttons.play, o: buttons.over }[key];
+    if (press) { if (!press.disabled) press.click(); event.preventDefault(); return; }
+    if (inside) return;                  // the walkthrough moves itself by its own arrow keys
+    if (key === "ArrowRight") { go(at + 1); event.preventDefault(); }
+    if (key === "ArrowLeft") { go(at - 1); event.preventDefault(); }
+  }
+  document.addEventListener("keydown", (event) => keys(event, false));
+  window.addEventListener("beforeunload", (event) => { if (mode !== "idle") { event.preventDefault(); event.returnValue = ""; } });
+  window.addEventListener("resize", draw);
+  frame.addEventListener("load", hook);
+
+  api("/api/state").then((found) => {
+    state = found;
+    document.title = `Recording: ${state.title}`;
+    render();
+    hook();
+  }).catch((error) => { says.className = "wrong"; says.textContent = error.message; });
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

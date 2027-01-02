@@ -1,0 +1,21 @@
+schema = 1
+name = "Archimedes number"
+aliases = ["Ar", "Galileo number", "settling", "fluidization"]
+kind = "definition"
+description = "Ratio of the net weight of a particle in a fluid to viscous forces"
+equation = "Ar = g*L**3*rho*(rho_p - rho)/mu**2"
+output = "Ar"
+note = "It fixes a particle's terminal Reynolds number and a bed's minimum fluidization Reynolds number, with no velocity in it."
+see_also = ["minimum_fluidization_velocity", "terminal_velocity"]
+
+[symbols]
+Ar = { quantity = "Archimedes number", latex = '\mathrm{Ar}' }
+L = { quantity = "characteristic length", units = "m", positive = true }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+rho_p = { quantity = "density of the particle", units = "kg/m^3", latex = '\rho_p' }
+mu = { quantity = "viscosity of the fluid", units = "Pa*s", latex = '\mu', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { L = "0.5 mm", rho = "1.2 kg/m^3", rho_p = "2500 kg/m^3", mu = "1.8e-5 Pa*s" }
+expect = { Ar = 11344.8 }

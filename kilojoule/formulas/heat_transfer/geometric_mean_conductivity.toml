@@ -1,0 +1,33 @@
+schema = 1
+name = "Effective thermal conductivity, geometric mean"
+aliases = ["geometric mean model", "conductivity of saturated soil", "conductivity of saturated rock", "porous medium conductivity"]
+kind = "correlation"
+description = "Effective thermal conductivity of a porous solid whose pores are filled with a fluid, as the geometric mean of the two conductivities weighted by their volume fractions"
+equation = "k_eff = k_f*(k_s/k_f)**(1 - epsilon)"
+output = "k_eff"
+note = "An empirical rule with no geometry behind it, widely used for soils, rocks and packed beds saturated with water, where it does well as long as the two conductivities are within a factor of about 20. It lies between the series and parallel bounds."
+assumptions = ["pores filled with one fluid", "conduction only: no convection or radiation in the pores"]
+references = [{ key = "LienhardLienhard2024" }]
+see_also = ["effective_conductivity_bounds", "maxwell_effective_conductivity", "bruggeman_effective_conductivity"]
+
+examples = [
+  { given = { k_s = "3 W/m/K", k_f = "0.6 W/m/K", epsilon = 0.4 }, expect = { k_eff = 1.57592 } },
+]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["composite media"]
+
+[symbols]
+k_eff = { quantity = "effective thermal conductivity", units = "W/m/K", latex = 'k_{eff}', positive = true }
+k_s = { quantity = "thermal conductivity of the solid", units = "W/m/K", latex = 'k_s', positive = true }
+k_f = { quantity = "thermal conductivity of the fluid in the pores", units = "W/m/K", latex = 'k_f', positive = true }
+epsilon = { quantity = "porosity, the volume fraction of the pores", latex = '\varepsilon' }
+
+[[figures]]
+file = "figures/composite_media.svg"
+caption = "Four arrangements of two materials: layers along the heat flow, layers across it, spheres in a matrix, mixed grains"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"

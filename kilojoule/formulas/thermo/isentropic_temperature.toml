@@ -1,0 +1,47 @@
+schema = 1
+name = "Isentropic process of an ideal gas: temperature"
+aliases = ["isentropic relations", "reversible adiabatic process", "constant specific heats", "cold-air-standard"]
+kind = "model"
+description = "Temperature at the end of an isentropic process of an ideal gas with constant specific heats, from the pressure ratio or the volume ratio"
+output = "T_2"
+note = "From the ideal gas's entropy change set to zero. With specific heats that vary, use the relative pressures or the s0 function instead (ideal_gas_entropy_change_s0); with constant ones at the average of the two temperatures the error is small."
+assumptions = ["ideal gas", "constant specific heats", "reversible and adiabatic"]
+see_also = ["isentropic_pressure", "ideal_gas_entropy_change", "steady_flow_compression_work"]
+
+[applies_to]
+substance = "ideal gas"
+law = "second law"
+
+[options]
+given = ["pressures", "volumes"]
+
+[[cases]]
+when = { given = "pressures" }
+equation = "T_2 = T_1*(p_2/p_1)**((gamma - 1)/gamma)"
+
+[[cases]]
+when = { given = "volumes" }
+equation = "T_2 = T_1*(v_1/v_2)**(gamma - 1)"
+
+[symbols]
+T_2 = { quantity = "temperature at state 2", units = "K", positive = true }
+T_1 = { quantity = "temperature at state 1", units = "K", positive = true }
+p_1 = { quantity = "pressure at state 1", units = "kPa", positive = true }
+p_2 = { quantity = "pressure at state 2", units = "kPa", positive = true }
+v_1 = { quantity = "specific volume at state 1", units = "m^3/kg", positive = true }
+v_2 = { quantity = "specific volume at state 2", units = "m^3/kg", positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { T_1 = "300 K", p_1 = "100 kPa", p_2 = "800 kPa", gamma = 1.4, given = "pressures" }
+expect = { T_2 = 543.434 }
+
+[[examples]]
+given = { T_1 = "300 K", v_1 = "0.86 m^3/kg", v_2 = "0.0956 m^3/kg", gamma = 1.4, given = "volumes" }
+expect = { T_2 = 722.333 }
+
+[[figures]]
+file = "figures/compression_paths.svg"
+symbols = ["p_1", "p_2"]
+caption = "Pressure against volume for isothermal, polytropic and isentropic compression between two pressures"
+credit = "Drawn for kiloJoule, MIT license"

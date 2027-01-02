@@ -1,0 +1,72 @@
+schema = 1
+name = "View factor, a small surface to a cylinder"
+aliases = ["pool fire to a target", "flame to a target", "vertical target", "horizontal target", "solid flame model", "tank or stack to a small surface"]
+kind = "model"
+description = "Fraction of the radiation leaving a small flat surface level with a cylinder's end that reaches the cylinder's side: facing the cylinder, facing along its axis, or turned to see most of it"
+output = "F_dij"
+note = "It's how the flux on a target beside a flame is found: the flame is taken as a cylinder of its diameter and height that emits E, and the target on the ground gets F E. F_v is for a target that stands upright facing the flame, and F_h for one that lies flat. The view factor to any direction in between is F_v sin + F_h cos of its tilt, so the most is sqrt(F_v**2 + F_h**2)."
+instructions = "The small surface is level with one end of the cylinder, and L is the length above it. For a surface partway up, facing the cylinder, add the values of F_v for the lengths above and below it."
+assumptions = ["diffuse surfaces, uniform radiosity over the cylinder's side", "the small surface is flat and much smaller than the distances", "level with the cylinder's end", "nothing between the surfaces"]
+range = ["s > r"]
+references = [{ key = "HowellCatalog", where = "B-31 (facing the cylinder)" }]
+see_also = ["view_factor_element", "view_factor_element_sphere", "view_factor_concentric_cylinders"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[options]
+facing = ["the cylinder", "along the axis", "to see the most"]
+
+[intermediates]
+S = "s/r"
+Z = "L/r"
+X = "(S + 1)**2 + Z**2"
+Y = "(S - 1)**2 + Z**2"
+
+[[cases]]
+when = { facing = "the cylinder" }
+equation = "F_dij = arctan(Z/sqrt(S**2 - 1))/(pi*S) + Z/(pi*S)*((X - 2*S)/sqrt(X*Y)*arctan(sqrt(X*(S - 1)/(Y*(S + 1)))) - arctan(sqrt((S - 1)/(S + 1))))"
+
+[[cases]]
+when = { facing = "along the axis" }
+equation = "F_dij = (arctan(sqrt((S + 1)/(S - 1))) - (S**2 - 1 + Z**2)/sqrt(X*Y)*arctan(sqrt(X*(S - 1)/(Y*(S + 1)))))/pi"
+
+[[cases]]
+when = { facing = "to see the most" }
+intermediates = { F_v = "arctan(Z/sqrt(S**2 - 1))/(pi*S) + Z/(pi*S)*((X - 2*S)/sqrt(X*Y)*arctan(sqrt(X*(S - 1)/(Y*(S + 1)))) - arctan(sqrt((S - 1)/(S + 1))))", F_h = "(arctan(sqrt((S + 1)/(S - 1))) - (S**2 - 1 + Z**2)/sqrt(X*Y)*arctan(sqrt(X*(S - 1)/(Y*(S + 1)))))/pi" }
+equation = "F_dij = sqrt(F_v**2 + F_h**2)"
+
+[symbols]
+F_dij = { quantity = "view factor from the small surface, di, to the cylinder's side", latex = "F_{\\mathrm{d}i\\text{-}j}" }
+r = { quantity = "radius of the cylinder", units = "m", positive = true }
+L = { quantity = "length of the cylinder, from the small surface's level", units = "m", positive = true }
+s = { quantity = "distance from the cylinder's axis to the small surface", units = "m", positive = true }
+S = { quantity = "s/r", positive = true }
+Z = { quantity = "L/r", positive = true }
+X = { quantity = "(S + 1)^2 + Z^2", positive = true }
+Y = { quantity = "(S - 1)^2 + Z^2", positive = true }
+F_v = { quantity = "view factor facing the cylinder", latex = "F_v" }
+F_h = { quantity = "view factor facing along the axis", latex = "F_h" }
+
+[[figures]]
+file = "figures/view_factors_element_curved.svg"
+symbols = ["r", "L", "s", "facing"]
+caption = "A small surface di and a sphere partly below its plane, and a small surface at the level of a cylinder's end, facing the cylinder or facing along its axis"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { r = 1, L = 2, s = 3, facing = "the cylinder" }
+expect = { F_dij = 0.13224 }
+
+[[examples]]
+given = { r = 1, L = 2, s = 3, facing = "along the axis" }
+expect = { F_dij = 0.0501 }
+
+[[examples]]
+given = { r = 1, L = 2, s = 3, facing = "to see the most" }
+expect = { F_dij = 0.14141 }
+
+[[examples]]
+given = { r = 2, L = 16, s = 4, facing = "the cylinder" }
+expect = { F_dij = 0.2497 }

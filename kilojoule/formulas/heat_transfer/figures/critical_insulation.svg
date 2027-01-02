@@ -1,0 +1,1007 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="295.2pt" height="201.6pt" viewBox="0 0 295.2 201.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 201.6 
+L 295.2 201.6 
+L 295.2 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 17.5 168.589 
+L 290.2 168.589 
+L 290.2 5 
+L 17.5 5 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g>
+    <g>
+     <g>
+      <defs>
+       <path id="kj-critical_insulation-1" d="M 0 0 
+L 0 3 
+" style="stroke: #5f5f5f; stroke-width: 0.6"/>
+      </defs>
+      <g>
+       <use xlink:href="#kj-critical_insulation-1" x="17.5" y="168.589" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- $r_i$ -->
+      <g style="fill: #1a1a1a" transform="translate(14.3125 181.94) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-critical_insulation-2" d="M 494 109 
+Q 494 147 500 166 
+L 978 2075 
+Q 1025 2253 1025 2388 
+Q 1025 2663 838 2663 
+Q 638 2663 541 2423 
+Q 444 2184 353 1819 
+Q 353 1800 334 1789 
+Q 316 1778 300 1778 
+L 225 1778 
+Q 203 1778 187 1801 
+Q 172 1825 172 1844 
+Q 241 2122 305 2315 
+Q 369 2509 505 2668 
+Q 641 2828 844 2828 
+Q 1066 2828 1233 2700 
+Q 1400 2572 1441 2363 
+Q 1603 2575 1811 2701 
+Q 2019 2828 2266 2828 
+Q 2469 2828 2623 2709 
+Q 2778 2591 2778 2388 
+Q 2778 2225 2676 2104 
+Q 2575 1984 2406 1984 
+Q 2303 1984 2233 2048 
+Q 2163 2113 2163 2216 
+Q 2163 2356 2266 2467 
+Q 2369 2578 2503 2578 
+Q 2400 2663 2253 2663 
+Q 1978 2663 1775 2467 
+Q 1572 2272 1409 1972 
+L 953 141 
+Q 931 53 854 -9 
+Q 778 -72 684 -72 
+Q 606 -72 550 -22 
+Q 494 28 494 109 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-critical_insulation-3" d="M 500 459 
+Q 500 578 550 709 
+L 1069 2088 
+Q 1153 2322 1153 2472 
+Q 1153 2663 1013 2663 
+Q 759 2663 595 2402 
+Q 431 2141 353 1819 
+Q 341 1778 300 1778 
+L 225 1778 
+Q 172 1778 172 1838 
+L 172 1856 
+Q 275 2238 487 2533 
+Q 700 2828 1025 2828 
+Q 1253 2828 1411 2678 
+Q 1569 2528 1569 2297 
+Q 1569 2178 1516 2047 
+L 997 672 
+Q 909 459 909 288 
+Q 909 97 1056 97 
+Q 1306 97 1473 364 
+Q 1641 631 1709 941 
+Q 1722 978 1759 978 
+L 1838 978 
+Q 1863 978 1878 961 
+Q 1894 944 1894 922 
+Q 1894 916 1888 903 
+Q 1800 541 1583 234 
+Q 1366 -72 1044 -72 
+Q 819 -72 659 83 
+Q 500 238 500 459 
+z
+M 1222 3878 
+Q 1222 4013 1334 4122 
+Q 1447 4231 1581 4231 
+Q 1691 4231 1761 4164 
+Q 1831 4097 1831 3994 
+Q 1831 3850 1717 3742 
+Q 1603 3634 1466 3634 
+Q 1363 3634 1292 3704 
+Q 1222 3775 1222 3878 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-critical_insulation-2" transform="translate(0 0.8125)"/>
+       <use xlink:href="#kj-critical_insulation-3" transform="translate(45.117188 -14.187462) scale(0.7)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <g>
+      <g>
+       <use xlink:href="#kj-critical_insulation-1" x="68" y="168.589" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6"/>
+      </g>
+     </g>
+     <g>
+      <!-- $r_{\mathrm{cr}} = k/h$ -->
+      <g style="fill: #1a1a1a" transform="translate(51.5525 181.94) scale(0.085 -0.085)">
+       <defs>
+        <path id="kj-critical_insulation-4" d="M 1594 -72 
+Q 1206 -72 890 129 
+Q 575 331 394 667 
+Q 213 1003 213 1381 
+Q 213 1759 392 2106 
+Q 572 2453 889 2661 
+Q 1206 2869 1594 2869 
+Q 1969 2869 2276 2722 
+Q 2584 2575 2584 2241 
+Q 2584 2116 2495 2023 
+Q 2406 1931 2278 1931 
+Q 2150 1931 2061 2023 
+Q 1972 2116 1972 2241 
+Q 1972 2353 2044 2436 
+Q 2116 2519 2222 2541 
+Q 2000 2681 1600 2681 
+Q 1294 2681 1106 2478 
+Q 919 2275 844 1975 
+Q 769 1675 769 1381 
+Q 769 1072 861 783 
+Q 953 494 1158 305 
+Q 1363 116 1672 116 
+Q 1975 116 2187 302 
+Q 2400 488 2478 788 
+Q 2478 825 2528 825 
+L 2606 825 
+Q 2625 825 2640 808 
+Q 2656 791 2656 769 
+L 2656 750 
+Q 2559 372 2271 150 
+Q 1984 -72 1594 -72 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-critical_insulation-5" d="M 166 0 
+L 166 225 
+Q 384 225 525 259 
+Q 666 294 666 428 
+L 666 2175 
+Q 666 2347 614 2423 
+Q 563 2500 466 2517 
+Q 369 2534 166 2534 
+L 166 2759 
+L 1081 2828 
+L 1081 2203 
+Q 1184 2481 1375 2654 
+Q 1566 2828 1838 2828 
+Q 2028 2828 2178 2715 
+Q 2328 2603 2328 2419 
+Q 2328 2303 2245 2217 
+Q 2163 2131 2041 2131 
+Q 1922 2131 1837 2215 
+Q 1753 2300 1753 2419 
+Q 1753 2591 1875 2663 
+L 1838 2663 
+Q 1578 2663 1414 2475 
+Q 1250 2288 1181 2009 
+Q 1113 1731 1113 1478 
+L 1113 428 
+Q 1113 225 1734 225 
+L 1734 0 
+L 166 0 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-critical_insulation-6" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-critical_insulation-7" d="M 341 116 
+Q 341 153 347 172 
+L 1275 3872 
+Q 1300 3981 1306 4044 
+Q 1306 4147 891 4147 
+Q 825 4147 825 4231 
+Q 828 4247 839 4287 
+Q 850 4328 867 4350 
+Q 884 4372 916 4372 
+L 1778 4441 
+L 1797 4441 
+Q 1797 4434 1819 4423 
+Q 1841 4413 1844 4409 
+Q 1856 4378 1856 4359 
+L 1184 1684 
+Q 1416 1781 1767 2145 
+Q 2119 2509 2317 2668 
+Q 2516 2828 2816 2828 
+Q 2994 2828 3119 2706 
+Q 3244 2584 3244 2406 
+Q 3244 2294 3197 2198 
+Q 3150 2103 3065 2043 
+Q 2981 1984 2869 1984 
+Q 2766 1984 2695 2048 
+Q 2625 2113 2625 2216 
+Q 2625 2369 2733 2473 
+Q 2841 2578 2994 2578 
+Q 2931 2663 2803 2663 
+Q 2613 2663 2436 2553 
+Q 2259 2444 2054 2239 
+Q 1850 2034 1681 1864 
+Q 1513 1694 1369 1606 
+Q 1747 1563 2025 1408 
+Q 2303 1253 2303 934 
+Q 2303 869 2278 769 
+Q 2222 528 2222 384 
+Q 2222 97 2419 97 
+Q 2650 97 2770 350 
+Q 2891 603 2969 941 
+Q 2981 978 3022 978 
+L 3097 978 
+Q 3122 978 3139 962 
+Q 3156 947 3156 922 
+Q 3156 916 3150 903 
+Q 2909 -72 2406 -72 
+Q 2225 -72 2086 12 
+Q 1947 97 1872 242 
+Q 1797 388 1797 569 
+Q 1797 672 1825 781 
+Q 1844 856 1844 922 
+Q 1844 1169 1625 1297 
+Q 1406 1425 1125 1453 
+L 800 147 
+Q 775 50 703 -11 
+Q 631 -72 538 -72 
+Q 456 -72 398 -17 
+Q 341 38 341 116 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-critical_insulation-8" d="M 359 -1472 
+Q 359 -1453 366 -1447 
+L 2591 4722 
+Q 2603 4759 2634 4779 
+Q 2666 4800 2706 4800 
+Q 2763 4800 2798 4765 
+Q 2834 4731 2834 4672 
+L 2834 4647 
+L 609 -1522 
+Q 572 -1600 488 -1600 
+Q 434 -1600 396 -1562 
+Q 359 -1525 359 -1472 
+z
+" transform="scale(0.015625)"/>
+        <path id="kj-critical_insulation-9" d="M 341 116 
+Q 341 153 347 172 
+L 1275 3872 
+Q 1300 3981 1306 4044 
+Q 1306 4147 891 4147 
+Q 825 4147 825 4231 
+Q 828 4247 839 4287 
+Q 850 4328 867 4350 
+Q 884 4372 916 4372 
+L 1778 4441 
+L 1797 4441 
+Q 1797 4434 1819 4423 
+Q 1841 4413 1844 4409 
+Q 1856 4378 1856 4359 
+L 1356 2363 
+Q 1750 2828 2291 2828 
+Q 2516 2828 2680 2750 
+Q 2844 2672 2936 2514 
+Q 3028 2356 3028 2138 
+Q 3028 1875 2911 1503 
+Q 2794 1131 2619 672 
+Q 2528 463 2528 288 
+Q 2528 97 2675 97 
+Q 2925 97 3092 364 
+Q 3259 631 3328 941 
+Q 3341 978 3378 978 
+L 3456 978 
+Q 3481 978 3497 961 
+Q 3513 944 3513 922 
+Q 3513 916 3506 903 
+Q 3450 672 3339 448 
+Q 3228 225 3059 76 
+Q 2891 -72 2663 -72 
+Q 2438 -72 2278 83 
+Q 2119 238 2119 459 
+Q 2119 578 2169 709 
+Q 2350 1191 2470 1569 
+Q 2591 1947 2591 2234 
+Q 2591 2419 2519 2541 
+Q 2447 2663 2278 2663 
+Q 1934 2663 1678 2452 
+Q 1422 2241 1234 1894 
+L 800 147 
+Q 775 50 703 -11 
+Q 631 -72 538 -72 
+Q 456 -72 398 -17 
+Q 341 38 341 116 
+z
+" transform="scale(0.015625)"/>
+       </defs>
+       <use xlink:href="#kj-critical_insulation-2"/>
+       <use xlink:href="#kj-critical_insulation-4" transform="translate(45.117188 -14.999962) scale(0.7)"/>
+       <use xlink:href="#kj-critical_insulation-5" transform="translate(76.186523 -14.999962) scale(0.7)"/>
+       <use xlink:href="#kj-critical_insulation-6" transform="translate(129.284926 0)"/>
+       <use xlink:href="#kj-critical_insulation-7" transform="translate(226.97053 0)"/>
+       <use xlink:href="#kj-critical_insulation-8" transform="translate(278.972483 0)"/>
+       <use xlink:href="#kj-critical_insulation-9" transform="translate(328.972483 0)"/>
+      </g>
+     </g>
+    </g>
+    <g>
+     <!-- Outer Radius of the Insulation -->
+     <g style="fill: #1a1a1a" transform="translate(96.587227 194.916) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-critical_insulation-10" d="M 4614 2170 
+C 4614 3475 3648 4512 2483 4512 
+C 1338 4512 358 3488 358 2170 
+C 358 858 1344 -141 2483 -141 
+C 3648 -141 4614 877 4614 2170 
+z
+M 3955 2259 
+C 3955 563 3078 26 2490 26 
+C 1875 26 1018 589 1018 2259 
+C 1018 3917 1952 4352 2483 4352 
+C 3040 4352 3955 3898 3955 2259 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-11" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-12" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-13" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-14" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-15" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-16" d="M 4685 563 
+C 4685 602 4685 672 4602 672 
+C 4531 672 4531 614 4525 570 
+C 4486 115 4262 0 4102 0 
+C 3789 0 3738 326 3648 922 
+L 3565 1434 
+C 3450 1843 3136 2054 2784 2176 
+C 3405 2330 3904 2720 3904 3219 
+C 3904 3834 3174 4371 2234 4371 
+L 224 4371 
+L 224 4173 
+L 378 4173 
+C 870 4173 883 4102 883 3872 
+L 883 499 
+C 883 269 870 198 378 198 
+L 224 198 
+L 224 0 
+C 454 19 909 19 1158 19 
+C 1408 19 1862 19 2093 0 
+L 2093 198 
+L 1939 198 
+C 1446 198 1434 269 1434 499 
+L 1434 2118 
+L 2170 2118 
+C 2272 2118 2541 2118 2765 1901 
+C 3008 1670 3008 1472 3008 1043 
+C 3008 627 3008 371 3270 128 
+C 3533 -102 3885 -141 4077 -141 
+C 4576 -141 4685 384 4685 563 
+z
+M 3245 3219 
+C 3245 2778 3091 2259 2144 2259 
+L 1434 2259 
+L 1434 3917 
+C 1434 4064 1434 4141 1574 4160 
+C 1638 4173 1824 4173 1952 4173 
+C 2528 4173 3245 4147 3245 3219 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-17" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-18" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-19" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-20" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-21" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-22" d="M 2285 4064 
+C 2285 4301 2048 4512 1709 4512 
+C 1261 4512 717 4173 717 3494 
+L 717 2758 
+L 211 2758 
+L 211 2560 
+L 717 2560 
+L 717 486 
+C 717 198 646 198 218 198 
+L 218 0 
+L 947 19 
+C 1203 19 1504 19 1760 0 
+L 1760 198 
+L 1626 198 
+C 1152 198 1139 269 1139 499 
+L 1139 2560 
+L 1869 2560 
+L 1869 2758 
+L 1120 2758 
+L 1120 3501 
+C 1120 4064 1427 4371 1709 4371 
+C 1728 4371 1824 4371 1920 4326 
+C 1843 4301 1728 4218 1728 4058 
+C 1728 3910 1830 3782 2003 3782 
+C 2189 3782 2285 3910 2285 4064 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-23" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-24" d="M 2131 0 
+L 2131 198 
+L 1965 198 
+C 1459 198 1440 269 1440 499 
+L 1440 3872 
+C 1440 4102 1459 4173 1965 4173 
+L 2131 4173 
+L 2131 4371 
+C 1907 4352 1402 4352 1158 4352 
+C 909 4352 403 4352 179 4371 
+L 179 4173 
+L 346 4173 
+C 851 4173 870 4102 870 3872 
+L 870 499 
+C 870 269 851 198 346 198 
+L 179 198 
+L 179 0 
+C 403 19 909 19 1152 19 
+C 1402 19 1907 19 2131 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-25" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-critical_insulation-26" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-critical_insulation-10"/>
+      <use xlink:href="#kj-critical_insulation-11" transform="translate(77.796875 0)"/>
+      <use xlink:href="#kj-critical_insulation-12" transform="translate(133.390625 0)"/>
+      <use xlink:href="#kj-critical_insulation-13" transform="translate(172.296875 0)"/>
+      <use xlink:href="#kj-critical_insulation-14" transform="translate(216.703125 0)"/>
+      <use xlink:href="#kj-critical_insulation-15" transform="translate(255.90625 0)"/>
+      <use xlink:href="#kj-critical_insulation-16" transform="translate(289.203125 0)"/>
+      <use xlink:href="#kj-critical_insulation-17" transform="translate(362.796875 0)"/>
+      <use xlink:href="#kj-critical_insulation-18" transform="translate(412.796875 0)"/>
+      <use xlink:href="#kj-critical_insulation-19" transform="translate(468.390625 0)"/>
+      <use xlink:href="#kj-critical_insulation-11" transform="translate(496.1875 0)"/>
+      <use xlink:href="#kj-critical_insulation-20" transform="translate(551.78125 0)"/>
+      <use xlink:href="#kj-critical_insulation-15" transform="translate(591.1875 0)"/>
+      <use xlink:href="#kj-critical_insulation-21" transform="translate(624.484375 0)"/>
+      <use xlink:href="#kj-critical_insulation-22" transform="translate(674.484375 0)"/>
+      <use xlink:href="#kj-critical_insulation-15" transform="translate(705.078125 0)"/>
+      <use xlink:href="#kj-critical_insulation-12" transform="translate(738.375 0)"/>
+      <use xlink:href="#kj-critical_insulation-23" transform="translate(777.28125 0)"/>
+      <use xlink:href="#kj-critical_insulation-13" transform="translate(832.875 0)"/>
+      <use xlink:href="#kj-critical_insulation-15" transform="translate(877.28125 0)"/>
+      <use xlink:href="#kj-critical_insulation-24" transform="translate(910.578125 0)"/>
+      <use xlink:href="#kj-critical_insulation-25" transform="translate(946.671875 0)"/>
+      <use xlink:href="#kj-critical_insulation-20" transform="translate(1002.265625 0)"/>
+      <use xlink:href="#kj-critical_insulation-11" transform="translate(1041.671875 0)"/>
+      <use xlink:href="#kj-critical_insulation-26" transform="translate(1097.265625 0)"/>
+      <use xlink:href="#kj-critical_insulation-17" transform="translate(1125.0625 0)"/>
+      <use xlink:href="#kj-critical_insulation-12" transform="translate(1175.0625 0)"/>
+      <use xlink:href="#kj-critical_insulation-19" transform="translate(1213.96875 0)"/>
+      <use xlink:href="#kj-critical_insulation-21" transform="translate(1241.765625 0)"/>
+      <use xlink:href="#kj-critical_insulation-25" transform="translate(1291.765625 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <g>
+     <!-- Resistance -->
+     <g style="fill: #1a1a1a" transform="translate(11.851 106.25618) rotate(-90) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-critical_insulation-27" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-critical_insulation-16"/>
+      <use xlink:href="#kj-critical_insulation-13" transform="translate(73.59375 0)"/>
+      <use xlink:href="#kj-critical_insulation-20" transform="translate(118 0)"/>
+      <use xlink:href="#kj-critical_insulation-19" transform="translate(157.40625 0)"/>
+      <use xlink:href="#kj-critical_insulation-20" transform="translate(185.203125 0)"/>
+      <use xlink:href="#kj-critical_insulation-12" transform="translate(224.609375 0)"/>
+      <use xlink:href="#kj-critical_insulation-17" transform="translate(263.515625 0)"/>
+      <use xlink:href="#kj-critical_insulation-25" transform="translate(313.515625 0)"/>
+      <use xlink:href="#kj-critical_insulation-27" transform="translate(369.109375 0)"/>
+      <use xlink:href="#kj-critical_insulation-13" transform="translate(413.515625 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <path d="M 17.5 168.589 
+L 21.560302 163.088625 
+L 25.620603 157.983249 
+L 29.680905 153.219919 
+L 33.741206 148.755668 
+L 38.816583 143.542665 
+L 43.89196 138.685786 
+L 48.967337 134.139468 
+L 54.042714 129.866373 
+L 60.133166 125.056045 
+L 66.223618 120.55054 
+L 72.31407 116.313517 
+L 79.419598 111.669634 
+L 86.525126 107.310462 
+L 93.630653 103.203098 
+L 101.751256 98.782217 
+L 109.871859 94.620114 
+L 119.007538 90.211606 
+L 128.143216 86.060471 
+L 137.278894 82.138308 
+L 147.429648 78.019899 
+L 158.595477 73.749136 
+L 169.761307 69.720352 
+L 181.942211 65.570899 
+L 194.123116 61.650238 
+L 207.319095 57.63339 
+L 219.5 54.116679 
+L 219.5 54.116679 
+" clip-path="url(#kj-critical_insulation-28)" style="fill: none; stroke: #f47230; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 17.5 26.337696 
+L 20.545226 34.427817 
+L 23.590452 41.647253 
+L 26.635678 48.129385 
+L 29.680905 53.981674 
+L 32.726131 59.291666 
+L 35.771357 64.1314 
+L 38.816583 68.560698 
+L 41.861809 72.629646 
+L 44.907035 76.3805 
+L 47.952261 79.849158 
+L 52.012563 84.087479 
+L 56.072864 87.9394 
+L 60.133166 91.455459 
+L 64.193467 94.677748 
+L 68.253769 97.641608 
+L 73.329146 101.028118 
+L 78.404523 104.106062 
+L 83.479899 106.915777 
+L 88.555276 109.490859 
+L 94.645729 112.310651 
+L 100.736181 114.873612 
+L 106.826633 117.213302 
+L 113.932161 119.697792 
+L 121.037688 121.95307 
+L 129.158291 124.288516 
+L 137.278894 126.401206 
+L 146.414573 128.549383 
+L 156.565327 130.693405 
+L 167.731156 132.801377 
+L 178.896985 134.687192 
+L 191.077889 136.530099 
+L 205.288945 138.442025 
+L 219.5 140.138739 
+L 219.5 140.138739 
+" clip-path="url(#kj-critical_insulation-28)" style="fill: none; stroke: #00b894; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 17.5 26.337696 
+L 19.530151 29.031986 
+L 21.560302 31.423465 
+L 23.590452 33.548392 
+L 25.620603 35.437753 
+L 28.665829 37.887314 
+L 31.711055 39.940972 
+L 34.756281 41.659545 
+L 37.801508 43.092747 
+L 40.846734 44.281557 
+L 43.89196 45.260012 
+L 47.952261 46.285939 
+L 52.012563 47.043411 
+L 56.072864 47.576916 
+L 61.148241 47.983115 
+L 66.223618 48.151539 
+L 72.31407 48.101445 
+L 78.404523 47.831831 
+L 85.51005 47.300358 
+L 93.630653 46.473619 
+L 103.781407 45.199138 
+L 115.962312 43.426071 
+L 131.188442 40.976187 
+L 154.535176 36.966804 
+L 219.5 25.666418 
+L 219.5 25.666418 
+" clip-path="url(#kj-critical_insulation-28)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 68 168.589 
+L 68 48.162803 
+" clip-path="url(#kj-critical_insulation-28)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 17.5 168.589 
+L 17.5 5 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 17.5 168.589 
+L 290.2 168.589 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <!-- conduction -->
+    <g style="fill: #f47230" transform="translate(223.54 56.717679) scale(0.085 -0.085)">
+     <use xlink:href="#kj-critical_insulation-27"/>
+     <use xlink:href="#kj-critical_insulation-21" transform="translate(44.40625 0)"/>
+     <use xlink:href="#kj-critical_insulation-25" transform="translate(94.40625 0)"/>
+     <use xlink:href="#kj-critical_insulation-18" transform="translate(150 0)"/>
+     <use xlink:href="#kj-critical_insulation-11" transform="translate(205.59375 0)"/>
+     <use xlink:href="#kj-critical_insulation-27" transform="translate(261.1875 0)"/>
+     <use xlink:href="#kj-critical_insulation-12" transform="translate(305.59375 0)"/>
+     <use xlink:href="#kj-critical_insulation-19" transform="translate(344.5 0)"/>
+     <use xlink:href="#kj-critical_insulation-21" transform="translate(372.296875 0)"/>
+     <use xlink:href="#kj-critical_insulation-25" transform="translate(422.296875 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- convection -->
+    <g style="fill: #00b894" transform="translate(223.54 142.739739) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-critical_insulation-29" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2451 2554 2522 2406 2522 2285 
+C 2522 2227 2509 2202 2483 2131 
+L 1830 499 
+L 1114 2285 
+C 1075 2368 1075 2394 1075 2394 
+C 1075 2560 1325 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 525 2560 550 2522 634 2323 
+L 1555 51 
+C 1594 -38 1606 -70 1690 -70 
+C 1773 -70 1798 -13 1824 51 
+L 2662 2131 
+C 2720 2278 2829 2554 3251 2560 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-critical_insulation-27"/>
+     <use xlink:href="#kj-critical_insulation-21" transform="translate(44.40625 0)"/>
+     <use xlink:href="#kj-critical_insulation-25" transform="translate(94.40625 0)"/>
+     <use xlink:href="#kj-critical_insulation-29" transform="translate(147.203125 0)"/>
+     <use xlink:href="#kj-critical_insulation-13" transform="translate(197.203125 0)"/>
+     <use xlink:href="#kj-critical_insulation-27" transform="translate(241.609375 0)"/>
+     <use xlink:href="#kj-critical_insulation-12" transform="translate(286.015625 0)"/>
+     <use xlink:href="#kj-critical_insulation-19" transform="translate(324.921875 0)"/>
+     <use xlink:href="#kj-critical_insulation-21" transform="translate(352.71875 0)"/>
+     <use xlink:href="#kj-critical_insulation-25" transform="translate(402.71875 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- total -->
+    <g style="fill: #257de0" transform="translate(223.54 28.267418) scale(0.085 -0.085)">
+     <use xlink:href="#kj-critical_insulation-12"/>
+     <use xlink:href="#kj-critical_insulation-21" transform="translate(38.90625 0)"/>
+     <use xlink:href="#kj-critical_insulation-12" transform="translate(88.90625 0)"/>
+     <use xlink:href="#kj-critical_insulation-17" transform="translate(127.8125 0)"/>
+     <use xlink:href="#kj-critical_insulation-26" transform="translate(177.8125 0)"/>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-critical_insulation-28">
+   <rect x="17.5" y="5" width="272.7" height="163.589"/>
+  </clipPath>
+ </defs>
+</svg>

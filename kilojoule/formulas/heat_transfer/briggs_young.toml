@@ -1,0 +1,39 @@
+schema = 1
+name = "Finned tube bank (Briggs and Young)"
+aliases = ["high-fin tube bank", "air-cooled heat exchanger", "circular finned tubes in cross flow", "air side of finned tubes"]
+kind = "correlation"
+description = "Average Nusselt number on the outside of a staggered bank of tubes with circular (or helical) high fins in cross flow, as in air-cooled heat exchangers"
+equation = "Nu_D = 0.134*Re_D**0.681*Pr**(1/3)*(s/l)**0.2*(s/t)**0.1134"
+output = "Nu_D"
+note = "The coefficient is on the whole finned surface, to be used with the fins' efficiency. Fitted to banks of six or more rows on equilateral triangular pitch."
+instructions = "Nu_D and Re_D are on the tube's root diameter, the outside diameter without the fins, and Re_D on the velocity through the minimum free-flow area."
+range = ["1000 <= Re_D <= 18000"]
+references = [{ key = "BriggsYoung1963" }]
+see_also = ["zukauskas_tube_bank", "schmidt_fin_efficiency", "overall_surface_efficiency"]
+
+[applies_to]
+equipment = ["heat exchanger"]
+flow = ["external"]
+convection = ["forced"]
+geometry = ["tube bank"]
+
+[symbols]
+Nu_D = { quantity = "average Nusselt number on the root diameter", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Re_D = { quantity = "Reynolds number on the root diameter and the largest velocity", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+s = { quantity = "gap between neighboring fins", units = "m", positive = true }
+l = { quantity = "height of a fin, from the tube to its tip", units = "m", positive = true }
+t = { quantity = "fin thickness", units = "m", positive = true }
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
+[[examples]]
+given = { Re_D = 8000, Pr = 0.7, s = "2.3 mm", l = "16 mm", t = "0.4 mm" }
+expect = { Nu_D = 44.7861 }
+
+[[figures]]
+file = "figures/finned_tubes.svg"
+symbols = ["s", "l", "t"]
+caption = "A tube with circular fins, and a plate fin shared by tubes in line and staggered"
+credit = "Drawn for kiloJoule, MIT license"

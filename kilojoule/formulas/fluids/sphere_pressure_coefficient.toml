@@ -1,0 +1,31 @@
+schema = 1
+name = "Flow around a sphere: pressure on the surface"
+aliases = ["potential flow past a sphere", "pressure distribution on a sphere"]
+kind = "law"
+description = "Pressure coefficient on the surface of a sphere in a uniform stream, by potential flow"
+equation = "C_p = 1 - 9/4*sin(theta)**2"
+output = "C_p"
+note = "1 at the front and the back, and -1.25 around the middle. As for a cylinder, the pressure of a potential flow gives no drag; a real flow separates from the back."
+assumptions = ["constant density", "no vorticity", "no separation"]
+see_also = ["sphere_surface_velocity", "cylinder_pressure_coefficient", "pressure_coefficient"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+C_p = { quantity = "pressure coefficient, on the stream's dynamic pressure", latex = "C_p" }
+theta = { quantity = "angle around the sphere's center, from the direction the stream comes from or goes to", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { theta = "90 deg" }
+expect = { C_p = -1.25 }
+
+[[examples]]
+given = { theta = "0 deg" }
+expect = { C_p = 1 }
+
+[[figures]]
+file = "figures/sphere_flow.svg"
+symbols = ["theta"]
+caption = "Potential flow around a sphere, with the angle measured from the direction the stream comes from or goes to"
+credit = "Drawn for kiloJoule, MIT license"

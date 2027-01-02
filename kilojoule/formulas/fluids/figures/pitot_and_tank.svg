@@ -1,0 +1,665 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="360pt" height="158.4pt" viewBox="0 0 360 158.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 158.4 
+L 360 158.4 
+L 360 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 212.4 133.2 
+L 302.4 133.2 
+L 302.4 25.2 
+L 212.4 25.2 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #c8e8ee"/>
+   </g>
+   <g>
+    <path d="M 248.4 111.6 
+L 302.4 111.6 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <!-- $V$ -->
+    <g style="fill: #1a1a1a" transform="translate(25.85 46.26) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-pitot_and_tank-2" d="M 1409 -72 
+L 897 4006 
+Q 850 4147 416 4147 
+Q 353 4147 353 4231 
+Q 366 4300 384 4336 
+Q 403 4372 459 4372 
+L 2022 4372 
+Q 2056 4372 2072 4347 
+Q 2088 4322 2088 4288 
+Q 2063 4147 2003 4147 
+Q 1503 4147 1472 3975 
+L 1894 628 
+L 3866 3775 
+Q 3922 3881 3922 3944 
+Q 3922 4056 3820 4101 
+Q 3719 4147 3584 4147 
+Q 3519 4147 3519 4231 
+Q 3531 4281 3540 4309 
+Q 3550 4338 3569 4355 
+Q 3588 4372 3628 4372 
+L 4863 4372 
+Q 4922 4372 4922 4288 
+Q 4897 4147 4838 4147 
+Q 4356 4147 4084 3725 
+Q 4072 3713 4063 3713 
+L 1703 -72 
+Q 1656 -141 1581 -141 
+L 1491 -141 
+Q 1419 -141 1409 -72 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-pitot_and_tank-2" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 79.2 91.8 
+L 154.8 91.8 
+L 154.8 14.4 
+L 144 14.4 
+L 144 81 
+L 79.2 81 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 79.2 86.4 
+L 149.4 86.4 
+L 149.4 14.4 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke-dasharray: 1.2,1.2; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <!-- $p_0$ -->
+    <g style="fill: #1a1a1a" transform="translate(69.89 70.9755) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-pitot_and_tank-3" d="M -159 -1241 
+Q -219 -1241 -219 -1159 
+Q -197 -1019 -134 -1019 
+Q 66 -1019 145 -983 
+Q 225 -947 269 -800 
+L 991 2081 
+Q 1038 2200 1038 2388 
+Q 1038 2663 850 2663 
+Q 650 2663 553 2423 
+Q 456 2184 366 1819 
+Q 366 1778 313 1778 
+L 238 1778 
+Q 222 1778 203 1801 
+Q 184 1825 184 1844 
+Q 253 2122 317 2315 
+Q 381 2509 517 2668 
+Q 653 2828 856 2828 
+Q 1075 2828 1240 2704 
+Q 1406 2581 1453 2369 
+Q 1628 2572 1840 2700 
+Q 2053 2828 2278 2828 
+Q 2547 2828 2745 2684 
+Q 2944 2541 3044 2308 
+Q 3144 2075 3144 1806 
+Q 3144 1394 2933 953 
+Q 2722 513 2361 220 
+Q 2000 -72 1588 -72 
+Q 1400 -72 1248 34 
+Q 1097 141 1013 313 
+L 722 -825 
+Q 706 -919 703 -934 
+Q 703 -1019 1125 -1019 
+Q 1191 -1019 1191 -1100 
+Q 1169 -1184 1155 -1212 
+Q 1141 -1241 1081 -1241 
+L -159 -1241 
+z
+M 1594 97 
+Q 1816 97 2006 280 
+Q 2197 463 2316 691 
+Q 2403 863 2479 1111 
+Q 2556 1359 2612 1640 
+Q 2669 1922 2669 2088 
+Q 2669 2234 2630 2362 
+Q 2591 2491 2502 2577 
+Q 2413 2663 2266 2663 
+Q 2031 2663 1823 2495 
+Q 1616 2328 1447 2081 
+L 1447 2059 
+L 1094 647 
+Q 1138 419 1263 258 
+Q 1388 97 1594 97 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pitot_and_tank-4" d="M 1600 -141 
+Q 816 -141 533 504 
+Q 250 1150 250 2041 
+Q 250 2597 351 3087 
+Q 453 3578 754 3920 
+Q 1056 4263 1600 4263 
+Q 2022 4263 2290 4056 
+Q 2559 3850 2700 3523 
+Q 2841 3197 2892 2823 
+Q 2944 2450 2944 2041 
+Q 2944 1491 2842 1011 
+Q 2741 531 2444 195 
+Q 2147 -141 1600 -141 
+z
+M 1600 25 
+Q 1956 25 2131 390 
+Q 2306 756 2347 1200 
+Q 2388 1644 2388 2144 
+Q 2388 2625 2347 3031 
+Q 2306 3438 2132 3767 
+Q 1959 4097 1600 4097 
+Q 1238 4097 1063 3765 
+Q 888 3434 847 3029 
+Q 806 2625 806 2144 
+Q 806 1788 823 1472 
+Q 841 1156 916 820 
+Q 991 484 1158 254 
+Q 1325 25 1600 25 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-pitot_and_tank-3" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-pitot_and_tank-4" transform="translate(50.292969 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $p$ -->
+    <g style="fill: #1a1a1a" transform="translate(113.0325 106.9755) scale(0.085 -0.085)">
+     <use xlink:href="#kj-pitot_and_tank-3" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <!-- static port -->
+    <g style="fill: #5f5f5f" transform="translate(95.683203 120.680734) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-pitot_and_tank-5" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pitot_and_tank-6" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pitot_and_tank-7" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pitot_and_tank-8" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pitot_and_tank-9" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pitot_and_tank-10" transform="scale(0.015625)"/>
+      <path id="kj-pitot_and_tank-11" d="M 3334 1382 
+C 3334 2195 2714 2829 1997 2829 
+C 1498 2829 1229 2547 1101 2406 
+L 1101 2829 
+L 179 2758 
+L 179 2560 
+C 634 2560 678 2522 678 2240 
+L 678 -755 
+C 678 -1043 608 -1043 179 -1043 
+L 179 -1242 
+L 896 -1222 
+L 1619 -1242 
+L 1619 -1043 
+C 1190 -1043 1120 -1043 1120 -755 
+L 1120 320 
+L 1120 378 
+C 1152 275 1421 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1382 
+C 2803 608 2355 70 1882 70 
+C 1626 70 1382 198 1210 461 
+C 1120 595 1120 602 1120 730 
+L 1120 2157 
+C 1306 2483 1619 2669 1946 2669 
+C 2413 2669 2803 2106 2803 1382 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pitot_and_tank-12" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-pitot_and_tank-13" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-pitot_and_tank-5"/>
+     <use xlink:href="#kj-pitot_and_tank-6" transform="translate(39.40625 0)"/>
+     <use xlink:href="#kj-pitot_and_tank-7" transform="translate(78.3125 0)"/>
+     <use xlink:href="#kj-pitot_and_tank-6" transform="translate(128.3125 0)"/>
+     <use xlink:href="#kj-pitot_and_tank-8" transform="translate(167.21875 0)"/>
+     <use xlink:href="#kj-pitot_and_tank-9" transform="translate(195.015625 0)"/>
+     <use xlink:href="#kj-pitot_and_tank-10" transform="translate(239.421875 0)"/>
+     <use xlink:href="#kj-pitot_and_tank-11" transform="translate(272.71875 0)"/>
+     <use xlink:href="#kj-pitot_and_tank-12" transform="translate(331.109375 0)"/>
+     <use xlink:href="#kj-pitot_and_tank-13" transform="translate(381.109375 0)"/>
+     <use xlink:href="#kj-pitot_and_tank-6" transform="translate(420.3125 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\rho$ -->
+    <g style="fill: #1a1a1a" transform="translate(26.2 139.73) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-pitot_and_tank-14" d="M 178 -1203 
+Q 178 -1166 184 -1153 
+L 819 1403 
+Q 909 1747 1129 2076 
+Q 1350 2406 1662 2617 
+Q 1975 2828 2322 2828 
+Q 2600 2828 2808 2683 
+Q 3016 2538 3120 2302 
+Q 3225 2066 3225 1784 
+Q 3225 1475 3098 1144 
+Q 2972 813 2748 538 
+Q 2525 263 2234 95 
+Q 1944 -72 1625 -72 
+Q 1438 -72 1272 39 
+Q 1106 150 1013 331 
+L 634 -1178 
+Q 616 -1269 541 -1325 
+Q 466 -1381 372 -1381 
+Q 294 -1381 236 -1332 
+Q 178 -1284 178 -1203 
+z
+M 1638 97 
+Q 1978 97 2229 445 
+Q 2481 794 2614 1264 
+Q 2747 1734 2747 2059 
+Q 2747 2303 2640 2483 
+Q 2534 2663 2309 2663 
+Q 2031 2663 1818 2452 
+Q 1606 2241 1478 1956 
+Q 1350 1672 1269 1363 
+L 1094 647 
+Q 1134 416 1276 256 
+Q 1419 97 1638 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-pitot_and_tank-14" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 212.4 10.8 
+L 212.4 133.2 
+L 302.4 133.2 
+L 302.4 117 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 302.4 106.2 
+L 302.4 10.8 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 212.4 25.2 
+L 302.4 25.2 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $V$ -->
+    <g style="fill: #1a1a1a" transform="translate(333.65 105.66) scale(0.1 -0.1)">
+     <use xlink:href="#kj-pitot_and_tank-2" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $h$ -->
+    <g style="fill: #1a1a1a" transform="translate(251.335 71.001) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-pitot_and_tank-15" d="M 341 116 
+Q 341 153 347 172 
+L 1275 3872 
+Q 1300 3981 1306 4044 
+Q 1306 4147 891 4147 
+Q 825 4147 825 4231 
+Q 828 4247 839 4287 
+Q 850 4328 867 4350 
+Q 884 4372 916 4372 
+L 1778 4441 
+L 1797 4441 
+Q 1797 4434 1819 4423 
+Q 1841 4413 1844 4409 
+Q 1856 4378 1856 4359 
+L 1356 2363 
+Q 1750 2828 2291 2828 
+Q 2516 2828 2680 2750 
+Q 2844 2672 2936 2514 
+Q 3028 2356 3028 2138 
+Q 3028 1875 2911 1503 
+Q 2794 1131 2619 672 
+Q 2528 463 2528 288 
+Q 2528 97 2675 97 
+Q 2925 97 3092 364 
+Q 3259 631 3328 941 
+Q 3341 978 3378 978 
+L 3456 978 
+Q 3481 978 3497 961 
+Q 3513 944 3513 922 
+Q 3513 916 3506 903 
+Q 3450 672 3339 448 
+Q 3228 225 3059 76 
+Q 2891 -72 2663 -72 
+Q 2438 -72 2278 83 
+Q 2119 238 2119 459 
+Q 2119 578 2169 709 
+Q 2350 1191 2470 1569 
+Q 2591 1947 2591 2234 
+Q 2591 2419 2519 2541 
+Q 2447 2663 2278 2663 
+Q 1934 2663 1678 2452 
+Q 1422 2241 1234 1894 
+L 800 147 
+Q 775 50 703 -11 
+Q 631 -72 538 -72 
+Q 456 -72 398 -17 
+Q 341 38 341 116 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-pitot_and_tank-15" transform="translate(0 0.609375)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 302.4 111.6 
+L 304.013793 111.632105 
+L 305.627586 111.728419 
+L 307.241379 111.888942 
+L 308.855172 112.113674 
+L 310.468966 112.402616 
+L 312.082759 112.755767 
+L 313.696552 113.173127 
+L 315.310345 113.654697 
+L 316.924138 114.200476 
+L 318.537931 114.810464 
+L 320.151724 115.484661 
+L 321.765517 116.223068 
+L 323.37931 117.025684 
+L 324.993103 117.892509 
+L 326.606897 118.823543 
+L 328.22069 119.818787 
+L 329.834483 120.87824 
+L 331.448276 122.001902 
+L 333.062069 123.189774 
+L 334.675862 124.441855 
+L 336.289655 125.758145 
+L 337.903448 127.138644 
+L 339.517241 128.583353 
+L 341.131034 130.092271 
+L 342.744828 131.665398 
+L 344.358621 133.302735 
+L 345.972414 135.004281 
+L 347.586207 136.770036 
+L 349.2 138.6 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 12.6 115.2 
+Q 25.644177 115.2 38.688354 115.2 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 46.8 115.2 
+L 36.72 111.42 
+L 39.996 115.2 
+L 36.72 118.98 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 12.6 86.4 
+Q 25.644177 86.4 38.688354 86.4 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 46.8 86.4 
+L 36.72 82.62 
+L 39.996 86.4 
+L 36.72 90.18 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 12.6 57.6 
+Q 25.644177 57.6 38.688354 57.6 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 46.8 57.6 
+L 36.72 53.82 
+L 39.996 57.6 
+L 36.72 61.38 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 226.08 13.32 
+L 241.92 13.32 
+L 234 25.2 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 228.456 28.74816 
+L 239.544 28.74816 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 230.832 32.29632 
+L 237.168 32.29632 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 304.2 111.6 
+Q 312.744067 111.6 321.288135 111.6 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 329.4 111.6 
+L 319.32 107.82 
+L 322.596 111.6 
+L 319.32 115.38 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 262.8 26.108127 
+Q 262.8 68.4 262.8 110.691873 
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 260.28 33.308127 
+L 262.8 26.108127 
+L 265.32 33.308127 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 265.32 103.491873 
+L 262.8 110.691873 
+L 260.28 103.491873 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 79.2 88.2 
+C 79.677366 88.2 80.135244 88.010341 80.472792 87.672792 
+C 80.810341 87.335244 81 86.877366 81 86.4 
+C 81 85.922634 80.810341 85.464756 80.472792 85.127208 
+C 80.135244 84.789659 79.677366 84.6 79.2 84.6 
+C 78.722634 84.6 78.264756 84.789659 77.927208 85.127208 
+C 77.589659 85.464756 77.4 85.922634 77.4 86.4 
+C 77.4 86.877366 77.589659 87.335244 77.927208 87.672792 
+C 78.264756 88.010341 78.722634 88.2 79.2 88.2 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #1a1a1a"/>
+   </g>
+   <g>
+    <path d="M 115.2 93.6 
+C 115.677366 93.6 116.135244 93.410341 116.472792 93.072792 
+C 116.810341 92.735244 117 92.277366 117 91.8 
+C 117 91.322634 116.810341 90.864756 116.472792 90.527208 
+C 116.135244 90.189659 115.677366 90 115.2 90 
+C 114.722634 90 114.264756 90.189659 113.927208 90.527208 
+C 113.589659 90.864756 113.4 91.322634 113.4 91.8 
+C 113.4 92.277366 113.589659 92.735244 113.927208 93.072792 
+C 114.264756 93.410341 114.722634 93.6 115.2 93.6 
+z
+" clip-path="url(#kj-pitot_and_tank-1)" style="fill: #1a1a1a"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-pitot_and_tank-1">
+   <rect x="0" y="0" width="360" height="158.4"/>
+  </clipPath>
+ </defs>
+</svg>

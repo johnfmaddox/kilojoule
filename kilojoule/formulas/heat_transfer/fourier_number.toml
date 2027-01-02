@@ -1,0 +1,22 @@
+schema = 1
+name = "Fourier number"
+kind = "definition"
+description = "Dimensionless time: how far a change at the surface has diffused into a solid"
+equation = "Fo = alpha*t/L_c**2"
+output = "Fo"
+note = "The one-term solutions hold for Fo > 0.2, with L_c the half-thickness of a plane wall or the radius of a cylinder or sphere."
+see_also = ["biot_number", "one_term_center_temperature"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient"]
+
+[symbols]
+Fo = { quantity = "Fourier number", latex = "\\mathrm{Fo}", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+t = { quantity = "time", units = "s", positive = true }
+L_c = { quantity = "characteristic length", units = "m", positive = true }
+
+[[examples]]
+given = { alpha = 1e-5, t = 100, L_c = 0.01 }
+expect = { Fo = 10 }

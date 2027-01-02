@@ -1,0 +1,37 @@
+schema = 1
+name = "View factor, two separate spheres"
+aliases = ["sphere to sphere", "spheres of unequal radius", "adjacent spheres", "particle to particle"]
+kind = "model"
+description = "Fraction of the radiation leaving a sphere that reaches another sphere outside it, of the same radius or another"
+equation = "F_ij = separate_spheres(r_j/r_i, s/r_i)"
+output = "F_ij"
+note = "There's no closed form. It's the mean over sphere i of a small surface's view factor to a sphere, view_factor_element_sphere, taken numerically. Far apart it becomes (r_j/(2 s))**2, the other sphere's share of all directions."
+instructions = "s is between the centers: spheres that touch have s = r_i + r_j. F_ji follows by reciprocity, F_ij (r_i/r_j)**2."
+assumptions = ["diffuse surfaces, uniform radiosity", "nothing between the surfaces"]
+range = ["s >= r_i + r_j"]
+references = [{ key = "HowellCatalog", where = "C-137" }]
+see_also = ["view_factor_element_sphere", "view_factor_sphere", "view_factor_reciprocity"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[symbols]
+F_ij = { quantity = "view factor from surface i to surface j", latex = "F_{ij}" }
+r_i = { quantity = "radius of sphere i", units = "m", latex = "r_i", positive = true }
+r_j = { quantity = "radius of sphere j", units = "m", latex = "r_j", positive = true }
+s = { quantity = "distance between the spheres' centers", units = "m", positive = true }
+
+[[figures]]
+file = "figures/view_factors_spheres.svg"
+symbols = ["r_i", "r_j", "s"]
+caption = "A convex surface inside another, two parts of the inside of a sphere, and two separate spheres"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { r_i = 1, r_j = 1, s = 2 }
+expect = { F_ij = 0.0755868 }
+
+[[examples]]
+given = { r_i = 1, r_j = 3, s = 4.2 }
+expect = { F_ij = 0.1563006 }

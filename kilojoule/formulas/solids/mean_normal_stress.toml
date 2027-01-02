@@ -1,0 +1,28 @@
+schema = 1
+name = "Mean normal stress"
+aliases = ["hydrostatic stress", "average normal stress", "pressure part of a stress"]
+kind = "definition"
+description = "Average of the three normal stresses at a point, the same for any three directions at right angles"
+equation = "sigma_m = (sigma_x + sigma_y + sigma_z)/3"
+output = "sigma_m"
+note = "It changes a material's volume and not its shape, and a ductile metal doesn't yield under it alone."
+see_also = ["volumetric_strain", "von_mises_stress", "octahedral_shear_stress"]
+
+[applies_to]
+topic = ["transformation"]
+
+[symbols]
+sigma_m = { quantity = "mean normal stress", units = "Pa", latex = '\sigma_m' }
+sigma_x = { quantity = "normal stress along x", units = "Pa", latex = '\sigma_x' }
+sigma_y = { quantity = "normal stress along y", units = "Pa", latex = '\sigma_y' }
+sigma_z = { quantity = "normal stress along z", units = "Pa", latex = '\sigma_z', default = "0 Pa" }
+
+[[examples]]
+given = { sigma_x = "80 MPa", sigma_y = "-40 MPa" }
+expect = { sigma_m = 1.33333e7 }
+
+[[figures]]
+file = "figures/stress_element.svg"
+symbols = ["sigma_x", "sigma_y", "sigma_z"]
+caption = "The stresses on a small cube of material: a normal stress on each face, and the shear stresses in the x-y plane"
+credit = "Drawn for kiloJoule, MIT license"

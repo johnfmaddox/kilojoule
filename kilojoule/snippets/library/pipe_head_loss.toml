@@ -1,0 +1,15 @@
+name = "Head loss of a pipe"
+category = "Fluid flow"
+order = 15
+description = "The head a flow rate loses in a pipe with its fittings, with the velocity, the Reynolds number and the friction factor. `K` is the fittings' loss coefficients added up, and the friction factor holds in laminar and in turbulent flow."
+preset = "fluids"
+before = '''
+rho = Quantity(998, 'kg/m^3')
+mu = Quantity(1.0, 'mPa*s')
+'''
+code = '''
+pipe = kj.pipes.Pipe(L=Quantity(${1:120}, '${2:m}'), D=Quantity(${3:10}, '${4:cm}'), roughness=Quantity(${5:0.045}, '${6:mm}'), K=${7:4.5})
+line = kj.pipes.System(pipe, rho=${8:rho}, mu=${9:mu})
+line.solve(Q=Quantity(${10:18}, '${11:L/s}'))
+line   # its results as a table; each is also a value: line.head_loss, line.pressure_drop, line.velocities$0
+'''

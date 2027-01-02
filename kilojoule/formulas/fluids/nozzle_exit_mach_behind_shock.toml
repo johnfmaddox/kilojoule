@@ -1,0 +1,38 @@
+schema = 1
+name = "Nozzle with a shock inside: Mach number at the exit"
+aliases = ["shock in a nozzle", "shock location in a converging-diverging nozzle", "overexpanded nozzle with a normal shock"]
+kind = "law"
+description = "Mach number at the exit of a choked converging-diverging nozzle that has a normal shock in its diverging part, from the back pressure"
+equation = "Ma_e = sqrt((-1 + sqrt(1 + 2*(gamma - 1)*(C_s/G_s)**2))/(gamma - 1))"
+output = "Ma_e"
+note = "A shock lowers the stagnation pressure and enlarges the sonic throat area by the same factor, since the same mass flows on both sides, so their product behind the shock is the reservoir's pressure times the throat's area. The exit's pressure over its stagnation pressure, times the exit's area over its sonic area, is then known, and that product depends on the exit's Mach number alone. The exit's pressure is the back pressure, the flow there being subsonic."
+instructions = "The stagnation pressure behind the shock is then p_b times isentropic_flow_ratio at this Mach number, its ratio to the reservoir's gives the Mach number ahead of the shock from normal_shock, and area_mach_ratio gives where in the nozzle that is. `kj.compressible.Nozzle(...)` does all of it."
+assumptions = ["ideal gas with constant specific heats", "isentropic flow but for the shock"]
+see_also = ["normal_shock", "area_mach_ratio", "isentropic_flow_ratio", "nozzle_mass_flow"]
+
+[applies_to]
+flow = ["compressible"]
+
+[intermediates]
+G_s = "p_b*A_e/(p_0*A_t)"
+C_s = "(2/(gamma + 1))**((gamma + 1)/(2*(gamma - 1)))"
+
+[symbols]
+Ma_e = { quantity = "Mach number at the exit", latex = '\mathrm{Ma}_e', positive = true }
+p_b = { quantity = "back pressure, which is the exit's", units = "Pa", latex = "p_b", positive = true }
+A_e = { quantity = "area of the exit", units = "m^2", latex = "A_e", positive = true }
+p_0 = { quantity = "stagnation pressure of the reservoir", units = "Pa", latex = "p_0", positive = true }
+A_t = { quantity = "area of the throat", units = "m^2", latex = "A_t", positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+G_s = { quantity = "the exit's pressure times its area, over the reservoir's pressure times the throat's area", latex = "G" }
+C_s = { quantity = "a constant of the gas", latex = "C" }
+
+[[examples]]
+given = { p_b = "250 kPa", A_e = "30 cm^2", p_0 = "500 kPa", A_t = "10 cm^2", gamma = 1.4 }
+expect = { Ma_e = 0.38034 }
+
+[[figures]]
+file = "figures/nozzle_regimes.svg"
+symbols = ["Ma_e", "p_b"]
+caption = "The pressure along a converging-diverging nozzle as the back pressure is lowered: subsonic, a shock in the nozzle, and supersonic to the exit"
+credit = "Drawn for kiloJoule, MIT license"

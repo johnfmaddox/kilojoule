@@ -1,0 +1,26 @@
+schema = 1
+name = "Heat capacity rate ratio of one fluid to the other"
+aliases = ["R", "P-NTU method"]
+kind = "definition"
+description = "Heat capacity rate of one fluid of a heat exchanger over the other's, whichever is the smaller"
+equation = "R_1 = C_1/C_2"
+output = "R_1"
+note = "It is also the other fluid's temperature change over this one's. Between 0 and 1 it is C_r; above 1 it is 1/C_r. A fluid that condenses or evaporates at one temperature has an infinite rate: R_1 = 0 when it is fluid 2."
+see_also = ["capacity_rate_ratio", "fluid_transfer_units", "temperature_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+R_1 = { quantity = "heat capacity rate ratio of fluid 1 to fluid 2", positive = true }
+C_1 = { quantity = "heat capacity rate of fluid 1", units = "W/K", positive = true }
+C_2 = { quantity = "heat capacity rate of fluid 2", units = "W/K", positive = true }
+
+[[examples]]
+given = { C_1 = 4000, C_2 = 2500 }
+expect = { R_1 = 1.6 }
+
+[[figures]]
+file = "figures/two_fluid_exchanger.svg"
+caption = "A heat exchanger's two fluids, with the inlet and outlet temperatures and the heat capacity rate of each"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,53 @@
+schema = 1
+name = "Plane wall with heat generation, temperature"
+aliases = ["temperature distribution with uniform generation in a plane wall", "parabolic temperature profile"]
+kind = "model"
+description = "Steady temperature in a plane wall of thickness 2L with uniform heat generation, its surfaces at T_s (or at T_s1 and T_s2)"
+output = "T"
+function_of = "x"
+note = "Leave out x to get T as a function of position. With both surfaces at T_s the largest temperature is at the midplane, T_s + q_dot L^2/(2k). A wall of thickness L with one face insulated is half of one 2L thick: x from the insulated face."
+instructions = "x is measured from the midplane. surfaces = \"same temperature\" takes T_s; \"different temperatures\" takes T_s1 (at x = -L) and T_s2 (at x = +L). If the surface temperature isn't known, generation_surface_temperature gives it from h and T_inf."
+assumptions = ["one-dimensional steady conduction", "constant thermal conductivity", "uniform heat generation"]
+range = ["-L <= x <= L"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["generation_surface_temperature", "radial_generation_temperature", "plane_wall_temperature"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["one-dimensional", "steady", "generation"]
+geometry = ["plane wall"]
+
+[options]
+surfaces = ["same temperature", "different temperatures"]
+
+[[cases]]
+when = { surfaces = "same temperature" }
+equation = "T = q_dot*L**2/(2*k)*(1 - x**2/L**2) + T_s"
+
+[[cases]]
+when = { surfaces = "different temperatures" }
+equation = "T = q_dot*L**2/(2*k)*(1 - x**2/L**2) + (T_s2 - T_s1)/2*x/L + (T_s1 + T_s2)/2"
+
+[symbols]
+T = { quantity = "temperature at x", units = "K" }
+x = { quantity = "distance from the midplane", units = "m" }
+L = { quantity = "half-thickness of the wall", units = "m", positive = true }
+q_dot = { quantity = "heat generated per unit volume", units = "W/m^3", latex = "\\dot{q}" }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+T_s = { quantity = "temperature of both surfaces", units = "K" }
+T_s1 = { quantity = "temperature of the surface at x = -L", units = "K", latex = "T_{s,1}" }
+T_s2 = { quantity = "temperature of the surface at x = +L", units = "K", latex = "T_{s,2}" }
+
+[[figures]]
+file = "figures/symmetric_solids.svg"
+symbols = ["L", "x"]
+caption = "A plane wall of thickness 2L, x measured from its midplane, and a long cylinder and a sphere of radius r_o, r measured from the center, in a fluid at T_inf with coefficient h"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { q_dot = 1e6, L = 0.01, k = 10, x = 0, T_s = 300, surfaces = "same temperature" }
+expect = { T = 305 }
+
+[[examples]]
+given = { q_dot = 1e6, L = 0.01, k = 10, x = 0.005, T_s1 = 300, T_s2 = 320, surfaces = "different temperatures" }
+expect = { T = 318.75 }

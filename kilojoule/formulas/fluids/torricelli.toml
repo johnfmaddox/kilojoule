@@ -1,0 +1,24 @@
+schema = 1
+name = "Torricelli's law"
+aliases = ["efflux velocity", "draining tank", "orifice in a tank"]
+kind = "law"
+description = "Speed of a jet from a small opening in a tank, a depth h below the free surface"
+equation = "V = sqrt(2*g*h)"
+output = "V"
+note = "The speed of a body that has fallen the height h. The real flow rate is this times the opening's area and a discharge coefficient: about 0.61 for a sharp-edged hole, near 1 for a well-rounded one."
+see_also = ["bernoulli", "obstruction_flow_meter"]
+
+[symbols]
+V = { quantity = "velocity", units = "m/s" }
+h = { quantity = "depth of the opening below the free surface", units = "m", positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { h = "5 m" }
+expect = { V = 9.90285 }
+
+[[figures]]
+file = "figures/pitot_and_tank.svg"
+symbols = ["V", "h"]
+caption = "A Pitot-static tube in a stream, and a jet from an opening in a tank"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,36 @@
+schema = 1
+name = "Lytle and Webb, radius of the second peak"
+kind = "correlation"
+description = "Radius of the ring where the Nusselt number has its second peak, under a round air jet from a pipe less than one diameter from the surface"
+equation = "r_max = D*0.188*Re_D**0.241*(H/D)**0.224"
+output = "r_max"
+note = "Re_D = V_e*D/nu, with V_e the jet's average exit velocity."
+assumptions = ["single round nozzle, pipe", "gas jet, normal to the surface"]
+range = ["3600 <= Re_D <= 27600", "0.1 <= H/D <= 1"]
+references = [{ key = "Lytle1994" }, { key = "ZuckermanLior2006", where = "Appendix A" }]
+see_also = ["lytle_webb_average", "lytle_webb_stagnation"]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+jet = "single round"
+
+[symbols]
+r_max = { quantity = "radius of the second peak", units = "m", positive = true }
+Re_D = { quantity = "Reynolds number at the nozzle exit", latex = '\mathrm{Re}_D', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+D = { quantity = "nozzle diameter", units = "m", positive = true }
+
+[[figures]]
+file = "figures/impinging_jets.svg"
+symbols = ["D", "H", "Re_D"]
+caption = "Impinging jets: a round nozzle and a slot over a plate, and a slot over a cylinder"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "Zuckerman and Lior's review gives the equation and its range without one; the original paper may state one"
+
+[[examples]]
+given = { Re_D = 1e4, H = "5 mm", D = "10 mm" }
+expect = { r_max = 0.0148159 }

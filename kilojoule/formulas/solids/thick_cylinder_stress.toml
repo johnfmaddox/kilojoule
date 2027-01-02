@@ -1,0 +1,52 @@
+schema = 1
+name = "Stresses in a thick-walled cylinder"
+aliases = ["Lame equations", "Lame's solution", "thick cylinder", "gun barrel"]
+kind = "law"
+description = "Radial or hoop stress at a radius in the wall of a cylinder under pressure inside and outside"
+output = "sigma"
+note = "Under pressure inside, the hoop stress is tension and largest at the bore, p_i (r_o**2 + r_i**2)/(r_o**2 - r_i**2), and the radial stress there is -p_i. Their sum is the same at every radius."
+assumptions = ["linear elastic material", "away from the ends"]
+references = [{ key = "Lame1852" }, { key = "Timoshenko1970" }]
+see_also = ["thick_cylinder_axial_stress", "thin_cylinder_hoop_stress", "press_fit_pressure"]
+
+[applies_to]
+topic = ["pressure vessels"]
+loading = ["pressure"]
+member = ["thick-walled cylinder"]
+
+[options]
+component = ["radial", "hoop"]
+
+[[cases]]
+when = { component = "radial" }
+equation = "sigma = (p_i*r_i**2 - p_o*r_o**2)/(r_o**2 - r_i**2) - (p_i - p_o)*r_i**2*r_o**2/((r_o**2 - r_i**2)*r**2)"
+
+[[cases]]
+when = { component = "hoop" }
+equation = "sigma = (p_i*r_i**2 - p_o*r_o**2)/(r_o**2 - r_i**2) + (p_i - p_o)*r_i**2*r_o**2/((r_o**2 - r_i**2)*r**2)"
+
+[symbols]
+sigma = { quantity = "the stress asked for", units = "Pa", latex = '\sigma' }
+p_i = { quantity = "pressure inside", units = "Pa", latex = 'p_i' }
+p_o = { quantity = "pressure outside", units = "Pa", latex = 'p_o', default = "0 Pa" }
+r_i = { quantity = "inner radius", units = "m", latex = 'r_i', positive = true }
+r_o = { quantity = "outer radius", units = "m", latex = 'r_o', positive = true }
+r = { quantity = "radius of the point", units = "m", positive = true }
+
+[[examples]]
+given = { component = "hoop", p_i = "50 MPa", r_i = "50 mm", r_o = "100 mm", r = "50 mm" }
+expect = { sigma = 8.33333e7 }
+
+[[examples]]
+given = { component = "radial", p_i = "50 MPa", r_i = "50 mm", r_o = "100 mm", r = "50 mm" }
+expect = { sigma = -5e7 }
+
+[[examples]]
+given = { component = "hoop", p_i = "50 MPa", r_i = "50 mm", r_o = "100 mm", r = "100 mm" }
+expect = { sigma = 3.33333e7 }
+
+[[figures]]
+file = "figures/thick_cylinder.svg"
+symbols = ["p_i", "p_o", "r_i", "r_o", "r"]
+caption = "A thick-walled cylinder under pressure inside and outside, with the radial and hoop stresses through its wall"
+credit = "Drawn for kiloJoule, MIT license"

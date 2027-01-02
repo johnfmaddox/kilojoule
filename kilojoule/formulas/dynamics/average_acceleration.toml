@@ -1,0 +1,27 @@
+schema = 1
+name = "Average acceleration"
+aliases = ["mean acceleration", "change in velocity over time"]
+kind = "definition"
+description = "Average acceleration of a particle over an interval of time: the change in its velocity divided by the time taken"
+equation = "a_avg = Delta_v/Delta_t"
+output = "a_avg"
+note = "It is the slope of the straight line between two points of the velocity plotted against time."
+see_also = ["particle_acceleration", "average_velocity"]
+
+[applies_to]
+motion = "rectilinear"
+
+[symbols]
+a_avg = { quantity = "average acceleration", units = "m/s^2", latex = 'a_{\mathrm{avg}}' }
+Delta_v = { quantity = "change in velocity", units = "m/s" }
+Delta_t = { quantity = "time taken", units = "s", positive = true }
+
+[[examples]]
+given = { Delta_v = "-5 m/s", Delta_t = "4 s" }
+expect = { a_avg = -1.25 }
+
+[[figures]]
+file = "figures/constant_acceleration_graphs.svg"
+symbols = ["Delta_t"]
+caption = "Constant acceleration: the velocity is a straight line against time, and the position a parabola"
+credit = "Drawn for kiloJoule, MIT license"

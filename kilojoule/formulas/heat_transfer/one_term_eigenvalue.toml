@@ -1,0 +1,54 @@
+schema = 1
+name = "One-term solution, first eigenvalue"
+aliases = ["first eigenvalue of transient conduction", "zeta_1", "Heisler eigenvalue"]
+kind = "model"
+description = "First root zeta_1 of the eigenvalue equation of transient conduction in a plane wall, a long cylinder or a sphere, from the Biot number: what the one-term solutions need"
+output = "zeta_1"
+note = "zeta_1 rises from 0 at Bi = 0 to pi/2 (plane wall), 2.4048 (cylinder) or pi (sphere) as Bi grows without bound. The equations are zeta_1 tan(zeta_1) = Bi, zeta_1 J_1(zeta_1)/J_0(zeta_1) = Bi and 1 - zeta_1 cot(zeta_1) = Bi, rearranged so they have no poles."
+instructions = "Bi = h L/k with L the half-thickness of a plane wall, or h r_o/k for a cylinder or sphere (not V/A_s)."
+assumptions = ["one-dimensional transient conduction with convection at the surface"]
+range = ["Bi > 0", "0 < zeta_1 < 3.1415927"]
+references = [{ key = "CarslawJaeger1959" }, { key = "Schneider1955" }]
+see_also = ["one_term_center_temperature", "one_term_temperature", "one_term_heat_transfer", "biot_number"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+conduction = ["transient"]
+geometry = ["plane wall", "circular cylinder", "sphere"]
+
+[options]
+geometry = ["plane wall", "cylinder", "sphere"]
+
+[[cases]]
+when = { geometry = "plane wall" }
+equation = "zeta_1*sin(zeta_1) = Bi*cos(zeta_1)"
+
+[[cases]]
+when = { geometry = "cylinder" }
+equation = "zeta_1*J_1(zeta_1) = Bi*J_0(zeta_1)"
+
+[[cases]]
+when = { geometry = "sphere" }
+equation = "cos(zeta_1) = (1 - Bi)*sin(zeta_1)/zeta_1"
+
+[symbols]
+zeta_1 = { quantity = "first eigenvalue", positive = true, latex = "\\zeta_1" }
+Bi = { quantity = "Biot number, h L/k or h r_o/k", latex = "\\mathrm{Bi}", positive = true }
+
+[[figures]]
+file = "figures/symmetric_solids.svg"
+symbols = ["geometry"]
+caption = "A plane wall of thickness 2L, x measured from its midplane, and a long cylinder and a sphere of radius r_o, r measured from the center, in a fluid at T_inf with coefficient h"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { Bi = 1, geometry = "plane wall" }
+expect = { zeta_1 = 0.860334 }
+
+[[examples]]
+given = { Bi = 1, geometry = "cylinder" }
+expect = { zeta_1 = 1.25578 }
+
+[[examples]]
+given = { Bi = 1, geometry = "sphere" }
+expect = { zeta_1 = 1.570796 }

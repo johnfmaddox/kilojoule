@@ -1,0 +1,30 @@
+schema = 1
+name = "Henry's law"
+kind = "law"
+description = "Mole fraction of a weakly soluble gas dissolved in a liquid at its surface, from the gas's partial pressure"
+equation = "x_A = p_A/H"
+output = "x_A"
+note = "Henry's constant is for the pair of gas and liquid, in pressure units (bars in most tables)."
+instructions = "H depends on temperature; its pressure dependence can usually be neglected up to about 5 bar."
+assumptions = ["A weakly soluble (x_A small)"]
+references = [{ key = "Bird2002" }]
+see_also = ["raoults_law", "gas_solubility"]
+
+examples = [
+  { given = { p_A = "0.21 bar", H = "43800 bar" }, expect = { x_A = 4.7945e-6 } },
+]
+
+[applies_to]
+mode = "diffusion"
+interface = "solubility"
+
+[symbols]
+x_A = { quantity = "mole fraction of A in the liquid at the surface", latex = 'x_A(0)' }
+p_A = { quantity = "partial pressure of A in the gas", units = "bar", latex = 'p_A(0)' }
+H = { quantity = "Henry's constant", units = "bar", positive = true }
+
+[[figures]]
+file = "figures/diffusion_wall.svg"
+symbols = ["p_A", "x_A", "H"]
+caption = "Steady diffusion of a species through a wall, and the three laws for its concentration where a gas meets a solid or a liquid"
+credit = "Drawn for kiloJoule, MIT license"

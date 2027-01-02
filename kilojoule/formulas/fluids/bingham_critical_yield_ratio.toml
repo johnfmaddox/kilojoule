@@ -1,0 +1,29 @@
+schema = 1
+name = "Laminar limit of a Bingham plastic's pipe flow (Hanks)"
+aliases = ["Hanks criterion", "laminar-turbulent transition of a yield stress fluid", "critical Reynolds number of a Bingham plastic"]
+kind = "model"
+description = "Ratio of the yield stress to the wall's shear stress at which a Bingham plastic's pipe flow stops being laminar, from the Hedstrom number"
+equation = "He = 16800*x_c/(1 - x_c)**3"
+output = "x_c"
+note = "A plug steadies the flow, so a Bingham plastic stays laminar to a higher Reynolds number than a Newtonian fluid, the more so the larger its Hedstrom number. With no yield stress the limit is a Reynolds number of 2100."
+instructions = "`bingham_laminar_reynolds` turns the ratio into the Reynolds number of the limit. `kj.rheology.PipeFlow(fluid, D, L)` checks a Bingham plastic's flow against it, and `.critical_reynolds` has it."
+references = [{ key = "Hanks1963" }]
+see_also = ["bingham_laminar_reynolds", "hedstrom_number", "buckingham_reiner"]
+
+[applies_to]
+flow = ["internal"]
+geometry = ["circular tube"]
+
+[symbols]
+x_c = { quantity = "yield stress over the wall's shear stress, at the laminar limit", latex = 'x_c', positive = true }
+He = { quantity = "Hedstrom number", latex = '\mathrm{He}', positive = true }
+
+[[examples]]
+given = { He = 60000 }
+expect = { x_c = 0.485736 }
+
+[[figures]]
+file = "figures/non_newtonian_profiles.svg"
+symbols = ["x_c"]
+caption = "Velocity across a pipe in laminar flow at one flow rate: a Newtonian fluid's parabola, a shear-thinning fluid's flatter profile, and a Bingham plastic's plug"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,22 @@
+schema = 1
+name = "Radial velocity"
+aliases = ["radial component of velocity", "polar coordinates", "polar components", "rate of change of distance"]
+kind = "definition"
+description = "Component of a particle's velocity along the line from a fixed point: the rate at which its distance from the point changes"
+display = "v_r = d(r)/d(t)"
+see_also = ["transverse_velocity", "radial_acceleration"]
+
+[applies_to]
+motion = "curvilinear"
+components = "polar"
+
+[symbols]
+v_r = { quantity = "radial velocity", units = "m/s" }
+r = { quantity = "distance from the fixed point", units = "m" }
+t = { quantity = "time", units = "s" }
+
+[[figures]]
+file = "figures/path_polar_components.svg"
+symbols = ["v_r", "r"]
+caption = "A particle located by its distance r from a fixed point and the angle of that line: the velocity's parts along the line and across it"
+credit = "Drawn for kiloJoule, MIT license"

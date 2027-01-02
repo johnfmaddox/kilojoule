@@ -1,0 +1,46 @@
+schema = 1
+name = "Semi-infinite solid, an initial gradient and a surface heat flux"
+aliases = ["linear initial temperature", "geothermal gradient with surface heating"]
+kind = "model"
+description = "Temperature in a semi-infinite solid whose temperature starts as a straight line in depth, T_is + b x, after a constant heat flux is put on its surface"
+equation = "T = T_is + b*x + (q_o + k*b)*2*sqrt(alpha*t)*ierfc(eta)/k"
+output = "T"
+function_of = "x"
+note = "The starting line already carries a flux k b toward the surface, so the change is that of a uniform solid with the flux q_o + k b. With q_o = -k b nothing changes. ierfc(eta) = exp(-eta^2)/sqrt(pi) - eta erfc(eta). Leave out x to get T as a function of depth."
+instructions = "The ground, warmer with depth, is the usual case: b is the geothermal gradient. An insulated surface is q_o = 0."
+assumptions = ["one-dimensional transient conduction", "constant properties", "initial temperature a straight line in depth"]
+range = ["x >= 0", "t > 0"]
+references = [{ key = "CarslawJaeger1959" }]
+see_also = ["semi_infinite_solid_temperature", "semi_infinite_initial_layer_temperature"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient"]
+geometry = ["semi-infinite solid"]
+
+[intermediates]
+eta = "x/(2*sqrt(alpha*t))"
+
+[symbols]
+T = { quantity = "temperature at depth x and time t", units = "K" }
+x = { quantity = "depth below the surface", units = "m" }
+t = { quantity = "time since the flux began", units = "s", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+eta = { quantity = "similarity variable, x/(2 sqrt(alpha t))", latex = "\\eta" }
+T_is = { quantity = "initial temperature of the surface", units = "K", latex = "T_{i,s}" }
+b = { quantity = "initial temperature gradient, the rise with depth", units = "K/m" }
+q_o = { quantity = "heat flux into the surface, from t = 0", units = "W/m^2", latex = "q''_o" }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+
+[[examples]]
+given = { alpha = 1.2e-05, t = 300.0, T_is = 293.15, b = 300.0, q_o = 40000.0, k = 40.0, x = 0.02 }
+expect = { T = 363.597 }
+
+[[examples]]
+given = { alpha = 1.2e-05, t = 300.0, T_is = 293.15, b = 300.0, q_o = -12000.0, k = 40.0, x = 0.02 }
+expect = { T = 299.15 }
+
+[[figures]]
+file = "figures/semi_infinite_fluxes.svg"
+caption = "A semi-infinite solid with a heat flux on its surface that swings back and forth, and one that starts with a temperature that rises steadily with depth and then gets a steady flux"
+credit = "Drawn for kiloJoule, MIT license"

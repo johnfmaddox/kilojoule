@@ -1,0 +1,32 @@
+schema = 1
+name = "Strain energy of a beam under a uniform moment"
+aliases = ["elastic energy of a beam", "M^2 L/2EI"]
+kind = "law"
+description = "Elastic energy stored in a length of beam of uniform section over which the bending moment is the same"
+equation = "U = M**2*L/(2*E*I)"
+output = "U"
+note = "Where the moment changes along the beam, the energy is the integral of M**2/(2 E I) over its length: P**2 L**3/(6 E I) for a cantilever with a force at its end."
+assumptions = ["linear elastic material", "energy of shear left out, which is small for a slender beam"]
+see_also = ["axial_strain_energy", "torsional_strain_energy", "castigliano_theorem"]
+
+[applies_to]
+topic = ["energy"]
+loading = ["bending"]
+member = ["beam"]
+
+[symbols]
+U = { quantity = "strain energy", units = "J" }
+M = { quantity = "bending moment", units = "N*m" }
+L = { quantity = "length over which the moment acts", units = "m", positive = true }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+I = { quantity = "second moment of area of the section about its neutral axis", units = "m^4", positive = true }
+
+[[examples]]
+given = { M = "5 kN*m", L = "2 m", E = "200 GPa", I = 8.64e-6 }
+expect = { U = 14.4676 }
+
+[[figures]]
+file = "figures/beam_bending_stress.svg"
+symbols = ["M"]
+caption = "A beam's section under a bending moment: the stress grows in proportion to the distance from the neutral axis"
+credit = "Drawn for kiloJoule, MIT license"

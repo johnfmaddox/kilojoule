@@ -1,0 +1,27 @@
+schema = 1
+name = "Hydraulic radius"
+aliases = ["hydraulic mean depth", "wetted perimeter"]
+kind = "definition"
+description = "Cross-sectional area of a flow over its wetted perimeter, the length scale of open-channel flow"
+equation = "R_h = A/P_w"
+output = "R_h"
+note = "A quarter of the hydraulic diameter. The free surface is not part of the wetted perimeter. For a wide channel it is nearly the depth; for a rectangular one of width b and depth y, b y/(b + 2 y)."
+see_also = ["manning", "hydraulic_diameter"]
+
+[applies_to]
+flow = ["open channel"]
+
+[symbols]
+R_h = { quantity = "hydraulic radius", units = "m", latex = 'R_h', positive = true }
+A = { quantity = "cross-sectional area of the flow", units = "m^2", positive = true }
+P_w = { quantity = "wetted perimeter", units = "m", latex = 'P', positive = true }
+
+[[examples]]
+given = { A = "2 m^2", P_w = "4 m" }
+expect = { R_h = 0.5 }
+
+[[figures]]
+file = "figures/open_channel.svg"
+symbols = ["A", "P_w", "R_h"]
+caption = "Uniform flow in an open channel: along the channel, and its cross-section"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,42 @@
+schema = 1
+name = "Principal strains"
+aliases = ["maximum and minimum normal strain", "epsilon_1 and epsilon_2"]
+kind = "law"
+description = "Largest and smallest normal strain in any direction in the x-y plane"
+output = "epsilon_p"
+note = "Their directions are at right angles and have no shear strain between them; in an isotropic material they are the directions of the principal stresses."
+see_also = ["plane_strain_normal", "maximum_in_plane_shear_strain", "principal_stresses", "strain_rosette"]
+
+[applies_to]
+topic = ["transformation"]
+
+[options]
+which = ["maximum", "minimum"]
+
+[[cases]]
+when = { which = "maximum" }
+equation = "epsilon_p = (epsilon_x + epsilon_y)/2 + sqrt(((epsilon_x - epsilon_y)/2)**2 + (gamma_xy/2)**2)"
+
+[[cases]]
+when = { which = "minimum" }
+equation = "epsilon_p = (epsilon_x + epsilon_y)/2 - sqrt(((epsilon_x - epsilon_y)/2)**2 + (gamma_xy/2)**2)"
+
+[symbols]
+epsilon_p = { quantity = "principal strain", latex = '\varepsilon_{1,2}' }
+epsilon_x = { quantity = "normal strain along x", latex = '\varepsilon_x' }
+epsilon_y = { quantity = "normal strain along y", latex = '\varepsilon_y' }
+gamma_xy = { quantity = "shear strain between x and y", latex = '\gamma_{xy}' }
+
+[[examples]]
+given = { epsilon_x = 0.0005, epsilon_y = -0.0003, gamma_xy = 0.0002, which = "maximum" }
+expect = { epsilon_p = 0.000512311 }
+
+[[examples]]
+given = { epsilon_x = 0.0005, epsilon_y = -0.0003, gamma_xy = 0.0002, which = "minimum" }
+expect = { epsilon_p = -0.000312311 }
+
+[[figures]]
+file = "figures/strain_element.svg"
+symbols = ["epsilon_x", "epsilon_y", "gamma_xy"]
+caption = "A small element stretched along x and y and sheared: the strains of plane strain"
+credit = "Drawn for kiloJoule, MIT license"

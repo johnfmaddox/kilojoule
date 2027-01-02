@@ -1,0 +1,65 @@
+schema = 1
+name = "View factor, inside of a cylinder"
+aliases = ["cylindrical enclosure", "cylinder side to end", "cylinder wall to itself", "cylindrical cavity", "furnace view factors"]
+kind = "model"
+description = "View factors among the inside surfaces of a right circular cylinder: its side and its two ends"
+output = "F_ij"
+note = "The four factors are the coaxial disks' factor between the ends and what reciprocity and the summation rule give from it. The side sees itself, each end and nothing else: its three factors add to 1."
+instructions = "An open end is a surface too: a black one at the temperature of the surroundings. For a cavity closed at one end, the side's factor to the opening is the one to an end."
+assumptions = ["diffuse surfaces, uniform radiosity", "nothing inside the cylinder"]
+references = [{ key = "HamiltonMorgan1952" }, { key = "HowellCatalog" }]
+see_also = ["view_factor_3d", "view_factor_concentric_cylinders", "cavity_view_factor", "view_factor_reciprocity", "view_factor_cylinder_sections", "view_factor_cone"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[options]
+pair = ["side to itself", "side to end", "end to side", "end to end"]
+
+[intermediates]
+H = "L/(2*r)"
+
+[[cases]]
+when = { pair = "side to itself" }
+equation = "F_ij = 1 + H - sqrt(1 + H**2)"
+
+[[cases]]
+when = { pair = "side to end" }
+equation = "F_ij = (sqrt(1 + H**2) - H)/2"
+
+[[cases]]
+when = { pair = "end to side" }
+equation = "F_ij = 2*H*(sqrt(1 + H**2) - H)"
+
+[[cases]]
+when = { pair = "end to end" }
+equation = "F_ij = 1 - 2*H*(sqrt(1 + H**2) - H)"
+
+[symbols]
+F_ij = { quantity = "view factor from surface i to surface j", latex = "F_{ij}" }
+r = { quantity = "radius of the cylinder", units = "m", positive = true }
+L = { quantity = "length of the cylinder", units = "m", positive = true }
+H = { quantity = "L/(2 r), the length over the diameter", positive = true }
+
+[[figures]]
+file = "figures/view_factors_cylinders.svg"
+symbols = ["r", "L", "pair"]
+caption = "The inside of a cylinder (its side and two ends), and two concentric cylinders of the same length with the annular ends between them"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { r = 1, L = 1, pair = "side to itself" }
+expect = { F_ij = 0.381966 }
+
+[[examples]]
+given = { r = 1, L = 1, pair = "side to end" }
+expect = { F_ij = 0.309017 }
+
+[[examples]]
+given = { r = 1, L = 1, pair = "end to side" }
+expect = { F_ij = 0.618034 }
+
+[[examples]]
+given = { r = 1, L = 1, pair = "end to end" }
+expect = { F_ij = 0.381966 }

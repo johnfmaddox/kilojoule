@@ -1,0 +1,22 @@
+schema = 1
+name = "Sherwood number"
+kind = "definition"
+description = "Dimensionless convection mass transfer coefficient, the mass transfer counterpart of the Nusselt number"
+equation = "Sh_L = h_m*L/D_AB"
+output = "Sh_L"
+note = "Use the length the correlation is based on (x, L or D)."
+instructions = "A correlation gives Sh; solve this for h_m."
+see_also = ["schmidt_number", "heat_transfer.nusselt_number"]
+
+examples = [
+  { given = { h_m = "0.02 m/s", L = "0.5 m", D_AB = "2.6e-5 m^2/s" }, expect = { Sh_L = 384.62 } },
+]
+
+[applies_to]
+mode = "convection"
+
+[symbols]
+Sh_L = { quantity = "Sherwood number", latex = '\mathrm{Sh}_L', positive = true }
+h_m = { quantity = "convection mass transfer coefficient", units = "m/s", latex = 'h_m', positive = true }
+L = { quantity = "characteristic length", units = "m", positive = true }
+D_AB = { quantity = "binary diffusion coefficient", units = "m^2/s", latex = 'D_{AB}', positive = true }

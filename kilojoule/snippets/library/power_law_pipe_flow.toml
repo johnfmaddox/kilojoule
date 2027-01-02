@@ -1,0 +1,14 @@
+name = "Power-law fluid in a pipe"
+category = "Fluid flow"
+order = 32
+description = "The pressure drop of a fluid whose shear stress is a power of its shear rate, with the velocity across the pipe beside a Newtonian fluid's parabola. `solve(pressure_drop=...)` finds the flow rate instead."
+imports = ["matplotlib"]
+preset = "fluids"
+code = '''
+gel = kj.rheology.PowerLaw(K=Quantity(${1:2.5}, 'Pa*s**${2:0.6}'), n=${2:0.6}, rho=Quantity(${3:1050}, '${4:kg/m^3}'))
+flow = kj.rheology.PipeFlow(${5:gel}, D=Quantity(${6:5}, '${7:cm}'), L=Quantity(${8:20}, '${9:m}'))
+flow.solve(Q=Quantity(${10:2}, '${11:L/s}'))
+flow.plot()
+plt.show()
+flow   # its results as a table; each is also a value: flow.pressure_drop, flow.Re, flow.regime$0
+'''

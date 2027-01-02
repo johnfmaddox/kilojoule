@@ -1,0 +1,27 @@
+schema = 1
+name = "Critical depth of a rectangular channel"
+aliases = ["critical flow", "minimum specific energy", "control section"]
+kind = "law"
+description = "Depth at which a given flow in a rectangular channel has the least specific energy, where its Froude number is 1"
+equation = "y_c = (q**2/g)**(1/3)"
+output = "y_c"
+note = "Deeper than this the flow is subcritical, shallower supercritical. At the critical depth the velocity is sqrt(g y_c), the speed of a small wave, and the specific energy is 1.5 y_c. Flow passes through it over a weir's crest and at a free overfall."
+see_also = ["specific_energy", "froude_number", "hydraulic_jump", "weir_flow_rate"]
+
+[applies_to]
+flow = ["open channel"]
+
+[symbols]
+y_c = { quantity = "critical depth", units = "m", latex = 'y_c', positive = true }
+q = { quantity = "flow rate per width of channel", units = "m^2/s", positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { q = "2 m^2/s" }
+expect = { y_c = 0.741617 }
+
+[[figures]]
+file = "figures/specific_energy.svg"
+symbols = ["y_c"]
+caption = "Depth against specific energy for one flow rate per width"
+credit = "Drawn for kiloJoule, MIT license"

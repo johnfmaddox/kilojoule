@@ -1,0 +1,30 @@
+schema = 1
+name = "Momentum function of a channel flow"
+aliases = ["specific force", "sequent depths", "conjugate depths", "hydraulic jump in any section"]
+kind = "definition"
+description = "Momentum flux and pressure force of an open-channel flow at a section, for a unit of the liquid's weight density: the quantity a hydraulic jump keeps"
+equation = "M_s = Vdot**2/(g*A) + A*y_bar"
+output = "M_s"
+note = "Across a short jump on a level bed no force acts along the channel but the pressure, so the function is the same before and after. The two depths that share a value are the sequent depths. In a rectangular channel the depth of the area's centroid is half the depth, and the equal functions give the jump's depth ratio in closed form."
+instructions = "`kj.channels.Channel(...).sequent_depth(y)` finds the other depth, and `.jump(y_1)` the jump with its head loss."
+see_also = ["hydraulic_jump", "hydraulic_jump_head_loss", "specific_energy_section", "control_volume_force"]
+
+[applies_to]
+flow = ["open channel"]
+
+[symbols]
+M_s = { quantity = "momentum function", units = "m^3", latex = 'M' }
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+A = { quantity = "cross-sectional area of the flow", units = "m^2", positive = true }
+y_bar = { quantity = "depth of the area's centroid below the surface", units = "m", latex = '\bar{y}' }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { Vdot = "12 m^3/s", A = "1.6 m^2", y_bar = "0.2 m" }
+expect = { M_s = 9.49745 }
+
+[[figures]]
+file = "figures/hydraulic_jump.svg"
+symbols = ["M_s"]
+caption = "A hydraulic jump from a shallow fast flow to a deep slow one"
+credit = "Drawn for kiloJoule, MIT license"

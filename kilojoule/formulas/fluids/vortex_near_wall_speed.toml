@@ -1,0 +1,29 @@
+schema = 1
+name = "Vortex beside a wall"
+aliases = ["method of images", "image vortex", "ground effect", "vortex pair"]
+kind = "law"
+description = "Speed at which a free vortex beside a flat wall moves along it"
+equation = "V = Gamma_c/(4*pi*h)"
+output = "V"
+note = "No fluid crosses the wall, which a second vortex of the opposite turn, the image, placed as far behind the wall would bring about. Each of the two is carried by the other's velocity, Gamma/(2 pi (2 h)). A source beside a wall has an image of its own sign. Two vortices of opposite turn a distance 2 h apart move together in the same way, as an aircraft's trailing pair does."
+instructions = "In `kj.flow`, add the image yourself: `kj.flow.vortex(Gamma, at=(0, h))` + `kj.flow.vortex(-Gamma, at=(0, -h))`."
+assumptions = ["constant density", "no vorticity but at the vortex"]
+see_also = ["vortex_velocity"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+V = { quantity = "speed of the vortex along the wall", units = "m/s" }
+Gamma_c = { quantity = "circulation of the vortex, positive counterclockwise", units = "m^2/s", latex = '\Gamma', positive = true }
+h = { quantity = "distance of the vortex from the wall", units = "m", positive = true }
+
+[[examples]]
+given = { Gamma_c = "10 m^2/s", h = "0.5 m" }
+expect = { V = 1.59155 }
+
+[[figures]]
+file = "figures/vortex_wall.svg"
+symbols = ["Gamma_c", "h"]
+caption = "A vortex beside a wall moves along it as if carried by its image, a vortex of the opposite turn behind the wall"
+credit = "Drawn for kiloJoule, MIT license"

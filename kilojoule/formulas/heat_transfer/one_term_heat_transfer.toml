@@ -1,0 +1,70 @@
+schema = 1
+name = "One-term solution, heat transferred"
+aliases = ["transient energy transfer", "Grober chart", "total energy transfer in transient conduction"]
+kind = "model"
+description = "Heat transferred from a plane wall, long cylinder or sphere to the fluid between t = 0 and t, after it's suddenly exposed to a fluid at T_inf"
+output = "Q"
+function_of = "t"
+note = "Q is positive when the solid cools (T_i > T_inf). Q/Q_o approaches 1 as t grows, Q_o = rho c_p V (T_i - T_inf). Leave out t to get Q as a function of time."
+instructions = "V is the volume of the solid, or for a wall its volume per unit of face area (2L) to get Q per unit area. zeta_1 is the first root of the eigenvalue equation for Bi = h L/k (plane wall, L its half-thickness) or h r_o/k: one_term_eigenvalue gives it. For a surface suddenly held at T_s, use a very large Bi (zeta_1 = pi/2, 2.4048 or pi) and T_s for T_inf. The one-term approximation is within 2% of the full series for Fo > 0.2."
+assumptions = ["one-dimensional transient conduction", "constant properties and h", "uniform initial temperature", "fluid temperature constant from t = 0", "Fo > 0.2: the first term of the series"]
+references = [{ key = "CarslawJaeger1959" }, { key = "Schneider1955" }]
+see_also = ["one_term_eigenvalue", "one_term_center_temperature", "lumped_capacitance_heat_transfer"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+conduction = ["transient"]
+geometry = ["plane wall", "circular cylinder", "sphere"]
+
+[options]
+geometry = ["plane wall", "cylinder", "sphere"]
+
+[[cases]]
+when = { geometry = "plane wall" }
+intermediates = { Fo = "alpha*t/L**2", C_1 = "4*sin(zeta_1)/(2*zeta_1 + sin(2*zeta_1))", theta_o = "C_1*exp(-zeta_1**2*Fo)" }
+equation = "Q = rho*c_p*V*(T_i - T_inf)*(1 - sin(zeta_1)/zeta_1*theta_o)"
+
+[[cases]]
+when = { geometry = "cylinder" }
+intermediates = { Fo = "alpha*t/r_o**2", C_1 = "2/zeta_1*J_1(zeta_1)/(J_0(zeta_1)**2 + J_1(zeta_1)**2)", theta_o = "C_1*exp(-zeta_1**2*Fo)" }
+equation = "Q = rho*c_p*V*(T_i - T_inf)*(1 - 2*theta_o/zeta_1*J_1(zeta_1))"
+
+[[cases]]
+when = { geometry = "sphere" }
+intermediates = { Fo = "alpha*t/r_o**2", C_1 = "4*(sin(zeta_1) - zeta_1*cos(zeta_1))/(2*zeta_1 - sin(2*zeta_1))", theta_o = "C_1*exp(-zeta_1**2*Fo)" }
+equation = "Q = rho*c_p*V*(T_i - T_inf)*(1 - 3*theta_o/zeta_1**3*(sin(zeta_1) - zeta_1*cos(zeta_1)))"
+
+[symbols]
+Q = { quantity = "heat transferred to the fluid from t = 0", units = "J" }
+theta_o = { quantity = "dimensionless center temperature, (T_o - T_inf)/(T_i - T_inf)", latex = "\\theta^*_o" }
+rho = { quantity = "density", units = "kg/m^3", positive = true, latex = "\\rho" }
+c_p = { quantity = "specific heat", units = "J/kg/K", positive = true }
+V = { quantity = "volume of the solid", units = "m^3", positive = true }
+zeta_1 = { quantity = "first eigenvalue, from Bi", positive = true, latex = "\\zeta_1" }
+C_1 = { quantity = "first coefficient of the series, from zeta_1", latex = "C_1" }
+Fo = { quantity = "Fourier number, alpha t/L^2 or alpha t/r_o^2", latex = "\\mathrm{Fo}", positive = true }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+t = { quantity = "time since the exposure", units = "s", positive = true }
+L = { quantity = "half-thickness of the plane wall", units = "m", positive = true }
+r_o = { quantity = "radius of the cylinder or sphere", units = "m", positive = true }
+T_i = { quantity = "initial temperature", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+
+[[figures]]
+file = "figures/symmetric_solids.svg"
+symbols = ["L", "r_o", "T_inf", "T_i", "geometry"]
+caption = "A plane wall of thickness 2L, x measured from its midplane, and a long cylinder and a sphere of radius r_o, r measured from the center, in a fluid at T_inf with coefficient h"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { zeta_1 = 0.860334, alpha = 1e-5, t = 20, L = 0.02, T_i = 500, T_inf = 300, rho = 8000, c_p = 500, V = 1e-3, geometry = "plane wall" }
+expect = { Q = 255144 }
+
+[[examples]]
+given = { zeta_1 = 1.255784, alpha = 1e-5, t = 20, r_o = 0.02, T_i = 500, T_inf = 300, rho = 8000, c_p = 500, V = 1e-3, geometry = "cylinder" }
+expect = { Q = 442095 }
+
+[[examples]]
+given = { zeta_1 = 1.570796, alpha = 1e-5, t = 20, r_o = 0.02, T_i = 500, T_inf = 300, rho = 8000, c_p = 500, V = 1e-3, geometry = "sphere" }
+expect = { Q = 570400 }
+

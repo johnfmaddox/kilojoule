@@ -1,0 +1,47 @@
+schema = 1
+name = "Offset strip fin, friction factor (Manglik and Bergles)"
+aliases = ["offset strip fin pressure drop", "serrated fin", "OSF friction factor", "compact heat exchanger surface"]
+kind = "correlation"
+description = "Fanning friction factor of a rectangular offset strip fin surface, for laminar, transitional and turbulent flow in one expression"
+equation = "f = 9.6243*Re_Dh**(-0.7422)*alpha**(-0.1856)*delta**0.3053*gamma**(-0.2659)*(1 + 7.669e-8*Re_Dh**4.429*alpha**0.920*delta**3.767*gamma**0.236)**0.1"
+output = "f"
+note = "A Fanning friction factor, a quarter of the Darcy one: the pressure drop of a core of length L is 4 f (L/D_h) rho V^2/2, with V through the free-flow area s b. It includes the form drag of the strips' blunt edges."
+instructions = "Re_Dh and D_h are on offset_strip_fin_hydraulic_diameter. compact_core_pressure_drop adds the entrance and exit effects of a whole core."
+range = ["120 <= Re_Dh <= 1e4"]
+references = [{ key = "ManglikBergles1995" }]
+see_also = ["offset_strip_fin_colburn", "offset_strip_fin_hydraulic_diameter", "compact_core_pressure_drop"]
+
+[applies_to]
+equipment = ["heat exchanger"]
+flow = ["internal"]
+regime = ["laminar", "transition", "turbulent"]
+
+[intermediates]
+alpha = "s/b"
+delta = "t/l"
+gamma = "t/s"
+
+[symbols]
+f = { quantity = "Fanning friction factor", positive = true }
+Re_Dh = { quantity = "Reynolds number on the hydraulic diameter", latex = '\mathrm{Re}_{D_h}', positive = true }
+alpha = { quantity = "s/b", latex = '\alpha', positive = true }
+delta = { quantity = "t/l", latex = '\delta', positive = true }
+gamma = { quantity = "t/s", latex = '\gamma', positive = true }
+s = { quantity = "width of the flow passage between fins", units = "m", positive = true }
+b = { quantity = "height of the flow passage (the fin height)", units = "m", positive = true }
+t = { quantity = "fin thickness", units = "m", positive = true }
+l = { quantity = "length of a strip in the flow direction", units = "m", positive = true }
+
+[[figures]]
+file = "figures/offset_strip_fin.svg"
+symbols = ["s", "b", "t", "l"]
+caption = "Offset strip fins between two plates: passages of width s and height b, fins of thickness t, in strips of length l that are offset by half a fin spacing"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 20
+source = "ManglikBergles1995"
+
+[[examples]]
+given = { Re_Dh = 1000, s = "1.5 mm", b = "5 mm", t = "0.15 mm", l = "3 mm" }
+expect = { f = 0.0614588 }

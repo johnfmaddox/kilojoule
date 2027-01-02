@@ -1,0 +1,48 @@
+schema = 1
+name = "Condensation in a tube (Shah)"
+aliases = ["Shah correlation for condensation", "in-tube condensation", "film condensation in a tube", "annular flow condensation"]
+kind = "correlation"
+description = "Local heat transfer coefficient of a vapor condensing inside a tube in annular flow, as a multiple of the coefficient the whole flow would have as liquid"
+equation = "h = 0.023*(m_flux*D/mu_l)**0.8*Pr_l**0.4*k_l/D*((1 - X)**0.8 + 3.8*X**0.76*(1 - X)**0.04/p_r**0.38)"
+output = "h"
+note = "At a quality of zero it's the Dittus-Boelter coefficient of the liquid; the second term is the gain from the thin, fast film that the vapor's shear makes, largest at low pressure. Fitted to water, refrigerants and organic fluids in horizontal, vertical and inclined tubes of 7 to 40 mm."
+instructions = "To average over a condenser, average the bracket over the quality: from X = 1 to 0 it's 0.55 + 2.09/p_r^0.38."
+assumptions = ["annular flow: vapor fast enough that gravity doesn't stratify the liquid", "turbulent liquid film"]
+range = ["0.002 <= p_r <= 0.44"]
+references = [{ key = "KimMudawar2014", where = "Table 2" }]
+see_also = ["dobson_chato", "kim_mudawar_condensation", "dittus_boelter"]
+
+examples = [
+  { given = { m_flux = "300 kg/s/m^2", D = "0.015 m", mu_l = "2.32e-4 Pa*s", Pr_l = 1.44, k_l = "0.683 W/m/K", X = 0.5, p_r = 0.2 }, expect = { h = 15000.5 } },
+]
+
+[applies_to]
+flow = "internal"
+phase = "film condensation"
+geometry = "circular tube"
+
+[symbols]
+h = { quantity = "condensation heat transfer coefficient", units = "W/m^2/K", positive = true }
+m_flux = { quantity = "mass flux, mass flow rate per unit cross-sectional area", units = "kg/s/m^2", latex = "m''", positive = true }
+D = { quantity = "tube diameter", units = "m", positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+Pr_l = { quantity = "Prandtl number of the liquid", latex = '\mathrm{Pr}_l', positive = true }
+k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex = 'k_l', positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X' }
+p_r = { quantity = "reduced pressure, the saturation pressure over the critical pressure", latex = 'p_r', positive = true }
+
+[[figures]]
+file = "figures/flow_boiling_tube.svg"
+symbols = ["m_flux", "X", "D"]
+caption = "Flow boiling in a heated tube: bubbles, then an annular film around a vapor core"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+mean = 30.8
+when = "D <= 6.22e-3"
+source = "KimMudawar2013a"
+where = "p. 247"
+note = "In small channels, which it wasn't fitted to; 76 % of the data are within 50 %"
+
+[[uncertainty]]
+unstated = "its figure for ordinary tubes wasn't found"

@@ -1,0 +1,25 @@
+schema = 1
+name = "Froude number"
+aliases = ["Fr", "open channel flow", "ship model testing"]
+kind = "definition"
+description = "Ratio of a flow's speed to the speed of a gravity wave: inertia against gravity"
+equation = "Fr = V/sqrt(g*L)"
+output = "Fr"
+note = "In an open channel, with the depth as the length: below 1 the flow is subcritical (tranquil), and waves can travel upstream; above 1 it is supercritical (rapid). Ship models are run at the ship's Froude number."
+see_also = ["critical_depth", "hydraulic_jump"]
+
+[symbols]
+Fr = { quantity = "Froude number", latex = '\mathrm{Fr}' }
+V = { quantity = "velocity", units = "m/s" }
+L = { quantity = "characteristic length", units = "m", positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { V = "3 m/s", L = "0.5 m" }
+expect = { Fr = 1.3548 }
+
+[[figures]]
+file = "figures/specific_energy.svg"
+symbols = ["Fr"]
+caption = "Depth against specific energy for one flow rate per width"
+credit = "Drawn for kiloJoule, MIT license"

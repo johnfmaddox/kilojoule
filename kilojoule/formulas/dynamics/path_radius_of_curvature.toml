@@ -1,0 +1,33 @@
+schema = 1
+name = "Radius of curvature of a path"
+aliases = ["curvature", "radius of curvature of a curve", "osculating circle"]
+kind = "law"
+description = "Radius of curvature of a path given as y(x), from its slope and the rate at which the slope changes"
+equation = "rho = (1 + slope**2)**1.5/abs(bend)"
+output = "rho"
+note = "It is the radius of the circle that fits the path best at the point. Where the slope doesn't change the path is straight there and the radius is infinite."
+instructions = "In a `%%kilojoule` cell the two derivatives of a path `y` written with `x = kj.Variable('m')` are `kj.d(y)/kj.d(x)` and `kj.d(y, 2)/kj.d(x)**2`, each taken at the point with `kj.at(..., x=...)`."
+see_also = ["normal_acceleration"]
+
+[applies_to]
+motion = "curvilinear"
+components = "normal-tangential"
+
+[symbols]
+rho = { quantity = "radius of curvature", units = "m", latex = '\rho', positive = true }
+slope = { quantity = "slope of the path", latex = '\mathrm{d}y/\mathrm{d}x' }
+bend = { quantity = "rate at which the slope changes along x", units = "1/m", latex = '\mathrm{d}^2y/\mathrm{d}x^2' }
+
+[[examples]]
+given = { slope = "0", bend = "0.02 1/m" }
+expect = { rho = 50.0 }
+
+[[examples]]
+given = { slope = "1", bend = "-0.05 1/m" }
+expect = { rho = 56.5685 }
+
+[[figures]]
+file = "figures/path_normal_tangential.svg"
+symbols = ["rho"]
+caption = "A particle on a curved path: its velocity along the tangent, and its acceleration in parts along the tangent and toward the center of curvature"
+credit = "Drawn for kiloJoule, MIT license"

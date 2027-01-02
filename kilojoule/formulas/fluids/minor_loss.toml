@@ -1,0 +1,29 @@
+schema = 1
+name = "Minor loss of a fitting"
+aliases = ["loss coefficient", "fitting loss", "local loss", "K factor", "resistance coefficient"]
+kind = "definition"
+description = "Pressure loss in a valve, bend, entrance or other fitting, from its loss coefficient"
+equation = "Delta_p = K_L*rho*V**2/2"
+output = "Delta_p"
+note = "The head lost is K_L V^2/(2 g). Typical values: a sharp-edged entrance 0.5 and a well-rounded one 0.03; an exit into a tank 1; a 90 degree threaded elbow 0.9 and a flanged one 0.3; a fully open gate valve 0.2 and globe valve 10."
+instructions = "Where the pipe's size changes, check which velocity the coefficient is on."
+see_also = ["sudden_expansion_loss", "sudden_contraction_loss", "head_loss", "equivalent_length"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+Delta_p = { quantity = "pressure difference", units = "Pa", latex = '\Delta p' }
+K_L = { quantity = "loss coefficient of the fitting", latex = 'K_L' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+V = { quantity = "mean velocity in the pipe", units = "m/s" }
+
+[[examples]]
+given = { K_L = 0.9, rho = "1000 kg/m^3", V = "2 m/s" }
+expect = { Delta_p = 1800 }
+
+[[figures]]
+file = "figures/area_change.svg"
+symbols = ["V"]
+caption = "A sudden expansion and a sudden contraction of a pipe"
+credit = "Drawn for kiloJoule, MIT license"

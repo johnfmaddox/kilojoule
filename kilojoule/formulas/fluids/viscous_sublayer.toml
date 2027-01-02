@@ -1,0 +1,29 @@
+schema = 1
+name = "Viscous sublayer"
+aliases = ["laminar sublayer", "linear sublayer", "law of the wall"]
+kind = "law"
+description = "Velocity next to a smooth wall in a turbulent flow, in wall units, where the shear stress is viscous: it rises in proportion to the distance"
+equation = "u_plus = y_plus"
+output = "u_plus"
+range = ["y_plus <= 5"]
+note = "It is Newton's law of viscosity with the wall's shear stress, which the stress is this near the wall."
+instructions = "`kj.wall.Wall(...).u(y)` gives the velocity in any layer."
+see_also = ["log_law_of_the_wall", "spalding_law_of_the_wall", "wall_coordinate", "friction_velocity"]
+
+[applies_to]
+flow = ["external"]
+regime = ["turbulent"]
+
+[symbols]
+u_plus = { quantity = "velocity over the friction velocity", latex = 'u^+' }
+y_plus = { quantity = "distance from the wall in wall units", latex = 'y^+' }
+
+[[examples]]
+given = { y_plus = 3 }
+expect = { u_plus = 3 }
+
+[[figures]]
+file = "figures/law_of_the_wall.svg"
+symbols = ["u_plus", "y_plus"]
+caption = "The law of the wall: velocity against distance from a smooth wall, both in wall units, through the viscous sublayer, the buffer layer and the logarithmic layer"
+credit = "Drawn for kiloJoule, MIT license"

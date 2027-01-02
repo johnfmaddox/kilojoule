@@ -1,0 +1,89 @@
+schema = 1
+name = "Largest bending moment in a beam"
+aliases = ["beam moment table", "maximum moment", "wL^2/8", "PL/4"]
+kind = "law"
+description = "Size of the largest bending moment in a beam of uniform section, for the usual supports and loads"
+output = "M_max"
+note = "A cantilever's is at its built-in end; a simply supported beam's is at its middle; a built-in beam's and a propped cantilever's are at the built-in ends."
+instructions = "A cantilever's force and moment are at its free end, and the other beams' force is at the middle. `kj.beams.Beam` draws the whole shear and moment diagrams for any supports and loads."
+references = [{ key = "Timoshenko1955" }]
+see_also = ["beam_maximum_deflection", "maximum_bending_stress", "moment_shear_relation"]
+
+[applies_to]
+topic = ["bending", "deflection"]
+loading = ["bending"]
+member = ["beam"]
+support = ["cantilever", "simply supported", "fixed", "propped cantilever"]
+
+[options]
+support = ["cantilever", "simply supported", "fixed", "propped cantilever"]
+load = ["end force", "center force", "uniform load", "end moment"]
+
+[[cases]]
+when = { support = "cantilever", load = "end force" }
+equation = "M_max = P*L"
+
+[[cases]]
+when = { support = "cantilever", load = "uniform load" }
+equation = "M_max = w*L**2/2"
+
+[[cases]]
+when = { support = "cantilever", load = "end moment" }
+equation = "M_max = M_0"
+
+[[cases]]
+when = { support = "simply supported", load = "center force" }
+equation = "M_max = P*L/4"
+
+[[cases]]
+when = { support = "simply supported", load = "uniform load" }
+equation = "M_max = w*L**2/8"
+
+[[cases]]
+when = { support = "fixed", load = "center force" }
+equation = "M_max = P*L/8"
+
+[[cases]]
+when = { support = "fixed", load = "uniform load" }
+equation = "M_max = w*L**2/12"
+
+[[cases]]
+when = { support = "propped cantilever", load = "uniform load" }
+equation = "M_max = w*L**2/8"
+
+[symbols]
+M_max = { quantity = "largest bending moment", units = "N*m", latex = 'M_{max}' }
+P = { quantity = "force on the beam", units = "N" }
+w = { quantity = "load for a unit of length", units = "N/m" }
+M_0 = { quantity = "moment applied to the beam", units = "N*m", latex = 'M_0' }
+L = { quantity = "length of the beam", units = "m", positive = true }
+
+[[examples]]
+given = { support = "simply supported", load = "uniform load", w = "5 kN/m", L = "4 m" }
+expect = { M_max = 10000.0 }
+
+[[examples]]
+given = { support = "fixed", load = "uniform load", w = "5 kN/m", L = "4 m" }
+expect = { M_max = 6666.67 }
+
+[[examples]]
+given = { support = "cantilever", load = "end force", P = "1 kN", L = "2 m" }
+expect = { M_max = 2000 }
+
+[[figures]]
+file = "figures/cantilever_beams.svg"
+symbols = ["L"]
+caption = "A cantilever with a force at its end, a uniform load, a moment at its end, and a load that falls to zero at its end"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[figures]]
+file = "figures/simply_supported_beams.svg"
+symbols = ["L"]
+caption = "A simply supported beam with a force at its middle, a force anywhere, a uniform load, and a moment at one end"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[figures]]
+file = "figures/fixed_beams.svg"
+symbols = ["L"]
+caption = "A beam built in at both ends, and one built in at one end and propped at the other"
+credit = "Drawn for kiloJoule, MIT license"

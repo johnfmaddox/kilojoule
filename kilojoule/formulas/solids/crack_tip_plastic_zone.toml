@@ -1,0 +1,43 @@
+schema = 1
+name = "Plastic zone at a crack tip"
+aliases = ["Irwin's plastic zone", "plastic zone size", "plastic zone correction"]
+kind = "model"
+description = "Distance ahead of a crack tip at which the elastic stress falls to the yield strength, Irwin's first estimate of the size of the plastic zone"
+equation = "r_y = C*(K_I/S_y)**2"
+output = "r_y"
+note = "The constant is 1/(2 pi) in plane stress and 1/(6 pi) in plane strain, where the material around the tip holds it back. The zone extends about twice this distance, and linear elastic fracture mechanics holds while it is small against the crack and the part."
+references = [{ key = "Irwin1960" }]
+see_also = ["stress_intensity_factor", "plane_strain_thickness"]
+
+[applies_to]
+topic = ["fracture"]
+
+[options]
+state = ["plane stress", "plane strain"]
+
+[[cases]]
+when = { state = "plane stress" }
+C = 0.15915494309189535
+
+[[cases]]
+when = { state = "plane strain" }
+C = 0.05305164769729845
+
+[symbols]
+r_y = { quantity = "distance to the yield strength", units = "m", latex = 'r_y', positive = true }
+K_I = { quantity = "stress intensity factor", units = "Pa*m**0.5", latex = 'K_I' }
+S_y = { quantity = "yield strength", units = "Pa", latex = 'S_y', positive = true }
+
+[[examples]]
+given = { state = "plane stress", K_I = "30 MPa*m**0.5", S_y = "500 MPa" }
+expect = { r_y = 0.000572958 }
+
+[[examples]]
+given = { state = "plane strain", K_I = "30 MPa*m**0.5", S_y = "500 MPa" }
+expect = { r_y = 0.000190986 }
+
+[[figures]]
+file = "figures/crack_tip.svg"
+symbols = ["K_I", "S_y", "r_y"]
+caption = "The stress ahead of a crack tip, which a plastic zone cuts off at the yield strength"
+credit = "Drawn for kiloJoule, MIT license"

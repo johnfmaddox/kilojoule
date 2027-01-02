@@ -1,0 +1,39 @@
+schema = 1
+name = "Goldstein and Seol, row of round jets"
+kind = "correlation"
+description = "Nusselt number beside a single row of round air jets from square-edged orifices, averaged along the row"
+equation = "Nu_D = 2.9*exp(-0.09*(x/D)**1.4)*Re_D**0.7/(22.8 + S/D*sqrt(H/D))"
+output = "Nu_D"
+note = "Nu_D = h*D/k and Re_D = V_e*D/nu, with V_e the jets' average exit velocity."
+instructions = "The review prints H/D in place of x/D in the exponential, and gives H/D two ranges, the second of them x/D's; a 2007 survey of the same correlations (de Lima et al., COBEM 2007) has the distance from the row, as here."
+assumptions = ["single row of round nozzles, square-edged orifices", "orifice as long as its diameter", "gas jet, normal to the surface"]
+range = ["10000 <= Re_D <= 40000", "2 <= H/D <= 6", "4 <= S/D <= 8", "0 <= x/D <= 6"]
+references = [{ key = "Goldstein1991" }, { key = "ZuckermanLior2006", where = "Appendix A" }]
+see_also = ["florschuetz_jet_array", "huber_viskanta_jet_array", "martin_round_nozzle_array", "san_lai_jet_array"]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+jet = "row of round"
+
+[symbols]
+Nu_D = { quantity = "Nusselt number averaged along the row, based on the nozzle diameter", latex = '\mathrm{Nu}_D', positive = true }
+Re_D = { quantity = "Reynolds number at the nozzle exit", latex = '\mathrm{Re}_D', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+S = { quantity = "distance between neighboring nozzles, center to center", units = "m", positive = true }
+x = { quantity = "distance from the row, along the surface", units = "m" }
+D = { quantity = "nozzle diameter", units = "m", positive = true }
+
+[[uncertainty]]
+unstated = "Zuckerman and Lior's review gives the equation and its range without one; the original paper may state one"
+
+[[examples]]
+given = { Re_D = 2e4, H = "40 mm", S = "50 mm", x = "20 mm", D = "10 mm" }
+expect = { Nu_D = 71.4653 }
+
+[[figures]]
+file = "figures/jet_arrays.svg"
+symbols = ["H", "D"]
+caption = "An array of round jets striking a plate, from the side, where the spent fluid leaves as a cross flow, and the nozzles' pattern from above"
+credit = "Drawn for kiloJoule, MIT license"

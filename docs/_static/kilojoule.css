@@ -1,0 +1,642 @@
+/* The docs' own styles, over the theme's (Furo): pictures in the dark scheme,
+   then the front page, docs/index.md: its banner, lead and links, the list of
+   topics, and the panel under each example that holds what the example gives.
+   A color the theme has for both schemes is used with the light one as the
+   fallback, so the page still reads under a theme without them. */
+
+:root {
+  --kj-navy: #1f4e79;      /* the logo's colors */
+  --kj-orange: #e07a2f;
+  --kj-line: #d9dee4;
+  --kj-panel: #f6f8fa;
+  --kj-quiet: #5b6673;
+}
+
+/* Figures and diagrams are drawn in dark ink on nothing, for white paper:
+   give them white in the dark scheme too */
+article img {
+  background-color: #fff;
+}
+
+/* The banner that opens the front page: the logo with the tagline under it,
+   one picture for each scheme, so it takes no white behind it. It stands in
+   for the page's heading, which stays in the page for its title and for a
+   screen reader but isn't shown. */
+.kj-banner {
+  margin: 1.4em 0 1.8em;
+}
+.kj-banner img {
+  width: min(24em, 100%);
+  margin-inline: auto;
+  background-color: transparent;
+}
+section:has(> .kj-banner) > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The lead: a sentence or two on what kiloJoule is, or on what a page of
+   the formulas and theory is about */
+.kj-lead p,
+p.kj-lead {
+  font-size: 1.15em;
+  line-height: 1.55;
+  max-width: 42em;
+}
+
+/* Links drawn as buttons; the first is the main one */
+.kj-links p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin: 1.2em 0 2em;
+}
+.kj-links a,
+.kj-links a:visited {
+  padding: 0.5em 1.1em;
+  border: 1px solid var(--color-brand-primary, var(--kj-navy));
+  border-radius: 6px;
+  color: var(--color-brand-primary, var(--kj-navy));
+  font-weight: 600;
+  text-decoration: none;
+}
+.kj-links a:first-child,
+.kj-links a:first-child:visited {
+  background: var(--kj-navy);
+  border-color: var(--kj-navy);
+  color: #fff;
+}
+.kj-links a:hover,
+.kj-links a:focus {
+  border-color: var(--kj-orange);
+  box-shadow: 0 0 0 2px var(--kj-orange);
+}
+
+/* The panels below are white in the dark scheme too, so what's in them takes
+   the light scheme's colors there: with the theme's dark ones, a table's
+   headings and inline code would be dark text on a dark box. */
+.docutils.container.kj-output,
+.admonition.example {
+  --color-inline-code-background: var(--kj-panel);
+  --color-table-header-background: var(--kj-panel);
+  --color-table-border: var(--kj-line);
+  --color-link: var(--kj-navy);
+  --color-link--hover: var(--kj-navy);
+  --color-link--visited: var(--kj-navy);
+  --color-link--visited--hover: var(--kj-navy);
+}
+
+/* What an example gives. It's a sheet of white paper in a dark theme too:
+   the output's own colors (a solved value's shade, a plot) are made for white. */
+.docutils.container.kj-output {   /* this exactly: the theme takes a container's padding away */
+  margin: 0 0 1.8em;
+  padding: 0.5em 1em 0.6em;
+  border: 1px solid var(--kj-line);
+  border-left: 4px solid var(--kj-orange);
+  border-radius: 0 6px 6px 0;
+  background: #fff;
+  color: #1f2328;
+  overflow-x: auto;
+}
+.kj-output::before {
+  content: "Shows";
+  display: block;
+  margin: 0.1em 0 0.3em;
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kj-quiet);
+}
+.kj-output div.math,
+.kj-output mjx-container[display="true"] {
+  margin: 0.5em 0 !important;
+}
+.kj-output img {
+  max-width: 100%;
+  height: auto;
+}
+.kj-output figure {
+  margin: 0.6em 0;
+}
+.kj-output figcaption,
+.kj-output caption {
+  display: none;   /* the page's own text says what the picture is */
+}
+.kj-output table {
+  /* as wide as it needs, up to a point: the panel scrolls sideways rather
+     than squeeze a column to a word a line */
+  width: max-content;
+  max-width: 64em;
+  margin: 0.5em 0;
+  border-collapse: collapse;
+  font-size: 0.82em;
+}
+.kj-output th,
+.kj-output td {
+  padding: 0.3em 0.6em;
+  border: 1px solid var(--kj-line);
+  text-align: right;
+  vertical-align: middle;
+}
+.kj-output th {
+  background: var(--kj-panel);
+}
+.kj-output a {
+  color: var(--kj-navy);
+}
+
+/* The topics: a list drawn as a grid of cards, each a link and a line under it */
+.kj-topics ul,
+ul.kj-topics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15em, 1fr));
+  gap: 0.7em;
+  margin: 1em 0 2em;
+  padding: 0;
+  list-style: none;
+}
+.kj-topics li {
+  margin: 0;
+  padding: 0.7em 0.9em;
+  border: 1px solid var(--color-background-border, var(--kj-line));
+  border-top: 3px solid var(--color-brand-primary, var(--kj-navy));
+  border-radius: 0 0 6px 6px;
+  background: var(--color-background-secondary, var(--kj-panel));
+  list-style: none;
+}
+.kj-topics li p {
+  margin: 0;
+  font-size: 0.92em;
+  line-height: 1.4;
+}
+.kj-topics li a {
+  display: block;
+  margin-bottom: 0.2em;
+  font-size: 1.08em;
+  font-weight: 600;
+  color: var(--color-brand-primary, var(--kj-navy));
+  text-decoration: none;
+}
+.kj-topics li a:hover,
+.kj-topics li a:focus {
+  text-decoration: underline;
+}
+
+/* A picture of the editor, or of a figure: never wider than the text */
+.kj-picture img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--kj-line);
+  border-radius: 6px;
+}
+
+/* What an example in a guide gives (`> [!example] Output` in its Markdown,
+   written by tools/build_guides.py): the same sheet as the front page's. */
+.admonition.example {
+  margin: 0 0 1.8em;
+  padding: 0.5em 1em 0.6em;
+  border: 1px solid var(--kj-line);
+  border-left: 4px solid var(--kj-orange);
+  border-radius: 0 6px 6px 0;
+  background: #fff;
+  color: #1f2328;
+  box-shadow: none;
+  overflow-x: auto;
+  font-size: inherit;
+}
+.admonition.example > .admonition-title {
+  margin: 0.1em 0 0.3em;
+  padding: 0;
+  background: none;
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kj-quiet);
+}
+.admonition.example > .admonition-title::before {
+  display: none;   /* the theme's icon */
+}
+.admonition.example div.math,
+.admonition.example mjx-container[display="true"] {
+  margin: 0.5em 0 !important;
+}
+.admonition.example img {
+  max-width: 100%;
+  height: auto;
+}
+.admonition.example table {
+  font-size: 0.85em;
+}
+
+/* ---- The formulas and theory (docs/formulas, written by kilojoule.formulas._docs).
+   A page says what some of its blocks are in a comment before each, and
+   the build gives the block that class: read as plain Markdown the same
+   page is a line of links, or a list. ---- */
+
+/* The path that opens a page: the pages above it, each a link */
+p.kj-path {
+  margin: 0 0 0.3em;
+  font-size: 0.85em;
+  color: var(--color-foreground-secondary, var(--kj-quiet));
+}
+p.kj-path a {
+  text-decoration: none;
+}
+p.kj-path a:hover,
+p.kj-path a:focus {
+  text-decoration: underline;
+}
+
+/* A line of links to concepts, each a pill. The dots between them, which
+   separate them where the page is read as Markdown, aren't shown. */
+p.kj-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.9em 0 1.3em;
+  font-size: 0;
+}
+p.kj-chips > strong {
+  margin-right: 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--color-foreground-secondary, var(--kj-quiet));
+}
+p.kj-chips > a,
+p.kj-chips > a:visited {
+  padding: 0.22rem 0.7rem;
+  border: 1px solid var(--color-background-border, var(--kj-line));
+  border-radius: 999px;
+  background: var(--color-background-secondary, var(--kj-panel));
+  color: var(--color-brand-content, var(--kj-navy));
+  font-size: 0.85rem;
+  line-height: 1.3;
+  text-decoration: none;
+}
+p.kj-chips > a:hover,
+p.kj-chips > a:focus {
+  border-color: var(--kj-orange);
+  box-shadow: 0 0 0 1px var(--kj-orange);
+}
+
+/* A card of the topics is one link all over, with how much it holds under its line */
+ul.kj-topics li {
+  position: relative;
+}
+ul.kj-topics li a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+ul.kj-topics li:hover,
+ul.kj-topics li:focus-within {
+  border-color: var(--kj-orange);
+  border-top-color: var(--kj-orange);
+}
+ul.kj-topics li em {
+  display: block;
+  margin-top: 0.45em;
+  font-size: 0.85em;
+  font-style: normal;
+  color: var(--color-foreground-secondary, var(--kj-quiet));
+}
+ul.kj-topics li br {
+  display: none;
+}
+
+/* The concepts, listed with what each is */
+ul.kj-glossary {
+  margin: 0.6em 0 1.8em;
+  padding: 0;
+  list-style: none;
+}
+ul.kj-glossary li {
+  margin: 0;
+  padding: 0.5em 0;
+  border-bottom: 1px solid var(--color-background-border, var(--kj-line));
+  list-style: none;
+}
+ul.kj-glossary li p {
+  margin: 0;
+}
+
+/* A formula's section: a rule above it, and under its name a quiet line
+   with its ID, its kind and the pages it's on */
+section:has(> p.kj-about) {
+  margin-top: 2.6em;
+  padding-top: 0.2em;
+  border-top: 1px solid var(--color-background-border, var(--kj-line));
+}
+p.kj-about {
+  margin-top: -0.3em;
+  font-size: 0.88em;
+  color: var(--color-foreground-secondary, var(--kj-quiet));
+}
+
+/* The line that closes a topic's page: the topic before, the subject, the topic after */
+p.kj-turn {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem 1.5rem;
+  margin-top: 3em;
+  padding-top: 0.9em;
+  border-top: 1px solid var(--color-background-border, var(--kj-line));
+  font-size: 0;
+}
+p.kj-turn > a {
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+p.kj-turn > a:hover,
+p.kj-turn > a:focus {
+  text-decoration: underline;
+}
+
+/* Under a walkthrough's frame: the way to open it by itself */
+p.kj-open {
+  margin: -0.4em 0 1.6em;
+  font-size: 0.85em;
+}
+
+/* The way to play a theory page as slides, under its lead */
+p.kj-play {
+  margin: 0.2em 0 1.4em;
+  font-size: 0.9em;
+}
+p.kj-play a,
+p.kj-play a:visited {
+  display: inline-block;
+  padding: 0.3em 0.9em;
+  border: 1px solid var(--color-brand-primary, var(--kj-navy));
+  border-radius: 6px;
+  color: var(--color-brand-primary, var(--kj-navy));
+  font-weight: 600;
+  text-decoration: none;
+}
+p.kj-play a:hover,
+p.kj-play a:focus {
+  border-color: var(--kj-orange);
+  box-shadow: 0 0 0 2px var(--kj-orange);
+}
+
+/* An equation wider than a phone's screen scrolls by itself, not the page */
+article mjx-container[display="true"] {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* ---- The front page's layout (docs/index.md) and the pages it leads to
+   (start.md, instructors.md, tour.md). ---- */
+
+/* The front page and the instructors' page have no list of their own
+   sections at the right, so they take that room: two columns of an example,
+   or a wide line of one, need it */
+.content:has(.kj-landing) {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: 62em;
+  min-width: 0;
+}
+/* ...and no more than the window has beside the contents: without this the
+   page is as wide as its widest example, and runs off a window narrower
+   than the two together */
+.main:has(.kj-landing) {
+  min-width: 0;
+}
+/* How wide the page's own column is decides its layout, not the window */
+.content:has(.kj-landing) article {
+  container-type: inline-size;
+}
+/* Its examples and cards take the width; its sentences keep a line a
+   reader can follow */
+.content:has(.kj-landing) section > p,
+.content:has(.kj-landing) section > ul,
+.content:has(.kj-landing) section > ol {
+  max-width: 46em;
+}
+
+/* A lead and its buttons in the middle, under the banner */
+.kj-center {
+  text-align: center;
+}
+.kj-lead.kj-center p {
+  margin-inline: auto;
+  max-width: 38em;
+}
+.kj-links.kj-center p {
+  justify-content: center;
+}
+
+/* An example as two columns: the cell that's written, and what it shows.
+   One column where the page is narrow. */
+.docutils.container.kj-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 0.9em;
+  align-items: stretch;
+  margin: 1.2em 0 1.6em;
+}
+.docutils.container.kj-pair > .kj-code,
+.docutils.container.kj-pair > .kj-output {
+  margin: 0;      /* the two panels end on one line */
+  min-width: 0;
+}
+.docutils.container.kj-code {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5em 0 0;
+  border: 1px solid var(--color-background-border, var(--kj-line));
+  border-left: 4px solid var(--color-brand-primary, var(--kj-navy));
+  border-radius: 0 6px 6px 0;
+  background: var(--color-code-background, var(--kj-panel));
+}
+.kj-code::before,
+.kj-pair > .kj-output::before {
+  display: block;
+  margin: 0.1em 0 0.3em;
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.kj-code::before {
+  content: "You write";
+  padding: 0 1rem;
+  color: var(--color-foreground-secondary, var(--kj-quiet));
+}
+.kj-pair > .kj-output::before {
+  content: "kiloJoule shows";
+}
+.kj-code div[class*="highlight-"],
+.kj-code .highlight {
+  flex: 1;
+  margin: 0;
+  border: 0;
+  border-radius: 0 0 6px 0;
+  background: transparent;
+}
+.kj-code pre {
+  padding: 0.4em 1rem 0.9em;
+  font-size: 0.86em;
+  line-height: 1.6;
+}
+.kj-pair > .kj-output {
+  font-size: 0.92em;
+}
+@media (max-width: 58em) {
+  .docutils.container.kj-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 52em) {
+  .docutils.container.kj-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The readers: a card for each, with who it's for and the way in */
+.kj-paths ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+  gap: 0.8em;
+  margin: 1em 0 1.4em;
+  padding: 0;
+  list-style: none;
+}
+.kj-paths li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0.9em 1em 0.8em;
+  border: 1px solid var(--color-background-border, var(--kj-line));
+  border-left: 4px solid var(--kj-orange);
+  border-radius: 0 6px 6px 0;
+  background: var(--color-background-primary, #fff);
+  list-style: none;
+}
+.kj-paths li p {
+  margin: 0;
+  font-size: 0.92em;
+  line-height: 1.45;
+}
+.kj-paths li strong {
+  display: block;
+  margin-bottom: 0.25em;
+  font-size: 1.15em;
+  color: var(--color-brand-primary, var(--kj-navy));
+}
+.kj-paths li a {
+  display: block;
+  margin-top: auto;
+  padding-top: 0.6em;
+  font-weight: 600;
+  text-decoration: none;
+}
+.kj-paths li a::before {      /* the card is one link all over */
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.kj-paths li a::after {
+  content: " \2192";
+}
+.kj-paths li:hover,
+.kj-paths li:focus-within {
+  border-color: var(--kj-orange);
+  box-shadow: 0 0 0 1px var(--kj-orange);
+}
+
+/* A band across the page: the one thing a reader of a kind shouldn't miss */
+.docutils.container.kj-band {
+  margin: 1.4em 0 2.2em;
+  padding: 1em 1.3em;
+  border-radius: 6px;
+  background: var(--kj-navy);
+  color: #fff;
+}
+.kj-band p {
+  margin: 0;
+  line-height: 1.55;
+}
+.kj-band strong {
+  color: #fff;
+}
+.kj-band a,
+.kj-band a:visited {
+  display: inline-block;
+  margin-left: 0.2em;
+  padding: 0.1em 0.7em;
+  border-radius: 999px;
+  background: var(--kj-orange);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.kj-band a:hover,
+.kj-band a:focus {
+  box-shadow: 0 0 0 2px #fff;
+}
+
+/* A diagram drawn for the page: no frame around it */
+.kj-picture.kj-plain img {
+  border: 0;
+  margin-inline: auto;
+}
+
+/* Four cards in a row where there's room, two where there isn't */
+.kj-four ul {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 76em) {
+  .kj-four ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 52em) {
+  .kj-four ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 30em) {
+  .kj-four ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The first example sits in the first screen: less air around its lines */
+.kj-pair > .kj-output div.math,
+.kj-pair > .kj-output mjx-container[display="true"] {
+  margin: 0.25em 0 !important;
+}
+.kj-links.kj-center p {
+  margin-bottom: 1.3em;
+}
+
+/* A term linked to the page that explains it (docs/_ext/kj_terms.py): quiet,
+   so a page of them still reads as text */
+a.kj-term,
+a.kj-term:visited {
+  color: inherit;
+  text-decoration: underline dotted var(--color-foreground-muted, #8a939e);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+a.kj-term:hover,
+a.kj-term:focus {
+  color: var(--color-link, var(--kj-navy));
+  text-decoration: underline solid;
+}

@@ -1,0 +1,43 @@
+schema = 1
+name = "Temperature effectiveness, one shell pass, four tube passes"
+aliases = ["1-4 shell and tube", "TEMA E shell, four tube passes", "P-NTU shell and tube"]
+kind = "model"
+description = "Temperature effectiveness of the shell fluid in a shell-and-tube heat exchanger with one shell pass and four tube passes"
+equation = "P_s = 4/(2*(1 + R_s) + D*A + R_s*B)"
+output = "P_s"
+note = "NTU_s = U A/C_s and R_s = C_s/C_t, with s for the shell fluid and t for the tube fluid, whichever is hot. The tube fluid's temperature effectiveness is P_t = P_s R_s, and the exchanger's effectiveness is the larger of the two (effectiveness_from_temperature_effectiveness)."
+instructions = "It is within about 1% of the two-pass relation (shell_and_tube_effectiveness), which is why that one is used for any even number of tube passes. An exact solution of the streams' energy balances."
+assumptions = ["no heat transfer to the surroundings", "constant U and specific heats", "shell fluid well mixed across each section", "the same area in each tube pass"]
+range = ["R_s >= 0"]
+references = [{ key = "Shah2003" }]
+see_also = ["lmtd_correction_from_ntu", "effectiveness_from_temperature_effectiveness", "temperature_effectiveness", "shell_and_tube_effectiveness", "three_tube_pass_shell_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+arrangement = "shell and tube"
+
+[intermediates]
+D = "sqrt(4 + R_s**2)"
+A = "cosh(D*NTU_s/4)/sinh(D*NTU_s/4)"
+B = "tanh(R_s*NTU_s/4)"
+
+[symbols]
+P_s = { quantity = "temperature effectiveness of the shell fluid", positive = true }
+NTU_s = { quantity = "number of transfer units of the shell fluid, U A/C_s", latex = '\mathrm{NTU}_s', positive = true }
+R_s = { quantity = "heat capacity rate of the shell fluid over the tube fluid's, C_s/C_t", positive = true }
+D = { quantity = "group of the equation" }
+A = { quantity = "group of the equation" }
+B = { quantity = "group of the equation" }
+
+[[examples]]
+given = { NTU_s = 1.5, R_s = 0.7 }
+expect = { P_s = 0.589512 }
+
+[[examples]]
+given = { NTU_s = 1, R_s = 2.5 }
+expect = { P_s = 0.302886 }
+
+[[figures]]
+file = "figures/shell_types.svg"
+caption = "Shells of a shell-and-tube heat exchanger, with the path of the shell fluid: one pass (TEMA E), split flow (G), double split flow (H) and divided flow (J)"
+credit = "Drawn for kiloJoule, MIT license"

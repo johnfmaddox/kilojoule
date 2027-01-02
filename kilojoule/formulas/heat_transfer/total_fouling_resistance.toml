@@ -1,0 +1,32 @@
+schema = 1
+name = "Fouling resistance of both surfaces"
+aliases = ["total fouling resistance", "combined fouling factor"]
+kind = "model"
+description = "Fouling resistance of a heat exchanger wall with deposits on both surfaces, for a unit of its outer area"
+equation = "Rprimeprime_f = Rprimeprime_f_o + Rprimeprime_f_i*A_o/A_i"
+output = "Rprimeprime_f"
+note = "Each surface's fouling resistance is for a unit of its own area, so the inner one is scaled by A_o/A_i to stand on the outer area with the other. For a plain tube A_o/A_i = D_o/D_i. Based on the inner area instead, the total is this times A_i/A_o."
+instructions = "Use it with a coefficient U based on the outer area. Give the areas, or lengths in their ratio such as the two diameters of a tube."
+assumptions = ["resistances in series", "a uniform deposit on each surface"]
+see_also = ["fouled_overall_coefficient", "tube_overall_heat_transfer_coefficient", "overall_heat_transfer_coefficient"]
+
+[applies_to]
+equipment = "heat exchanger"
+mode = ["conduction", "convection"]
+
+[symbols]
+Rprimeprime_f = { quantity = "fouling resistance of both surfaces, for a unit of the outer area", units = "m^2*K/W" }
+Rprimeprime_f_o = { quantity = "outer surface fouling resistance", units = "m^2*K/W", default = 0 }
+Rprimeprime_f_i = { quantity = "inner surface fouling resistance", units = "m^2*K/W", default = 0 }
+A_o = { quantity = "outer surface area", units = "m^2", positive = true }
+A_i = { quantity = "inner surface area", units = "m^2", positive = true }
+
+[[examples]]
+given = { Rprimeprime_f_o = 0.0002, Rprimeprime_f_i = 0.0004, A_o = 0.027, A_i = 0.022 }
+expect = { Rprimeprime_f = 0.00069090909 }
+
+[[figures]]
+file = "figures/fouled_tube.svg"
+symbols = ["Rprimeprime_f_o", "Rprimeprime_f_i"]
+caption = "A tube when clean and after a time in service, with deposits on its inner and outer surfaces"
+credit = "Drawn for kiloJoule, MIT license"

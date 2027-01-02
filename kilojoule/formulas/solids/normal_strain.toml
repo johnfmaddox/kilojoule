@@ -1,0 +1,29 @@
+schema = 1
+name = "Normal strain"
+aliases = ["engineering strain", "elongation per unit length"]
+kind = "definition"
+description = "Average normal strain of a member: its change of length over its length"
+equation = "epsilon = delta/L"
+output = "epsilon"
+note = "It has no units; values are often given in percent or in microstrain, millionths."
+see_also = ["hookes_law", "axial_deformation", "true_strain"]
+
+[applies_to]
+topic = ["stress and strain"]
+loading = ["axial"]
+member = ["bar"]
+
+[symbols]
+epsilon = { quantity = "normal strain", latex = '\varepsilon' }
+delta = { quantity = "change of length, positive when the member lengthens", units = "m", latex = '\delta' }
+L = { quantity = "length before loading", units = "m", positive = true }
+
+[[examples]]
+given = { delta = "1.2 mm", L = "2 m" }
+expect = { epsilon = 0.0006 }
+
+[[figures]]
+file = "figures/axial_bar.svg"
+symbols = ["delta", "L"]
+caption = "A bar in tension: the force over the section's area is the stress, and the stretch over the length is the strain; the bar narrows as it stretches"
+credit = "Drawn for kiloJoule, MIT license"

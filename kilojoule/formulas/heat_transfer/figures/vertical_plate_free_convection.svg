@@ -1,0 +1,588 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="266.4pt" height="230.4pt" viewBox="0 0 266.4 230.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 230.4 
+L 266.4 230.4 
+L 266.4 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 84.6 201.6 
+L 93.6 201.6 
+L 93.6 36 
+L 84.6 36 
+z
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #e3e6ea; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 93.6 201.6 
+L 94.260759 201.573466 
+L 94.921519 201.493863 
+L 95.582278 201.361192 
+L 96.243038 201.175453 
+L 96.903797 200.936645 
+L 97.564557 200.644768 
+L 98.225316 200.299824 
+L 98.886076 199.901811 
+L 99.546835 199.450729 
+L 100.207595 198.946579 
+L 100.868354 198.389361 
+L 101.529114 197.779074 
+L 102.189873 197.115719 
+L 102.850633 196.399295 
+L 103.511392 195.629803 
+L 104.172152 194.807242 
+L 104.832911 193.931614 
+L 105.493671 193.002916 
+L 106.15443 192.02115 
+L 106.81519 190.986316 
+L 107.475949 189.898414 
+L 108.136709 188.757443 
+L 108.797468 187.563403 
+L 109.458228 186.316295 
+L 110.118987 185.016119 
+L 110.779747 183.662875 
+L 111.440506 182.256561 
+L 112.101266 180.79718 
+L 112.762025 179.28473 
+L 113.422785 177.719212 
+L 114.083544 176.100625 
+L 114.744304 174.42897 
+L 115.405063 172.704246 
+L 116.065823 170.926454 
+L 116.726582 169.095594 
+L 117.387342 167.211665 
+L 118.048101 165.274668 
+L 118.708861 163.284602 
+L 119.36962 161.241468 
+L 120.03038 159.145265 
+L 120.691139 156.995994 
+L 121.351899 154.793655 
+L 122.012658 152.538247 
+L 122.673418 150.229771 
+L 123.334177 147.868226 
+L 123.994937 145.453613 
+L 124.655696 142.985932 
+L 125.316456 140.465182 
+L 125.977215 137.891364 
+L 126.637975 135.264477 
+L 127.298734 132.584522 
+L 127.959494 129.851498 
+L 128.620253 127.065406 
+L 129.281013 124.226246 
+L 129.941772 121.334017 
+L 130.602532 118.38872 
+L 131.263291 115.390354 
+L 131.924051 112.33892 
+L 132.58481 109.234418 
+L 133.24557 106.076847 
+L 133.906329 102.866207 
+L 134.567089 99.6025 
+L 135.227848 96.285723 
+L 135.888608 92.915879 
+L 136.549367 89.492966 
+L 137.210127 86.016984 
+L 137.870886 82.487935 
+L 138.531646 78.905816 
+L 139.192405 75.27063 
+L 139.853165 71.582375 
+L 140.513924 67.841051 
+L 141.174684 64.046659 
+L 141.835443 60.199199 
+L 142.496203 56.29867 
+L 143.156962 52.345073 
+L 143.817722 48.338407 
+L 144.478481 44.278673 
+L 145.139241 40.165871 
+L 145.8 36 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $L$ -->
+    <g style="fill: #1a1a1a" transform="translate(55.7475 121.401) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-vertical_plate_free_convection-2" d="M 300 0 
+Q 238 0 238 84 
+Q 241 100 250 139 
+Q 259 178 276 201 
+Q 294 225 319 225 
+Q 709 225 863 269 
+Q 947 297 984 441 
+L 1863 3956 
+Q 1875 4019 1875 4044 
+Q 1875 4113 1797 4122 
+Q 1678 4147 1338 4147 
+Q 1275 4147 1275 4231 
+Q 1297 4313 1309 4342 
+Q 1322 4372 1381 4372 
+L 3272 4372 
+Q 3328 4372 3328 4288 
+Q 3319 4222 3306 4184 
+Q 3294 4147 3244 4147 
+Q 2772 4147 2613 4116 
+Q 2456 4088 2419 3928 
+L 1544 416 
+Q 1516 338 1516 275 
+Q 1516 225 1734 225 
+L 2328 225 
+Q 2831 225 3143 425 
+Q 3456 625 3606 876 
+Q 3756 1128 3857 1398 
+Q 3959 1669 4006 1678 
+L 4063 1678 
+Q 4128 1678 4128 1594 
+L 3559 44 
+Q 3550 0 3500 0 
+L 300 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-vertical_plate_free_convection-2" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $T_s$ -->
+    <g style="fill: #1a1a1a" transform="translate(84.43 26.46) scale(0.1 -0.1)">
+     <defs>
+      <path id="kj-vertical_plate_free_convection-3" d="M 294 84 
+Q 297 100 308 140 
+Q 319 181 336 203 
+Q 353 225 384 225 
+Q 934 225 1113 256 
+Q 1284 300 1319 441 
+L 2194 3956 
+Q 2222 4034 2222 4097 
+Q 2222 4147 1997 4147 
+L 1625 4147 
+Q 1197 4147 964 4015 
+Q 731 3884 622 3668 
+Q 513 3453 341 2963 
+Q 319 2906 275 2906 
+L 219 2906 
+Q 153 2906 153 2988 
+L 609 4313 
+Q 622 4372 672 4372 
+L 4453 4372 
+Q 4519 4372 4519 4288 
+L 4306 2963 
+Q 4306 2944 4284 2925 
+Q 4263 2906 4244 2906 
+L 4184 2906 
+Q 4122 2906 4122 2988 
+Q 4191 3441 4191 3628 
+Q 4191 3853 4097 3968 
+Q 4003 4084 3853 4115 
+Q 3703 4147 3463 4147 
+L 3084 4147 
+Q 2913 4147 2853 4115 
+Q 2794 4084 2753 3928 
+L 1875 416 
+Q 1872 403 1870 390 
+Q 1869 378 1863 359 
+Q 1863 278 1959 256 
+Q 2125 225 2669 225 
+Q 2731 225 2731 141 
+Q 2709 50 2696 25 
+Q 2684 0 2625 0 
+L 359 0 
+Q 294 0 294 84 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-vertical_plate_free_convection-4" d="M 556 391 
+Q 728 97 1247 97 
+Q 1472 97 1675 173 
+Q 1878 250 2011 403 
+Q 2144 556 2144 775 
+Q 2144 941 2025 1047 
+Q 1906 1153 1734 1191 
+L 1388 1259 
+Q 1150 1319 997 1481 
+Q 844 1644 844 1875 
+Q 844 2159 998 2378 
+Q 1153 2597 1406 2712 
+Q 1659 2828 1931 2828 
+Q 2222 2828 2451 2689 
+Q 2681 2550 2681 2278 
+Q 2681 2131 2598 2018 
+Q 2516 1906 2369 1906 
+Q 2284 1906 2223 1961 
+Q 2163 2016 2163 2100 
+Q 2163 2175 2205 2245 
+Q 2247 2316 2317 2358 
+Q 2388 2400 2463 2400 
+Q 2406 2538 2251 2600 
+Q 2097 2663 1919 2663 
+Q 1756 2663 1593 2597 
+Q 1431 2531 1332 2404 
+Q 1234 2278 1234 2106 
+Q 1234 1991 1315 1903 
+Q 1397 1816 1516 1778 
+L 1888 1703 
+Q 2066 1666 2214 1570 
+Q 2363 1475 2448 1329 
+Q 2534 1184 2534 997 
+Q 2534 759 2401 528 
+Q 2269 297 2075 159 
+Q 1734 -72 1241 -72 
+Q 900 -72 615 84 
+Q 331 241 331 550 
+Q 331 725 432 854 
+Q 534 984 709 984 
+Q 813 984 883 921 
+Q 953 859 953 756 
+Q 953 609 843 500 
+Q 734 391 588 391 
+L 556 391 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-vertical_plate_free_convection-3" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-vertical_plate_free_convection-4" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $T_\infty$, still -->
+    <g style="fill: #1a1a1a" transform="translate(182.8275 211.3755) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-vertical_plate_free_convection-5" d="M 1575 -72 
+Q 1213 -72 933 140 
+Q 653 353 506 690 
+Q 359 1028 359 1381 
+Q 359 1653 445 1912 
+Q 531 2172 693 2378 
+Q 856 2584 1086 2706 
+Q 1316 2828 1594 2828 
+Q 1881 2828 2150 2718 
+Q 2419 2609 2642 2428 
+Q 2866 2247 3059 2009 
+L 3250 1753 
+Q 3441 2056 3672 2295 
+Q 3903 2534 4195 2681 
+Q 4488 2828 4819 2828 
+Q 5097 2828 5325 2704 
+Q 5553 2581 5712 2368 
+Q 5872 2156 5953 1898 
+Q 6034 1641 6034 1381 
+Q 6034 1019 5882 683 
+Q 5731 347 5451 137 
+Q 5172 -72 4800 -72 
+Q 4381 -72 4004 153 
+Q 3628 378 3334 750 
+L 3144 1006 
+Q 2850 528 2451 228 
+Q 2053 -72 1575 -72 
+z
+M 1509 153 
+Q 2322 153 2963 1241 
+L 2625 1672 
+Q 2331 2059 2078 2278 
+Q 1825 2497 1491 2497 
+Q 1206 2497 986 2336 
+Q 766 2175 645 1915 
+Q 525 1656 525 1375 
+Q 525 1159 592 942 
+Q 659 725 787 547 
+Q 916 369 1098 261 
+Q 1281 153 1509 153 
+z
+M 3769 1088 
+Q 4063 700 4316 481 
+Q 4569 263 4903 263 
+Q 5116 263 5294 356 
+Q 5472 450 5601 609 
+Q 5731 769 5800 969 
+Q 5869 1169 5869 1381 
+Q 5869 1678 5750 1961 
+Q 5631 2244 5407 2425 
+Q 5184 2606 4884 2606 
+Q 4072 2606 3431 1516 
+L 3769 1088 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-vertical_plate_free_convection-6" d="M 1299 6 
+C 1299 416 1146 678 890 678 
+C 666 678 550 506 550 339 
+C 550 173 659 0 890 0 
+C 986 0 1075 38 1146 102 
+C 1158 -403 979 -794 698 -1094 
+C 659 -1133 653 -1139 653 -1165 
+C 653 -1210 685 -1235 717 -1235 
+C 794 -1235 1299 -730 1299 6 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-vertical_plate_free_convection-7" transform="scale(0.015625)"/>
+      <path id="kj-vertical_plate_free_convection-8" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-vertical_plate_free_convection-9" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-vertical_plate_free_convection-10" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-vertical_plate_free_convection-11" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-vertical_plate_free_convection-3" transform="translate(0 0.59375)"/>
+     <use xlink:href="#kj-vertical_plate_free_convection-5" transform="translate(58.398438 -14.406212) scale(0.7)"/>
+     <use xlink:href="#kj-vertical_plate_free_convection-6" transform="translate(134.118853 0.59375)"/>
+     <use xlink:href="#kj-vertical_plate_free_convection-7" transform="translate(161.918826 0.59375)"/>
+     <use xlink:href="#kj-vertical_plate_free_convection-8" transform="translate(195.218798 0.59375)"/>
+     <use xlink:href="#kj-vertical_plate_free_convection-9" transform="translate(234.618761 0.59375)"/>
+     <use xlink:href="#kj-vertical_plate_free_convection-10" transform="translate(273.518725 0.59375)"/>
+     <use xlink:href="#kj-vertical_plate_free_convection-11" transform="translate(301.318697 0.59375)"/>
+     <use xlink:href="#kj-vertical_plate_free_convection-11" transform="translate(329.11867 0.59375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $g$ -->
+    <g style="fill: #1a1a1a" transform="translate(246.6 49.333) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-vertical_plate_free_convection-12" d="M 91 -916 
+Q 91 -759 198 -642 
+Q 306 -525 459 -525 
+Q 563 -525 633 -589 
+Q 703 -653 703 -756 
+Q 703 -872 637 -964 
+Q 572 -1056 469 -1094 
+Q 641 -1147 1006 -1147 
+Q 1300 -1147 1544 -920 
+Q 1788 -694 1863 -397 
+L 2047 353 
+Q 1700 0 1325 0 
+Q 1050 0 854 140 
+Q 659 281 556 515 
+Q 453 750 453 1013 
+Q 453 1306 573 1628 
+Q 694 1950 911 2225 
+Q 1128 2500 1409 2664 
+Q 1691 2828 2003 2828 
+Q 2191 2828 2341 2725 
+Q 2491 2622 2578 2450 
+Q 2641 2700 2853 2700 
+Q 2934 2700 2990 2651 
+Q 3047 2603 3047 2522 
+Q 3047 2503 3045 2493 
+Q 3044 2484 3041 2472 
+L 2309 -434 
+Q 2259 -634 2125 -800 
+Q 1991 -966 1809 -1077 
+Q 1628 -1188 1412 -1250 
+Q 1197 -1313 997 -1313 
+Q 631 -1313 361 -1242 
+Q 91 -1172 91 -916 
+z
+M 1338 166 
+Q 1747 166 2144 728 
+L 2497 2125 
+Q 2453 2347 2322 2505 
+Q 2191 2663 1991 2663 
+Q 1778 2663 1589 2489 
+Q 1400 2316 1275 2075 
+Q 1156 1844 1045 1411 
+Q 934 978 934 728 
+Q 934 509 1034 337 
+Q 1134 166 1338 166 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-vertical_plate_free_convection-12" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 93.6 201.6 
+L 93.6 36 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #c8362d; stroke-width: 2.4; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 104.4 158.4 
+Q 104.4 146.255933 104.4 134.111865 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 104.4 126 
+L 100.62 136.08 
+L 104.4 132.804 
+L 108.18 136.08 
+z
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 109.8 90 
+Q 109.8 77.855933 109.8 65.711865 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 109.8 57.6 
+L 106.02 67.68 
+L 109.8 64.404 
+L 113.58 67.68 
+z
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 208.8 169.2 
+Q 171.301571 169.2 133.803143 169.2 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 125.68941 169.2 
+L 135.76941 172.98 
+L 132.49341 169.2 
+L 135.76941 165.42 
+z
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 208.8 118.8 
+Q 178.213276 118.8 147.626553 118.8 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 139.510974 118.8 
+L 149.590974 122.58 
+L 146.314974 118.8 
+L 149.590974 115.02 
+z
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 208.8 68.4 
+Q 183.165555 68.4 157.531109 68.4 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 149.4158 68.4 
+L 159.4958 72.18 
+L 156.2198 68.4 
+L 159.4958 64.62 
+z
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 81.72 201.6 
+L 62.28 201.6 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 81.72 36 
+L 62.28 36 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 66.6 200.691873 
+Q 66.6 118.8 66.6 36.908127 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 69.12 193.491873 
+L 66.6 200.691873 
+L 64.08 193.491873 
+z
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 64.08 44.108127 
+L 66.6 36.908127 
+L 69.12 44.108127 
+z
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 237.6 28.8 
+Q 237.6 46.8 237.6 63.508786 
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 241.5312 54.148786 
+L 237.6 63.508786 
+L 233.6688 54.148786 
+z
+" clip-path="url(#kj-vertical_plate_free_convection-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-vertical_plate_free_convection-1">
+   <rect x="0" y="0" width="266.4" height="230.4"/>
+  </clipPath>
+ </defs>
+</svg>

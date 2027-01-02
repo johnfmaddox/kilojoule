@@ -1,0 +1,15 @@
+name = "Normal shock"
+category = "Fluid flow"
+order = 8
+description = "What is behind a normal shock, from the Mach number, temperature and pressure ahead of it. In a `%%kilojoule` cell, a line with `shock` alone shows the steps."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+air = kj.idealgas.Properties('Air')
+'''
+code = '''
+shock = kj.compressible.NormalShock(${1:air}, Ma=${2:2}, T=Quantity(${3:300}, '${4:K}'), p=Quantity(${5:100}, '${6:kPa}'))
+shock.plot()
+plt.show()
+shock   # its results as a table; each is also a value: shock.Ma_2, shock.p_2, shock.p_0_ratio$0
+'''

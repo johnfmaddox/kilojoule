@@ -1,0 +1,25 @@
+schema = 1
+name = "Solar hour angle"
+aliases = ["hour angle", "sun angle", "solar geometry"]
+kind = "definition"
+description = "Angle the earth has turned since solar noon: 15 degrees for each hour of solar time, negative in the morning and positive in the afternoon"
+equation = "omega = omega_e*(t_sol - t_noon)"
+output = "omega"
+references = [{ key = "DuffieBeckman2013" }]
+see_also = ["solar_time", "solar_zenith_angle", "solar_incidence_angle", "day_length"]
+
+examples = [
+  { given = { t_sol = "10.5 h" }, expect = { omega = -22.5 } },
+]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["solar"]
+
+[constants]
+omega_e = "15 deg/h"
+t_noon = "12 h"
+
+[symbols]
+omega = { quantity = "hour angle", units = "deg", latex = '\omega' }
+t_sol = { quantity = "solar time", units = "h", latex = 't_{sol}' }

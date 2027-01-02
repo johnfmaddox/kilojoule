@@ -1,0 +1,33 @@
+schema = 1
+name = "Extraterrestrial solar irradiance"
+aliases = ["solar constant through the year", "irradiance outside the atmosphere", "earth-sun distance correction"]
+kind = "correlation"
+description = "Solar irradiance on a surface normal to the sun's rays outside the atmosphere on a given day of the year, which varies by 3.3% either way as the earth's distance from the sun changes"
+equation = "G_on = S_c*(1 + 0.033*cos(2*pi*n/365))"
+output = "G_on"
+note = "Largest in early January, when the earth is nearest the sun. The bracket is the correction f of solar_irradiation."
+instructions = "n is the day of the year."
+references = [{ key = "DuffieBeckman2013" }]
+see_also = ["solar_irradiation", "solar_declination", "solar_zenith_angle"]
+
+examples = [
+  { given = { n = 1, S_c = "1361 W/m^2" }, expect = { G_on = 1405.91 } },
+]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["solar"]
+
+[symbols]
+G_on = { quantity = "extraterrestrial irradiance normal to the rays", units = "W/m^2", latex = 'G_{on}', positive = true }
+S_c = { quantity = "solar constant", units = "W/m^2", default = "1368 W/m^2", latex = 'S_c', positive = true }
+n = { quantity = "day of the year", positive = true }
+
+[[figures]]
+file = "figures/sun_through_the_year.svg"
+symbols = ["n"]
+caption = "The sun's declination and the equation of time through the year"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+none = "a fit to the Earth's orbit"

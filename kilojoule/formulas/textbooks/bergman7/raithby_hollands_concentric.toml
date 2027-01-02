@@ -1,0 +1,3 @@
+schema = 1
+extends = "heat_transfer.raithby_hollands_concentric"
+references = [{ key = "Bergman2011", where = "Eqs. (9.59), (9.62)" }]

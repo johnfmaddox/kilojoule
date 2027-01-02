@@ -1,0 +1,45 @@
+schema = 1
+name = "Martin, heat transfer in a chevron plate heat exchanger"
+kind = "correlation"
+description = "Nusselt number in the channels of a plate heat exchanger with chevron corrugations, from the friction factor"
+equation = "Nu = 0.205*Pr**(1/3)*(mu/mu_s)**(1/6)*(f/4*Re**2*sin(2*phi))**0.374"
+output = "Nu"
+note = "Re = u*D_h/nu with D_h = 4*a_hat/Phi, a_hat the amplitude of the corrugations (half their depth) and Phi the plate_area_enlargement; u is the volume flow of one channel over 2*a_hat times the plate's width. For phi, some makers give the angle from the horizontal, or between the two sides of the chevron, twice this one. f is from fluids.martin_chevron_friction. Leave out mu and mu_s for a gas."
+instructions = "The area of h is the plates' true one, Phi times the projected. It's within about 20 % of the measurements for most plates. The number of transfer units follows from number_of_transfer_units with the counterflow effectiveness, less a correction for few plates."
+assumptions = ["sinusoidal corrugations in contact, crossing at twice the angle", "single phase"]
+range = ["10 <= phi <= 80"]
+references = [{ key = "Martin1996" }, { key = "Martin1999" }]
+see_also = ["counterflow_effectiveness", "fluids.martin_chevron_friction", "fluids.plate_area_enlargement"]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+geometry = "chevron plate"
+equipment = "heat exchanger"
+
+[symbols]
+Nu = { quantity = "Nusselt number, h*D_h/k", latex = '\mathrm{Nu}', positive = true }
+Re = { quantity = "Reynolds number, u*D_h/nu", latex = '\mathrm{Re}', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+phi = { quantity = "angle of the corrugations from the main flow direction", units = "deg", latex = '\varphi' }
+f = { quantity = "Darcy friction factor", positive = true }
+mu = { quantity = "viscosity at the mean fluid temperature", units = "Pa*s", latex = '\mu', positive = true, default = "1 Pa*s" }
+mu_s = { quantity = "viscosity at the surface temperature", units = "Pa*s", latex = '\mu_s', positive = true, default = "1 Pa*s" }
+
+[[figures]]
+file = "figures/chevron_plate.svg"
+symbols = ["phi"]
+caption = "A chevron plate: corrugations at the angle phi to the main flow, and their section, of amplitude a_hat and wavelength Lambda"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 20
+source = "Martin1996"
+
+[[examples]]
+given = { Re = 2000, Pr = 0.7, phi = "45 deg", f = 0.8807312432461923 }
+expect = { Nu = 30.4276 }
+
+[[examples]]
+given = { Re = 5000, Pr = 6.0, phi = "60 deg", f = 1.8330697628357955, mu = "1.0 mPa*s", mu_s = "0.8 mPa*s" }
+expect = { Nu = 159.961 }

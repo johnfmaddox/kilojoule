@@ -1,0 +1,31 @@
+schema = 1
+name = "Heat pipe, sonic limit"
+aliases = ["choking limit of a heat pipe", "sonic limitation"]
+kind = "model"
+description = "Largest heat rate a heat pipe can carry before the vapor reaches the speed of sound at the end of the evaporator and its flow chokes"
+equation = "q_s = 0.474*A_v*h_fg*sqrt(rho_v*p_v)"
+output = "q_s"
+note = "It matters at start-up and at low temperatures, where the vapor is thin, and above all for liquid-metal heat pipes. The vapor's density and pressure are those at the start of the evaporator."
+assumptions = ["the vapor an ideal gas", "one-dimensional vapor flow with friction neglected in the evaporator"]
+references = [{ key = "Chi1971" }, { key = "VanParidon2024" }]
+see_also = ["heat_pipe_capillary_limit", "heat_pipe_entrainment_limit", "heat_pipe_boiling_limit"]
+
+examples = [
+  { given = { A_v = "5.02655e-5 m^2", h_fg = "2257 kJ/kg", rho_v = "0.5977 kg/m^3", p_v = "101325 Pa" }, expect = { q_s = 13233.7 } },
+]
+
+[applies_to]
+equipment = ["heat pipe"]
+
+[symbols]
+q_s = { quantity = "sonic limit on the heat rate", units = "W", latex = 'q_s' }
+A_v = { quantity = "cross-sectional area of the vapor core", units = "m^2", latex = 'A_v', positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+p_v = { quantity = "pressure of the vapor", units = "Pa", latex = 'p_v', positive = true }
+
+[[figures]]
+file = "figures/heat_pipe.svg"
+symbols = ["A_v"]
+caption = "A heat pipe in section: the evaporator, adiabatic section and condenser, the wick of inner radius r_v against the wall of inner radius r_i, vapor flowing along the core and liquid returning in the wick"
+credit = "Drawn for kiloJoule, MIT license"

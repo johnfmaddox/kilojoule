@@ -1,0 +1,29 @@
+schema = 1
+name = "Kutta-Joukowski lift"
+aliases = ["Kutta-Joukowski theorem", "lift from circulation", "Magnus effect", "lift of an airfoil"]
+kind = "law"
+description = "Lift of a body of any shape in a uniform stream, for a unit of its span, from the circulation around it"
+equation = "F_L = -rho*U*Gamma_c"
+output = "F_L"
+note = "At right angles to the stream, to its left for someone looking downstream when the circulation is clockwise. With the circulation counted positive counterclockwise, as here, a stream along x lifts the body toward +y when the circulation is negative. A spinning ball or cylinder drags fluid around with it and curves for this reason, and an airfoil's sharp trailing edge sets the circulation around it."
+assumptions = ["constant density", "no vorticity outside the body", "steady flow"]
+see_also = ["circulation", "cylinder_stream_function", "lift_coefficient", "airfoil_lift_coefficient", "control_volume_force"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+F_L = { quantity = "lift for a unit of span, toward +y in a stream along +x", units = "N/m", latex = "F_L'" }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+U = { quantity = "speed of the stream", units = "m/s", positive = true }
+Gamma_c = { quantity = "circulation around the body, positive counterclockwise", units = "m^2/s", latex = '\Gamma' }
+
+[[examples]]
+given = { rho = "1.2 kg/m^3", U = "10 m/s", Gamma_c = "-50 m^2/s" }
+expect = { F_L = 600 }
+
+[[figures]]
+file = "figures/cylinder_flow.svg"
+symbols = ["U", "Gamma_c"]
+caption = "Potential flow around a cylinder: without circulation, and with a clockwise circulation, which moves the stagnation points down and lifts the cylinder"
+credit = "Drawn for kiloJoule, MIT license"

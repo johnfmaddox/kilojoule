@@ -1,0 +1,51 @@
+schema = 1
+name = "Spreading resistance, rectangular source on a large body"
+aliases = ["rectangular contact on a half-space", "strip source", "constriction resistance"]
+kind = "model"
+description = "Thermal resistance from a rectangular heat source of uniform flux on the surface of a body much larger than the source to the body far away, the rest of the surface insulated"
+output = "R_s"
+note = "The source is 2a by 2b: a and b are half its sides, either the longer. R_s is on its average temperature (temperature = \"average\") or on that of its center, the hottest point (\"center\"). Both are exact."
+instructions = "A square of side 2a has R_s = 0.4732/(k*2a) on its average and 0.5611/(k*2a) at its center. For a source on a plate of finite size, with cooling on the far side, use rectangle_spreading_resistance."
+assumptions = ["steady conduction", "uniform heat flux over the source", "a body much larger than the source in every direction", "the surface around the source insulated", "constant properties"]
+references = [{ key = "CarslawJaeger1959" }, { key = "Yovanovich1998" }]
+see_also = ["rectangle_spreading_resistance", "half_space_disk_resistance", "half_space_polygon_resistance"]
+
+[applies_to]
+mode = "conduction"
+conduction = ["three-dimensional", "steady"]
+geometry = ["heat spreader"]
+
+[options]
+temperature = ["average", "center"]
+
+[[cases]]
+when = { temperature = "average" }
+equation = "R_s = (arcsinh(b/a) + (b/a)*arcsinh(a/b) + (1 + (b/a)**3 - (1 + (b/a)**2)**(3/2))/(3*b/a))/(2*pi*k*b)"
+
+[[cases]]
+when = { temperature = "center" }
+equation = "R_s = (a*arcsinh(b/a) + b*arcsinh(a/b))/(2*pi*k*a*b)"
+
+[symbols]
+R_s = { quantity = "spreading resistance", units = "K/W", latex = 'R_s', positive = true }
+k = { quantity = "thermal conductivity of the body", units = "W/m/K", positive = true }
+a = { quantity = "half of one side of the source", units = "m", positive = true }
+b = { quantity = "half of the other side of the source", units = "m", positive = true }
+
+[[figures]]
+file = "figures/half_space_sources.svg"
+symbols = ["a", "b"]
+caption = "Heat sources on the surface of a body much larger than they are, the rest of the surface insulated: a disk, an ellipse, a rectangle and a regular polygon"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { k = 150.0, a = 0.006, b = 0.0025, temperature = "average" }
+expect = { R_s = 0.389104 }
+
+[[examples]]
+given = { k = 150.0, a = 0.006, b = 0.0025, temperature = "center" }
+expect = { R_s = 0.456696 }
+
+[[examples]]
+given = { k = 150.0, a = 0.0025, b = 0.006, temperature = "average" }
+expect = { R_s = 0.389104 }

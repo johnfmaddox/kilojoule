@@ -1,0 +1,31 @@
+schema = 1
+name = "Constant acceleration: position at a time"
+aliases = ["uniform acceleration", "uniformly accelerated motion", "suvat", "kinematic equations", "free fall"]
+kind = "law"
+description = "Position of a particle on a line after a time at a constant acceleration"
+equation = "s = s_0 + v_0*t + a_c*t**2/2"
+output = "s"
+note = "The change in position is the area under the velocity plotted against time: a rectangle of height v_0 and a triangle above it."
+assumptions = ["constant acceleration"]
+see_also = ["constant_acceleration_velocity", "constant_acceleration_speed", "particle_velocity"]
+
+[applies_to]
+motion = "rectilinear"
+acceleration = "constant"
+
+[symbols]
+s = { quantity = "position at time t", units = "m" }
+s_0 = { quantity = "position at t = 0", units = "m", default = "0 m" }
+v_0 = { quantity = "velocity at t = 0", units = "m/s" }
+a_c = { quantity = "constant acceleration", units = "m/s^2" }
+t = { quantity = "time", units = "s" }
+
+[[examples]]
+given = { s_0 = "5 m", v_0 = "12 m/s", a_c = "-2.5 m/s^2", t = "4 s" }
+expect = { s = 33.0 }
+
+[[figures]]
+file = "figures/constant_acceleration_graphs.svg"
+symbols = ["s", "s_0", "v_0", "t"]
+caption = "Constant acceleration: the velocity is a straight line against time, and the position a parabola"
+credit = "Drawn for kiloJoule, MIT license"

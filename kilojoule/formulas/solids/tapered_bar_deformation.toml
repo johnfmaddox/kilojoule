@@ -1,0 +1,33 @@
+schema = 1
+name = "Deformation of a tapered round bar"
+aliases = ["conical bar elongation", "tapered rod"]
+kind = "law"
+description = "Change of length of a round bar whose diameter changes evenly from one end to the other, under an axial force"
+equation = "delta = 4*P*L/(pi*E*d_1*d_2)"
+output = "delta"
+note = "With equal diameters it is P L/(A E). It holds for a gentle taper, where the stress on each section is still nearly uniform."
+assumptions = ["linear elastic material", "small taper angle"]
+see_also = ["axial_deformation"]
+
+[applies_to]
+topic = ["axial loading"]
+loading = ["axial"]
+member = ["bar"]
+
+[symbols]
+delta = { quantity = "change of length", units = "m", latex = '\delta' }
+P = { quantity = "axial force, positive in tension", units = "N" }
+L = { quantity = "length of the member", units = "m", positive = true }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+d_1 = { quantity = "diameter at one end", units = "m", positive = true }
+d_2 = { quantity = "diameter at the other end", units = "m", positive = true }
+
+[[examples]]
+given = { P = "50 kN", L = "2 m", E = "200 GPa", d_1 = "20 mm", d_2 = "40 mm" }
+expect = { delta = 0.000795775 }
+
+[[figures]]
+file = "figures/bar_cases.svg"
+symbols = ["d_1", "d_2", "L", "P"]
+caption = "A tapered round bar under an axial force, and a bar that hangs under its own weight"
+credit = "Drawn for kiloJoule, MIT license"

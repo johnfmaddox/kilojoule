@@ -1,0 +1,39 @@
+schema = 1
+name = "Onset of nucleate boiling in a flow (Davis-Anderson)"
+aliases = ["ONB", "boiling incipience", "incipient boiling heat flux", "Sato-Matsumura", "Davis and Anderson", "onset of subcooled boiling"]
+kind = "model"
+description = "Heat flux at which the first bubbles grow on the wall of a channel, for a given superheat of the wall"
+equation = "q_onb = k_l*rho_v*h_fg*Delta_T**2/(8*(1 + cos(theta))*sigma*T_sat)"
+output = "q_onb"
+note = "The first cavity to become active is the one whose bubble needs exactly the superheat that the liquid has at the bubble's top (see active_cavity_radius). With a contact angle of 90° it's the form most often quoted, which Sato and Matsumura reached with a whole sphere whose temperature is the liquid's at its center. For water at 1 atm it's within about 20 % of onset_of_nucleate_boiling_water. Sato and Matsumura compare theirs with measurements for water only in plots; in their Fig. 8, at 1 atm, many of the measured superheats are above the formula's. At a given superheat a higher heat flux than this cools the liquid too steeply away from the wall for any bubble to grow."
+instructions = "Properties at T_sat. The superheat is usually what's sought: solve it together with convection to the liquid, q_onb = h*(T_w - T_m), with h for the liquid alone. Davis and Anderson's contact angle is that of a bubble at rest. The surface has to have a cavity of the right size, twice the radius that cavity_superheat gives for this superheat times sin(theta), that holds vapor: a very smooth surface, or a liquid that wets it so well that its cavities are flooded, needs more superheat."
+assumptions = ["the whole bubble within the layer where the liquid's temperature falls in a straight line", "cavities of every size, holding some vapor", "vapor much less dense than the liquid", "no dissolved gas"]
+references = [{ key = "DavisAnderson1966" }, { key = "SatoMatsumura1964", where = "Eq. (15)" }, { key = "Forrest2016", where = "Eqs. (13) and (17)" }]
+see_also = ["onset_of_nucleate_boiling_water", "active_cavity_radius", "cavity_superheat", "chen_flow_boiling"]
+
+[applies_to]
+phase = "flow boiling"
+
+[symbols]
+q_onb = { quantity = "heat flux at the onset of nucleate boiling", units = "W/m^2", latex = "q''_{\\mathrm{ONB}}", positive = true }
+k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex = 'k_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+Delta_T = { quantity = "superheat of the wall, T_w - T_sat", units = "K", latex = '\Delta T', positive = true }
+theta = { quantity = "contact angle of the liquid on the surface; 90° takes the bubble as half a sphere", units = "deg", latex = '\theta', positive = true, default = "90 deg" }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+T_sat = { quantity = "saturation temperature", units = "K", latex = 'T_{\mathrm{sat}}', positive = true }
+
+[[examples]]
+given = { k_l = "0.677 W/m/K", rho_v = "0.5976 kg/m^3", h_fg = "2256.5 kJ/kg", Delta_T = "5 K", sigma = "58.92 mN/m", T_sat = "373.12 K" }
+expect = { q_onb = 129770 }
+
+[[examples]]
+given = { k_l = "0.677 W/m/K", rho_v = "0.5976 kg/m^3", h_fg = "2256.5 kJ/kg", Delta_T = "5 K", theta = "50 deg", sigma = "58.92 mN/m", T_sat = "373.12 K" }
+expect = { q_onb = 78993.6 }
+
+[[figures]]
+file = "figures/nucleation_cavity.svg"
+symbols = ["theta"]
+caption = "A bubble of radius r_b growing from a cavity whose mouth has radius r_c, in a superheated layer of thickness delta on a heated wall"
+credit = "Drawn for kiloJoule, MIT license"

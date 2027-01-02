@@ -1,0 +1,28 @@
+schema = 1
+name = "Line source: velocity"
+aliases = ["source flow", "sink flow", "radial velocity"]
+kind = "law"
+description = "Radial velocity of the flow from a line source"
+equation = "V_r = m/(2*pi*r)"
+output = "V_r"
+note = "The flow m passes through every circle around the source, whose length is 2 pi r, so the speed falls as 1/r. There is no velocity around the source."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["source_stream_function", "point_source_velocity"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+V_r = { quantity = "radial velocity, away from the source", units = "m/s", latex = "V_r" }
+m = { quantity = "strength of the source, the volume flow rate from it for a unit of depth; negative for a sink", units = "m^2/s" }
+r = { quantity = "distance from the source", units = "m", positive = true }
+
+[[examples]]
+given = { m = "4 m^2/s", r = "2 m" }
+expect = { V_r = 0.31831 }
+
+[[figures]]
+file = "figures/line_source.svg"
+symbols = ["m", "r"]
+caption = "A line source: streamlines leave it along rays, and the lines of constant potential are circles"
+credit = "Drawn for kiloJoule, MIT license"

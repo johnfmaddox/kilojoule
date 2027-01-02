@@ -1,0 +1,35 @@
+schema = 1
+name = "Khan et al., drag of an elliptical cylinder"
+kind = "correlation"
+description = "Drag coefficient of an elliptical cylinder with its long axis along the flow, friction and pressure together"
+equation = "C_D = (1.353 + 4.43*(b/a)**1.35)/Re_D**(1/2) + (1.1526 + 1.26/Re_D)*(b/a)**0.95"
+output = "C_D"
+note = "Re_D is based on the diameter of the circle with the ellipse's perimeter (heat_transfer.ellipse_equivalent_diameter). The first term is the friction and the second the pressure."
+instructions = "An ellipse twice as long as it is thick has about half a circle's pressure drag."
+assumptions = ["smooth elliptical cylinder, long axis along the flow", "laminar boundary layer"]
+range = ["b <= a"]
+references = [{ key = "Khan2005" }]
+see_also = ["drag_coefficient", "heat_transfer.khan_elliptical_cylinder"]
+
+[applies_to]
+flow = "external"
+geometry = "noncircular cylinder"
+
+[symbols]
+C_D = { quantity = "drag coefficient", latex = 'C_D', positive = true }
+Re_D = { quantity = "Reynolds number based on the equivalent diameter, V*D_e/nu", latex = '\mathrm{Re}_{D_e}', positive = true }
+a = { quantity = "half the axis along the flow", units = "m", positive = true }
+b = { quantity = "half the axis across the flow", units = "m", positive = true }
+
+[[figures]]
+file = "figures/elliptical_cylinder.svg"
+symbols = ["a", "b"]
+caption = "A cylinder of elliptical cross section, half-axes a along the flow and b across it, in a free stream of velocity V and temperature T_inf"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
+[[examples]]
+given = { Re_D = 1000.0, a = "20 mm", b = "10 mm" }
+expect = { C_D = 0.695017 }

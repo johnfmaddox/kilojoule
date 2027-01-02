@@ -1,0 +1,39 @@
+schema = 1
+name = "Shock on a cone: shock angle"
+aliases = ["Taylor-Maccoll solution", "conical shock", "conical flow", "supersonic nose cone", "spike inlet"]
+kind = "model"
+description = "Angle of the shock on a cone that points into a supersonic flow at no angle of attack, from the Mach number and the cone's half-angle"
+equation = "beta = rad_1*cone_shock_angle(Ma_1, theta_c/rad_1, gamma)"
+output = "beta"
+note = "The shock is a cone too, weaker than a wedge's of the same angle: the flow can pass around a cone on every side. Behind it the flow goes on turning, the same along each ray from the tip, and satisfies the Taylor-Maccoll equation, which is integrated numerically from the shock to the surface. There is no value for a cone too blunt for an attached shock."
+instructions = "`kj.compressible.Cone(...)` gives the surface's pressure and Mach number too, and the bluntest cone with an attached shock."
+assumptions = ["ideal gas with constant specific heats", "no angle of attack", "attached shock, the weak solution"]
+range = ["Ma_1 > 1"]
+references = [{ key = "Ames1953" }]
+see_also = ["cone_surface_mach", "oblique_shock_angle"]
+
+[applies_to]
+flow = ["compressible"]
+
+[constants]
+rad_1 = "1 rad"
+
+[symbols]
+beta = { quantity = "angle of the shock to the flow, its half-angle", units = "deg", latex = '\beta', positive = true }
+Ma_1 = { quantity = "Mach number of the flow", latex = '\mathrm{Ma}_1', positive = true }
+theta_c = { quantity = "half-angle of the cone", units = "deg", latex = '\theta_c', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { Ma_1 = 2, theta_c = "10 deg", gamma = 1.4 }
+expect = { beta = 31.2062 }
+
+[[examples]]
+given = { Ma_1 = 2, theta_c = "20 deg", gamma = 1.4 }
+expect = { beta = 37.7959 }
+
+[[figures]]
+file = "figures/cone_shock.svg"
+symbols = ["beta", "theta_c", "Ma_1"]
+caption = "A cone in a supersonic flow: the shock is a cone too, and the flow goes on turning between the shock and the surface"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,29 @@
+schema = 1
+name = "Doublet: stream function"
+aliases = ["dipole", "source-sink pair"]
+kind = "law"
+description = "Stream function of a doublet, a source and a sink of equal strength brought together"
+equation = "psi = -K*sin(theta)/r"
+output = "psi"
+note = "As a source and a sink a distance 2a apart approach each other with m a/pi held at K. The streamlines are circles through the doublet that touch its axis. Added to a uniform stream of speed U along the axis, it is the flow around a cylinder of radius sqrt(K/U)."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["doublet_potential", "doublet_cylinder_radius", "cylinder_stream_function"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+psi = { quantity = "stream function", units = "m^2/s", latex = '\psi' }
+K = { quantity = "strength of the doublet", units = "m^3/s", positive = true }
+r = { quantity = "distance from the doublet", units = "m", positive = true }
+theta = { quantity = "angle around the doublet, from its axis", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { K = "40 m^3/s", r = "2 m", theta = "30 deg" }
+expect = { psi = -10 }
+
+[[figures]]
+file = "figures/doublet.svg"
+symbols = ["K", "r", "theta"]
+caption = "A doublet: its streamlines are circles through it that touch its axis"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,11 @@
+name = "Water surface profile, by the direct step method"
+category = "Fluid flow"
+order = 29
+description = "A gradually varied flow profile worked by hand: the surface's equation, the first step in full, and a table of every step beside the integral's length."
+preset = "fluids"
+code = '''
+%%kilojoule
+canal = kj.channels.Channel(kj.channels.Trapezoid(b=Quantity(${1:6}, '${2:m}'), z=${3:2}), Q=Quantity(${4:11}, '${5:m^3/s}'), n=${6:0.025},
+                            slope=${7:0.0016})
+canal.profile(Quantity(${8:1.6}, '${2:m}'), to=Quantity(${9:1.1}, '${2:m}')).steps(${10:8})$0
+'''

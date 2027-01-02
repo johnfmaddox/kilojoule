@@ -1,0 +1,29 @@
+schema = 1
+name = "Mean effective pressure"
+aliases = ["MEP", "engine size", "displacement"]
+kind = "definition"
+description = "Constant pressure that, acting on the piston over the whole displacement, would give the cycle's net work"
+equation = "MEP = w_net/(v_max - v_min)"
+output = "MEP"
+note = "It compares engines of different size: the larger it is, the more work from a given displacement. With total work and volumes instead of specific ones, the definition is the same."
+see_also = ["otto_efficiency", "diesel_efficiency", "compression_ratio"]
+
+[applies_to]
+cycle = "gas power"
+device = "heat engine"
+
+[symbols]
+MEP = { quantity = "mean effective pressure", units = "kPa", latex = '\mathrm{MEP}' }
+w_net = { quantity = "net work of the cycle per unit mass", units = "kJ/kg", latex = 'w_{net}' }
+v_max = { quantity = "largest specific volume in the cycle", units = "m^3/kg", latex = 'v_{max}', positive = true }
+v_min = { quantity = "smallest specific volume in the cycle", units = "m^3/kg", latex = 'v_{min}', positive = true }
+
+[[examples]]
+given = { w_net = "500 kJ/kg", v_max = "0.86 m^3/kg", v_min = "0.0956 m^3/kg" }
+expect = { MEP = 654.108 }
+
+[[figures]]
+file = "figures/reciprocating_cycles.svg"
+symbols = ["v_max", "v_min"]
+caption = "Pressure against volume for the air-standard Otto, Diesel and dual cycles"
+credit = "Drawn for kiloJoule, MIT license"

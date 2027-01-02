@@ -1,0 +1,32 @@
+schema = 1
+name = "Generalized Hooke's law"
+aliases = ["Hooke's law in three dimensions", "triaxial stress", "multiaxial strain"]
+kind = "law"
+description = "Normal strain along x of an isotropic linear elastic material under normal stresses in three directions"
+equation = "epsilon_x = (sigma_x - nu*(sigma_y + sigma_z))/E"
+output = "epsilon_x"
+note = "Each stress stretches the material along itself and narrows it across. The strains along y and z are the same with the letters changed round."
+instructions = "A temperature change adds alpha Delta_T to each normal strain: see thermal_strain. Shear strains follow hookes_law_shear, each from its own shear stress."
+assumptions = ["isotropic linear elastic material", "small strains"]
+see_also = ["hookes_law", "plane_stress_from_strains", "volumetric_strain", "thermal_strain"]
+
+[applies_to]
+topic = ["stress and strain"]
+
+[symbols]
+epsilon_x = { quantity = "normal strain along x", latex = '\varepsilon_x' }
+sigma_x = { quantity = "normal stress along x", units = "Pa", latex = '\sigma_x' }
+sigma_y = { quantity = "normal stress along y", units = "Pa", latex = '\sigma_y', default = "0 Pa" }
+sigma_z = { quantity = "normal stress along z", units = "Pa", latex = '\sigma_z', default = "0 Pa" }
+nu = { quantity = "Poisson's ratio", latex = '\nu' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+
+[[examples]]
+given = { sigma_x = "100 MPa", sigma_y = "50 MPa", nu = 0.3, E = "200 GPa" }
+expect = { epsilon_x = 0.000425 }
+
+[[figures]]
+file = "figures/stress_element.svg"
+symbols = ["sigma_x", "sigma_y", "sigma_z"]
+caption = "The stresses on a small cube of material: a normal stress on each face, and the shear stresses in the x-y plane"
+credit = "Drawn for kiloJoule, MIT license"

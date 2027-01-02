@@ -1,0 +1,24 @@
+schema = 1
+name = "Rate of shearing strain"
+aliases = ["rate of angular deformation", "shear rate", "strain rate", "rate of strain tensor"]
+kind = "definition"
+description = "Rate at which the right angle between two lines of the fluid along x and y closes, in a plane flow"
+display = "gammadot_xy = partial(v)/partial(x) + partial(u)/partial(y)"
+note = "A Newtonian fluid's shear stress is its viscosity times this. The element also stretches along x at the rate $\\partial u/\\partial x$ and along y at $\\partial v/\\partial y$; those are the diagonal of the rate of strain, and half of this is its off-diagonal term."
+see_also = ["vorticity", "continuity_incompressible", "couette_shear_stress"]
+
+[applies_to]
+flow = "kinematics"
+
+[symbols]
+gammadot_xy = { quantity = "rate of shearing strain", units = "1/s", latex = '\dot{\gamma}_{xy}' }
+u = { quantity = "x component of the velocity", units = "m/s" }
+v = { quantity = "y component of the velocity", units = "m/s" }
+x = { quantity = "position along x", units = "m" }
+y = { quantity = "position along y", units = "m" }
+
+[[figures]]
+file = "figures/fluid_element.svg"
+symbols = ["u", "v"]
+caption = "What a fluid element does in a short time: it moves, stretches, shears and turns"
+credit = "Drawn for kiloJoule, MIT license"

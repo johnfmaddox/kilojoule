@@ -1,0 +1,37 @@
+schema = 1
+name = "Tresca stress"
+aliases = ["maximum shear stress theory", "stress intensity", "Guest's criterion", "Tresca criterion"]
+kind = "law"
+description = "The single stress that a state of stress is equal to for yielding by the maximum shear stress criterion: the difference of the largest and the smallest principal stress"
+equation = "sigma_T = sigma_1 - sigma_3"
+output = "sigma_T"
+note = "A ductile material yields when it reaches the yield strength of a tension test, which is when the largest shear stress reaches half the yield strength. It is never below the von Mises stress, and at most 15 % above it."
+instructions = "In plane stress the zero stress normal to the plane counts as one of the three principal stresses. The factor of safety against yielding is the yield strength over this stress."
+assumptions = ["isotropic ductile material with the same yield strength in tension and compression"]
+references = [{ key = "Tresca1864" }]
+see_also = ["von_mises_stress", "absolute_maximum_shear_stress", "factor_of_safety"]
+
+[applies_to]
+topic = ["failure"]
+material = ["ductile"]
+
+[symbols]
+sigma_T = { quantity = "Tresca stress", units = "Pa", latex = '\sigma_T' }
+sigma_1 = { quantity = "largest principal stress", units = "Pa", latex = '\sigma_1' }
+sigma_3 = { quantity = "smallest principal stress", units = "Pa", latex = '\sigma_3' }
+
+[[examples]]
+given = { sigma_1 = "85 MPa", sigma_3 = "-45 MPa" }
+expect = { sigma_T = 1.3e8 }
+
+[[figures]]
+file = "figures/yield_surfaces.svg"
+symbols = ["sigma_1"]
+caption = "Failure criteria in the plane of two principal stresses: the distortion energy ellipse around the maximum shear stress hexagon for a ductile material, and the Coulomb-Mohr lines for a brittle one"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[figures]]
+file = "figures/mohr_circles_3d.svg"
+symbols = ["sigma_1", "sigma_3"]
+caption = "The three Mohr's circles of a state of stress: the largest shear stress of all is the radius of the outer one"
+credit = "Drawn for kiloJoule, MIT license"

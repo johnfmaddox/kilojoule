@@ -1,0 +1,33 @@
+schema = 1
+name = "Laminar flow in an annulus"
+aliases = ["annular Poiseuille flow", "concentric annulus"]
+kind = "law"
+description = "Flow rate of fully developed laminar flow in the annular space between two concentric tubes under a pressure difference"
+equation = "Vdot = pi*Delta_p/(8*mu*L)*(r_o**4 - r_i**4 - (r_o**2 - r_i**2)**2/ln(r_o/r_i))"
+output = "Vdot"
+note = "With no inner tube it is the Hagen-Poiseuille flow; with a thin gap it tends to the flow between parallel plates."
+see_also = ["hagen_poiseuille", "plane_poiseuille"]
+
+[applies_to]
+flow = ["internal"]
+regime = ["laminar"]
+development = ["fully developed"]
+geometry = ["annulus"]
+
+[symbols]
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+Delta_p = { quantity = "pressure difference", units = "Pa", latex = '\Delta p' }
+mu = { quantity = "viscosity of the fluid", units = "Pa*s", latex = '\mu', positive = true }
+L = { quantity = "length", units = "m", positive = true }
+r_o = { quantity = "inner radius of the outer tube", units = "m", latex = 'r_o', positive = true }
+r_i = { quantity = "outer radius of the inner tube", units = "m", latex = 'r_i', positive = true }
+
+[[examples]]
+given = { Delta_p = "1000 Pa", mu = "1e-3 Pa*s", L = "1 m", r_o = "0.01 m", r_i = "0.005 m" }
+expect = { Vdot = 0.000494738 }
+
+[[figures]]
+file = "figures/laminar_flows.svg"
+symbols = ["mu", "r_o", "r_i", "Delta_p", "L"]
+caption = "Laminar flow in a tube, between plates, with a sliding plate, and in an annulus"
+credit = "Drawn for kiloJoule, MIT license"

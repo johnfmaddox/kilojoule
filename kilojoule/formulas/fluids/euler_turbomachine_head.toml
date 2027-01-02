@@ -1,0 +1,30 @@
+schema = 1
+name = "Euler's turbomachine equation"
+aliases = ["Euler turbine equation", "velocity triangles", "pump theoretical head", "angular momentum equation"]
+kind = "law"
+description = "Head that an ideal pump or fan rotor gives the fluid (or an ideal turbine rotor takes from it), from the blade speeds and the fluid's swirl velocities at its inlet and outlet"
+equation = "h_th = (U_2*V_t2 - U_1*V_t1)/g"
+output = "h_th"
+note = "The torque on the rotor is the mass flow times the change in the fluid's angular momentum, r V_t; times the angular velocity, that is the power. Flow that enters without swirl has V_t1 = 0. Real machines give less than this head, by their losses and by the flow's slip past the blades."
+see_also = ["pump_power", "pump_affinity_laws", "jet_force_on_vane"]
+
+[applies_to]
+equipment = ["pump", "turbine"]
+
+[symbols]
+h_th = { quantity = "theoretical head", units = "m", latex = 'h_{th}' }
+U_2 = { quantity = "blade speed at the outlet, omega r_2", units = "m/s", latex = 'U_2' }
+V_t2 = { quantity = "tangential (swirl) velocity of the fluid at the outlet", units = "m/s", latex = 'V_{t2}' }
+U_1 = { quantity = "blade speed at the inlet, omega r_1", units = "m/s", latex = 'U_1', default = "0 m/s" }
+V_t1 = { quantity = "tangential velocity of the fluid at the inlet", units = "m/s", latex = 'V_{t1}', default = "0 m/s" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { U_2 = "30 m/s", V_t2 = "20 m/s" }
+expect = { h_th = 61.183 }
+
+[[figures]]
+file = "figures/turbomachines.svg"
+symbols = ["U_2", "V_t2"]
+caption = "A centrifugal impeller with its outlet velocities, and the stream tube through a wind turbine"
+credit = "Drawn for kiloJoule, MIT license"

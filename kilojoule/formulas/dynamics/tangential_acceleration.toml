@@ -1,0 +1,23 @@
+schema = 1
+name = "Tangential acceleration"
+aliases = ["rate of change of speed", "tangential component of acceleration", "normal and tangential components", "path coordinates"]
+kind = "definition"
+description = "Component of a particle's acceleration along its path: the rate at which its speed changes"
+display = "a_t = d(v)/d(t)"
+note = "It is positive while the particle speeds up. Along the path the relations of motion along a line hold with the speed and the distance along the path: a_t ds = v dv."
+see_also = ["normal_acceleration", "acceleration_from_normal_and_tangential", "acceleration_from_position"]
+
+[applies_to]
+motion = "curvilinear"
+components = "normal-tangential"
+
+[symbols]
+a_t = { quantity = "tangential acceleration", units = "m/s^2" }
+v = { quantity = "speed", units = "m/s" }
+t = { quantity = "time", units = "s" }
+
+[[figures]]
+file = "figures/path_normal_tangential.svg"
+symbols = ["a_t", "v"]
+caption = "A particle on a curved path: its velocity along the tangent, and its acceleration in parts along the tangent and toward the center of curvature"
+credit = "Drawn for kiloJoule, MIT license"

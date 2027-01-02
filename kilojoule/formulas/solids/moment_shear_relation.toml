@@ -1,0 +1,24 @@
+schema = 1
+name = "Shear force and bending moment"
+aliases = ["dM/dx = V", "slope of the moment diagram", "shear and moment diagrams"]
+kind = "law"
+description = "The shear force in a beam is the rate at which its bending moment changes along it"
+display = "d(M)/d(x) = V"
+note = "So the moment is largest or smallest where the shear force passes through zero, and the change of moment between two sections is the area under the shear diagram between them. A couple applied to the beam makes the moment jump."
+see_also = ["shear_load_relation", "elastic_curve_equation", "beam_maximum_moment"]
+
+[applies_to]
+topic = ["bending", "deflection"]
+loading = ["bending", "shear"]
+member = ["beam"]
+
+[symbols]
+M = { quantity = "bending moment at the section", units = "N*m" }
+x = { quantity = "position along the beam", units = "m" }
+V = { quantity = "shear force at the section", units = "N" }
+
+[[figures]]
+file = "figures/beam_sign_convention.svg"
+symbols = ["M", "V"]
+caption = "A beam's distributed load, shear force and bending moment in their positive senses"
+credit = "Drawn for kiloJoule, MIT license"

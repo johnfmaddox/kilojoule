@@ -1,0 +1,30 @@
+schema = 1
+name = "Brayton cycle pressure ratio for the most work"
+aliases = ["optimum pressure ratio", "maximum net work of a gas turbine"]
+kind = "model"
+description = "Pressure ratio at which an ideal Brayton cycle between fixed lowest and highest temperatures delivers the most net work per unit mass"
+equation = "r_p = (T_3/T_1)**(gamma/(2*(gamma - 1)))"
+output = "r_p"
+note = "At a low pressure ratio little heat is turned to work; at a high one the compressor takes most of what the turbine makes. In between, the net work peaks where the compressor's outlet and the turbine's outlet are at the same temperature, sqrt(T_1 T_3)."
+assumptions = ["air as an ideal gas with constant specific heats", "ideal compressor and turbine"]
+see_also = ["brayton_efficiency", "back_work_ratio"]
+
+[applies_to]
+cycle = "gas power"
+device = "heat engine"
+
+[symbols]
+r_p = { quantity = "pressure ratio", latex = 'r_p', positive = true }
+T_1 = { quantity = "temperature at the compressor inlet", units = "K", positive = true }
+T_3 = { quantity = "temperature at the turbine inlet", units = "K", positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { T_1 = "300 K", T_3 = "1300 K", gamma = 1.4 }
+expect = { r_p = 13.0148 }
+
+[[figures]]
+file = "figures/brayton_cycle.svg"
+symbols = ["T_1", "T_3", "r_p"]
+caption = "Temperature against entropy for the air-standard Brayton cycle"
+credit = "Drawn for kiloJoule, MIT license"

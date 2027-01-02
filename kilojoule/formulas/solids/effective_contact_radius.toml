@@ -1,0 +1,29 @@
+schema = 1
+name = "Effective radius of two curved bodies"
+aliases = ["relative radius of curvature", "combined radius"]
+kind = "definition"
+description = "The single radius that stands for the curvature of two spheres, or two parallel cylinders, pressed together"
+equation = "R = 1/(1/R_1 + 1/R_2)"
+output = "R"
+note = "Against a flat surface it is the curved body's own radius. A body that seats in a hollow, such as a ball in its race, has a negative R_2."
+references = [{ key = "Johnson1985" }]
+see_also = ["contact_modulus", "hertz_sphere_contact_radius", "hertz_cylinder_contact_width"]
+
+[applies_to]
+topic = ["contact"]
+loading = ["contact"]
+
+[symbols]
+R = { quantity = "effective radius: 1/R = 1/R_1 + 1/R_2", units = "m", positive = true }
+R_1 = { quantity = "radius of body 1", units = "m", positive = true }
+R_2 = { quantity = "radius of body 2, negative for a hollow", units = "m" }
+
+[[examples]]
+given = { R_1 = "20 mm", R_2 = "20 mm" }
+expect = { R = 0.01 }
+
+[[figures]]
+file = "figures/hertz_contact.svg"
+symbols = ["R_1", "R_2"]
+caption = "Two spheres, and two parallel cylinders, pressed together: the contact patch and the pressure over it"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,38 @@
+schema = 1
+name = "Minimum fluidization velocity (Wen and Yu)"
+aliases = ["incipient fluidization", "fluidized bed", "Wen-Yu correlation"]
+kind = "correlation"
+description = "Superficial velocity at which an upward flow just lifts a bed of particles, so that it begins to behave as a fluid"
+equation = "V_mf = mu/(rho*d_p)*(sqrt(33.7**2 + 0.0408*Ar) - 33.7)"
+output = "V_mf"
+note = "At this velocity the Ergun pressure drop equals the weight of the bed per area. Wen and Yu removed the need for the bed's void fraction at that point, which is seldom known, by fitting it for many particles."
+references = [{ key = "WenYu1966" }]
+see_also = ["ergun", "archimedes_number", "terminal_velocity"]
+
+[applies_to]
+flow = ["porous medium"]
+
+[intermediates]
+Ar = "g*d_p**3*rho*(rho_p - rho)/mu**2"
+
+[symbols]
+V_mf = { quantity = "minimum fluidization velocity", units = "m/s", latex = 'V_{mf}', positive = true }
+mu = { quantity = "viscosity of the fluid", units = "Pa*s", latex = '\mu', positive = true }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+d_p = { quantity = "diameter of the particles", units = "m", latex = 'd_p', positive = true }
+rho_p = { quantity = "density of the particles", units = "kg/m^3", latex = '\rho_p', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+Ar = { quantity = "Archimedes number", latex = '\mathrm{Ar}', positive = true }
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
+[[examples]]
+given = { mu = "1.8e-5 Pa*s", rho = "1.2 kg/m^3", d_p = "0.5 mm", rho_p = "2500 kg/m^3" }
+expect = { V_mf = 0.18846 }
+
+[[figures]]
+file = "figures/packed_bed_flow.svg"
+symbols = ["d_p"]
+caption = "Flow up through a packed bed of particles"
+credit = "Drawn for kiloJoule, MIT license"

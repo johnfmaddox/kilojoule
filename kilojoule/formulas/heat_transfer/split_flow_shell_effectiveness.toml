@@ -1,0 +1,70 @@
+schema = 1
+name = "Temperature effectiveness, split-flow shell"
+aliases = ["TEMA G shell", "G shell", "split flow", "P-NTU shell and tube"]
+kind = "model"
+description = "Temperature effectiveness of the shell fluid in a split-flow shell (TEMA G): the shell fluid enters at the middle, flows to both ends on one side of a long baffle and back to the middle on the other, past one or two tube passes"
+output = "P_s"
+note = "NTU_s = U A/C_s and R_s = C_s/C_t, with s for the shell fluid and t for the tube fluid, whichever is hot. The tube fluid's temperature effectiveness is P_t = P_s R_s, and the exchanger's effectiveness is the larger of the two (effectiveness_from_temperature_effectiveness). With one tube pass, half the tubes are on each side of the baffle. With two, each pass is on one side, and the tube fluid enters the pass on the side the shell fluid leaves from."
+instructions = "Above about F = 0.8 it differs little from one shell pass with two tube passes. An exact solution of the streams' energy balances."
+assumptions = ["no heat transfer to the surroundings", "constant U and specific heats", "shell fluid well mixed across each section", "the same area in each tube pass"]
+range = ["R_s >= 0"]
+references = [{ key = "Jaw1964" }, { key = "Shah2003" }]
+see_also = ["lmtd_correction_from_ntu", "effectiveness_from_temperature_effectiveness", "temperature_effectiveness", "shell_and_tube_effectiveness", "double_split_flow_shell_effectiveness", "divided_flow_shell_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+arrangement = "shell and tube"
+
+[options]
+tube_passes = ["one", "two"]
+
+[[cases]]
+when = { tube_passes = "one", condition = "R_s < 1 or R_s > 1" }
+equation = "P_s = A + B - A*B*(1 + R_s) + R_s*A*B**2"
+intermediates = { A = "(1 - exp(-NTU_s*(1 + R_s)/2))/(1 + R_s)", D = "exp(-NTU_s*(1 - R_s)/2)", B = "(1 - D)/(1 - R_s*D)" }
+
+[[cases]]
+when = { tube_passes = "one", condition = "R_s == 1" }
+equation = "P_s = A + B - 2*A*B + A*B**2"
+intermediates = { A = "(1 - exp(-NTU_s))/2", B = "NTU_s/(2 + NTU_s)" }
+
+[[cases]]
+when = { tube_passes = "two", condition = "R_s < 2 or R_s > 2" }
+equation = "P_s = (B - alpha**2)/(A + 2 + R_s*B)"
+intermediates = { alpha = "exp(-NTU_s*(2 + R_s)/4)", beta = "exp(-NTU_s*(2 - R_s)/2)", A = "-2*R_s*(1 - alpha)**2/(2 + R_s)", B = "(4 - beta*(2 + R_s))/(2 - R_s)" }
+
+[[cases]]
+when = { tube_passes = "two", condition = "R_s == 2" }
+equation = "P_s = (1 + 2*NTU_s - alpha**2)/(4 + 4*NTU_s - (1 - alpha)**2)"
+intermediates = { alpha = "exp(-NTU_s)" }
+
+[symbols]
+P_s = { quantity = "temperature effectiveness of the shell fluid", positive = true }
+NTU_s = { quantity = "number of transfer units of the shell fluid, U A/C_s", latex = '\mathrm{NTU}_s', positive = true }
+R_s = { quantity = "heat capacity rate of the shell fluid over the tube fluid's, C_s/C_t", positive = true }
+A = { quantity = "group of the equation" }
+B = { quantity = "group of the equation" }
+D = { quantity = "group of the equation" }
+alpha = { quantity = "group of the equation" }
+beta = { quantity = "group of the equation" }
+
+[[examples]]
+given = { NTU_s = 1.5, R_s = 0.7, tube_passes = "one" }
+expect = { P_s = 0.613442 }
+
+[[examples]]
+given = { NTU_s = 1.5, R_s = 1, tube_passes = "one" }
+expect = { P_s = 0.555407 }
+
+[[examples]]
+given = { NTU_s = 1.5, R_s = 0.7, tube_passes = "two" }
+expect = { P_s = 0.636629 }
+
+[[examples]]
+given = { NTU_s = 1.5, R_s = 2, tube_passes = "two" }
+expect = { P_s = 0.420393 }
+
+[[figures]]
+file = "figures/shell_types.svg"
+caption = "Shells of a shell-and-tube heat exchanger, with the path of the shell fluid: one pass (TEMA E), split flow (G), double split flow (H) and divided flow (J)"
+credit = "Drawn for kiloJoule, MIT license"

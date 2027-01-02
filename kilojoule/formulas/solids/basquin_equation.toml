@@ -1,0 +1,34 @@
+schema = 1
+name = "Basquin's equation"
+aliases = ["stress-life curve", "S-N curve", "high-cycle fatigue", "Wohler curve"]
+kind = "correlation"
+description = "Stress amplitude of a fully reversed cycle that a material survives for a number of cycles to failure: a straight line on logarithmic axes"
+equation = "sigma_a = sigma_f*(2*N_f)**b"
+output = "sigma_a"
+note = "The coefficient and the exponent are fitted to fatigue tests of the material; the exponent is between about -0.05 and -0.12 for most metals. 2 N_f counts reversals, two to a cycle."
+instructions = "For the life at a stress, solve it for N_f: `kj.formulas.basquin_equation.evaluate('N_f', sigma_a=..., ...)`. It is for lives long enough that the strains stay elastic, above some ten thousand cycles; for shorter lives see coffin_manson."
+references = [{ key = "Basquin1910" }]
+see_also = ["coffin_manson", "fatigue_safety_factor", "miner_rule"]
+
+[applies_to]
+topic = ["fatigue"]
+loading = ["cyclic"]
+
+[[uncertainty]]
+unstated = "the scatter is that of the fatigue tests the coefficient and exponent come from, commonly a factor of several in life"
+
+[symbols]
+sigma_a = { quantity = "stress amplitude", units = "Pa", latex = '\sigma_a' }
+sigma_f = { quantity = "fatigue strength coefficient of the material", units = "Pa", latex = '\sigma_f^\prime', positive = true }
+N_f = { quantity = "cycles to failure", latex = 'N_f', positive = true }
+b = { quantity = "fatigue strength exponent of the material" }
+
+[[examples]]
+given = { sigma_f = "900 MPa", N_f = 1e6, b = -0.09 }
+expect = { sigma_a = 2.43865e8 }
+
+[[figures]]
+file = "figures/sn_curve.svg"
+symbols = ["sigma_a", "N_f"]
+caption = "A stress-life curve: the stress amplitude a part survives falls along a straight line on logarithmic axes as the number of cycles grows"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,7 @@
+/* Blue-gray, with orange marks: quiet, near the default */
+:root {
+  --accent: #475569;
+  --mark: #ea8a3a;
+  --new: #fdebd9;
+  --changed: #e2e8f0;
+}

@@ -1,0 +1,32 @@
+schema = 1
+name = "Hoop stress in a thin-walled cylinder"
+aliases = ["circumferential stress", "pr/t", "boiler formula", "Barlow's formula"]
+kind = "law"
+description = "Stress around the wall of a thin-walled cylinder under pressure"
+equation = "sigma_h = p*r/t"
+output = "sigma_h"
+note = "It is twice the stress along the cylinder, which is why a pipe splits lengthwise."
+assumptions = ["wall thin against the radius, r/t of 10 or more", "away from the ends and from openings"]
+range = ["r/t >= 10"]
+see_also = ["thin_cylinder_axial_stress", "thin_sphere_stress", "thick_cylinder_stress"]
+
+[applies_to]
+topic = ["pressure vessels"]
+loading = ["pressure"]
+member = ["thin-walled vessel"]
+
+[symbols]
+sigma_h = { quantity = "hoop stress", units = "Pa", latex = '\sigma_h' }
+p = { quantity = "pressure inside, above the pressure outside", units = "Pa" }
+r = { quantity = "inner radius", units = "m", positive = true }
+t = { quantity = "thickness of the wall", units = "m", positive = true }
+
+[[examples]]
+given = { p = "2 MPa", r = "0.5 m", t = "10 mm" }
+expect = { sigma_h = 1e8 }
+
+[[figures]]
+file = "figures/thin_vessels.svg"
+symbols = ["p", "r", "t", "sigma_h"]
+caption = "A thin-walled cylinder and sphere under pressure: the hoop stress around the cylinder is twice the stress along it"
+credit = "Drawn for kiloJoule, MIT license"

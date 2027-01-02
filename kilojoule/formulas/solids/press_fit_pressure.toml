@@ -1,0 +1,37 @@
+schema = 1
+name = "Pressure of a press or shrink fit"
+aliases = ["interference fit", "shrink fit", "compound cylinder", "hub on a shaft"]
+kind = "law"
+description = "Pressure between a hub and the shaft or sleeve pressed into it, from the radial interference between them"
+equation = "p = delta/(R*((r_o**2 + R**2)/(r_o**2 - R**2) + nu_o)/E_o + R*((R**2 + r_i**2)/(R**2 - r_i**2) - nu_i)/E_i)"
+output = "p"
+note = "The interference is the difference of the two radii before assembly, half the difference of the diameters. The stresses in each part then follow from thick_cylinder_stress, with this pressure outside the inner part and inside the outer one."
+assumptions = ["linear elastic materials", "both parts the same length", "no yielding"]
+references = [{ key = "Timoshenko1956" }]
+see_also = ["thick_cylinder_stress"]
+
+[applies_to]
+topic = ["pressure vessels"]
+loading = ["pressure"]
+member = ["thick-walled cylinder"]
+
+[symbols]
+p = { quantity = "pressure between the parts", units = "Pa", positive = true }
+delta = { quantity = "radial interference", units = "m", latex = '\delta' }
+R = { quantity = "radius of the fit", units = "m", positive = true }
+r_o = { quantity = "outer radius of the outer part", units = "m", latex = 'r_o', positive = true }
+r_i = { quantity = "inner radius of the inner part (0 for a solid shaft)", units = "m", latex = 'r_i', default = "0 m" }
+E_o = { quantity = "modulus of elasticity of the outer part", units = "Pa", latex = 'E_o', positive = true }
+nu_o = { quantity = "Poisson's ratio of the outer part", latex = '\nu_o' }
+E_i = { quantity = "modulus of elasticity of the inner part", units = "Pa", latex = 'E_i', positive = true }
+nu_i = { quantity = "Poisson's ratio of the inner part", latex = '\nu_i' }
+
+[[examples]]
+given = { delta = "0.02 mm", R = "25 mm", r_o = "50 mm", E_o = "200 GPa", nu_o = 0.3, E_i = "200 GPa", nu_i = 0.3 }
+expect = { p = 6e7 }
+
+[[figures]]
+file = "figures/press_fit.svg"
+symbols = ["delta", "R", "r_o", "r_i", "p"]
+caption = "A hub shrunk onto a shaft: the interference before assembly and the pressure it leaves between them"
+credit = "Drawn for kiloJoule, MIT license"

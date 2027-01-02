@@ -1,0 +1,43 @@
+schema = 1
+name = "Heat pipe, capillary limit"
+aliases = ["wicking limit", "capillary pumping limit", "maximum heat transport of a heat pipe", "dryout"]
+kind = "model"
+description = "Largest heat rate a heat pipe can carry before its wick can no longer return the liquid to the evaporator, which then dries out"
+equation = "q_max = rho_l*sigma*h_fg/mu_l*K*A_w/L_eff*(2/r_eff - rho_l*g*L_t*sin(phi)/sigma)"
+output = "q_max"
+note = "The largest capillary pressure the wick can hold, 2 sigma/r_eff, is spent on the liquid's flow through the wick (Darcy's law) and on lifting the liquid against gravity. This is the limit that governs most heat pipes at their working temperatures."
+instructions = "phi is positive with the evaporator above the condenser, which works against the wick; with the evaporator below, gravity helps and phi is negative. The vapor's pressure drop is neglected, as is usual when the vapor core is not narrow."
+assumptions = ["laminar liquid flow through the wick", "the vapor's pressure drop neglected", "a liquid that wets the wick fully", "uniform heat flux along the evaporator and along the condenser"]
+references = [{ key = "Chi1971" }, { key = "VanParidon2024" }]
+see_also = ["heat_pipe_effective_length", "heat_pipe_merit_number", "wick_permeability", "wick_pore_radius", "heat_pipe_sonic_limit", "heat_pipe_entrainment_limit", "heat_pipe_boiling_limit"]
+
+[applies_to]
+equipment = ["heat pipe"]
+
+[symbols]
+q_max = { quantity = "largest heat rate", units = "W", latex = "q_{max}" }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = "\\rho_l", positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = "\\sigma", positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = "h_{fg}", positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = "\\mu_l", positive = true }
+K = { quantity = "permeability of the wick", units = "m^2", positive = true }
+A_w = { quantity = "cross-sectional area of the wick", units = "m^2", latex = "A_w", positive = true }
+L_eff = { quantity = "effective length", units = "m", latex = "L_{eff}", positive = true }
+r_eff = { quantity = "effective pore radius of the wick", units = "m", latex = "r_{eff}", positive = true }
+L_t = { quantity = "total length of the heat pipe", units = "m", latex = "L_t", positive = true }
+phi = { quantity = "inclination: how far the evaporator is tilted above the condenser", units = "deg", latex = "\\phi", default = "0 deg" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[figures]]
+file = "figures/heat_pipe.svg"
+symbols = ["L_t", "A_w"]
+caption = "A heat pipe in section: the evaporator, adiabatic section and condenser, the wick of inner radius r_v against the wall of inner radius r_i, vapor flowing along the core and liquid returning in the wick"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { rho_l = "958.4 kg/m^3", sigma = "0.0589 N/m", h_fg = "2257 kJ/kg", mu_l = "2.82e-4 Pa*s", K = "1.5e-10 m^2", A_w = "2.0e-5 m^2", L_eff = "0.25 m", r_eff = "6.35e-5 m", L_t = "0.4 m" }
+expect = { q_max = 170.758 }
+
+[[examples]]
+given = { rho_l = "958.4 kg/m^3", sigma = "0.0589 N/m", h_fg = "2257 kJ/kg", mu_l = "2.82e-4 Pa*s", K = "1.5e-10 m^2", A_w = "2.0e-5 m^2", L_eff = "0.25 m", r_eff = "6.35e-5 m", L_t = "0.4 m", phi = "10 deg" }
+expect = { q_max = 110.668 }

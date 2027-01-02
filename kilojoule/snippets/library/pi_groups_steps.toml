@@ -1,0 +1,10 @@
+name = "Dimensionless groups, with their steps"
+category = "Fluid flow"
+order = 40
+description = "How the dimensionless groups of a problem are found, step by step: the dimensional matrix, its rank, the count by the Buckingham Pi theorem, and each group."
+preset = "fluids"
+code = '''
+%%kilojoule
+kj.dimensional.pi_groups({'${1:F}': '${2:N}', '${3:rho}': '${4:kg/m^3}', '${5:V}': '${6:m/s}', '${7:D}': '${8:m}', '${9:mu}': '${10:Pa*s}'},
+                         repeating=['${3:rho}', '${5:V}', '${7:D}'])$0
+'''

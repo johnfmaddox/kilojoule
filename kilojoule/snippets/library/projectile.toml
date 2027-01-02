@@ -1,0 +1,12 @@
+name = "Projectile"
+category = "Dynamics"
+order = 1
+description = "The flight of a projectile from its launch speed and angle: its range, time of flight and peak, with the path drawn. With `range=` or `target=(x, y)` in place of the speed or the angle, the other is found. In a `%%kilojoule` cell, a line with `shot` alone shows the steps."
+imports = ["matplotlib"]
+preset = "dynamics"
+code = '''
+shot = kj.dynamics.Projectile(v_0=Quantity(${1:20}, '${2:m/s}'), angle=Quantity(${3:30}, '${4:deg}'), y_0=Quantity(${5:0}, '${6:m}'))
+shot.plot()
+plt.show()
+shot   # its results as a table; each is also a value: shot.range, shot.time_of_flight, shot.peak_height$0
+'''

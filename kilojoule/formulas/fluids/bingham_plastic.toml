@@ -1,0 +1,29 @@
+schema = 1
+name = "Bingham plastic"
+aliases = ["yield stress fluid", "viscoplastic fluid", "plastic viscosity", "slurry", "drilling mud"]
+kind = "model"
+description = "Shear stress of a material that is sheared only above a yield stress, and as a Newtonian fluid for the stress above it"
+equation = "tau = tau_y + mu_p*gamma_dot"
+output = "tau"
+note = "Below the yield stress the material isn't sheared at all and moves as a solid. Slurries, drilling muds, toothpaste and fresh concrete are treated this way."
+instructions = "`kj.rheology.Bingham(tau_y, mu_p, rho)` is the fluid, with `.stress(rate)` and `.apparent_viscosity(rate)`."
+see_also = ["buckingham_reiner", "bingham_plug_radius", "hedstrom_number", "power_law_fluid"]
+
+[applies_to]
+flow = ["internal"]
+
+[symbols]
+tau = { quantity = "shear stress, above the yield stress", units = "Pa", latex = '\tau' }
+tau_y = { quantity = "yield stress", units = "Pa", latex = '\tau_y', positive = true }
+mu_p = { quantity = "plastic viscosity", units = "Pa*s", latex = '\mu_p', positive = true }
+gamma_dot = { quantity = "shear rate", units = "1/s", latex = '\dot{\gamma}' }
+
+[[examples]]
+given = { tau_y = "8 Pa", mu_p = "0.02 Pa*s", gamma_dot = "100 1/s" }
+expect = { tau = 10 }
+
+[[figures]]
+file = "figures/flow_curves.svg"
+symbols = ["tau", "tau_y", "gamma_dot"]
+caption = "Shear stress against shear rate: a Newtonian fluid, a shear-thinning and a shear-thickening power-law fluid, and a Bingham plastic with its yield stress"
+credit = "Drawn for kiloJoule, MIT license"

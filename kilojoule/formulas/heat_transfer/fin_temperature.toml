@@ -1,0 +1,78 @@
+schema = 1
+name = "Fin temperature, uniform cross section"
+aliases = ["temperature distribution in a fin", "fin temperature distribution"]
+kind = "model"
+description = "Temperature along a fin of uniform cross section, for each of four conditions at its tip"
+output = "T"
+function_of = "x"
+note = "Leave out x to get T as a function of x, to evaluate at any point along the fin or at an array of points."
+instructions = "The tip convects (tip = \"convection\"), is insulated (\"adiabatic\"), is held at T_L (\"prescribed\"), or is far enough away that the fin is effectively infinite (\"infinite\", mL > 4.6 for the tip to be within 1% of T_inf). A fin of nonuniform cross section isn't covered: use fin_efficiency for its heat rate; an annular fin's temperature is annular_fin_temperature."
+assumptions = ["steady, one-dimensional conduction along the fin", "constant thermal conductivity", "uniform convection coefficient, at the tip too", "no radiation or heat generation"]
+range = ["0 <= x <= L"]
+references = [{ key = "Harper1922" }]
+see_also = ["fin_heat_rate", "fin_parameter", "annular_fin_temperature"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["straight fin", "pin fin"]
+
+[intermediates]
+theta_b = "T_b - T_inf"
+m = "sqrt(h*P/(k*A_c))"
+
+[options]
+tip = ["convection", "adiabatic", "prescribed", "infinite"]
+
+[[cases]]
+when = { tip = "convection" }
+equation = "T = T_inf + theta_b*(cosh(m*(L - x)) + h/(m*k)*sinh(m*(L - x)))/(cosh(m*L) + h/(m*k)*sinh(m*L))"
+
+[[cases]]
+when = { tip = "adiabatic" }
+equation = "T = T_inf + theta_b*cosh(m*(L - x))/cosh(m*L)"
+
+[[cases]]
+when = { tip = "prescribed" }
+equation = "T = T_inf + (theta_L*sinh(m*x) + theta_b*sinh(m*(L - x)))/sinh(m*L)"
+intermediates = { theta_L = "T_L - T_inf" }
+
+[[cases]]
+when = { tip = "infinite" }
+equation = "T = T_inf + theta_b*exp(-m*x)"
+
+[symbols]
+T = { quantity = "temperature of the fin at x", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+theta_b = { quantity = "excess temperature at the base, T_b - T_inf", units = "K", latex = "\\theta_b" }
+T_b = { quantity = "temperature at the fin's base", units = "K" }
+theta_L = { quantity = "excess temperature at the tip, T_L - T_inf", units = "K", latex = "\\theta_L" }
+T_L = { quantity = "temperature at the fin's tip, when it's held there", units = "K" }
+m = { quantity = "fin parameter", units = "1/m", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+P = { quantity = "perimeter of the fin's cross section", units = "m", positive = true }
+k = { quantity = "thermal conductivity of the fin", units = "W/m/K", positive = true }
+A_c = { quantity = "cross-sectional area of the fin", units = "m^2", positive = true }
+L = { quantity = "length of the fin", units = "m", positive = true }
+x = { quantity = "distance from the base", units = "m" }
+
+[[figures]]
+file = "figures/fin_uniform.svg"
+symbols = ["T_b", "T_inf", "h", "P", "A_c", "L", "x"]
+caption = "A fin of uniform cross section, area A_c and perimeter P, length L, its base at T_b, in a fluid at T_inf with convection coefficient h; x is measured from the base"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { h = 100, P = 0.015707963, k = 398, A_c = 1.9634954e-5, T_b = 373.15, T_inf = 298.15, L = 0.05, x = 0.025, tip = "convection" }
+expect = { T = 361.055 }
+
+[[examples]]
+given = { h = 100, P = 0.015707963, k = 398, A_c = 1.9634954e-5, T_b = 373.15, T_inf = 298.15, L = 0.05, x = 0.025, tip = "adiabatic" }
+expect = { T = 361.354 }
+
+[[examples]]
+given = { h = 100, P = 0.015707963, k = 398, A_c = 1.9634954e-5, T_b = 373.15, T_inf = 298.15, L = 0.05, T_L = 313.15, x = 0.025, tip = "prescribed" }
+expect = { T = 340.464 }
+
+[[examples]]
+given = { h = 100, P = 0.015707963, k = 398, A_c = 1.9634954e-5, T_b = 373.15, T_inf = 298.15, x = 0.025, tip = "infinite" }
+expect = { T = 350.767 }

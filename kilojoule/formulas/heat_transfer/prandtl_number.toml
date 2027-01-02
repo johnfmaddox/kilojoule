@@ -1,0 +1,20 @@
+schema = 1
+name = "Prandtl number"
+kind = "definition"
+description = "Ratio of momentum diffusivity to thermal diffusivity of a fluid"
+equation = "Pr = c_p*mu/k"
+output = "Pr"
+note = "A fluid property; nu/alpha gives the same value."
+
+[applies_to]
+mode = "convection"
+
+[symbols]
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+c_p = { quantity = "specific heat at constant pressure", units = "J/kg/K", positive = true }
+mu = { quantity = "dynamic viscosity", units = "Pa*s", positive = true }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+
+[[examples]]
+given = { c_p = 1007, mu = 1.846e-5, k = 0.02625 }
+expect = { Pr = 0.70816 }

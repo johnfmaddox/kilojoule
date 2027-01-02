@@ -4,38 +4,82 @@
     Property-diagram plotting for thermodynamic states and processes.
     See :class:`PropertyPlot` for the main entry point.
 """
+
+from __future__ import annotations
+
 from .common import (
     preferred_units_from_type,
     preferred_units_from_symbol,
+    input_units_from_type,
     invert_dict,
     predefined_unit_types,
+    OutOfRangeWarning,
 )
-from .units import ureg, Quantity
-import matplotlib.pyplot as plt
+from .units import ureg, Quantity, units_text, substance_subscripts_text
+from ._lazy import pyplot as plt, call_after_import
+from . import _error_bars
+from ._uncertainty import _digits
+from ._logging import verbose_logging
+from .references import _sources
 from IPython.display import display as mpldisplay
 from IPython.display import clear_output, HTML
 import numpy as np
 import base64
 import io
 import html as _html
+import logging
+import warnings
+from typing import TYPE_CHECKING, Any, Iterable, Mapping, Sequence
 
-# Set matplotlib figure size/font defaults
-plt.rcParams["figure.figsize"] = [6 * 2, 4 * 2]
-plt.rcParams["figure.dpi"] = 100  # 200 e.g. is really fine, but slower
-# matplotlib's own default (10pt) reads small on a figure this large once
-# it's shrunk to fit a PDF page -- axis labels, tick labels, legends, and
-# titles all scale off this (via the 'medium'/'large'/etc. relative sizes
-# their own rcParams default to), so bumping it here raises all of them
-# consistently rather than needing a fontsize= kwarg at every call site.
-plt.rcParams["font.size"] = 14
-import sys
+if TYPE_CHECKING:
+    from matplotlib.figure import Figure
+    from matplotlib.lines import Line2D
+    from matplotlib.text import Annotation, Text
 
-if sys.version_info < (3, 8, 0):
-    plt.style.use("seaborn-white")
-else:
-    plt.style.use("seaborn-v0_8-white")
+logger = logging.getLogger(__name__)
+
+
+def _configure_matplotlib(matplotlib):
+    """kilojoule's matplotlib defaults, plus pint's unit support for plotting
+    Quantities. Runs once, when matplotlib is first imported (by kilojoule's
+    lazy `plt` or by the user's own import), so importing kilojoule doesn't
+    load matplotlib.
+
+    :param matplotlib: the just-imported `matplotlib` package
+    """
+    rc = matplotlib.rcParams
+    rc["figure.figsize"] = [6 * 2, 4 * 2]
+    rc["figure.dpi"] = 100  # 200 e.g. is really fine, but slower
+    # matplotlib's own default (10pt) reads small on a figure this large once
+    # it's shrunk to fit a PDF page -- axis labels, tick labels, legends, and
+    # titles all scale off this (via the 'medium'/'large'/etc. relative sizes
+    # their own rcParams default to), so bumping it here raises all of them
+    # consistently rather than needing a fontsize= kwarg at every call site.
+    rc["font.size"] = 14
+    import matplotlib.style
+
+    matplotlib.style.use("seaborn-v0_8-white")
+    ureg.setup_matplotlib(True)
+    # then the notebook's own settings, kilojoule.params["matplotlib"]
+    from kilojoule._params import _apply_matplotlib
+
+    _apply_matplotlib(matplotlib)
+
+
+call_after_import("matplotlib", _configure_matplotlib)
+# plotted quantities with an uncertainty get error bars
+call_after_import("matplotlib.axes", _error_bars.install)
 
 n_points_default = 100
+
+
+def _solid(kwargs):
+    """`kwargs` for a line, solid if they give it a color and no line
+    style: Matplotlib would take its dashes, but not its color, from the
+    cycle of line styles that ``display.no_color`` sets"""
+    if {"color", "c"} & set(kwargs) and not {"linestyle", "ls"} & set(kwargs):
+        return {**kwargs, "linestyle": "-"}
+    return kwargs
 
 
 def _property_name(symb):
@@ -88,56 +132,110 @@ pointprops_default = dict(markersize=4)
     
     
 
-class PropertyPlot:
-    """A matplotlib-backed property diagram (e.g. T-s, p-v) for a fluid.
 
-    Wraps a matplotlib `Axes` for a chosen pair of thermodynamic
-    properties (`x`, `y`) and provides methods to plot individual states
-    (:meth:`plot_point`, :meth:`plot_state`, :meth:`plot_states`),
-    constant-property lines (:meth:`plot_iso_line`, :meth:`plot_isobar`,
-    etc.), process paths between states (:meth:`plot_process`), and, for
-    real fluids, the saturation dome and triple/critical points
-    (:meth:`plot_saturation_lines`, :meth:`plot_triple_point`,
-    :meth:`plot_critical_point`). Property values along lines and at
-    points are computed by calling back into `property_table` (a
-    `realfluid.Properties`/`idealgas.Properties`/`humidair.Properties`
-    instance).
+def _same(begin_state, end_state, symbol):
+    """Whether two states both have `symbol` and it's the same"""
+    try:
+        return symbol in begin_state and symbol in end_state and begin_state[symbol] == end_state[symbol]
+    except Exception:  # values that can't be compared
+        return False
+
+
+def _without_uncertainty(method):
+    """`method`, run with no uncertainty followed: a
+    diagram evaluates hundreds of states for its lines, and what it draws
+    needs none"""
+    import functools
+
+    from ._uncertainty._core import untracked
+
+    @functools.wraps(method)
+    def wrapper(*args, **kwargs):
+        with untracked():
+            return method(*args, **kwargs)
+
+    return wrapper
+
+
+def _without_range_warnings(method):
+    """`method`, run with no :class:`~kilojoule.common.OutOfRangeWarning`:
+    a line runs to the edge of the axes, which can be past the end of the
+    fluid's data, and each of its points there would warn"""
+    import functools
+
+    @functools.wraps(method)
+    def wrapper(*args, **kwargs):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", OutOfRangeWarning)
+            return method(*args, **kwargs)
+
+    return wrapper
+
+
+class PropertyPlot:
+    """A property diagram of a fluid, such as T-s or p-v
+
+    A fluid's ``property_diagram()`` makes one, and so do its short forms.
+    States, processes and lines of constant property go on it::
+
+        Ts = water.Ts_diagram()
+        Ts.plot_state(kj.states[1])
+        Ts.plot_process(kj.states[1], kj.states[2], path="isentropic")
+        Ts.show()
+
+    It's a Matplotlib figure: ``Ts.ax`` and ``Ts.fig`` are its axes and
+    its figure, for anything these methods don't do.
+
+    :param x: the property across the bottom, by name: ``"s"``
+    :param y: the property up the side, by name: ``"T"``
+    :param x_units: the units of `x` (default: the unit system's)
+    :param y_units: the units of `y` (default: the unit system's)
+    :param property_table: the property object that looks up the values,
+        such as ``water``
+    :param saturation: ``True`` draws the saturation lines right away
+    :param unit_system: the unit system that gives the axes their units,
+        by name: ``"SI_K"``, ``"SI_C"``, ``"kSI_K"``, ``"kSI_C"``, ``"USCS_R"`` or ``"USCS_F"`` (default: the property object's)
+    :param fig: a Matplotlib figure to draw in (default: a new one)
+    :param subplot: where in `fig` to draw, as ``(rows, columns, index)``
+        (default: the whole figure)
+    :param log_x: ``True`` for a logarithmic x axis
+    :param log_y: ``True`` for a logarithmic y axis
+    :param caption: the caption :meth:`show` puts under the figure, which
+        is also the picture's description for a screen reader (default:
+        the two properties and the fluid, such as "Temperature-Specific
+        Entropy Diagram for Water")
+    :param error_bars: how the uncertainty of the points on it is drawn:
+        ``"leaning"``, ``"cross"``, ``"ellipse"`` or ``"hide"``, or
+        ``False`` for none (default: the setting ``display.error_bars``)
+    :param error_bar_style: how the bars look, as Matplotlib keywords:
+        ``{"color": "red", "linewidth": 2}``, with the color ``"match"``
+        for the points' own (default: the setting
+        ``display.error_bar_style``, gray)
+    :param **kwargs: not used
     """
 
     def __init__(
         self,
-        x=None,
-        y=None,
-        x_units=None,
-        y_units=None,
-        property_table=None,
-        saturation=False,
-        unit_system=None,
-        fig=None,
-        subplot=None,
-        log_x=False,
-        log_y=False,
-        caption=None,
-        **kwargs,
-    ):
-        """
-        :param x: property symbol for the x-axis, e.g. 's' (Default value = None)
-        :param y: property symbol for the y-axis, e.g. 'T' (Default value = None)
-        :param x_units: units for the x-axis; defaults to the preferred units for `x` under `unit_system` (Default value = None)
-        :param y_units: units for the y-axis; defaults to the preferred units for `y` under `unit_system` (Default value = None)
-        :param property_table: a property source (e.g. `realfluid.Properties`) providing per-property lookup methods and a `.fluid`/`.unit_system` (Default value = None)
-        :param saturation: plot the saturation dome immediately (Default value = False)
-        :param unit_system: unit system for default axis units -- one of 'SI_C', 'SI_K', 'English_F', 'English_R'; defaults to `property_table.unit_system` (Default value = None)
-        :param fig: existing matplotlib Figure to draw into; a new one is created if omitted (Default value = None)
-        :param subplot: `(nrows, ncols, index)` subplot spec passed to `fig.add_subplot`; a single full-figure axes is used if omitted (Default value = None)
-        :param log_x: use a log scale for the x-axis (Default value = False)
-        :param log_y: use a log scale for the y-axis (Default value = False)
-        :param caption: caption shown below the figure by :meth:`show` (also used
-            as the image's alt text, for accessibility) (Default value = None, uses
-            :meth:`default_caption` -- the axis property names and fluid, e.g.
-            "Temperature-Specific Entropy Diagram for Water")
-        :param **kwargs:
-        """
+        x: str | None = None,
+        y: str | None = None,
+        x_units: str | None = None,
+        y_units: str | None = None,
+        property_table: Any = None,
+        saturation: bool = False,
+        unit_system: str | None = None,
+        fig: Figure | None = None,
+        subplot: tuple[int, int, int] | None = None,
+        log_x: bool = False,
+        log_y: bool = False,
+        caption: str | None = None,
+        error_bars: str | bool | None = None,
+        error_bar_style: dict[str, Any] | None = None,
+        **kwargs: Any,
+    ) -> None:
+        # says so now if one of them can't be used
+        _error_bars.asked(error_bars), _error_bars.styled(error_bar_style)
+        self.error_bars = error_bars
+        self.error_bar_style = error_bar_style
         self.props = property_table
         self.fluid = self.props.fluid
         self.unit_system = unit_system or self.props.unit_system
@@ -145,22 +243,24 @@ class PropertyPlot:
         self.x_symb = x
         self.y_symb = y
         self.caption = caption
-        self.x_units = x_units or preferred_units_from_symbol(
-            self.x_symb, self.unit_system
+        # a temperature axis is in the unit temperatures are shown in
+        self.x_units = x_units or input_units_from_type(
+            predefined_unit_types[self.x_symb], self.unit_system
         )
-        self.y_units = y_units or preferred_units_from_symbol(
-            self.y_symb, self.unit_system
+        self.y_units = y_units or input_units_from_type(
+            predefined_unit_types[self.y_symb], self.unit_system
         )
         if x == "T" and y == "omega":
             self.psychrometric = True
         else:
             self.psychrometric = False
-        # Set up matplotlib
-        ureg.setup_matplotlib()
+        # matplotlib (and pint's unit support for it) is set up by
+        # _configure_matplotlib when it is first imported, by plt.figure() here
         if fig is None:
             self.fig = plt.figure()
         else:
             self.fig = fig
+        _sources.record_software("Matplotlib", "plots")
         # Take over how this figure displays itself -- IPython/matplotlib's
         # inline backend checks an object's own `_ipython_display_` before
         # any registered type-based formatter (the one that shows a plain
@@ -177,7 +277,7 @@ class PropertyPlot:
         self.ax.set_ylabel(
             f"${self.y_symb}$ [$\\mathrm{{{Quantity(1,self.y_units).units:~L}}}$]"
         )
-        self.ax.set_xlabel(f"${self.x_symb}$ [{Quantity(1,self.x_units).units:~P}]")
+        self.ax.set_xlabel(f"${self.x_symb}$ [{units_text(self.x_units)}]")
         if log_x:
             self.ax.set_xscale("log")
         if log_y:
@@ -199,6 +299,15 @@ class PropertyPlot:
         self.p_triple = self.props.p_triple
         self.T_critical = self.props.T_critical
         self.p_critical = self.props.p_critical
+
+    def _real_fluid_only(self, what):
+        """Raise ``ValueError`` for `what` ("critical point") on the diagram
+        of a fluid that has none: an ideal gas, or humid air"""
+        if not hasattr(self, "T_triple"):
+            raise ValueError(
+                f"this diagram of {self.fluid} has no {what}: only a real fluid's diagram, from "
+                f"kj.realfluid.Properties(), does (an ideal gas doesn't change phase)"
+            )
 
     def _merge_line2D_list(self, line_list):
         """Concatenate a list of `Line2D` objects' data into the first one
@@ -223,12 +332,12 @@ class PropertyPlot:
             return line_list
 
     def _trim_line2D_data(self, line, axis_lim, extend=True):
-        """Drop a line's data points that fall outside the given axis limits
+        """Drop the points at a line's ends that fall outside the given axis limits
 
         :param line: a `Line2D` (or list of `Line2D`, merged via :meth:`_merge_line2D_list`)
         :param axis_lim: `[xmin, xmax, ymin, ymax]` (magnitudes or Quantities)
-        :param extend: keep one extra point on either side of each retained
-            run, so the trimmed line still reaches the axis edges (Default value = True)
+        :param extend: keep one extra point at each end, so the trimmed
+            line still reaches the axis edges (Default value = True)
         :returns: the same `Line2D`, mutated in place with the trimmed data
         """
         line = self._merge_line2D_list(line)
@@ -260,6 +369,12 @@ class PropertyPlot:
                 if i < maxind:
                     ind2 = np.append(ind2, i + 1)
             ind = np.unique(ind2.astype(int))
+        else:
+            ind = ind[0]
+        if len(ind):
+            # a line that leaves the limits and comes back keeps the points
+            # between, or it would be drawn straight across the gap
+            ind = np.arange(ind[0], ind[-1] + 1)
         line.set_xdata(xdata[ind])
         line.set_ydata(ydata[ind])
         return line
@@ -268,9 +383,15 @@ class PropertyPlot:
         """Locate a point (and its immediate neighbor) along a line, used to
         anchor and orient arrows/labels
 
+        Positions are measured as the line appears on screen, so on a log
+        axis `pos` = 0.5 falls halfway across the decades the line spans, and
+        a two-point line (which matplotlib draws straight on screen, whatever
+        the axis scales) is located along that straight segment.
+
         :param line: a `Line2D` (or list of `Line2D`, merged via :meth:`_merge_line2D_list`)
-        :param pos: fractional position along the line's dominant axis (0-1);
-            used when `xcoor`/`ycoor` are not given (Default value = None, treated as 0.5)
+        :param pos: fractional position (0-1) across the axis the line spans
+            more of on screen; used when `xcoor`/`ycoor` are not given
+            (Default value = None, treated as 0.5)
         :param xcoor: locate the nearest point to this x data coordinate instead of `pos` (Default value = None)
         :param ycoor: locate the nearest point to this y data coordinate instead of `pos` (Default value = None)
         :param **kwargs:
@@ -284,58 +405,41 @@ class PropertyPlot:
         xdata = line.get_xdata()
         if isinstance(xdata, Quantity):
             xdata = xdata.magnitude
-        xA, xB = xdata[0], xdata[-1]
-        Delta_x = xB - xA
-        xlim = ax.get_xlim()
-        Delta_xlim = xlim[-1] - xlim[0]
-        Delta_x_ax = abs(Delta_x / Delta_xlim)
         ydata = line.get_ydata()
         if isinstance(ydata, Quantity):
             ydata = ydata.magnitude
-        yA, yB = ydata[0], ydata[-1]
-        Delta_y = yB - yA
-        ylim = ax.get_ylim()
-        Delta_ylim = ylim[-1] - ylim[0]
-        Delta_y_ax = abs(Delta_y / Delta_ylim)
-        xlog = ax.get_xscale() == "log"
-        ylog = ax.get_xscale() == "log"
-        if len(xdata) == 2:
-            if xlog or ylog:
-                if Delta_x_ax > Delta_y_ax:
-                    xdata = np.geomspace(xA, xB, 100)
-                    ydata = yA + (yB - yA) / (xB - xA) * xdata
-                else:
-                    ydata = np.geomspace(yA, yB, 100)
-                    xdata = xA + (xB - xA) / (yB - yA) * ydata
-            else:
-                xdata = np.linspace(xA, xB, 100)
-                ydata = np.linspace(yA, yB, 100)
-            start_ind = int(np.ceil(pos * len(xdata)))
-        elif xcoor is not None:
+        points = np.column_stack([xdata, ydata]).astype(float)
+        if len(points) < 2:
+            raise ValueError(
+                f"an arrow or label needs a line of at least two points, and this "
+                f"one has {len(points)}; if no points along it could be calculated, "
+                f"plot it again with verbose=True to see why"
+            )
+        # data -> fraction of the way across each axis (0 to 1), through the
+        # axis scales, so a log axis counts decades
+        ax.get_xlim()  # applies any autoscaling matplotlib has put off, on both axes
+        to_axes = ax.transScale + ax.transLimits
+        if len(points) == 2:
+            # fill in the straight segment matplotlib draws between the two points
+            ends = to_axes.transform(points)
+            points = to_axes.inverted().transform(np.linspace(ends[0], ends[1], 101))
+        xdata, ydata = points.T
+        if xcoor is not None:
             start_ind = np.argmin(np.absolute(xdata - xcoor))
         elif ycoor is not None:
             start_ind = np.argmin(np.absolute(ydata - ycoor))
-        elif Delta_x_ax > Delta_y_ax:
-            if xlog or ylog:
-                xcoor = np.geomspace(xA, xB, 101)[int(pos * 100)]
-            else:
-                xcoor = xdata[0] + pos * Delta_x
-            start_ind = np.argmin(np.absolute(xdata - xcoor))
         else:
-            if xlog or ylog:
-                ycoor = np.geomspace(yA, yB, 101)[int(pos * 100)]
+            across_x, across_y = to_axes.transform(points).T
+            if abs(across_x[-1] - across_x[0]) > abs(across_y[-1] - across_y[0]):
+                across = across_x
             else:
-                ycoor = ydata[0] + pos * Delta_y
-            start_ind = np.argmin(np.absolute(ydata - ycoor))
+                across = across_y
+            target = across[0] + pos * (across[-1] - across[0])
+            start_ind = np.argmin(np.absolute(across - target))
         end_ind = start_ind + 1
-        if start_ind >= len(xdata) or end_ind >= len(xdata):
-            start_ind = -2
-            end_ind = -1
-        x1 = xdata[start_ind]
-        y1 = ydata[start_ind]
-        x2 = xdata[end_ind]
-        y2 = ydata[end_ind]
-        return ax, x1, y1, x2, y2
+        if end_ind >= len(xdata):
+            start_ind, end_ind = -2, -1
+        return ax, xdata[start_ind], ydata[start_ind], xdata[end_ind], ydata[end_ind]
 
     def _plot_straight_line(self, **kwargs):
         """Plot a straight line between two points given as Quantities
@@ -354,19 +458,24 @@ class PropertyPlot:
         return self.ax.plot(
             [x1.to(self.x_units).magnitude, x2.to(self.x_units).magnitude],
             [y1.to(self.y_units).magnitude, y2.to(self.y_units).magnitude],
-            **kwargs,
+            **_solid(kwargs),
         )
 
-    def text(self, x, y, s, axcoor=False, **kwargs):
-        """Add text to the plot, thin wrapper around `Axes.text`
+    def text(self, x: float, y: float, s: str, axcoor: bool = False, **kwargs: Any) -> Text:
+        """Put text on the diagram::
 
-        :param x: x position
-        :param y: y position
-        :param s: text to display
-        :param axcoor: interpret `x`/`y` as axes-fraction coordinates (0-1)
-            instead of data coordinates (Default value = False)
-        :param **kwargs: passed through to `Axes.text`
-        :returns: the created matplotlib `Text` object
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.text(4, 500, "liquid and vapor")        # at s = 4, T = 500, in the axes' units
+            Ts.text(0.05, 0.9, "water", axcoor=True)   # near the top left corner
+
+        :param x: where it goes across, in the x axis's units
+        :param y: where it goes up, in the y axis's units
+        :param s: the text
+        :param axcoor: ``True`` reads `x` and `y` as fractions of the
+            axes, from 0 to 1, not as values
+        :param **kwargs: passed on to Matplotlib's ``Axes.text``
+        :returns: the text Matplotlib made
         """
         if axcoor:
             trans = self.ax.transAxes
@@ -374,81 +483,131 @@ class PropertyPlot:
             trans = self.ax.transData
         return self.ax.text(x, y, s, transform=trans, **kwargs)
 
-    def plot(self, *args, **kwargs):
-        """Thin passthrough to the underlying `Axes.plot`
+    def plot(self, *args: Any, **kwargs: Any) -> list[Line2D]:
+        """Draw a line of your own on the diagram, as Matplotlib's
+        ``Axes.plot`` does::
 
-        :param *args: passed through to `Axes.plot`
-        :param **kwargs: passed through to `Axes.plot`
-        :returns: the list of `Line2D` returned by `Axes.plot`
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot([2, 7], [450, 450], "r--")   # dashed, in red: T = 450 from s = 2 to
+                                                 # s = 7, in the axes' units
+
+        :param *args: the x values, the y values and a format, as
+            ``Axes.plot`` takes them
+        :param **kwargs: passed on to ``Axes.plot``; ``error_bars=`` and
+            ``error_bar_style=`` as :meth:`plot_point` takes them
+        :returns: the lines Matplotlib drew
         """
+        kwargs.setdefault("error_bars", self.error_bars)
+        kwargs["error_bar_style"] = self._bars_look(kwargs.get("error_bar_style"))
         return self.ax.plot(*args, **kwargs)
 
-    def annotate(self, *args, **kwargs):
-        """Thin passthrough to the underlying `Axes.annotate`
+    def annotate(self, *args: Any, **kwargs: Any) -> Annotation:
+        """Put a note on the diagram, with an arrow if you ask for one, as
+        Matplotlib's ``Axes.annotate`` does::
 
-        :param *args: passed through to `Axes.annotate`
-        :param **kwargs: passed through to `Axes.annotate`
-        :returns: the created matplotlib `Annotation` object
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.annotate("critical point", xy=(4.41, 647), xytext=(6, 660),
+                        arrowprops={"arrowstyle": "->"})
+            # the note at s = 6, T = 660 K, with an arrow to the top of the dome
+
+        :param *args: the text and where it points, as ``Axes.annotate``
+            takes them
+        :param **kwargs: passed on to ``Axes.annotate``
+        :returns: the note Matplotlib made
         """
         return self.ax.annotate(*args, **kwargs)
 
     @property
-    def xlim(self):
+    def xlim(self) -> tuple[float, float]:
         """Current x-axis limits, as returned by `Axes.get_xlim`"""
         return self.ax.get_xlim()
 
     @property
-    def ylim(self):
+    def ylim(self) -> tuple[float, float]:
         """Current y-axis limits, as returned by `Axes.get_ylim`"""
         return self.ax.get_ylim()
 
+    def _bars_look(self, error_bar_style):
+        """How the error bars of one plot look: its own style, over the
+        diagram's, over the setting's"""
+        return _error_bars.styled(error_bar_style, _error_bars.styled(self.error_bar_style))
+
     def plot_point(
         self,
-        x,
-        y,
-        *args,
-        marker="o",
-        color="black",
-        label=None,
-        label_loc="north",
-        offset=5,
-        pointprops={},
-        labelprops={},
-        gridlines=False,
-        xgridline=False,
-        ygridline=False,
-        gridlineprops={},
-        **kwargs,
-    ):
-        """Plot a single point at `(x, y)`, optionally labeled and/or with
-        gridlines dropped to the axes
+        x: Quantity,
+        y: Quantity,
+        *args: Any,
+        marker: str = "o",
+        color: str = "black",
+        label: str | None = None,
+        label_loc: str = "north",
+        offset: float = 5,
+        pointprops: dict = {},
+        labelprops: dict = {},
+        gridlines: bool = False,
+        xgridline: bool = False,
+        ygridline: bool = False,
+        gridlineprops: dict = {},
+        error_bars: str | bool | None = None,
+        error_bar_style: dict[str, Any] | None = None,
+        **kwargs: Any,
+    ) -> Annotation:
+        """Mark a point on the diagram, with a label and with lines to the
+        axes if you ask for them::
 
-        :param x: x-coordinate (Quantity, converted to the plot's x_units)
-        :param y: y-coordinate (Quantity, converted to the plot's y_units)
-        :param *args: passed through to `Axes.plot`
-        :param marker: matplotlib marker style (Default value = "o")
-        :param color: marker color (Default value = "black")
-        :param label: text to annotate the point with; no label if `None` (Default value = None)
-        :param label_loc: compass direction(s) the label is offset toward,
-            e.g. "north", "southeast" (Default value = "north")
-        :param offset: label offset from the point, in points (Default value = 5)
-        :param pointprops: extra kwargs merged into the marker style (Default value = {})
-        :param labelprops: extra kwargs merged into/overriding the label's
-            `Axes.annotate` call, e.g. `ha`/`va` (Default value = {})
-        :param gridlines: drop both a vertical and horizontal gridline from
-            the point to the axes (Default value = False)
-        :param xgridline: drop a vertical gridline from the point to the x-axis (Default value = False)
-        :param ygridline: drop a horizontal gridline from the point to the y-axis (Default value = False)
-        :param gridlineprops: extra kwargs merged into the gridline style (Default value = {})
-        :param **kwargs: passed through to `Axes.plot` for the marker
-        :returns: the label's `Annotation` object
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            p_1 = Quantity(1, "MPa")
+            s_g = water.specific_entropy(pressure=p_1, quality=1)   # 6.585 kJ/(kg K)
+            T_sat = water.temperature(pressure=p_1, quality=1)      # 453.03 K
+            Ts.plot_point(s_g, T_sat, label="saturated vapor at 1 MPa", label_loc="east",
+                          gridlines=True)
+
+        A point whose values have an uncertainty gets error bars. They
+        lean where one value follows the other: a saturated state's lie
+        along the saturation line.
+
+        :param x: where it goes across, as a quantity
+        :param y: where it goes up, as a quantity
+        :param *args: passed on to Matplotlib's ``Axes.plot``
+        :param marker: the mark, as Matplotlib names it
+        :param color: the mark's color
+        :param label: the label (default: none)
+        :param label_loc: which side of the point the label goes, as a
+            compass direction: ``"north"``, ``"south east"``
+        :param offset: how far the label is from the point, in points
+        :param pointprops: how the mark is drawn, as Matplotlib keywords
+        :param labelprops: how the label is drawn, as keywords of
+            Matplotlib's ``Axes.annotate``, such as ``ha`` and ``va``
+        :param gridlines: ``True`` draws a line from the point to each
+            axis
+        :param xgridline: ``True`` draws a line from the point down to the
+            x axis
+        :param ygridline: ``True`` draws a line from the point across to
+            the y axis
+        :param gridlineprops: how those lines are drawn, as Matplotlib
+            keywords
+        :param error_bars: how the point's uncertainty is drawn:
+            ``"leaning"`` for bars along the ways the point can move,
+            ``"cross"`` for a level and an upright bar, ``"ellipse"``, or
+            ``"hide"`` or ``False`` for none (default: the diagram's)
+        :param error_bar_style: how the bars look, as Matplotlib keywords:
+            ``color``, ``linewidth``, ``linestyle`` and ``alpha``; the
+            color ``"match"`` is the point's own (default: the diagram's)
+        :param **kwargs: passed on to ``Axes.plot``, for the mark
+        :returns: the label Matplotlib made
         """
+        how = _error_bars.asked(self.error_bars if error_bars is None else error_bars)
+        look = self._bars_look(error_bar_style)
         pointprops = {**pointprops_default, **pointprops}
         labelprops = {**labelprops_default, **labelprops}
         gridlineprops = {**gridlineprops_default, **gridlineprops}
-        x = x.to(self.x_units).magnitude
-        y = y.to(self.y_units).magnitude
-        self.ax.plot(x, y, *args, marker=marker, color=color, **kwargs)
+        x_value, y_value = x.to(self.x_units), y.to(self.y_units)
+        x, y = x_value.magnitude, y_value.magnitude
+        mark, *_ = self.ax.plot(x, y, *args, marker=marker, color=color, **kwargs)
+        _error_bars.of_point(self.ax, x_value, y_value, mark, how, look)
         ha = "center"
         va = "center"
         xytext = [0, 0]
@@ -484,94 +643,115 @@ class PropertyPlot:
             self.ax.plot([x, self.ax.get_xlim()[0]], [y, y], **gridlineprops)
         return point
 
-    def plot_state(self, state_dict, *args, pointprops={}, **kwargs):
-        """Plot a single state, read from a state-table row
+    def plot_state(self, state_dict: Mapping[str, Any], *args: Any, pointprops: dict = {}, **kwargs: Any) -> None:
+        """Mark a state on the diagram, labeled with its name::
 
-        :param state_dict: a dict-like row (as returned by e.g.
-            `QuantityTable.__getitem__`) with at least the plot's `x`/`y`
-            symbols and an `"ID"` entry, used as the label unless overridden
-        :param *args: passed through to :meth:`plot_point`
-        :param pointprops: extra kwargs merged into the marker style (Default value = {})
-        :param **kwargs: passed through to :meth:`plot_point`; `label` defaults to `state_dict["ID"]`
+            Ts.plot_state(kj.states[3])
+            Ts.plot_state(kj.states[3], label="turbine inlet", label_loc="north east")
+
+        :param state_dict: the state, as the states table gives it:
+            ``kj.states[3]``
+        :param *args: passed on to :meth:`plot_point`
+        :param pointprops: how the mark is drawn, as Matplotlib keywords
+        :param **kwargs: passed on to :meth:`plot_point`: ``label=`` for
+            another label, ``label_loc=`` for where it goes,
+            ``error_bars=`` and ``error_bar_style=`` for how its
+            uncertainty is drawn
         """
         pointprops = {**pointprops, **pointprops_default}
         x = state_dict[self.x_symb]
         y = state_dict[self.y_symb]
+        _sources.used_all((x, y))  # drawn on a diagram: used
         if "label" not in kwargs.keys():
             kwargs["label"] = state_dict["ID"]
         self.plot_point(x, y, *args, **kwargs, **pointprops)
 
-    def plot_states(self, key, *args, **kwargs):
-        """Plot multiple states from the plot's state table (`self.props`)
+    def plot_states(self, key: slice | Iterable[Mapping[str, Any]], *args: Any, **kwargs: Any) -> None:
+        """Mark several states on the diagram::
 
-        :param key: a slice to select a range of states from `self.props`
-            (e.g. `states["1":"4"]`), or an iterable of state rows
-        :param *args: passed through to :meth:`plot_state` for each state
-        :param **kwargs: passed through to :meth:`plot_state` for each state
+            water = kj.realfluid.Properties("water")
+            pressure[1], quality[1] = Quantity(10, "kPa"), 0                          # saturated liquid
+            pressure[2], temperature[2] = Quantity(3, "MPa"), Quantity(400, "degC")   # superheated steam
+            kj.states.fix(1, water)
+            kj.states.fix(2, water)
+            Ts = water.Ts_diagram()
+            Ts.plot_states(kj.states[1:2])   # states 1 to 2, each labeled with its name
+
+        :param key: the states, as the states table gives them:
+            ``kj.states[1:2]``, or a list of them. ``slice(1, 2)`` is
+            read as ``kj.states[1:2]``
+        :param *args: passed on to :meth:`plot_state` for each state
+        :param **kwargs: passed on to :meth:`plot_state` for each state
         """
         if isinstance(key, slice):
-            for i in self.props[key]:
-                self.plot_state(i, *args, **kwargs)
-        else:
-            for i in key:
-                self.plot_state(i, *args, **kwargs)
+            import kilojoule
 
+            key = kilojoule.states[key]  # the notebook's states table
+        for i in key:
+            self.plot_state(i, *args, **kwargs)
+
+    @verbose_logging
+    @_without_uncertainty
+    @_without_range_warnings
     def plot_iso_line(
         self,
-        iso_symb=None,
-        iso_value=None,
-        x_range=None,
-        y_range=None,
-        alt_symb=None,
-        alt_range=None,
-        n_points=n_points_default,
-        verbose=False,
-        pos=None,
-        xcoor=None,
-        ycoor=None,
-        arrow=False,
-        arrowprops={},
-        label=None,
-        labelprops={},
-        **kwargs,
-    ):
-        """Plot a line of constant `iso_symb=iso_value`, tracing it across one
-        of `x_range`/`y_range`/`alt_range` by repeated property lookups on
-        `self.props`
+        iso_symb: str | None = None,
+        iso_value: Quantity | float | None = None,
+        x_range: Sequence[Quantity] | None = None,
+        y_range: Sequence[Quantity] | None = None,
+        alt_symb: str | None = None,
+        alt_range: Sequence[Quantity] | None = None,
+        n_points: int = n_points_default,
+        verbose: bool = False,
+        pos: float | None = None,
+        xcoor: float | None = None,
+        ycoor: float | None = None,
+        arrow: bool = False,
+        arrowprops: dict = {},
+        label: str | None = None,
+        labelprops: dict = {},
+        **kwargs: Any,
+    ) -> list[Line2D]:
+        """Draw a line along which one property is constant::
 
-        Exactly one of `x_range`, `y_range`, or `alt_range` should be given
-        to say how the line is swept: `x_range`/`y_range` sweep the plot's
-        own x/y property directly and look up the other axis; `alt_range`
-        sweeps a third property (`alt_symb`) not on either axis and looks
-        up both x and y from it (needed when neither axis property varies
-        monotonically along the iso-line).
+            Ts.plot_iso_line("x", 0.9, y_range=[T[1], T[2]], label="x = 0.9")
 
-        :param iso_symb: symbol of the property held constant, e.g. 'p' (Default value = None)
-        :param iso_value: value of the constant property (Quantity) (Default value = None)
-        :param x_range: `[x1, x2]` to sweep the x-axis property over, looking up y (Default value = None)
-        :param y_range: `[y1, y2]` to sweep the y-axis property over, looking up x (Default value = None)
-        :param alt_symb: symbol of a third property to sweep instead of x/y, used with `alt_range` (Default value = None)
-        :param alt_range: `[v1, v2]` to sweep `alt_symb` over, looking up both x and y (Default value = None)
-        :param n_points: number of points to sample along the swept range (Default value = 100)
-        :param verbose: print/skip-silently info about failed property lookups instead of raising (Default value = False)
-        :param pos: fractional position along the line to place `arrow`/`label` (Default value = None)
-        :param xcoor: x data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
-        :param ycoor: y data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
-        :param arrow: add a direction arrow via :meth:`add_arrow` (Default value = False)
-        :param arrowprops: extra kwargs passed to :meth:`add_arrow` (Default value = {})
-        :param label: text to label the line with via :meth:`label_line`; no label if `None` (Default value = None)
-        :param labelprops: extra kwargs passed to :meth:`label_line` (Default value = {})
-        :param **kwargs: passed through to `Axes.plot`
-        :returns: the list of `Line2D` returned by `Axes.plot`
+        Give one range to say where the line runs: `x_range` or `y_range`
+        for a stretch of an axis, or `alt_range` for a stretch of a third
+        property, which a line needs when it doubles back along both
+        axes.
+
+        :param iso_symb: the property held constant, by name: ``"p"``
+        :param iso_value: its value
+        :param x_range: the two x values the line runs between
+        :param y_range: the two y values the line runs between
+        :param alt_symb: a third property to run the line along, by name
+        :param alt_range: the two values of `alt_symb` the line runs
+            between
+        :param n_points: how many points the line is drawn through
+        :param verbose: ``True`` shows debugging messages, with the points
+            that couldn't be looked up and were left out
+        :param pos: where along the line the arrow and the label go, as a
+            fraction of its length from 0 to 1
+        :param xcoor: the x value to put them at, in place of `pos`
+        :param ycoor: the y value to put them at, in place of `pos`
+        :param arrow: ``True`` puts an arrowhead on the line
+        :param arrowprops: how the arrow is drawn, as :meth:`add_arrow`
+            takes it
+        :param label: text to write along the line (default: none)
+        :param labelprops: how the label is drawn, as :meth:`label_line`
+            takes it
+        :param **kwargs: passed on to Matplotlib's ``Axes.plot``
+        :returns: the lines Matplotlib drew
         """
         if x_range is not None:
             if len(x_range) == 2:
                 x1 = x_range[0].to(self.x_units).magnitude
                 x2 = x_range[1].to(self.x_units).magnitude
                 if self.ax.get_xscale() == "log":
-                    x_try = np.geomspace(x1, x2, num=n_points) * ureg(self.x_units)
+                    x_try = Quantity(np.geomspace(x1, x2, num=n_points), self.x_units)
                 else:
-                    x_try = np.linspace(x1, x2, n_points) * ureg(self.x_units)
+                    x_try = Quantity(np.linspace(x1, x2, n_points), self.x_units)
                 x = np.array([])
                 y = np.array([])
                 for i in x_try:
@@ -585,19 +765,17 @@ class PropertyPlot:
                         )
                         x = np.append(x, i)
                     except Exception as e:
-                        if verbose:
-                            print(f"Failed to plot {prop_lookup_dict}")
-                            print(f"Exception: {e}")
+                        logger.debug("skipped point %s: %s", prop_lookup_dict, e)
             else:
-                print("Expected a list with two values for x_range")
+                raise ValueError(f"x_range must have two values, not {len(x_range)}")
         elif y_range is not None:
             if len(y_range) == 2:
                 y1 = y_range[0].to(self.y_units).magnitude
                 y2 = y_range[1].to(self.y_units).magnitude
                 if self.ax.get_yscale() == "log":
-                    y_try = np.geomspace(y1, y2, num=n_points) * ureg(self.y_units)
+                    y_try = Quantity(np.geomspace(y1, y2, num=n_points), self.y_units)
                 else:
-                    y_try = np.linspace(y1, y2, n_points) * ureg(self.y_units)
+                    y_try = Quantity(np.linspace(y1, y2, n_points), self.y_units)
                 x = np.array([])
                 y = np.array([])
                 for i in y_try:
@@ -611,17 +789,15 @@ class PropertyPlot:
                         )
                         y = np.append(y, i)
                     except Exception as e:
-                        if verbose:
-                            print(f"Failed to plot: {prop_lookup_dict}")
-                            print(f"Exception: {e}")
+                        logger.debug("skipped point %s: %s", prop_lookup_dict, e)
             else:
-                print("Expected a list with two values for y_range")
+                raise ValueError(f"y_range must have two values, not {len(y_range)}")
         elif alt_range is not None:
             if len(alt_range) == 2:
                 alt_units = alt_range[0].units
                 alt1 = alt_range[0].to(alt_units).magnitude
                 alt2 = alt_range[1].to(alt_units).magnitude
-                alt = np.linspace(alt1, alt2, n_points) * alt_units
+                alt = Quantity(np.linspace(alt1, alt2, n_points), alt_units)
                 x = np.array([])
                 y = np.array([])
                 for i in alt:
@@ -639,8 +815,8 @@ class PropertyPlot:
                         .magnitude,
                     )
             else:
-                print("Expected a list with two values for alt_range")
-        isoline = self.ax.plot(x, y, **kwargs)
+                raise ValueError(f"alt_range must have two values, not {len(alt_range)}")
+        isoline = self.ax.plot(x, y, **_solid(kwargs))
         if arrow:
             self.add_arrow(
                 line=isoline,
@@ -662,32 +838,44 @@ class PropertyPlot:
             )
         return isoline
 
+    @verbose_logging
+    @_without_uncertainty
     def plot_isentropic_efficiency(
         self,
-        begin_state=None,
-        end_state=None,
-        color="black",
-        n_points=n_points_default,
-        show_reference=True,
-        verbose=False,
-        **kwargs,
-    ):
-        """Plot the actual (non-ideal) expansion/compression path between two
-        states, back-computed from their isentropic efficiency
+        begin_state: Mapping[str, Any] | None = None,
+        end_state: Mapping[str, Any] | None = None,
+        color: str = "black",
+        n_points: int = n_points_default,
+        show_reference: bool = True,
+        verbose: bool = False,
+        **kwargs: Any,
+    ) -> list[Line2D]:
+        """Draw the path of a real compression or expansion between two
+        states::
 
-        Infers the isentropic efficiency from `begin_state`/`end_state`'s
-        actual work (`h_i - h_o`) versus the ideal isentropic work to the
-        same exit pressure, then traces the actual path by applying that
-        efficiency at each pressure between the two states.
+            water = kj.realfluid.Properties("water")
+            pressure[3], temperature[3] = Quantity(3, "MPa"), Quantity(400, "degC")   # into a turbine
+            pressure[4], quality[4] = Quantity(10, "kPa"), 0.90                       # out of it
+            kj.states.fix(3, water)
+            kj.states.fix(4, water)
+            Ts = water.Ts_diagram()
+            Ts.plot_isentropic_efficiency(kj.states[3], kj.states[4])
+            # the turbine's path, 85% efficient: a curve from 3 toward higher entropy at 4
 
-        :param begin_state: starting state (dict-like row with 's', 'p', 'h', plus the plot's x/y symbols) (Default value = None)
-        :param end_state: ending state (dict-like row with 'h', 'p', plus the plot's x/y symbols) (Default value = None)
-        :param color: line color (Default value = "black")
-        :param n_points: number of points to sample along the path (Default value = 100)
-        :param show_reference: currently unused (Default value = True)
-        :param verbose: print debug information (Default value = False)
-        :param **kwargs: passed through to `Axes.plot`
-        :returns: the list of `Line2D` returned by `Axes.plot`
+        The isentropic efficiency is worked out from the two states: the
+        actual change in enthalpy against the change an isentropic process
+        to the same pressure would have. The path keeps that efficiency at
+        each pressure between them.
+
+        :param begin_state: the first state, as the states table gives
+            it: ``kj.states[3]``
+        :param end_state: the last state
+        :param color: the line's color
+        :param n_points: how many points the path is drawn through
+        :param show_reference: not used
+        :param verbose: ``True`` shows debugging messages
+        :param **kwargs: passed on to Matplotlib's ``Axes.plot``
+        :returns: the lines Matplotlib drew
         """
         x1 = begin_state[self.x_symb].to(self.x_units).magnitude
         x2 = end_state[self.x_symb].to(self.x_units).magnitude
@@ -701,9 +889,7 @@ class PropertyPlot:
         po = end_state["p"]
         hs = getattr(self.props, "h")(p=po, s=si)
         wact = hi - ho
-        if verbose:
-            print(po)
-            print(si)
+        logger.debug("isentropic efficiency: p_o=%s, s_i=%s", po, si)
         ws = hi - hs
         eta_s = wact / ws
         h_p = lambda p: hi - eta_s * (hi - self.props.h(p=p, s=si))
@@ -726,57 +912,78 @@ class PropertyPlot:
                 .to(self.y_units)
                 .magnitude,
             )
-        processline = self.ax.plot(x, y, color=color, **kwargs)
+        processline = self.ax.plot(x, y, **_solid({"color": color, **kwargs}))
         return processline
 
+    @_without_uncertainty
     def plot_process(
         self,
-        begin_state=None,
-        end_state=None,
-        path=None,
-        iso_symb=None,
-        color="black",
-        pos=None,
-        xcoor=None,
-        ycoor=None,
-        arrow=True,
-        arrowprops={},
-        label=None,
-        labelprops={},
-        **kwargs,
-    ):
-        """Plot a process line between two states, choosing how to trace it
+        begin_state: Mapping[str, Any] | None = None,
+        end_state: Mapping[str, Any] | None = None,
+        path: str | None = None,
+        iso_symb: str | None = None,
+        color: str = "black",
+        pos: float | None = None,
+        xcoor: float | None = None,
+        ycoor: float | None = None,
+        arrow: bool = True,
+        arrowprops: dict = {},
+        label: str | None = None,
+        labelprops: dict = {},
+        **kwargs: Any,
+    ) -> Line2D | list[Line2D]:
+        """Draw the path of a process between two states::
 
-        If `path`/`iso_symb` are not given, the path is inferred: if any
-        property is equal in both states, it's used as the constant `iso_symb`
-        (drawn as a straight line if it's the plot's own x or y axis, else
-        via :meth:`plot_iso_line`); if no property matches, a dashed straight
-        line is drawn as a fallback. `path` also accepts the names of the
-        standard fixed-property processes ('isotherm', 'isobar', 'isochor',
-        'isenthalp', 'isentrop'), `'isentropic efficiency'`/`'nonideal'` (see
-        :meth:`plot_isentropic_efficiency`), and, for psychrometric (T vs
-        omega) plots, `'simple heating'`/`'simple cooling'` (constant
-        humidity ratio until/unless saturation is reached).
+            Ts.plot_process(kj.states[1], kj.states[2], path="isentropic")
+            Ts.plot_process(kj.processes[2, 3])
 
-        :param begin_state: starting state (dict-like row with the plot's x/y symbols, plus whatever properties are needed for `path`) (Default value = None)
-        :param end_state: ending state, same requirements as `begin_state` (Default value = None)
-        :param path: process type, or `None` to infer it from matching properties (Default value = None)
-        :param iso_symb: symbol to hold constant, used with `path='iso_symb'` or inferred automatically (Default value = None)
-        :param color: line color (Default value = "black")
-        :param pos: fractional position along the line to place `arrow`/`label` (Default value = None)
-        :param xcoor: x data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
-        :param ycoor: y data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
-        :param arrow: add a direction arrow via :meth:`add_arrow` (Default value = True)
-        :param arrowprops: extra kwargs passed to :meth:`add_arrow` (Default value = {})
-        :param label: text to label the line with via :meth:`label_line`; no label if `None` (Default value = None)
-        :param labelprops: extra kwargs passed to :meth:`label_line` (Default value = {})
-        :param **kwargs: passed through to the underlying plotting call
-        :returns: the process line (`Line2D` or list of `Line2D`, depending on the path taken)
+        Without `path`, the path is worked out from the states: a property
+        that's the same in both is held constant along it, and if none is,
+        a dashed straight line joins them. A process from the processes
+        table is drawn from its own states, along its own path if it has
+        one.
+
+        :param begin_state: the first state, as the states table gives
+            it; or a process from the processes table
+        :param end_state: the last state; left out with a process
+        :param path: how the process goes: ``"isobaric"``,
+            ``"isothermal"``, ``"isochoric"``, ``"isenthalpic"``,
+            ``"isentropic"``; ``"nonideal"`` for a real compression or
+            expansion (:meth:`plot_isentropic_efficiency`); and on a
+            psychrometric chart, ``"simple heating"`` or ``"simple
+            cooling"`` (default: worked out from the states)
+        :param iso_symb: the property held constant along the path, by
+            name, in place of `path`
+        :param color: the line's color
+        :param pos: where along the line the arrow and the label go, as a
+            fraction of its length from 0 to 1
+        :param xcoor: the x value to put them at, in place of `pos`
+        :param ycoor: the y value to put them at, in place of `pos`
+        :param arrow: ``False`` leaves the arrowhead off
+        :param arrowprops: how the arrow is drawn, as :meth:`add_arrow`
+            takes it
+        :param label: text to write along the line (default: none)
+        :param labelprops: how the label is drawn, as :meth:`label_line`
+            takes it
+        :param **kwargs: passed on to Matplotlib
+        :returns: the line, or lines, Matplotlib drew
         """
+        from .organization import ProcessRow
+
+        if isinstance(begin_state, ProcessRow):
+            if end_state is not None:
+                raise TypeError("plot_process() takes a process, or its first and last states: "
+                                "plot_process(processes[2, 3]) or plot_process(states[2], states[3])")
+            process = begin_state
+            if path is None and iso_symb is None:
+                path = process.get("path")
+            begin_state, end_state = process.begin, process.end
+
         x1 = begin_state[self.x_symb]
         x2 = end_state[self.x_symb]
         y1 = begin_state[self.y_symb]
         y2 = end_state[self.y_symb]
+        _sources.used_all((x1, x2, y1, y2))  # drawn on a diagram
 
         if iso_symb is None:
             if path is None:
@@ -801,6 +1008,8 @@ class PropertyPlot:
                             iso_dict[k] = begin_state[k]
                 if self.x_symb in iso_dict.keys() or self.y_symb in iso_dict.keys():
                     path = "straight"
+                elif not iso_dict and _same(begin_state, end_state, "s"):
+                    path = "isentropic"  # s[2] = s[1]
                 elif not iso_dict:
                     path = "unknown"
                 else:
@@ -966,17 +1175,25 @@ class PropertyPlot:
         return process_line
 
     def add_arrow(
-        self, line, pos=None, xcoor=None, ycoor=None, arrowprops={}, **kwargs
-    ):
-        """Add a direction arrow along a line, to indicate the direction of a process
+        self, line: Line2D | list[Line2D], pos: float | None = None, xcoor: float | None = None,
+        ycoor: float | None = None, arrowprops: dict = {}, **kwargs: Any,
+    ) -> Annotation:
+        """Put an arrowhead on a line, to show which way a process goes::
 
-        :param line: a `Line2D` (or list of `Line2D`) to place the arrow on
-        :param pos: fractional position along the line to place the arrow (0-1) (Default value = None, treated as 0.5)
-        :param xcoor: x data coordinate to place the arrow at instead of `pos` (Default value = None)
-        :param ycoor: y data coordinate to place the arrow at instead of `pos` (Default value = None)
-        :param arrowprops: extra kwargs merged into the arrow style (Default value = {}); may also include `pos` to override the `pos` argument
-        :param **kwargs:
-        :returns: the created matplotlib `Annotation` object (the arrow)
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            line = Ts.plot_isobar(Quantity(1, "MPa"))
+            Ts.add_arrow(line, pos=0.3)   # 30% of the way along the 1 MPa line
+
+        :param line: the line, as a ``plot_`` method returns it
+        :param pos: where along the line it goes, as a fraction of its
+            length from 0 to 1 (default: halfway)
+        :param xcoor: the x value to put it at, in place of `pos`
+        :param ycoor: the y value to put it at, in place of `pos`
+        :param arrowprops: how the arrow is drawn, as Matplotlib keywords;
+            a ``pos`` here replaces `pos`
+        :param **kwargs: not used
+        :returns: the arrow Matplotlib made
         """
         pos = pos or 0.5
         arrowprops = {**arrowprops_default, **arrowprops}
@@ -994,30 +1211,40 @@ class PropertyPlot:
         )
         return arrow
 
+    @verbose_logging
     def label_line(
         self,
-        line,
-        label,
-        pos=None,
-        xcoor=None,
-        ycoor=None,
-        offset=5,
-        rotate=True,
-        labelprops={},
-        verbose=False,
-        **kwargs,
-    ):
-        """Add a label to a line, optional rotated to be tangent.
+        line: Line2D | list[Line2D],
+        label: str,
+        pos: float | None = None,
+        xcoor: float | None = None,
+        ycoor: float | None = None,
+        offset: float = 5,
+        rotate: bool = True,
+        labelprops: dict = {},
+        verbose: bool = False,
+        **kwargs: Any,
+    ) -> Text:
+        """Write a label along a line::
 
-        Arguments
-        ---------
-        line : matplotlib.lines.Line2D object,
-        label : str
-        label_pos : float
-            percentage distance along longest x/y dimension to center the text
-        rotate : bool
-            whether to align the text to the local slope of the line
-        size : float
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            line = Ts.plot([2, 7], [450, 450], "r--")   # a line of your own, at T = 450
+            Ts.label_line(line, "450 K", pos=0.25)      # a quarter of the way along it
+
+        :param line: the line, as a ``plot_`` method returns it
+        :param label: the text
+        :param pos: where along the line it goes, as a fraction of its
+            length from 0 to 1 (default: halfway)
+        :param xcoor: the x value to put it at, in place of `pos`
+        :param ycoor: the y value to put it at, in place of `pos`
+        :param offset: how far the text is from the line, in points
+        :param rotate: ``False`` keeps the text level; by default it
+            follows the line's slope
+        :param labelprops: how the text is drawn, as Matplotlib keywords
+        :param verbose: ``True`` shows debugging messages
+        :param **kwargs: passed on to Matplotlib
+        :returns: the text Matplotlib made
         """
         if "pos" in labelprops.keys():
             pos = labelprops["pos"]
@@ -1037,23 +1264,12 @@ class PropertyPlot:
             x2 = x2.magnitude
         if isinstance(y2, Quantity):
             y2 = y2.magnitude
-        Delta_x = x2 - x1
-        Delta_y = y2 - y1
-        if x1 > x2:
-            x1, y1, x2, y1 = x2, y2, x1, y1
-            swap = True
-        else:
-            swap = False
-        slp1 = ax.transData.transform_point((x1, y1))
-        slp2 = ax.transData.transform_point((x2, y2))
-        rise = slp2[1] - slp1[1]
-        if isinstance(rise, Quantity):
-            rise = rise.magnitude
-        run = slp2[0] - slp1[0]
-        if swap:
-            rise = -rise
-        if isinstance(run, Quantity):
-            run = run.magnitude
+        # the line's direction on screen, from the labeled point to the next
+        run, rise = ax.transData.transform_point((x2, y2)) - ax.transData.transform_point(
+            (x1, y1)
+        )
+        if run < 0:  # point it rightward, so the text reads left to right
+            run, rise = -run, -rise
         slope_degrees = np.degrees(np.arctan2(rise, run))
         if "offset" in labelprops.keys():
             offset = labelprops["offset"]
@@ -1075,10 +1291,10 @@ class PropertyPlot:
             offset_angle = slope_degrees
         xytext[0] = offset * np.cos(np.deg2rad(offset_angle))
         xytext[1] = offset * np.sin(np.deg2rad(offset_angle))
-        if verbose:
-            print(
-                f"label: {label}\n  coord: ({x1},{y1}),(x2,y2)\n  angle: {slope_degrees}\n   offset angle: {offset_angle}\n  offset={xytext}"
-            )
+        logger.debug(
+            "label %r at (%s, %s)-(%s, %s): angle %s, offset angle %s, offset %s",
+            label, x1, y1, x2, y2, slope_degrees, offset_angle, xytext,
+        )
         if not rotate:
             slope_degrees = 0
         text = ax.annotate(
@@ -1091,30 +1307,34 @@ class PropertyPlot:
         )
         return text
 
+    @verbose_logging
+    @_without_uncertainty
     def plot_saturation_lines(
         self,
-        color=[0.4, 0.4, 0.4, 0.4],
-        linewidth=0.5,
-        n_points=500,
-        verbose=False,
-        **kwargs,
-    ):
-        """Plot the saturated liquid (x=0) and saturated vapor (x=1) lines
-        (the saturation dome) for a real fluid, from the triple point to
-        the critical point
+        color: Any = [0.4, 0.4, 0.4, 0.4],
+        linewidth: float = 0.5,
+        n_points: int = 500,
+        verbose: bool = False,
+        **kwargs: Any,
+    ) -> None:
+        """Draw the saturated liquid and saturated vapor lines of a real
+        fluid, from its triple point to its critical point::
 
-        Requires a real fluid (i.e. `T_triple`/`p_triple`/`T_critical`/
-        `p_critical` set on this plot, via :meth:`_real_fluid_config`).
-        Traces directly by pressure/temperature if the y-axis is `p`/`T`,
-        otherwise sweeps `T` and looks up both x and y. Also switches the
-        x-axis to a log scale if it is specific volume.
+            water = kj.realfluid.Properties("water")
+            Ts = water.property_diagram(x="s", y="T", saturation=False)   # the axes alone
+            Ts.plot_saturation_lines(color="blue", linewidth=1)           # the dome, in blue
 
-        :param color: line color (Default value = [0.4, 0.4, 0.4, 0.4])
-        :param linewidth: line width (Default value = 0.5)
-        :param n_points: number of points to sample along each line (Default value = 500)
-        :param verbose: print debug information (Default value = False)
-        :param **kwargs: passed through to :meth:`plot_iso_line`
+        With specific volume across the bottom, the x axis is made
+        logarithmic.
+
+        :param color: the lines' color
+        :param linewidth: the lines' width
+        :param n_points: how many points each line is drawn through
+        :param verbose: ``True`` shows debugging messages
+        :param **kwargs: passed on to :meth:`plot_iso_line`
+        :raises ValueError: on the diagram of an ideal gas, which has none
         """
+        self._real_fluid_only("saturation lines")
         if self.y_symb in ["p", "P"]:
             # saturated liquid p y-axis
             self.plot_iso_line(
@@ -1125,6 +1345,7 @@ class PropertyPlot:
                 color=color,
                 linewidth=linewidth,
                 verbose=verbose,
+                **kwargs,
             )
             # saturated vapor p y-axis
             self.plot_iso_line(
@@ -1135,6 +1356,7 @@ class PropertyPlot:
                 color=color,
                 linewidth=linewidth,
                 verbose=verbose,
+                **kwargs,
             )
         elif self.y_symb == "T":
             # saturated liquid for T y-axis
@@ -1146,6 +1368,7 @@ class PropertyPlot:
                 color=color,
                 linewidth=linewidth,
                 verbose=verbose,
+                **kwargs,
             )
             # saturated vapor for T y-axis
             self.plot_iso_line(
@@ -1156,6 +1379,7 @@ class PropertyPlot:
                 color=color,
                 linewidth=linewidth,
                 verbose=verbose,
+                **kwargs,
             )
         else:
             # saturated liquid for y-axis not T or p
@@ -1168,6 +1392,7 @@ class PropertyPlot:
                 color=color,
                 linewidth=linewidth,
                 verbose=verbose,
+                **kwargs,
             )
             # saturated vapor for y-axis not T or p
             self.plot_iso_line(
@@ -1179,11 +1404,14 @@ class PropertyPlot:
                 color=color,
                 linewidth=linewidth,
                 verbose=verbose,
+                **kwargs,
             )
         # Set x-axis to log scale if it is specific volume
         if self.x_symb in ["V", "v"]:
             self.ax.set_xscale("log")
 
+    @verbose_logging
+    @_without_uncertainty
     def _plot_iso_wrapper(
         self,
         iso_symb=None,
@@ -1227,23 +1455,23 @@ class PropertyPlot:
         :param linewidth: line width (Default value = 0.5)
         :param linestyle: line style (Default value = dashed)
         :param color: line color (Default value = "gray")
-        :param verbose: print debug information about fallback attempts (Default value = False)
+        :param verbose: show debug messages for this call, including the
+            fallbacks tried (Default value = False)
         :param pos: fractional position along the line to place `arrow`/`label` (Default value = 0.9)
         :param xcoor: x data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
         :param ycoor: y data coordinate to place `arrow`/`label` at instead of `pos` (Default value = None)
         :param arrow: add a direction arrow via :meth:`add_arrow` (Default value = False)
         :param arrowprops: extra kwargs passed to :meth:`add_arrow` (Default value = {})
-        :param label: text to label the line with; defaults to `"$<iso_value>$"` (Default value = None)
+        :param label: text to label the line with; defaults to the value with its units, "1 MPa" (Default value = None)
         :param labelprops: extra kwargs passed to :meth:`label_line` (Default value = {})
         :param **kwargs: passed through to the underlying plotting call
-        :returns: the constant-property line (`Line2D` or list of `Line2D`)
+        :returns: the constant-property line, one `Line2D`
         """
-        verbose = kwargs.pop("verbose", False)
         if label is None:
-            try:
-                label = f"${iso_value}$"
-            except Exception as e:
-                label = f"${iso_value:~L}$"
+            # the value as it was given, with its units upright: 1 MPa
+            label = f"{iso_value}"
+            if isinstance(iso_value, Quantity):
+                label = substance_subscripts_text(_digits.quantity_text(iso_value, 6)).replace("-", "−")
         kwargs = dict(linestyle=linestyle, linewidth=linewidth, color=color, **kwargs)
         orig_xlim = self.ax.get_xlim()
         orig_ylim = self.ax.get_ylim()
@@ -1269,8 +1497,7 @@ class PropertyPlot:
             )
         else:
             try:
-                if verbose:
-                    print("Checking for phase change along iso line")
+                logger.debug("checking for a phase change along the %s line", iso_symb)
                 prop_dict = {iso_symb: iso_value}
                 x_f = getattr(self.props, self.x_symb)(**prop_dict, x=0).to(
                     self.x_units
@@ -1306,15 +1533,12 @@ class PropertyPlot:
                 if len(isoline) == 0:
                     isoline.append(
                         self.plot_iso_line(
-                            iso_symb, iso_value, x_range[xmin, xmax], **kwargs
+                            iso_symb, iso_value, x_range=[xmin, xmax], **kwargs
                         )[0]
                     )
             except Exception as e:
-                if verbose:
-                    print("Error: {e}")
+                logger.debug("%s; plotting across the x-axis instead", e)
                 try:
-                    if verbose:
-                        print("Attempting to plot across x-axis")
                     isoline = self.plot_iso_line(
                         iso_symb,
                         iso_value,
@@ -1322,19 +1546,54 @@ class PropertyPlot:
                         **kwargs,
                     )
                 except Exception as e:
-                    if verbose:
-                        print("Error: {e}")
-                        print("Attempting to plot across y-axis")
+                    logger.debug("%s; plotting across the y-axis instead", e)
                     isoline = self.plot_iso_line(
                         iso_symb,
                         iso_value,
                         y_range=[Quantity(i, self.y_units) for i in orig_ylim],
                         **kwargs,
                     )
+            if not any(len(piece.get_xdata()) for piece in isoline):
+                # the fluid has no lookup by this pair of properties (CoolProp
+                # takes no T with h), so the sweep across x found no point:
+                # sweep across y
+                for piece in isoline:
+                    piece.remove()
+                y_ranges = [[ymin, ymax]]
+                try:
+                    y_f, y_g = (
+                        getattr(self.props, self.y_symb)(**{iso_symb: iso_value}, x=quality).to(self.y_units).magnitude
+                        for quality in (0, 1)
+                    )
+                    if ymin.magnitude < y_f < ymax.magnitude and abs(y_g - y_f) <= 1e-6 * abs(y_f):
+                        # y is the same through the phase change (an isotherm
+                        # against pressure), where T and p fix no state: a
+                        # piece on either side, each just clear of saturation
+                        y_ranges = [[ymin, Quantity(y_f * (1 - 1e-5), self.y_units)],
+                                    [Quantity(y_f * (1 + 1e-5), self.y_units), ymax]]
+                except Exception as e:
+                    logger.debug("%s; no phase change along the %s line", e, iso_symb)
+                isoline = [self.plot_iso_line(iso_symb, iso_value, y_range=r, **kwargs)[0] for r in y_ranges]
+        # one line from the pieces on either side of a phase change, joined
+        # once: joining them again would run the line back to where they start
+        pieces, isoline = isoline, self._merge_line2D_list(isoline)
+        for piece in pieces[1:]:
+            piece.remove()
         if preserve_limits:
             self.ax.set_xlim(orig_xlim)
             self.ax.set_ylim(orig_ylim)
+            computed = len(isoline.get_xdata())
             isoline = self._trim_line2D_data(isoline, [xmin, xmax, ymin, ymax])
+            if (arrow or label) and computed >= 2 and len(isoline.get_xdata()) < 2:
+                def show(q):
+                    return _digits.quantity_text(q, 5) if isinstance(q, Quantity) else f"{q}"
+                raise ValueError(
+                    f"the {iso_symb} = {show(iso_value)} line is outside the diagram "
+                    f"({self.x_symb} from {show(xmin)} to {show(xmax)}, {self.y_symb} from "
+                    f"{show(ymin)} to {show(ymax)}), so its {'arrow' if arrow else 'label'} "
+                    f"has nowhere to go; limits set with ax.set_xlim or ax.set_ylim "
+                    f"are in the diagram's units"
+                )
         if arrow:
             self.add_arrow(
                 isoline,
@@ -1356,61 +1615,94 @@ class PropertyPlot:
             )
         return isoline
 
-    def plot_isobar(self, p=None, **kwargs):
-        """Plot a constant-pressure line across the current plot extent
+    def plot_isobar(self, p: Quantity | None = None, **kwargs: Any) -> Line2D:
+        """Draw a line of constant pressure across the diagram::
 
-        :param p: pressure to hold constant (Quantity) (Default value = None)
-        :param **kwargs: passed through to :meth:`_plot_iso_wrapper`
-        :returns: the line (`Line2D` or list of `Line2D`)
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_isobar(Quantity(1, "MPa"))                     # dashed, labeled with its value
+            Ts.plot_isobar(Quantity(100, "kPa"), label="1 bar")    # with a label of your own
+
+        :param p: the pressure to hold constant
+        :param **kwargs: ``label=`` for text along the line, and what
+            :meth:`plot_iso_line` takes to place it
+        :returns: the line Matplotlib drew
         """
         return self._plot_iso_wrapper(iso_symb="p", iso_value=p, **kwargs)
 
-    def plot_isotherm(self, T=None, **kwargs):
-        """Plot a constant-temperature line across the current plot extent
+    def plot_isotherm(self, T: Quantity | None = None, **kwargs: Any) -> Line2D:
+        """Draw a line of constant temperature across the diagram::
 
-        :param T: temperature to hold constant (Quantity) (Default value = None)
-        :param **kwargs: passed through to :meth:`_plot_iso_wrapper`
-        :returns: the line (`Line2D` or list of `Line2D`)
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_isotherm(Quantity(100, "degC"), label="100 °C")   # level, on a T-s diagram
+
+        :param T: the temperature to hold constant
+        :param **kwargs: ``label=`` for text along the line, and what
+            :meth:`plot_iso_line` takes to place it
+        :returns: the line Matplotlib drew
         """
         return self._plot_iso_wrapper(iso_symb="T", iso_value=T, **kwargs)
 
-    def plot_isochor(self, v=None, **kwargs):
-        """Plot a constant-specific-volume line across the current plot extent
+    def plot_isochor(self, v: Quantity | None = None, **kwargs: Any) -> Line2D:
+        """Draw a line of constant specific volume across the diagram::
 
-        :param v: specific volume to hold constant (Quantity) (Default value = None)
-        :param **kwargs: passed through to :meth:`_plot_iso_wrapper`
-        :returns: the line (`Line2D` or list of `Line2D`)
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_isochor(Quantity(1, "m^3/kg"), label="1 m³/kg")
+
+        :param v: the specific volume to hold constant
+        :param **kwargs: ``label=`` for text along the line, and what
+            :meth:`plot_iso_line` takes to place it
+        :returns: the line Matplotlib drew
         """
         return self._plot_iso_wrapper(iso_symb="v", iso_value=v, **kwargs)
 
-    def plot_isenthalp(self, h=None, **kwargs):
-        """Plot a constant-enthalpy line across the current plot extent
+    def plot_isenthalp(self, h: Quantity | None = None, **kwargs: Any) -> Line2D:
+        """Draw a line of constant specific enthalpy across the diagram::
 
-        :param h: specific enthalpy to hold constant (Quantity) (Default value = None)
-        :param **kwargs: passed through to :meth:`_plot_iso_wrapper`
-        :returns: the line (`Line2D` or list of `Line2D`)
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_isenthalp(Quantity(2800, "kJ/kg"), label="2800 kJ/kg")   # the path steam
+                                                                            # takes through a valve
+
+        :param h: the specific enthalpy to hold constant
+        :param **kwargs: ``label=`` for text along the line, and what
+            :meth:`plot_iso_line` takes to place it
+        :returns: the line Matplotlib drew
         """
         return self._plot_iso_wrapper(iso_symb="h", iso_value=h, **kwargs)
 
-    def plot_isentrop(self, s=None, **kwargs):
-        """Plot a constant-entropy line across the current plot extent
+    def plot_isentrop(self, s: Quantity | None = None, **kwargs: Any) -> Line2D:
+        """Draw a line of constant specific entropy across the diagram::
 
-        :param s: specific entropy to hold constant (Quantity) (Default value = None)
-        :param **kwargs: passed through to :meth:`_plot_iso_wrapper`
-        :returns: the line (`Line2D` or list of `Line2D`)
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_isentrop(Quantity(6.5, "kJ/kg/K"), label="6.5 kJ/(kg K)")   # upright, on a
+                                                                               # T-s diagram
+
+        :param s: the specific entropy to hold constant
+        :param **kwargs: ``label=`` for text along the line, and what
+            :meth:`plot_iso_line` takes to place it
+        :returns: the line Matplotlib drew
         """
         return self._plot_iso_wrapper(iso_symb="s", iso_value=s, **kwargs)
 
-    def plot_triple_point(self, label="TP", label_loc="east", **kwargs):
-        """Plot and label the fluid's triple point
+    def plot_triple_point(self, label: str = "TP", label_loc: str = "east", **kwargs: Any) -> None:
+        """Mark and label the fluid's triple point, on a real fluid's
+        diagram::
 
-        Requires a real fluid (i.e. `T_triple`/`p_triple` set on this plot,
-        via :meth:`_real_fluid_config`).
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_triple_point()   # a dot at the dome's lower left end, labeled TP
 
-        :param label: label text (Default value = "TP")
-        :param label_loc: compass direction(s) the label is offset toward (Default value = "east")
-        :param **kwargs: passed through to :meth:`plot_point`
+        :param label: the label
+        :param label_loc: which side of the point the label goes, as a
+            compass direction: ``"east"``, ``"north west"``
+        :param **kwargs: passed on to :meth:`plot_point`
+        :raises ValueError: on the diagram of an ideal gas, which has none
         """
+        self._real_fluid_only("triple point")
         if self.x_symb == "T":
             x = self.T_triple
         elif self.x_symb == "p":
@@ -1425,16 +1717,21 @@ class PropertyPlot:
             y = getattr(self.props, self.y_symb)(T=self.T_triple, x=0)
         self.plot_point(x, y, label=label, label_loc=label_loc, **kwargs)
 
-    def plot_critical_point(self, label="CP", label_loc="northwest", **kwargs):
-        """Plot and label the fluid's critical point
+    def plot_critical_point(self, label: str = "CP", label_loc: str = "northwest", **kwargs: Any) -> None:
+        """Mark and label the fluid's critical point, on a real fluid's
+        diagram::
 
-        Requires a real fluid (i.e. `T_critical`/`p_critical` set on this
-        plot, via :meth:`_real_fluid_config`).
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_critical_point(label="critical point", label_loc="north")   # at the dome's top
 
-        :param label: label text (Default value = "CP")
-        :param label_loc: compass direction(s) the label is offset toward (Default value = "northwest")
-        :param **kwargs: passed through to :meth:`plot_point`
+        :param label: the label
+        :param label_loc: which side of the point the label goes, as a
+            compass direction: ``"east"``, ``"north west"``
+        :param **kwargs: passed on to :meth:`plot_point`
+        :raises ValueError: on the diagram of an ideal gas, which has none
         """
+        self._real_fluid_only("critical point")
         if self.x_symb == "T":
             x = self.T_critical
         elif self.x_symb == "p":
@@ -1449,7 +1746,7 @@ class PropertyPlot:
             y = getattr(self.props, self.y_symb)(T=self.T_critical, x=0)
         self.plot_point(x, y, label=label, label_loc=label_loc, **kwargs)
 
-    def default_caption(self):
+    def default_caption(self) -> str:
         """The caption :meth:`show` uses when `caption` wasn't given (to
         `__init__` or to :meth:`show` itself): the axis property names and
         fluid, e.g. ``"Temperature-Specific Entropy Diagram for Water"``.
@@ -1484,19 +1781,21 @@ class PropertyPlot:
             )
         )
 
-    def show(self, caption=None):
-        """Clear prior output and (re-)display the figure, for redrawing a
-        plot in place across notebook cell re-executions.
+    def show(self, caption: str | None = None) -> None:
+        """Show the diagram, with a caption under it, in place of what the
+        cell showed before::
 
-        Displayed as an HTML ``<figure>``/``<figcaption>`` (rather than
-        letting IPython display the `Figure` object directly) so the
-        caption below it survives through to the PDF export too (see
-        :func:`kilojoule._pdf_export.html_figure_to_latex`), and doubles
-        as the image's alt text for accessibility.
+            water = kj.realfluid.Properties("water")
+            Ts = water.Ts_diagram()
+            Ts.plot_isobar(Quantity(1, "MPa"))
+            Ts.show(caption="The 1 MPa isobar of water")   # the picture, with this under it
 
-        :param caption: caption text to show below the figure, and as its
-            alt text (Default value = None, uses `self.caption` from
-            `__init__`, or :meth:`default_caption` if that's also `None`)
+        Call it again after adding to the diagram and the picture is
+        drawn again. An exported PDF keeps the caption, and a screen
+        reader reads it as the picture's description.
+
+        :param caption: the caption (default: the one the diagram was
+            made with, or the two properties and the fluid)
         """
         self._render_captioned_html(caption)
         # Without this, matplotlib's inline backend still auto-displays

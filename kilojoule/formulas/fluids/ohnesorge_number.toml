@@ -1,0 +1,20 @@
+schema = 1
+name = "Ohnesorge number"
+aliases = ["Oh", "inkjet printing", "spray formation"]
+kind = "definition"
+description = "Ratio of viscous forces to the geometric mean of inertia and surface tension: sqrt(We)/Re"
+equation = "Oh = mu/sqrt(rho*sigma*L)"
+output = "Oh"
+note = "A property group of the liquid and the drop size alone. Drops form cleanly from a nozzle when it is between about 0.1 and 1."
+see_also = ["weber_number", "capillary_number"]
+
+[symbols]
+Oh = { quantity = "Ohnesorge number", latex = '\mathrm{Oh}' }
+mu = { quantity = "viscosity of the fluid", units = "Pa*s", latex = '\mu', positive = true }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+L = { quantity = "characteristic length", units = "m", positive = true }
+
+[[examples]]
+given = { mu = "1e-3 Pa*s", rho = "1000 kg/m^3", sigma = "0.0728 N/m", L = "50 um" }
+expect = { Oh = 0.0165748 }

@@ -1,0 +1,36 @@
+schema = 1
+name = "Law of the wall in one formula (Spalding)"
+aliases = ["Spalding's law", "single formula for the law of the wall", "buffer layer", "wall function"]
+kind = "correlation"
+description = "Velocity near a smooth wall in a turbulent flow, in wall units, in one expression that holds through the viscous sublayer, the buffer layer and the logarithmic layer"
+equation = "y_plus = u_plus + exp(-kappa*B)*(exp(kappa*u_plus) - 1 - kappa*u_plus - (kappa*u_plus)**2/2 - (kappa*u_plus)**3/6)"
+output = "u_plus"
+note = "It gives the distance from the velocity, so the velocity at a distance is found numerically. Near the wall it is the sublayer's line, far from it the logarithmic law, and between them a smooth passage through the buffer layer, where neither holds."
+instructions = "`kj.wall.Wall(...).u(y)` and `.u_plus(y_plus)` solve it for the velocity."
+references = [{ key = "Spalding1961" }]
+see_also = ["viscous_sublayer", "log_law_of_the_wall", "wall_coordinate", "friction_velocity"]
+
+[applies_to]
+flow = ["external"]
+regime = ["turbulent"]
+
+[constants]
+kappa = "0.41"
+B = "5.0"
+
+[symbols]
+y_plus = { quantity = "distance from the wall in wall units", latex = 'y^+' }
+u_plus = { quantity = "velocity over the friction velocity", latex = 'u^+', positive = true }
+
+[[uncertainty]]
+unstated = "none is given with it; it is a blend of the sublayer's line and the logarithmic law"
+
+[[examples]]
+given = { y_plus = 24.761512 }
+expect = { u_plus = 12 }
+
+[[figures]]
+file = "figures/law_of_the_wall.svg"
+symbols = ["u_plus", "y_plus"]
+caption = "The law of the wall: velocity against distance from a smooth wall, both in wall units, through the viscous sublayer, the buffer layer and the logarithmic layer"
+credit = "Drawn for kiloJoule, MIT license"

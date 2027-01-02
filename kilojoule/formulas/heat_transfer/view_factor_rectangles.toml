@@ -1,0 +1,63 @@
+schema = 1
+name = "View factor, rectangles of any size and offset"
+aliases = ["offset rectangles", "parallel rectangles of unequal size", "perpendicular rectangles without a common edge", "configuration factor", "window to floor"]
+kind = "model"
+description = "Fraction of the radiation leaving rectangle i that reaches rectangle j, for two rectangles with parallel sides in parallel or perpendicular planes, of any sizes and at any positions"
+output = "F_ij"
+note = "Each rectangle is given by where its sides are. In parallel planes, x and xi are measured along one direction and y and eta along the other, from one origin. In perpendicular planes, x and xi are each rectangle's distances from the line where the two planes meet, and y and eta are positions along that line. The closed form has sixteen terms, one for each choice of a corner's coordinates. F_ji follows by reciprocity."
+instructions = "Lengths need only be in the same units. Aligned or touching rectangles are included: with x_1 = xi_1 = 0 in perpendicular planes the rectangles share the edge. For flat polygons that aren't rectangles, or planes at another angle, use kj.radiation.view_factor."
+assumptions = ["diffuse surfaces, uniform radiosity", "nothing between the surfaces"]
+range = ["x_1 < x_2", "y_1 < y_2", "xi_1 < xi_2", "eta_1 < eta_2"]
+references = [{ key = "EhlertSmith1993" }, { key = "HowellCatalog" }]
+see_also = ["view_factor_3d", "view_factor_reciprocity", "blackbody_exchange"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[options]
+arrangement = ["parallel", "perpendicular"]
+
+[[cases]]
+when = { arrangement = "parallel" }
+equation = "F_ij = parallel_rectangles(x_1/z, x_2/z, y_1/z, y_2/z, xi_1/z, xi_2/z, eta_1/z, eta_2/z, 1)"
+
+[[cases]]
+when = { arrangement = "perpendicular" }
+intermediates = { X = "x_2 - x_1" }
+equation = "F_ij = perpendicular_rectangles(x_1/X, x_2/X, y_1/X, y_2/X, xi_1/X, xi_2/X, eta_1/X, eta_2/X)"
+
+[symbols]
+F_ij = { quantity = "view factor from rectangle i to rectangle j", latex = "F_{ij}" }
+x_1 = { quantity = "where rectangle i starts along x (in perpendicular planes, its near side's distance from the line where the planes meet)", units = "m", latex = "x_1" }
+x_2 = { quantity = "where rectangle i ends along x", units = "m", latex = "x_2" }
+y_1 = { quantity = "where rectangle i starts along y", units = "m", latex = "y_1" }
+y_2 = { quantity = "where rectangle i ends along y", units = "m", latex = "y_2" }
+xi_1 = { quantity = "where rectangle j starts along the direction of x (in perpendicular planes, its near side's distance from the line where the planes meet)", units = "m", latex = "\\xi_1" }
+xi_2 = { quantity = "where rectangle j ends along that direction", units = "m", latex = "\\xi_2" }
+eta_1 = { quantity = "where rectangle j starts along the direction of y", units = "m", latex = "\\eta_1" }
+eta_2 = { quantity = "where rectangle j ends along the direction of y", units = "m", latex = "\\eta_2" }
+z = { quantity = "distance between the parallel planes", units = "m", positive = true }
+X = { quantity = "width of rectangle i, x_2 - x_1", units = "m", positive = true }
+
+[[figures]]
+file = "figures/view_factors_rectangles.svg"
+symbols = ["x_1", "x_2", "y_1", "y_2", "xi_1", "xi_2", "eta_1", "eta_2", "z", "arrangement"]
+caption = "Rectangles i and j in parallel planes a distance z apart, and in perpendicular planes: x and xi from the line where the planes meet, y and eta along it"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { x_1 = 0, x_2 = 1, y_1 = 0, y_2 = 1, xi_1 = 0, xi_2 = 1, eta_1 = 0, eta_2 = 1, z = 1, arrangement = "parallel" }
+expect = { F_ij = 0.199825 }
+
+[[examples]]
+given = { x_1 = 0, x_2 = 1, y_1 = 0, y_2 = 2, xi_1 = 1.5, xi_2 = 3, eta_1 = -1, eta_2 = 0.5, z = 0.7, arrangement = "parallel" }
+expect = { F_ij = 0.0224241 }
+
+[[examples]]
+given = { x_1 = 0, x_2 = 1, y_1 = 0, y_2 = 1, xi_1 = 0, xi_2 = 1, eta_1 = 0, eta_2 = 1, arrangement = "perpendicular" }
+expect = { F_ij = 0.200044 }
+
+[[examples]]
+given = { x_1 = 0.5, x_2 = 1.5, y_1 = 0, y_2 = 2, xi_1 = 0.2, xi_2 = 1, eta_1 = 1, eta_2 = 3.5, arrangement = "perpendicular" }
+expect = { F_ij = 0.0694844 }

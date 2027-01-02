@@ -1,0 +1,36 @@
+schema = 1
+name = "Semi-infinite solid, surface heat flux"
+aliases = ["surface heat flux of a semi-infinite solid"]
+kind = "model"
+description = "Heat flux into a semi-infinite solid, initially at T_i, whose surface is suddenly held at T_s"
+equation = "q_s = k*(T_s - T_i)/sqrt(pi*alpha*t)"
+output = "q_s"
+function_of = "t"
+note = "The flux falls as 1/sqrt(t). Leave out t to get q_s as a function of time. With alpha = k/(rho c_p), k/sqrt(pi alpha t) = e/sqrt(pi t), e the thermal effusivity."
+assumptions = ["one-dimensional transient conduction", "constant properties", "uniform initial temperature", "no heat generation"]
+range = ["t > 0"]
+references = [{ key = "CarslawJaeger1959" }, { key = "Schneider1955" }]
+see_also = ["semi_infinite_solid_temperature", "contact_temperature", "thermal_effusivity"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient"]
+geometry = ["semi-infinite solid"]
+
+[symbols]
+q_s = { quantity = "heat flux into the solid at its surface", units = "W/m^2", latex = "q''_s" }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+T_s = { quantity = "surface temperature, held from t = 0", units = "K" }
+T_i = { quantity = "initial temperature", units = "K" }
+alpha = { quantity = "thermal diffusivity", units = "m^2/s", positive = true, latex = "\\alpha" }
+t = { quantity = "time since the change at the surface", units = "s", positive = true }
+
+[[figures]]
+file = "figures/semi_infinite_solid.svg"
+symbols = ["T_i", "T_s"]
+caption = "A semi-infinite solid initially at T_i; from t = 0 its surface (x = 0) is held at T_s, receives a flux q''_o, or is exposed to a fluid at T_inf with coefficient h"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { k = 1, T_s = 323.15, T_i = 293.15, alpha = 1e-6, t = 1 }
+expect = { q_s = 16925.8 }

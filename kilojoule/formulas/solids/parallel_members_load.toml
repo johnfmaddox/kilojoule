@@ -1,0 +1,33 @@
+schema = 1
+name = "Load shared by two members side by side"
+aliases = ["statically indeterminate bars", "composite bar", "load sharing", "compatibility of deformation"]
+kind = "law"
+description = "Part of an axial force carried by one of two members joined at their ends so that both change length by the same amount"
+equation = "P_1 = P*A_1*E_1/(A_1*E_1 + A_2*E_2)"
+output = "P_1"
+note = "Each member takes the load in proportion to its stiffness, A E/L, and the lengths are the same. Statics alone can't split the load: the equal change of length is the extra condition."
+assumptions = ["linear elastic materials", "equal lengths", "the load is applied so that neither member bends"]
+see_also = ["axial_deformation", "axial_stiffness", "fixed_bar_reaction"]
+
+[applies_to]
+topic = ["axial loading"]
+loading = ["axial"]
+member = ["bar"]
+
+[symbols]
+P_1 = { quantity = "force in member 1", units = "N" }
+P = { quantity = "whole force", units = "N" }
+A_1 = { quantity = "area of member 1", units = "m^2", positive = true }
+E_1 = { quantity = "modulus of elasticity of member 1", units = "Pa", positive = true }
+A_2 = { quantity = "area of member 2", units = "m^2", positive = true }
+E_2 = { quantity = "modulus of elasticity of member 2", units = "Pa", positive = true }
+
+[[examples]]
+given = { P = "100 kN", A_1 = "600 mm^2", E_1 = "200 GPa", A_2 = "2000 mm^2", E_2 = "25 GPa" }
+expect = { P_1 = 70588.2 }
+
+[[figures]]
+file = "figures/indeterminate_bars.svg"
+symbols = ["P", "A_1", "A_2"]
+caption = "Two members side by side that share a load, and a bar held at both ends with a force along it"
+credit = "Drawn for kiloJoule, MIT license"

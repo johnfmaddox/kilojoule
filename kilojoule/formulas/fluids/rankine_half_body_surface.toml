@@ -1,0 +1,37 @@
+schema = 1
+name = "Half body: surface"
+aliases = ["Rankine half body", "shape of a half body"]
+kind = "law"
+description = "Distance from the source to the surface of the half body a source makes in a uniform stream, at an angle from the downstream direction"
+equation = "r = m*(pi - theta/rad_1)/(2*pi*U*sin(theta))"
+output = "r"
+note = "The streamline on which the stream function is m/2. At 90 degrees the half width is pi b/2, a quarter of m/U, and it approaches m/(2 U) far downstream."
+assumptions = ["constant density", "no vorticity"]
+range = ["0 < theta < 180"]
+see_also = ["rankine_half_body_stagnation"]
+
+[applies_to]
+flow = "potential"
+
+[constants]
+rad_1 = "1 rad"
+
+[symbols]
+r = { quantity = "distance from the source to the surface", units = "m", positive = true }
+m = { quantity = "strength of the source", units = "m^2/s", positive = true }
+U = { quantity = "speed of the stream", units = "m/s", positive = true }
+theta = { quantity = "angle around the source, from the downstream direction", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { m = "4 m^2/s", U = "10 m/s", theta = "90 deg" }
+expect = { r = 0.1 }
+
+[[examples]]
+given = { m = "4 m^2/s", U = "10 m/s", theta = "45 deg" }
+expect = { r = 0.212132 }
+
+[[figures]]
+file = "figures/half_body.svg"
+symbols = ["r", "theta", "m", "U"]
+caption = "A uniform stream and a source make the flow around a half body, which begins at the stagnation point a distance b ahead of the source"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,30 @@
+schema = 1
+name = "Distance from a wall in wall units"
+aliases = ["y plus", "wall coordinate", "first cell height", "near-wall mesh", "viscous length"]
+kind = "definition"
+description = "Distance from a wall over the viscous length, the kinematic viscosity over the friction velocity"
+equation = "y_plus = y*u_tau/nu"
+output = "y_plus"
+note = "The viscous sublayer reaches to about 5, and the logarithmic layer starts at about 30. A mesh that resolves the wall has its first cell center at about 1; one that uses a wall function has it at 30 or more."
+instructions = "`kj.wall.Wall(...).y_plus(y)` gives it, and `.y(1)` the distance that is at a value of it."
+see_also = ["friction_velocity", "viscous_sublayer", "log_law_of_the_wall", "spalding_law_of_the_wall"]
+
+[applies_to]
+flow = ["external"]
+regime = ["turbulent"]
+
+[symbols]
+y_plus = { quantity = "distance from the wall in wall units", latex = 'y^+' }
+y = { quantity = "distance from the wall", units = "m" }
+u_tau = { quantity = "friction velocity", units = "m/s", latex = 'u_\tau', positive = true }
+nu = { quantity = "kinematic viscosity", units = "m^2/s", latex = '\nu', positive = true }
+
+[[examples]]
+given = { y = "2 mm", u_tau = "0.806 m/s", nu = "1.5e-5 m^2/s" }
+expect = { y_plus = 107.467 }
+
+[[figures]]
+file = "figures/law_of_the_wall.svg"
+symbols = ["y_plus"]
+caption = "The law of the wall: velocity against distance from a smooth wall, both in wall units, through the viscous sublayer, the buffer layer and the logarithmic layer"
+credit = "Drawn for kiloJoule, MIT license"

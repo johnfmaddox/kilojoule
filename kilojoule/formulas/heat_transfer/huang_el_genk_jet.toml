@@ -1,0 +1,52 @@
+schema = 1
+name = "Huang and El-Genk, single round pipe jet"
+kind = "correlation"
+description = "Average Nusselt number under a single round air jet from a long tube, over a surface with a uniform heat flux"
+equation = "Nubar_D = Re_D**0.76*Pr**0.42*(a + b*(H/D) + c*(H/D)**2)"
+output = "Nubar_D"
+note = "Nubar_D = hbar*D/k and Re_D = V_e*D/nu. The average is over the circle of radius r under the jet. Properties in Nubar_D and Pr at the film temperature, in Re_D at the jet's."
+instructions = "The paper, and the reviews that copy it, print the last exponent as -0.0904. That form goes negative inside the stated range and misses the paper's own Figs. 6 and 7; -0.904, used here, reproduces both figures and the best distances in the text (H/D = 4.7 at r = 0). The scatter is 12 %, more at the stagnation point."
+assumptions = ["single round nozzle, a tube long enough for a developed flow", "gas jet, normal to the surface", "uniform surface heat flux"]
+range = ["6000 <= Re_D <= 60000", "1 <= H/D <= 12", "0 <= r/D <= 10"]
+references = [{ key = "HuangElGenk1994" }]
+see_also = ["goldstein_heppelmann_jet", "lytle_webb_average", "martin_round_nozzle", "tawfek_jet", "wen_jang_jet"]
+
+[applies_to]
+flow = "external"
+convection = "forced"
+geometry = "impinging jet"
+jet = "single round"
+surface = "isoflux"
+
+[intermediates]
+a = "1e-4*(506 + 13.3*(r/D) - 19.6*(r/D)**2 + 2.41*(r/D)**3 - 9.04e-2*(r/D)**4)"
+b = "1e-4*(32 - 24.3*(r/D) + 6.53*(r/D)**2 - 0.694*(r/D)**3 + 2.57e-2*(r/D)**4)"
+c = "-3.85e-4*(1.147 + r/D)**(-0.904)"
+
+[symbols]
+Nubar_D = { quantity = "average Nusselt number, based on the nozzle diameter", latex = '\overline{\mathrm{Nu}}_D', positive = true }
+Re_D = { quantity = "Reynolds number at the nozzle exit", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+H = { quantity = "nozzle-to-surface distance", units = "m", positive = true }
+r = { quantity = "radius of the circle averaged over, centered under the jet", units = "m" }
+D = { quantity = "nozzle diameter", units = "m", positive = true }
+a = { quantity = "coefficient, of r/D" }
+b = { quantity = "coefficient of H/D, of r/D" }
+c = { quantity = "coefficient of (H/D)**2, of r/D" }
+
+[[figures]]
+file = "figures/impinging_jets.svg"
+symbols = ["D", "H", "r", "Re_D", "Nubar_D"]
+caption = "Impinging jets: a round nozzle and a slot over a plate, and a slot over a cylinder"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "Zuckerman and Lior's review gives the equation and its range without one; the original paper may state one"
+
+[[examples]]
+given = { Re_D = 30000.0, Pr = 0.7, H = "40 mm", r = "20 mm", D = "10 mm" }
+expect = { Nubar_D = 101.747 }
+
+[[examples]]
+given = { Re_D = 10000.0, Pr = 0.7, H = "60 mm", r = "80 mm", D = "10 mm" }
+expect = { Nubar_D = 22.2444 }

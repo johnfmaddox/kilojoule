@@ -1,0 +1,29 @@
+schema = 1
+name = "Gibbs phase rule"
+aliases = ["phase rule", "degrees of freedom", "triple point"]
+kind = "law"
+description = "Number of intensive properties that can be varied independently in a system at equilibrium, from the numbers of its components and phases"
+equation = "F_d = C - P + 2"
+output = "F_d"
+note = "A pure substance in two phases has one: fix the temperature and the pressure follows. At its triple point, three phases, it has none. A two-component liquid and vapor in equilibrium have two, such as temperature and one composition. Without chemical reactions."
+
+[applies_to]
+topic = "property relations"
+
+[symbols]
+F_d = { quantity = "degrees of freedom", latex = 'F' }
+C = { quantity = "number of components", positive = true }
+P = { quantity = "number of phases", positive = true }
+
+[[examples]]
+given = { C = 1, P = 2 }
+expect = { F_d = 1 }
+
+[[examples]]
+given = { C = 2, P = 2 }
+expect = { F_d = 2 }
+
+[[figures]]
+file = "figures/phase_diagram.svg"
+caption = "Pressure against temperature for a pure substance, with its three phases"
+credit = "Drawn for kiloJoule, MIT license"

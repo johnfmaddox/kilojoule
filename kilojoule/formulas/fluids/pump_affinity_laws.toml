@@ -1,0 +1,51 @@
+schema = 1
+name = "Pump affinity laws"
+aliases = ["fan laws", "pump scaling laws", "similarity rules for turbomachines", "variable speed pump"]
+kind = "law"
+description = "How a pump's or fan's flow, head and power change with its speed and impeller diameter, for geometrically similar machines at the same efficiency point"
+output = "ratio"
+note = "From the machine's dimensionless groups: flow coefficient Vdot/(N D^3), head coefficient g h/(N D)^2 and power coefficient P/(rho N^3 D^5) stay the same at corresponding points. Slowing a pump by 20% cuts its power nearly in half."
+see_also = ["pump_specific_speed", "pump_power"]
+
+[applies_to]
+equipment = ["pump"]
+
+[options]
+quantity = ["flow rate", "head", "power"]
+
+[[cases]]
+when = { quantity = "flow rate" }
+equation = "ratio = N_2/N_1*D_ratio**3"
+
+[[cases]]
+when = { quantity = "head" }
+equation = "ratio = (N_2/N_1)**2*D_ratio**2"
+
+[[cases]]
+when = { quantity = "power" }
+equation = "ratio = rho_ratio*(N_2/N_1)**3*D_ratio**5"
+
+[symbols]
+ratio = { quantity = "new value over old: of the flow rate, the head or the power", latex = 'r' }
+N_1 = { quantity = "old rotational speed", units = "rpm", latex = 'N_1', positive = true }
+N_2 = { quantity = "new rotational speed", units = "rpm", latex = 'N_2', positive = true }
+D_ratio = { quantity = "new impeller diameter over old", latex = 'D_2/D_1', positive = true, default = "1" }
+rho_ratio = { quantity = "new fluid density over old", latex = '\rho_2/\rho_1', positive = true, default = "1" }
+
+[[examples]]
+given = { N_1 = "1750 rpm", N_2 = "1450 rpm", quantity = "flow rate" }
+expect = { ratio = 0.828571 }
+
+[[examples]]
+given = { N_1 = "1750 rpm", N_2 = "1450 rpm", quantity = "head" }
+expect = { ratio = 0.686531 }
+
+[[examples]]
+given = { N_1 = "1750 rpm", N_2 = "1450 rpm", D_ratio = 1.1, quantity = "power" }
+expect = { ratio = 0.916122 }
+
+[[figures]]
+file = "figures/pump_curves.svg"
+symbols = ["N_1", "N_2"]
+caption = "A pump's head against flow rate at two speeds, with the points that correspond"
+credit = "Drawn for kiloJoule, MIT license"

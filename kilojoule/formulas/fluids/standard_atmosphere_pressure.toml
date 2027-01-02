@@ -1,0 +1,76 @@
+schema = 1
+name = "Standard atmosphere: pressure"
+aliases = ["U.S. Standard Atmosphere", "ISA", "barometric formula", "pressure at altitude", "air density at altitude", "pressure altitude"]
+kind = "model"
+description = "Pressure of the U.S. Standard Atmosphere, 1976, at an altitude up to 47 km"
+output = "p"
+note = "The hydrostatic equation integrated through each layer of the standard temperature profile, for air as an ideal gas of molar mass 28.9644 kg/kmol: a power of the temperature ratio where the temperature changes with height, an exponential with a scale height of 6.34 km where it is constant. Half the atmosphere is below 5.5 km."
+instructions = "The density is p/(R T) with R = 287.053 J/kg/K and the temperature from standard_atmosphere_temperature: 1.225 kg/m^3 at sea level."
+range = ["h <= 47000"]
+references = [{ key = "USStandardAtmosphere1976" }]
+see_also = ["standard_atmosphere_temperature", "hydrostatic_pressure", "ideal_gas_law"]
+
+[applies_to]
+flow = ["hydrostatic"]
+
+[constants]
+T_0 = "288.15 K"
+T_11 = "216.65 K"
+T_32 = "228.65 K"
+L_1 = "6.5 K/km"
+L_3 = "1 K/km"
+L_4 = "2.8 K/km"
+h_20 = "20 km"
+h_32 = "32 km"
+p_0 = "101325 Pa"
+p_11 = "22632.063973 Pa"
+p_20 = "5474.888670 Pa"
+p_32 = "868.0186848 Pa"
+h_11 = "11 km"
+H_s = "6341.620029 m"
+
+[[cases]]
+when = { condition = "h <= 11000" }
+equation = "p = p_0*(1 - L_1*h/T_0)**5.25587611"
+
+[[cases]]
+when = { condition = "h > 11000 and h <= 20000" }
+equation = "p = p_11*exp(-(h - h_11)/H_s)"
+
+[[cases]]
+when = { condition = "h > 20000 and h <= 32000" }
+equation = "p = p_20*(1 + L_3*(h - h_20)/T_11)**(-34.1631947)"
+
+[[cases]]
+when = { condition = "h > 32000" }
+equation = "p = p_32*(1 + L_4*(h - h_32)/T_32)**(-12.2011410)"
+
+[symbols]
+p = { quantity = "pressure", units = "Pa", positive = true }
+h = { quantity = "geopotential altitude above sea level", units = "m" }
+
+[[examples]]
+given = { h = "5 km" }
+expect = { p = 54019.9 }
+
+[[examples]]
+given = { h = "11 km" }
+expect = { p = 22632.1 }
+
+[[examples]]
+given = { h = "15 km" }
+expect = { p = 12044.6 }
+
+[[examples]]
+given = { h = "25 km" }
+expect = { p = 2511.02 }
+
+[[examples]]
+given = { h = "40 km" }
+expect = { p = 277.522 }
+
+[[figures]]
+file = "figures/standard_atmosphere.svg"
+symbols = ["p", "h"]
+caption = "Temperature and pressure of the standard atmosphere against altitude"
+credit = "Drawn for kiloJoule, MIT license"

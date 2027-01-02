@@ -1,0 +1,38 @@
+schema = 1
+name = "Secant formula"
+aliases = ["eccentrically loaded column", "column with eccentric load", "beam-column"]
+kind = "law"
+description = "Largest compressive stress in a column whose load acts a distance off its axis"
+equation = "sigma_max = P/A*(1 + e*c/r**2/cos(K*L/(2*r)*sqrt(P/(E*A))))"
+output = "sigma_max"
+note = "The column bends from the first, and the stress grows faster than the load: a factor of safety belongs on the load, not on the stress. As the load nears Euler's, the stress grows without limit."
+instructions = "To find the load that brings the stress to the yield strength, solve it for P: `kj.formulas.secant_formula.evaluate('P', sigma_max=..., ...)`."
+assumptions = ["linear elastic material", "the load is off the axis by the same distance at both ends, in a plane of symmetry", "uniform section"]
+references = [{ key = "Timoshenko1961" }]
+see_also = ["euler_buckling_load", "combined_axial_bending_stress"]
+
+[applies_to]
+topic = ["buckling"]
+loading = ["buckling"]
+member = ["column"]
+
+[symbols]
+sigma_max = { quantity = "largest compressive stress, as a positive number", units = "Pa", latex = '\sigma_{max}' }
+P = { quantity = "load on the column", units = "N", positive = true }
+A = { quantity = "cross-sectional area", units = "m^2", positive = true }
+e = { quantity = "distance of the load from the section's centroid", units = "m" }
+c = { quantity = "distance from the centroid to the fiber most compressed", units = "m", positive = true }
+r = { quantity = "radius of gyration about the axis of bending", units = "m", positive = true }
+K = { quantity = "effective length factor of the column's ends", positive = true, default = 1 }
+L = { quantity = "length of the column", units = "m", positive = true }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+
+[[examples]]
+given = { P = "100 kN", A = "7200 mm^2", e = "10 mm", c = "30 mm", r = 0.0173205, L = "3 m", E = "200 GPa" }
+expect = { sigma_max = 3.23903e7 }
+
+[[figures]]
+file = "figures/eccentric_column.svg"
+symbols = ["P", "e", "L"]
+caption = "A column loaded off its axis, which bends from the start"
+credit = "Drawn for kiloJoule, MIT license"

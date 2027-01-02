@@ -1,0 +1,24 @@
+schema = 1
+name = "Continuity of a flow of constant density"
+aliases = ["conservation of mass", "incompressible continuity", "divergence of the velocity", "volumetric strain rate", "dilatation"]
+kind = "law"
+description = "What the velocity field of a plane flow of constant density must satisfy to conserve mass: it has no divergence"
+display = "partial(u)/partial(x) + partial(v)/partial(y) = 0"
+note = "The left side is the rate at which a fluid element's volume grows, for a unit of its volume: the sum of the rates at which it stretches along x and along y. A velocity field that satisfies it has a stream function."
+assumptions = ["constant density", "plane flow"]
+see_also = ["continuity_incompressible_polar", "stream_function"]
+
+[applies_to]
+flow = "kinematics"
+
+[symbols]
+u = { quantity = "x component of the velocity", units = "m/s" }
+v = { quantity = "y component of the velocity", units = "m/s" }
+x = { quantity = "position along x", units = "m" }
+y = { quantity = "position along y", units = "m" }
+
+[[figures]]
+file = "figures/fluid_element.svg"
+symbols = ["u", "v"]
+caption = "What a fluid element does in a short time: it moves, stretches, shears and turns"
+credit = "Drawn for kiloJoule, MIT license"

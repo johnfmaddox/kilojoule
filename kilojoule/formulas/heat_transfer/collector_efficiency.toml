@@ -1,0 +1,34 @@
+schema = 1
+name = "Solar collector, efficiency"
+aliases = ["collector efficiency curve", "Hottel-Whillier-Bliss", "flat-plate collector", "collector test results"]
+kind = "model"
+description = "Efficiency of a flat-plate solar collector, its useful gain over the solar radiation that falls on it, as a straight line in (T_i - T_a)/G_T"
+equation = "eta = F_R*tau_alpha - F_R*U_L*(T_i - T_a)/G_T"
+output = "eta"
+note = "Collector tests report the intercept F_R (tau alpha) and the slope F_R U_L of this line. A glazed flat plate with a selective surface has about 0.75 and 4 W/m^2 K; an unglazed pool collector 0.9 and 20."
+assumptions = ["steady state, near-normal incidence", "a single overall loss coefficient, independent of temperature"]
+references = [{ key = "DuffieBeckman2013" }]
+see_also = ["collector_useful_gain", "collector_heat_removal_factor", "tilted_surface_irradiance"]
+
+examples = [
+  { given = { F_R = 0.85, tau_alpha = 0.8, U_L = "5 W/m^2/K", T_i = "313.15 K", T_a = "293.15 K", G_T = "800 W/m^2" }, expect = { eta = 0.57375 } },
+]
+
+[applies_to]
+mode = ["radiation", "convection"]
+radiation = ["solar"]
+
+[symbols]
+eta = { quantity = "collector efficiency", latex = '\eta' }
+F_R = { quantity = "heat removal factor", latex = 'F_R', positive = true }
+tau_alpha = { quantity = "transmittance-absorptance product of the cover and the plate", latex = '(\tau\alpha)', positive = true }
+U_L = { quantity = "overall loss coefficient of the collector", units = "W/m^2/K", latex = 'U_L', positive = true }
+T_i = { quantity = "temperature of the fluid entering", units = "K", latex = 'T_i' }
+T_a = { quantity = "ambient temperature", units = "K", latex = 'T_a' }
+G_T = { quantity = "irradiance on the collector", units = "W/m^2", latex = 'G_T', positive = true }
+
+[[figures]]
+file = "figures/flat_plate_collector.svg"
+symbols = ["U_L", "T_i", "T_a", "G_T"]
+caption = "A flat-plate solar collector in section"
+credit = "Drawn for kiloJoule, MIT license"

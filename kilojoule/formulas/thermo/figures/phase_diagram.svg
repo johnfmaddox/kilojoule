@@ -1,0 +1,896 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="259.2pt" height="201.6pt" viewBox="0 0 259.2 201.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 201.6 
+L 259.2 201.6 
+L 259.2 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 17.5 184.1 
+L 254.2 184.1 
+L 254.2 5 
+L 17.5 5 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g>
+    <g>
+     <!-- Temperature -->
+     <g style="fill: #1a1a1a" transform="translate(111.976953 194.951) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-phase_diagram-1" d="M 4384 2893 
+L 4262 4333 
+L 352 4333 
+L 230 2893 
+L 390 2893 
+C 480 3923 576 4134 1542 4134 
+C 1658 4134 1824 4134 1888 4122 
+C 2022 4096 2022 4026 2022 3878 
+L 2022 506 
+C 2022 288 2022 198 1350 198 
+L 1094 198 
+L 1094 0 
+C 1357 19 2010 19 2304 19 
+C 2598 19 3258 19 3520 0 
+L 3520 198 
+L 3264 198 
+C 2592 198 2592 288 2592 506 
+L 2592 3878 
+C 2592 4006 2592 4096 2707 4122 
+C 2778 4134 2950 4134 3072 4134 
+C 4038 4134 4134 3923 4224 2893 
+L 4384 2893 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-phase_diagram-2" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-phase_diagram-3" d="M 5203 0 
+L 5203 198 
+C 4870 198 4710 198 4704 390 
+L 4704 1613 
+C 4704 2163 4704 2362 4506 2592 
+C 4416 2701 4205 2829 3834 2829 
+C 3296 2829 3014 2445 2906 2202 
+C 2816 2758 2342 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+L 3424 198 
+C 2995 198 2925 198 2925 486 
+L 2925 1664 
+C 2925 2330 3379 2688 3789 2688 
+C 4192 2688 4262 2342 4262 1978 
+L 4262 486 
+C 4262 198 4192 198 3763 198 
+L 3763 0 
+L 4486 19 
+L 5203 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-phase_diagram-4" d="M 3334 1382 
+C 3334 2195 2714 2829 1997 2829 
+C 1498 2829 1229 2547 1101 2406 
+L 1101 2829 
+L 179 2758 
+L 179 2560 
+C 634 2560 678 2522 678 2240 
+L 678 -755 
+C 678 -1043 608 -1043 179 -1043 
+L 179 -1242 
+L 896 -1222 
+L 1619 -1242 
+L 1619 -1043 
+C 1190 -1043 1120 -1043 1120 -755 
+L 1120 320 
+L 1120 378 
+C 1152 275 1421 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1382 
+C 2803 608 2355 70 1882 70 
+C 1626 70 1382 198 1210 461 
+C 1120 595 1120 602 1120 730 
+L 1120 2157 
+C 1306 2483 1619 2669 1946 2669 
+C 2413 2669 2803 2106 2803 1382 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-phase_diagram-5" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-phase_diagram-6" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-phase_diagram-7" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-phase_diagram-8" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-phase_diagram-1"/>
+      <use xlink:href="#kj-phase_diagram-2" transform="translate(63.90625 0)"/>
+      <use xlink:href="#kj-phase_diagram-3" transform="translate(108.3125 0)"/>
+      <use xlink:href="#kj-phase_diagram-4" transform="translate(191.609375 0)"/>
+      <use xlink:href="#kj-phase_diagram-2" transform="translate(250 0)"/>
+      <use xlink:href="#kj-phase_diagram-5" transform="translate(294.40625 0)"/>
+      <use xlink:href="#kj-phase_diagram-6" transform="translate(333.609375 0)"/>
+      <use xlink:href="#kj-phase_diagram-7" transform="translate(383.609375 0)"/>
+      <use xlink:href="#kj-phase_diagram-8" transform="translate(422.515625 0)"/>
+      <use xlink:href="#kj-phase_diagram-5" transform="translate(478.109375 0)"/>
+      <use xlink:href="#kj-phase_diagram-2" transform="translate(517.3125 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <g>
+     <!-- Pressure -->
+     <g style="fill: #1a1a1a" transform="translate(11.851 110.263047) rotate(-90) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-phase_diagram-9" d="M 3994 3181 
+C 3994 3808 3360 4371 2483 4371 
+L 224 4371 
+L 224 4173 
+L 378 4173 
+C 870 4173 883 4102 883 3872 
+L 883 499 
+C 883 269 870 198 378 198 
+L 224 198 
+L 224 0 
+C 448 19 922 19 1165 19 
+C 1408 19 1888 19 2112 0 
+L 2112 198 
+L 1958 198 
+C 1466 198 1453 269 1453 499 
+L 1453 2022 
+L 2534 2022 
+C 3302 2022 3994 2541 3994 3181 
+z
+M 3334 3181 
+C 3334 2880 3334 2189 2317 2189 
+L 1434 2189 
+L 1434 3917 
+C 1434 4128 1446 4173 1747 4173 
+L 2317 4173 
+C 3334 4173 3334 3494 3334 3181 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-phase_diagram-10" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-phase_diagram-9"/>
+      <use xlink:href="#kj-phase_diagram-5" transform="translate(68.09375 0)"/>
+      <use xlink:href="#kj-phase_diagram-2" transform="translate(107.296875 0)"/>
+      <use xlink:href="#kj-phase_diagram-10" transform="translate(151.703125 0)"/>
+      <use xlink:href="#kj-phase_diagram-10" transform="translate(191.109375 0)"/>
+      <use xlink:href="#kj-phase_diagram-8" transform="translate(230.515625 0)"/>
+      <use xlink:href="#kj-phase_diagram-5" transform="translate(286.109375 0)"/>
+      <use xlink:href="#kj-phase_diagram-2" transform="translate(325.3125 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <path d="M 94.684783 167.567692 
+L 96.865144 167.552284 
+L 99.045505 167.496893 
+L 101.225866 167.394939 
+L 103.406227 167.242386 
+L 105.586588 167.036203 
+L 107.766949 166.773925 
+L 109.94731 166.453459 
+L 112.127671 166.072977 
+L 114.308032 165.630851 
+L 116.488394 165.125609 
+L 118.668755 164.555904 
+L 120.849116 163.920495 
+L 123.029477 163.218227 
+L 125.209838 162.44802 
+L 127.390199 161.608859 
+L 129.57056 160.699785 
+L 131.750921 159.719889 
+L 133.931282 158.668307 
+L 136.111643 157.544215 
+L 138.292004 156.346824 
+L 140.472366 155.075377 
+L 142.652727 153.729149 
+L 144.833088 152.30744 
+L 147.013449 150.809576 
+L 149.19381 149.234905 
+L 151.374171 147.582798 
+L 153.554532 145.852646 
+L 155.734893 144.043856 
+L 157.915254 142.155854 
+L 160.095615 140.188083 
+L 162.275976 138.14 
+L 164.456338 136.011076 
+L 166.636699 133.800796 
+L 168.81706 131.508658 
+L 170.997421 129.134171 
+L 173.177782 126.676857 
+L 175.358143 124.136248 
+L 177.538504 121.511886 
+L 179.718865 118.803323 
+L 181.899226 116.01012 
+L 184.079587 113.131848 
+L 186.259948 110.168085 
+L 188.44031 107.118419 
+L 190.620671 103.982444 
+L 192.801032 100.759763 
+L 194.981393 97.449985 
+L 197.161754 94.052725 
+L 199.342115 90.567608 
+L 201.522476 86.994262 
+L 203.702837 83.332322 
+L 205.883198 79.58143 
+L 208.063559 75.741234 
+L 210.24392 71.811384 
+L 212.424282 67.79154 
+L 214.604643 63.681364 
+L 216.785004 59.480524 
+L 218.965365 55.188692 
+L 221.145726 50.805547 
+L 223.326087 46.330769 
+" clip-path="url(#kj-phase_diagram-11)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 30.36413 184.1 
+L 32.582084 184.080342 
+L 34.800037 184.021368 
+L 37.017991 183.923079 
+L 39.235945 183.785473 
+L 41.453898 183.608552 
+L 43.671852 183.392315 
+L 45.889805 183.136762 
+L 48.107759 182.841893 
+L 50.325712 182.507709 
+L 52.543666 182.134208 
+L 54.761619 181.721392 
+L 56.979573 181.26926 
+L 59.197526 180.777812 
+L 61.41548 180.247048 
+L 63.633433 179.676969 
+L 65.851387 179.067573 
+L 68.06934 178.418862 
+L 70.287294 177.730835 
+L 72.505247 177.003492 
+L 74.723201 176.236833 
+L 76.941154 175.430859 
+L 79.159108 174.585568 
+L 81.377061 173.700962 
+L 83.595015 172.77704 
+L 85.812969 171.813802 
+L 88.030922 170.811249 
+L 90.248876 169.769379 
+L 92.466829 168.688194 
+L 94.684783 167.567692 
+" clip-path="url(#kj-phase_diagram-11)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 94.684783 167.567692 
+L 102.403261 11.888462 
+" clip-path="url(#kj-phase_diagram-11)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 155.167999 147.317642 
+L 191.187564 106.036072 
+" clip-path="url(#kj-phase_diagram-11)" style="fill: none; stroke: #c8362d; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 17.5 184.1 
+L 17.5 5 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 17.5 184.1 
+L 254.2 184.1 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <!-- solid -->
+    <g style="fill: #5f5f5f" transform="translate(50.139983 87.661538) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-phase_diagram-12" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-phase_diagram-13" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-phase_diagram-14" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-phase_diagram-15" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-phase_diagram-10"/>
+     <use xlink:href="#kj-phase_diagram-12" transform="translate(39.40625 0)"/>
+     <use xlink:href="#kj-phase_diagram-13" transform="translate(89.40625 0)"/>
+     <use xlink:href="#kj-phase_diagram-14" transform="translate(117.203125 0)"/>
+     <use xlink:href="#kj-phase_diagram-15" transform="translate(145 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- liquid -->
+    <g style="fill: #5f5f5f" transform="translate(135.627867 66.996154) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-phase_diagram-16" d="M 3373 -1242 
+L 3373 -1043 
+C 2944 -1043 2874 -1043 2874 -755 
+L 2874 2829 
+L 2733 2829 
+L 2490 2246 
+C 2406 2426 2144 2829 1632 2829 
+C 890 2829 218 2208 218 1376 
+C 218 576 838 -70 1581 -70 
+C 2029 -70 2291 205 2432 390 
+L 2432 -755 
+C 2432 -1043 2362 -1043 1933 -1043 
+L 1933 -1242 
+L 2650 -1222 
+L 3373 -1242 
+z
+M 2451 870 
+C 2451 666 2336 486 2195 333 
+C 2112 243 1907 70 1606 70 
+C 1139 70 749 640 749 1376 
+C 749 2138 1197 2669 1670 2669 
+C 2182 2669 2451 2112 2451 1773 
+L 2451 870 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-phase_diagram-13"/>
+     <use xlink:href="#kj-phase_diagram-14" transform="translate(27.796875 0)"/>
+     <use xlink:href="#kj-phase_diagram-16" transform="translate(55.59375 0)"/>
+     <use xlink:href="#kj-phase_diagram-8" transform="translate(108.390625 0)"/>
+     <use xlink:href="#kj-phase_diagram-14" transform="translate(163.984375 0)"/>
+     <use xlink:href="#kj-phase_diagram-15" transform="translate(191.78125 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- vapor -->
+    <g style="fill: #5f5f5f" transform="translate(174.329828 167.567692) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-phase_diagram-17" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2451 2554 2522 2406 2522 2285 
+C 2522 2227 2509 2202 2483 2131 
+L 1830 499 
+L 1114 2285 
+C 1075 2368 1075 2394 1075 2394 
+C 1075 2560 1325 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 525 2560 550 2522 634 2323 
+L 1555 51 
+C 1594 -38 1606 -70 1690 -70 
+C 1773 -70 1798 -13 1824 51 
+L 2662 2131 
+C 2720 2278 2829 2554 3251 2560 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-phase_diagram-17"/>
+     <use xlink:href="#kj-phase_diagram-6" transform="translate(47.203125 0)"/>
+     <use xlink:href="#kj-phase_diagram-4" transform="translate(97.203125 0)"/>
+     <use xlink:href="#kj-phase_diagram-12" transform="translate(155.59375 0)"/>
+     <use xlink:href="#kj-phase_diagram-5" transform="translate(205.59375 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- triple point -->
+    <g style="fill: #5f5f5f" transform="translate(44.900601 160.679231) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-phase_diagram-18" transform="scale(0.015625)"/>
+      <path id="kj-phase_diagram-19" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-phase_diagram-7"/>
+     <use xlink:href="#kj-phase_diagram-5" transform="translate(38.90625 0)"/>
+     <use xlink:href="#kj-phase_diagram-14" transform="translate(78.109375 0)"/>
+     <use xlink:href="#kj-phase_diagram-4" transform="translate(105.90625 0)"/>
+     <use xlink:href="#kj-phase_diagram-13" transform="translate(161.5 0)"/>
+     <use xlink:href="#kj-phase_diagram-2" transform="translate(189.296875 0)"/>
+     <use xlink:href="#kj-phase_diagram-18" transform="translate(233.703125 0)"/>
+     <use xlink:href="#kj-phase_diagram-4" transform="translate(267 0)"/>
+     <use xlink:href="#kj-phase_diagram-12" transform="translate(325.390625 0)"/>
+     <use xlink:href="#kj-phase_diagram-14" transform="translate(375.390625 0)"/>
+     <use xlink:href="#kj-phase_diagram-19" transform="translate(403.1875 0)"/>
+     <use xlink:href="#kj-phase_diagram-7" transform="translate(455.984375 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- critical point -->
+    <g style="fill: #5f5f5f" transform="translate(175.598587 36.686923) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-phase_diagram-20" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-phase_diagram-20"/>
+     <use xlink:href="#kj-phase_diagram-5" transform="translate(44.40625 0)"/>
+     <use xlink:href="#kj-phase_diagram-14" transform="translate(83.609375 0)"/>
+     <use xlink:href="#kj-phase_diagram-7" transform="translate(111.40625 0)"/>
+     <use xlink:href="#kj-phase_diagram-14" transform="translate(150.3125 0)"/>
+     <use xlink:href="#kj-phase_diagram-20" transform="translate(178.109375 0)"/>
+     <use xlink:href="#kj-phase_diagram-6" transform="translate(222.515625 0)"/>
+     <use xlink:href="#kj-phase_diagram-13" transform="translate(272.515625 0)"/>
+     <use xlink:href="#kj-phase_diagram-18" transform="translate(300.3125 0)"/>
+     <use xlink:href="#kj-phase_diagram-4" transform="translate(333.609375 0)"/>
+     <use xlink:href="#kj-phase_diagram-12" transform="translate(392 0)"/>
+     <use xlink:href="#kj-phase_diagram-14" transform="translate(442 0)"/>
+     <use xlink:href="#kj-phase_diagram-19" transform="translate(469.796875 0)"/>
+     <use xlink:href="#kj-phase_diagram-7" transform="translate(522.59375 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- slope $\mathrm{d}P/\mathrm{d}T$ -->
+    <g style="fill: #c8362d" transform="translate(196.333217 136.283242) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-phase_diagram-21" d="M 1563 -72 
+Q 1184 -72 871 133 
+Q 559 338 386 672 
+Q 213 1006 213 1381 
+Q 213 1769 402 2101 
+Q 591 2434 916 2631 
+Q 1241 2828 1631 2828 
+Q 1866 2828 2075 2729 
+Q 2284 2631 2438 2456 
+L 2438 3788 
+Q 2438 3959 2386 4036 
+Q 2334 4113 2239 4130 
+Q 2144 4147 1941 4147 
+L 1941 4372 
+L 2888 4441 
+L 2888 581 
+Q 2888 413 2939 336 
+Q 2991 259 3086 242 
+Q 3181 225 3384 225 
+L 3384 0 
+L 2419 -72 
+L 2419 331 
+Q 2253 141 2025 34 
+Q 1797 -72 1563 -72 
+z
+M 909 556 
+Q 1019 347 1201 222 
+Q 1384 97 1600 97 
+Q 1866 97 2087 250 
+Q 2309 403 2419 647 
+L 2419 2181 
+Q 2344 2322 2230 2433 
+Q 2116 2544 1973 2603 
+Q 1831 2663 1672 2663 
+Q 1338 2663 1134 2473 
+Q 931 2284 850 1990 
+Q 769 1697 769 1375 
+Q 769 1119 795 928 
+Q 822 738 909 556 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-phase_diagram-22" d="M 313 0 
+Q 250 0 250 84 
+Q 253 100 262 139 
+Q 272 178 289 201 
+Q 306 225 331 225 
+Q 722 225 878 269 
+Q 959 297 997 441 
+L 1875 3956 
+Q 1888 4019 1888 4044 
+Q 1888 4113 1813 4122 
+Q 1691 4147 1350 4147 
+Q 1288 4147 1288 4231 
+Q 1291 4247 1300 4286 
+Q 1309 4325 1326 4348 
+Q 1344 4372 1369 4372 
+L 3578 4372 
+Q 3881 4372 4165 4264 
+Q 4450 4156 4631 3934 
+Q 4813 3713 4813 3397 
+Q 4813 2991 4527 2672 
+Q 4241 2353 3814 2175 
+Q 3388 1997 2988 1997 
+L 1947 1997 
+L 1556 416 
+Q 1544 353 1544 325 
+Q 1544 300 1551 283 
+Q 1559 266 1573 261 
+Q 1588 256 1619 250 
+Q 1741 225 2081 225 
+Q 2144 225 2144 141 
+Q 2122 50 2109 25 
+Q 2097 0 2034 0 
+L 313 0 
+z
+M 1978 2188 
+L 2875 2188 
+Q 3497 2188 3822 2522 
+Q 3988 2688 4092 3000 
+Q 4197 3313 4197 3566 
+Q 4197 3881 3956 4014 
+Q 3716 4147 3359 4147 
+L 2747 4147 
+Q 2572 4147 2515 4117 
+Q 2459 4088 2413 3928 
+L 1978 2188 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-phase_diagram-23" d="M 359 -1472 
+Q 359 -1453 366 -1447 
+L 2591 4722 
+Q 2603 4759 2634 4779 
+Q 2666 4800 2706 4800 
+Q 2763 4800 2798 4765 
+Q 2834 4731 2834 4672 
+L 2834 4647 
+L 609 -1522 
+Q 572 -1600 488 -1600 
+Q 434 -1600 396 -1562 
+Q 359 -1525 359 -1472 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-phase_diagram-24" d="M 294 84 
+Q 297 100 308 140 
+Q 319 181 336 203 
+Q 353 225 384 225 
+Q 934 225 1113 256 
+Q 1284 300 1319 441 
+L 2194 3956 
+Q 2222 4034 2222 4097 
+Q 2222 4147 1997 4147 
+L 1625 4147 
+Q 1197 4147 964 4015 
+Q 731 3884 622 3668 
+Q 513 3453 341 2963 
+Q 319 2906 275 2906 
+L 219 2906 
+Q 153 2906 153 2988 
+L 609 4313 
+Q 622 4372 672 4372 
+L 4453 4372 
+Q 4519 4372 4519 4288 
+L 4306 2963 
+Q 4306 2944 4284 2925 
+Q 4263 2906 4244 2906 
+L 4184 2906 
+Q 4122 2906 4122 2988 
+Q 4191 3441 4191 3628 
+Q 4191 3853 4097 3968 
+Q 4003 4084 3853 4115 
+Q 3703 4147 3463 4147 
+L 3084 4147 
+Q 2913 4147 2853 4115 
+Q 2794 4084 2753 3928 
+L 1875 416 
+Q 1872 403 1870 390 
+Q 1869 378 1863 359 
+Q 1863 278 1959 256 
+Q 2125 225 2669 225 
+Q 2731 225 2731 141 
+Q 2709 50 2696 25 
+Q 2684 0 2625 0 
+L 359 0 
+Q 294 0 294 84 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-phase_diagram-10"/>
+     <use xlink:href="#kj-phase_diagram-13" transform="translate(39.399963 0)"/>
+     <use xlink:href="#kj-phase_diagram-12" transform="translate(67.199936 0)"/>
+     <use xlink:href="#kj-phase_diagram-4" transform="translate(117.19989 0)"/>
+     <use xlink:href="#kj-phase_diagram-2" transform="translate(172.799835 0)"/>
+     <use xlink:href="#kj-phase_diagram-18" transform="translate(217.199799 0)"/>
+     <use xlink:href="#kj-phase_diagram-21" transform="translate(250.499771 0)"/>
+     <use xlink:href="#kj-phase_diagram-22" transform="translate(306.017349 0)"/>
+     <use xlink:href="#kj-phase_diagram-23" transform="translate(370.226334 0)"/>
+     <use xlink:href="#kj-phase_diagram-21" transform="translate(420.226334 0)"/>
+     <use xlink:href="#kj-phase_diagram-24" transform="translate(475.743912 0)"/>
+    </g>
+   </g>
+   <g>
+    <defs>
+     <path id="kj-phase_diagram-25" d="M 0 1.75 
+C 0.464105 1.75 0.909265 1.565609 1.237437 1.237437 
+C 1.565609 0.909265 1.75 0.464105 1.75 0 
+C 1.75 -0.464105 1.565609 -0.909265 1.237437 -1.237437 
+C 0.909265 -1.565609 0.464105 -1.75 0 -1.75 
+C -0.464105 -1.75 -0.909265 -1.565609 -1.237437 -1.237437 
+C -1.565609 -0.909265 -1.75 -0.464105 -1.75 0 
+C -1.75 0.464105 -1.565609 0.909265 -1.237437 1.237437 
+C -0.909265 1.565609 -0.464105 1.75 0 1.75 
+z
+" style="stroke: #1a1a1a"/>
+    </defs>
+    <g clip-path="url(#kj-phase_diagram-11)">
+     <use xlink:href="#kj-phase_diagram-25" x="94.684783" y="167.567692" style="fill: #1a1a1a; stroke: #1a1a1a"/>
+    </g>
+   </g>
+   <g>
+    <g clip-path="url(#kj-phase_diagram-11)">
+     <use xlink:href="#kj-phase_diagram-25" x="223.326087" y="46.330769" style="fill: #1a1a1a; stroke: #1a1a1a"/>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-phase_diagram-11">
+   <rect x="17.5" y="5" width="236.7" height="179.1"/>
+  </clipPath>
+ </defs>
+</svg>

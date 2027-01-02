@@ -1,0 +1,4 @@
+schema = 1
+title = "Textbooks"
+description = "Where kiloJoule's formulas are in textbooks: a subset for each book and edition adds the book's equation numbers to the formulas' sources, so a calculation cites the book its reader uses."
+version = "2026.12"

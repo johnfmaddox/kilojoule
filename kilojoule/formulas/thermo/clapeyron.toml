@@ -1,0 +1,28 @@
+schema = 1
+name = "Clapeyron equation"
+aliases = ["Clapeyron relation", "latent heat from p-v-T data", "slope of the saturation curve"]
+kind = "law"
+description = "Enthalpy of vaporization (or of any phase change) from the slope of the saturation pressure against temperature and the change in specific volume"
+equation = "h_fg = T*v_fg*dp_dT"
+output = "h_fg"
+note = "Exact, for any two phases in equilibrium. It gives a latent heat from pressure, volume and temperature measurements alone. For melting ice the volume change is negative, so pressure lowers the melting point."
+see_also = ["clausius_clapeyron"]
+
+[applies_to]
+topic = "property relations"
+
+[symbols]
+h_fg = { quantity = "enthalpy of the phase change", units = "kJ/kg", latex = 'h_{fg}' }
+T = { quantity = "temperature", units = "K", positive = true }
+v_fg = { quantity = "change in specific volume in the phase change", units = "m^3/kg", latex = 'v_{fg}' }
+dp_dT = { quantity = "slope of the saturation pressure with temperature", units = "kPa/K", latex = '\left(dP/dT\right)_{sat}' }
+
+[[examples]]
+given = { T = "373.15 K", v_fg = "1.6720 m^3/kg", dp_dT = "3.616 kPa/K" }
+expect = { h_fg = 2256.05 }
+
+[[figures]]
+file = "figures/phase_diagram.svg"
+symbols = ["dp_dT", "T"]
+caption = "Pressure against temperature for a pure substance, with its three phases"
+credit = "Drawn for kiloJoule, MIT license"

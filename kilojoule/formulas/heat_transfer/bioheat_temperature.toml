@@ -1,0 +1,37 @@
+schema = 1
+name = "Bioheat equation, temperature in a tissue layer"
+aliases = ["Pennes equation", "temperature in perfused tissue", "muscle temperature"]
+kind = "model"
+description = "Steady temperature across a layer of perfused tissue between two surfaces of known temperature"
+equation = "T = T_eq + ((T_1 - T_eq)*sinh(m_b*(L - x)) + (T_2 - T_eq)*sinh(m_b*x))/sinh(m_b*L)"
+output = "T"
+function_of = "x"
+note = "It's the temperature of a fin with both ends at known temperatures, in the excess temperature T - T_eq. In a thick layer the middle sits at T_eq, and each surface is felt to a depth of a few 1/m_b."
+instructions = "T_eq is from bioheat_equilibrium_temperature and m_b from bioheat_perfusion_parameter. Layers in series (muscle, fat, skin) each take this form; match temperature and heat flux where they meet, which the solver does from the equations."
+assumptions = ["one-dimensional steady conduction", "uniform perfusion, metabolic heat and properties in the layer"]
+references = [{ key = "Pennes1948" }]
+see_also = ["bioheat_surface_heat_flux", "bioheat_perfusion_parameter", "bioheat_equilibrium_temperature", "fin_temperature"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["one-dimensional", "steady", "generation"]
+geometry = ["plane wall"]
+
+[symbols]
+T = { quantity = "temperature at x", units = "K" }
+T_eq = { quantity = "temperature of the tissue far from a surface", units = "K", latex = "T_{eq}" }
+T_1 = { quantity = "temperature of the surface at x = 0", units = "K", latex = "T_1" }
+T_2 = { quantity = "temperature of the surface at x = L", units = "K", latex = "T_2" }
+m_b = { quantity = "perfusion parameter", units = "1/m", latex = "\\tilde{m}", positive = true }
+L = { quantity = "thickness of the layer", units = "m", positive = true }
+x = { quantity = "distance from the surface at T_1", units = "m" }
+
+[[examples]]
+given = { T_eq = "310.539 K", T_1 = "307.15 K", T_2 = "300.15 K", m_b = "60 1/m", L = "0.03 m", x = "0.01 m" }
+expect = { T = 306.552 }
+
+[[figures]]
+file = "figures/bioheat_layer.svg"
+symbols = ["T_1", "T_2", "L", "x", "T_eq"]
+caption = "A layer of perfused tissue between two surfaces of known temperature"
+credit = "Drawn for kiloJoule, MIT license"

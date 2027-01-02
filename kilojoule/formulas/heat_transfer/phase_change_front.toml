@@ -1,0 +1,33 @@
+schema = 1
+name = "Freezing or melting front, position"
+aliases = ["thickness of the frozen layer", "melt depth", "front position of the Stefan problem", "ice thickness"]
+kind = "model"
+description = "Thickness of the layer that has frozen or melted on a thick body a time t after its surface temperature was changed, from the growth constant of the Stefan or Neumann solution"
+equation = "X = 2*lambda_f*sqrt(alpha*t)"
+output = "X"
+note = "The layer grows as the square root of time: four times as long for twice the thickness. Solve it for t to find how long a given thickness takes."
+instructions = "lambda_f is from stefan_growth_constant or neumann_growth_constant, and alpha is of the phase that forms."
+assumptions = ["one-dimensional conduction in a semi-infinite body", "the surface held at a constant temperature from time zero", "constant properties"]
+references = [{ key = "CarslawJaeger1959", where = "ch. XI" }]
+see_also = ["stefan_growth_constant", "neumann_growth_constant", "phase_change_temperature", "phase_change_surface_heat_flux", "quasi_steady_phase_change_time"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient", "phase change"]
+geometry = ["semi-infinite solid"]
+
+[symbols]
+X = { quantity = "thickness of the layer that has frozen or melted", units = "m", positive = true }
+lambda_f = { quantity = "growth constant of the front", latex = "\\lambda", positive = true }
+alpha = { quantity = "thermal diffusivity of the phase that forms", units = "m^2/s", latex = "\\alpha", positive = true }
+t = { quantity = "time since the surface temperature was changed", units = "s", positive = true }
+
+[[figures]]
+file = "figures/phase_change_front.svg"
+symbols = ["X", "lambda_f"]
+caption = "A layer of thickness X that has frozen (or melted) on a surface, with the front at the melting temperature T_m: the surface is held at T_s or exchanges heat with a fluid at T_inf, and the rest of the body is at T_m or on its way from T_i"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { lambda_f = 0.240032, alpha = "1.1e-6 m^2/s", t = "21600 s" }
+expect = { X = 0.0739984 }

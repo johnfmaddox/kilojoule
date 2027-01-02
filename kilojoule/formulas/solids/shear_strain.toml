@@ -1,0 +1,28 @@
+schema = 1
+name = "Shear strain"
+aliases = ["angle of shear", "engineering shear strain"]
+kind = "definition"
+description = "Shear strain of a block whose top slides over its base: the slide over the height, the angle its sides turn by"
+equation = "gamma = delta_s/h"
+output = "gamma"
+note = "For the small angles of elastic strain, in radians."
+see_also = ["hookes_law_shear"]
+
+[applies_to]
+topic = ["stress and strain"]
+loading = ["shear"]
+
+[symbols]
+gamma = { quantity = "shear strain", latex = '\gamma' }
+delta_s = { quantity = "distance the top slides", units = "m", latex = '\delta_s' }
+h = { quantity = "height of the block", units = "m", positive = true }
+
+[[examples]]
+given = { delta_s = "0.5 mm", h = "50 mm" }
+expect = { gamma = 0.01 }
+
+[[figures]]
+file = "figures/shear_element.svg"
+symbols = ["gamma", "delta_s", "h"]
+caption = "A block sheared by a stress on its faces: the shear strain is the angle its sides turn by"
+credit = "Drawn for kiloJoule, MIT license"

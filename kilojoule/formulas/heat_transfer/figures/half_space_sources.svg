@@ -1,0 +1,988 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="453.6pt" height="140.4pt" viewBox="0 0 453.6 140.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 140.4 
+L 453.6 140.4 
+L 453.6 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 7.2 113.4 
+L 446.4 113.4 
+L 446.4 9 
+L 7.2 9 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #efe3d9"/>
+   </g>
+   <g>
+    <path d="M 61.2 99 
+C 70.747312 99 79.904875 95.206813 86.655844 88.455844 
+C 93.406813 81.704875 97.2 72.547312 97.2 63 
+C 97.2 53.452688 93.406813 44.295125 86.655844 37.544156 
+C 79.904875 30.793187 70.747312 27 61.2 27 
+C 51.652688 27 42.495125 30.793187 35.744156 37.544156 
+C 28.993187 44.295125 25.2 53.452688 25.2 63 
+C 25.2 72.547312 28.993187 81.704875 35.744156 88.455844 
+C 42.495125 95.206813 51.652688 99 61.2 99 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $a$ -->
+    <g style="fill: #1a1a1a" transform="translate(76.9475 58.401) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-half_space_sources-2" d="M 1113 -72 
+Q 709 -72 476 233 
+Q 244 538 244 953 
+Q 244 1363 456 1803 
+Q 669 2244 1030 2536 
+Q 1391 2828 1806 2828 
+Q 1997 2828 2147 2725 
+Q 2297 2622 2381 2444 
+Q 2453 2700 2663 2700 
+Q 2744 2700 2798 2651 
+Q 2853 2603 2853 2522 
+Q 2853 2503 2851 2493 
+Q 2850 2484 2847 2472 
+L 2400 684 
+Q 2356 494 2356 372 
+Q 2356 97 2541 97 
+Q 2741 97 2845 351 
+Q 2950 606 3022 941 
+Q 3034 978 3072 978 
+L 3150 978 
+Q 3175 978 3190 956 
+Q 3206 934 3206 916 
+Q 3094 469 2961 198 
+Q 2828 -72 2528 -72 
+Q 2313 -72 2147 54 
+Q 1981 181 1941 391 
+Q 1528 -72 1113 -72 
+z
+M 1119 97 
+Q 1350 97 1567 270 
+Q 1784 444 1941 678 
+Q 1947 684 1947 697 
+L 2291 2088 
+L 2297 2106 
+Q 2259 2334 2132 2498 
+Q 2006 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-half_space_sources-2" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <!-- disk -->
+    <g style="fill: #5f5f5f" transform="translate(53.737266 128.601) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-half_space_sources-3" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-4" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-5" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-6" d="M 3270 0 
+L 3270 198 
+C 3034 198 2893 198 2650 538 
+L 1837 1683 
+C 1830 1696 1798 1734 1798 1754 
+C 1798 1779 2253 2163 2317 2214 
+C 2720 2541 2989 2554 3123 2560 
+L 3123 2758 
+C 2938 2739 2854 2739 2675 2739 
+C 2445 2739 2048 2752 1958 2758 
+L 1958 2560 
+C 2080 2554 2144 2483 2144 2400 
+C 2144 2272 2054 2195 2003 2150 
+L 1101 1370 
+L 1101 4442 
+L 179 4371 
+L 179 4173 
+C 627 4173 678 4128 678 3814 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 877 19 
+L 1581 0 
+L 1581 198 
+C 1152 198 1082 198 1082 486 
+L 1082 1146 
+L 1491 1498 
+C 1984 819 2253 461 2253 346 
+C 2253 224 2144 198 2022 198 
+L 2022 0 
+L 2714 19 
+C 2899 19 3085 13 3270 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-half_space_sources-3"/>
+     <use xlink:href="#kj-half_space_sources-4" transform="translate(55.59375 0)"/>
+     <use xlink:href="#kj-half_space_sources-5" transform="translate(83.390625 0)"/>
+     <use xlink:href="#kj-half_space_sources-6" transform="translate(122.796875 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 171 90 
+C 183.888871 90 196.251582 87.15511 205.36539 82.091883 
+C 214.479197 77.028657 219.6 70.160484 219.6 63 
+C 219.6 55.839516 214.479197 48.971343 205.36539 43.908117 
+C 196.251582 38.84489 183.888871 36 171 36 
+C 158.111129 36 145.748418 38.84489 136.63461 43.908117 
+C 127.520803 48.971343 122.4 55.839516 122.4 63 
+C 122.4 70.160484 127.520803 77.028657 136.63461 82.091883 
+C 145.748418 87.15511 158.111129 90 171 90 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $a$ -->
+    <g style="fill: #1a1a1a" transform="translate(193.0475 58.401) scale(0.085 -0.085)">
+     <use xlink:href="#kj-half_space_sources-2" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $b$ -->
+    <g style="fill: #1a1a1a" transform="translate(161.9725 52.101) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-half_space_sources-7" d="M 1106 -72 
+Q 719 -72 503 231 
+Q 288 534 288 941 
+Q 288 1000 317 1173 
+Q 347 1347 347 1388 
+L 966 3872 
+Q 991 3981 997 4044 
+Q 997 4147 581 4147 
+Q 519 4147 519 4231 
+Q 522 4247 533 4287 
+Q 544 4328 561 4350 
+Q 578 4372 609 4372 
+L 1472 4441 
+Q 1550 4441 1550 4359 
+L 1075 2472 
+Q 1438 2828 1806 2828 
+Q 2078 2828 2273 2684 
+Q 2469 2541 2566 2306 
+Q 2663 2072 2663 1806 
+Q 2663 1497 2542 1167 
+Q 2422 838 2209 555 
+Q 1997 272 1712 100 
+Q 1428 -72 1106 -72 
+z
+M 1119 97 
+Q 1338 97 1528 280 
+Q 1719 463 1838 691 
+Q 1966 947 2077 1386 
+Q 2188 1825 2188 2088 
+Q 2188 2316 2092 2489 
+Q 1997 2663 1791 2663 
+Q 1559 2663 1348 2492 
+Q 1138 2322 978 2088 
+L 800 1363 
+Q 697 959 691 716 
+Q 691 475 795 286 
+Q 900 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-half_space_sources-7" transform="translate(0 0.609375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- ellipse -->
+    <g style="fill: #5f5f5f" transform="translate(159.643867 128.600734) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-half_space_sources-8" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-9" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-10" d="M 3334 1382 
+C 3334 2195 2714 2829 1997 2829 
+C 1498 2829 1229 2547 1101 2406 
+L 1101 2829 
+L 179 2758 
+L 179 2560 
+C 634 2560 678 2522 678 2240 
+L 678 -755 
+C 678 -1043 608 -1043 179 -1043 
+L 179 -1242 
+L 896 -1222 
+L 1619 -1242 
+L 1619 -1043 
+C 1190 -1043 1120 -1043 1120 -755 
+L 1120 320 
+L 1120 378 
+C 1152 275 1421 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1382 
+C 2803 608 2355 70 1882 70 
+C 1626 70 1382 198 1210 461 
+C 1120 595 1120 602 1120 730 
+L 1120 2157 
+C 1306 2483 1619 2669 1946 2669 
+C 2413 2669 2803 2106 2803 1382 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-half_space_sources-8"/>
+     <use xlink:href="#kj-half_space_sources-9" transform="translate(44.40625 0)"/>
+     <use xlink:href="#kj-half_space_sources-9" transform="translate(72.203125 0)"/>
+     <use xlink:href="#kj-half_space_sources-4" transform="translate(100 0)"/>
+     <use xlink:href="#kj-half_space_sources-10" transform="translate(127.796875 0)"/>
+     <use xlink:href="#kj-half_space_sources-5" transform="translate(183.390625 0)"/>
+     <use xlink:href="#kj-half_space_sources-8" transform="translate(222.796875 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 243 88.2 
+L 333 88.2 
+L 333 37.8 
+L 243 37.8 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $2a$ -->
+    <g style="fill: #1a1a1a" transform="translate(283.6225 109.521) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-half_space_sources-11" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-half_space_sources-11" transform="translate(0 0.390625)"/>
+     <use xlink:href="#kj-half_space_sources-2" transform="translate(50 0.390625)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $2b$ -->
+    <g style="fill: #1a1a1a" transform="translate(347.7675 65.601) scale(0.085 -0.085)">
+     <use xlink:href="#kj-half_space_sources-11" transform="translate(0 0.609375)"/>
+     <use xlink:href="#kj-half_space_sources-7" transform="translate(50 0.609375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- rectangle -->
+    <g style="fill: #5f5f5f" transform="translate(271.224453 128.550266) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-half_space_sources-12" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-13" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-14" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-15" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-16" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-17" d="M 3104 2586 
+C 3104 2694 3027 2899 2778 2899 
+C 2650 2899 2368 2861 2099 2598 
+C 1830 2810 1562 2829 1421 2829 
+C 826 2829 384 2387 384 1894 
+C 384 1613 525 1370 685 1235 
+C 602 1139 486 928 486 704 
+C 486 506 570 262 768 134 
+C 384 26 179 -250 179 -506 
+C 179 -966 813 -1318 1594 -1318 
+C 2349 -1318 3014 -992 3014 -493 
+C 3014 -269 2925 58 2598 237 
+C 2259 416 1888 416 1498 416 
+C 1338 416 1062 416 1018 422 
+C 813 448 678 646 678 851 
+C 678 877 678 1024 787 1152 
+C 1037 973 1299 954 1421 954 
+C 2016 954 2458 1395 2458 1888 
+C 2458 2125 2355 2362 2195 2509 
+C 2426 2726 2656 2758 2771 2758 
+C 2771 2758 2816 2758 2835 2752 
+C 2765 2726 2733 2656 2733 2579 
+C 2733 2470 2816 2394 2918 2394 
+C 2982 2394 3104 2438 3104 2586 
+z
+M 1978 1894 
+C 1978 1722 1971 1517 1875 1357 
+C 1824 1280 1677 1101 1421 1101 
+C 864 1101 864 1741 864 1888 
+C 864 2061 870 2266 966 2426 
+C 1018 2502 1165 2682 1421 2682 
+C 1978 2682 1978 2042 1978 1894 
+z
+M 2682 -506 
+C 2682 -851 2227 -1171 1600 -1171 
+C 954 -1171 512 -845 512 -506 
+C 512 -211 755 26 1037 45 
+L 1414 45 
+C 1965 45 2682 45 2682 -506 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-half_space_sources-12"/>
+     <use xlink:href="#kj-half_space_sources-8" transform="translate(39.203125 0)"/>
+     <use xlink:href="#kj-half_space_sources-13" transform="translate(83.609375 0)"/>
+     <use xlink:href="#kj-half_space_sources-14" transform="translate(128.015625 0)"/>
+     <use xlink:href="#kj-half_space_sources-15" transform="translate(166.921875 0)"/>
+     <use xlink:href="#kj-half_space_sources-16" transform="translate(216.921875 0)"/>
+     <use xlink:href="#kj-half_space_sources-17" transform="translate(272.515625 0)"/>
+     <use xlink:href="#kj-half_space_sources-9" transform="translate(322.515625 0)"/>
+     <use xlink:href="#kj-half_space_sources-8" transform="translate(350.3125 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 437.012297 63 
+L 418.306149 30.6 
+L 380.893851 30.6 
+L 362.187703 63 
+L 380.893851 95.4 
+L 418.306149 95.4 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $r_i$ -->
+    <g style="fill: #1a1a1a" transform="translate(406.482112 50.642079) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-half_space_sources-18" d="M 494 109 
+Q 494 147 500 166 
+L 978 2075 
+Q 1025 2253 1025 2388 
+Q 1025 2663 838 2663 
+Q 638 2663 541 2423 
+Q 444 2184 353 1819 
+Q 353 1800 334 1789 
+Q 316 1778 300 1778 
+L 225 1778 
+Q 203 1778 187 1801 
+Q 172 1825 172 1844 
+Q 241 2122 305 2315 
+Q 369 2509 505 2668 
+Q 641 2828 844 2828 
+Q 1066 2828 1233 2700 
+Q 1400 2572 1441 2363 
+Q 1603 2575 1811 2701 
+Q 2019 2828 2266 2828 
+Q 2469 2828 2623 2709 
+Q 2778 2591 2778 2388 
+Q 2778 2225 2676 2104 
+Q 2575 1984 2406 1984 
+Q 2303 1984 2233 2048 
+Q 2163 2113 2163 2216 
+Q 2163 2356 2266 2467 
+Q 2369 2578 2503 2578 
+Q 2400 2663 2253 2663 
+Q 1978 2663 1775 2467 
+Q 1572 2272 1409 1972 
+L 953 141 
+Q 931 53 854 -9 
+Q 778 -72 684 -72 
+Q 606 -72 550 -22 
+Q 494 28 494 109 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-19" d="M 500 459 
+Q 500 578 550 709 
+L 1069 2088 
+Q 1153 2322 1153 2472 
+Q 1153 2663 1013 2663 
+Q 759 2663 595 2402 
+Q 431 2141 353 1819 
+Q 341 1778 300 1778 
+L 225 1778 
+Q 172 1778 172 1838 
+L 172 1856 
+Q 275 2238 487 2533 
+Q 700 2828 1025 2828 
+Q 1253 2828 1411 2678 
+Q 1569 2528 1569 2297 
+Q 1569 2178 1516 2047 
+L 997 672 
+Q 909 459 909 288 
+Q 909 97 1056 97 
+Q 1306 97 1473 364 
+Q 1641 631 1709 941 
+Q 1722 978 1759 978 
+L 1838 978 
+Q 1863 978 1878 961 
+Q 1894 944 1894 922 
+Q 1894 916 1888 903 
+Q 1800 541 1583 234 
+Q 1366 -72 1044 -72 
+Q 819 -72 659 83 
+Q 500 238 500 459 
+z
+M 1222 3878 
+Q 1222 4013 1334 4122 
+Q 1447 4231 1581 4231 
+Q 1691 4231 1761 4164 
+Q 1831 4097 1831 3994 
+Q 1831 3850 1717 3742 
+Q 1603 3634 1466 3634 
+Q 1363 3634 1292 3704 
+Q 1222 3775 1222 3878 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-half_space_sources-18" transform="translate(0 0.8125)"/>
+     <use xlink:href="#kj-half_space_sources-19" transform="translate(45.117188 -14.187462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- polygon of N sides -->
+    <g style="fill: #5f5f5f" transform="translate(365.316445 128.550266) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-half_space_sources-20" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-21" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2413 2554 2515 2445 2515 2285 
+C 2515 2221 2509 2208 2477 2131 
+L 1830 557 
+L 1120 2278 
+C 1094 2342 1082 2368 1082 2394 
+C 1082 2560 1318 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 429 2560 550 2560 640 2336 
+L 1600 0 
+L 1440 -378 
+C 1299 -730 1120 -1171 710 -1171 
+C 678 -1171 531 -1171 410 -1056 
+C 608 -1030 659 -890 659 -787 
+C 659 -621 538 -518 390 -518 
+C 262 -518 122 -602 122 -794 
+C 122 -1082 390 -1312 710 -1312 
+C 1114 -1312 1376 -947 1530 -582 
+L 2656 2150 
+C 2822 2554 3149 2560 3251 2560 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-22" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-23" d="M 2285 4064 
+C 2285 4301 2048 4512 1709 4512 
+C 1261 4512 717 4173 717 3494 
+L 717 2758 
+L 211 2758 
+L 211 2560 
+L 717 2560 
+L 717 486 
+C 717 198 646 198 218 198 
+L 218 0 
+L 947 19 
+C 1203 19 1504 19 1760 0 
+L 1760 198 
+L 1626 198 
+C 1152 198 1139 269 1139 499 
+L 1139 2560 
+L 1869 2560 
+L 1869 2758 
+L 1120 2758 
+L 1120 3501 
+C 1120 4064 1427 4371 1709 4371 
+C 1728 4371 1824 4371 1920 4326 
+C 1843 4301 1728 4218 1728 4058 
+C 1728 3910 1830 3782 2003 3782 
+C 2189 3782 2285 3910 2285 4064 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-half_space_sources-24" d="M 4582 4173 
+L 4582 4371 
+L 3834 4352 
+L 3085 4371 
+L 3085 4173 
+C 3744 4173 3744 3872 3744 3699 
+L 3744 966 
+L 1485 4288 
+C 1427 4365 1421 4371 1299 4371 
+L 211 4371 
+L 211 4173 
+L 397 4173 
+C 493 4173 621 4166 717 4160 
+C 864 4141 870 4134 870 4013 
+L 870 672 
+C 870 499 870 198 211 198 
+L 211 0 
+L 960 19 
+L 1709 0 
+L 1709 198 
+C 1050 198 1050 499 1050 672 
+L 1050 4000 
+C 1082 3968 1088 3962 1114 3923 
+L 3725 83 
+C 3782 6 3789 0 3834 0 
+C 3923 0 3923 45 3923 166 
+L 3923 3699 
+C 3923 3872 3923 4173 4582 4173 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-half_space_sources-10"/>
+     <use xlink:href="#kj-half_space_sources-20" transform="translate(58.390625 0)"/>
+     <use xlink:href="#kj-half_space_sources-9" transform="translate(108.390625 0)"/>
+     <use xlink:href="#kj-half_space_sources-21" transform="translate(136.1875 0)"/>
+     <use xlink:href="#kj-half_space_sources-17" transform="translate(188.984375 0)"/>
+     <use xlink:href="#kj-half_space_sources-20" transform="translate(238.984375 0)"/>
+     <use xlink:href="#kj-half_space_sources-16" transform="translate(288.984375 0)"/>
+     <use xlink:href="#kj-half_space_sources-22" transform="translate(344.578125 0)"/>
+     <use xlink:href="#kj-half_space_sources-20" transform="translate(377.875 0)"/>
+     <use xlink:href="#kj-half_space_sources-23" transform="translate(427.875 0)"/>
+     <use xlink:href="#kj-half_space_sources-22" transform="translate(458.46875 0)"/>
+     <use xlink:href="#kj-half_space_sources-24" transform="translate(491.765625 0)"/>
+     <use xlink:href="#kj-half_space_sources-22" transform="translate(566.765625 0)"/>
+     <use xlink:href="#kj-half_space_sources-5" transform="translate(600.0625 0)"/>
+     <use xlink:href="#kj-half_space_sources-4" transform="translate(639.46875 0)"/>
+     <use xlink:href="#kj-half_space_sources-3" transform="translate(667.265625 0)"/>
+     <use xlink:href="#kj-half_space_sources-8" transform="translate(722.859375 0)"/>
+     <use xlink:href="#kj-half_space_sources-5" transform="translate(767.265625 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 62.108127 63 
+Q 79.2 63 96.291873 63 
+" clip-path="url(#kj-half_space_sources-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 69.308127 65.52 
+L 62.108127 63 
+L 69.308127 60.48 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 89.091873 60.48 
+L 96.291873 63 
+L 89.091873 65.52 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 171.908127 63 
+Q 195.3 63 218.691873 63 
+" clip-path="url(#kj-half_space_sources-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 179.108127 65.52 
+L 171.908127 63 
+L 179.108127 60.48 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 211.491873 60.48 
+L 218.691873 63 
+L 211.491873 65.52 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 171 62.091873 
+Q 171 49.5 171 36.908127 
+" clip-path="url(#kj-half_space_sources-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 173.52 54.891873 
+L 171 62.091873 
+L 168.48 54.891873 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 168.48 44.108127 
+L 171 36.908127 
+L 173.52 44.108127 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 243 91.08 
+L 243 103.32 
+" clip-path="url(#kj-half_space_sources-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 333 91.08 
+L 333 103.32 
+" clip-path="url(#kj-half_space_sources-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 243.908127 99 
+Q 288 99 332.091873 99 
+" clip-path="url(#kj-half_space_sources-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 251.108127 101.52 
+L 243.908127 99 
+L 251.108127 96.48 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 324.891873 96.48 
+L 332.091873 99 
+L 324.891873 101.52 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 335.88 88.2 
+L 348.12 88.2 
+" clip-path="url(#kj-half_space_sources-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 335.88 37.8 
+L 348.12 37.8 
+" clip-path="url(#kj-half_space_sources-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 343.8 87.291873 
+Q 343.8 63 343.8 38.708127 
+" clip-path="url(#kj-half_space_sources-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 346.32 80.091873 
+L 343.8 87.291873 
+L 341.28 80.091873 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 341.28 45.908127 
+L 343.8 38.708127 
+L 346.32 45.908127 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 400.386461 62.545937 
+Q 413.629612 54.9 426.872762 47.254063 
+" clip-path="url(#kj-half_space_sources-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 407.881844 61.128321 
+L 400.386461 62.545937 
+L 405.361844 56.763553 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 419.377379 48.671679 
+L 426.872762 47.254063 
+L 421.897379 53.036447 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 61.2 64.44 
+C 61.581892 64.44 61.948195 64.288273 62.218234 64.018234 
+C 62.488273 63.748195 62.64 63.381892 62.64 63 
+C 62.64 62.618108 62.488273 62.251805 62.218234 61.981766 
+C 61.948195 61.711727 61.581892 61.56 61.2 61.56 
+C 60.818108 61.56 60.451805 61.711727 60.181766 61.981766 
+C 59.911727 62.251805 59.76 62.618108 59.76 63 
+C 59.76 63.381892 59.911727 63.748195 60.181766 64.018234 
+C 60.451805 64.288273 60.818108 64.44 61.2 64.44 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #1a1a1a"/>
+   </g>
+   <g>
+    <path d="M 171 64.44 
+C 171.381892 64.44 171.748195 64.288273 172.018234 64.018234 
+C 172.288273 63.748195 172.44 63.381892 172.44 63 
+C 172.44 62.618108 172.288273 62.251805 172.018234 61.981766 
+C 171.748195 61.711727 171.381892 61.56 171 61.56 
+C 170.618108 61.56 170.251805 61.711727 169.981766 61.981766 
+C 169.711727 62.251805 169.56 62.618108 169.56 63 
+C 169.56 63.381892 169.711727 63.748195 169.981766 64.018234 
+C 170.251805 64.288273 170.618108 64.44 171 64.44 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #1a1a1a"/>
+   </g>
+   <g>
+    <path d="M 399.6 64.44 
+C 399.981892 64.44 400.348195 64.288273 400.618234 64.018234 
+C 400.888273 63.748195 401.04 63.381892 401.04 63 
+C 401.04 62.618108 400.888273 62.251805 400.618234 61.981766 
+C 400.348195 61.711727 399.981892 61.56 399.6 61.56 
+C 399.218108 61.56 398.851805 61.711727 398.581766 61.981766 
+C 398.311727 62.251805 398.16 62.618108 398.16 63 
+C 398.16 63.381892 398.311727 63.748195 398.581766 64.018234 
+C 398.851805 64.288273 399.218108 64.44 399.6 64.44 
+z
+" clip-path="url(#kj-half_space_sources-1)" style="fill: #1a1a1a"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-half_space_sources-1">
+   <rect x="0" y="0" width="453.6" height="140.4"/>
+  </clipPath>
+ </defs>
+</svg>

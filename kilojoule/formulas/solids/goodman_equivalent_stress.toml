@@ -1,0 +1,31 @@
+schema = 1
+name = "Fully reversed stress equal to a cycle with a mean stress"
+aliases = ["Goodman correction", "equivalent alternating stress", "mean stress correction"]
+kind = "model"
+description = "Amplitude of the fully reversed stress that gives the same fatigue life as a cycle with a mean stress, by Goodman's line"
+equation = "sigma_ar = sigma_a/(1 - sigma_m/S_ut)"
+output = "sigma_ar"
+instructions = "Use this amplitude in a stress-life curve measured with fully reversed stress, such as basquin_equation."
+range = ["sigma_m >= 0"]
+references = [{ key = "Goodman1899" }]
+see_also = ["fatigue_safety_factor", "basquin_equation"]
+
+[applies_to]
+topic = ["fatigue"]
+loading = ["cyclic"]
+
+[symbols]
+sigma_ar = { quantity = "fully reversed stress amplitude of the same life", units = "Pa", latex = '\sigma_{ar}' }
+sigma_a = { quantity = "stress amplitude", units = "Pa", latex = '\sigma_a' }
+sigma_m = { quantity = "mean stress", units = "Pa", latex = '\sigma_m' }
+S_ut = { quantity = "ultimate tensile strength", units = "Pa", latex = 'S_{ut}', positive = true }
+
+[[examples]]
+given = { sigma_a = "80 MPa", sigma_m = "100 MPa", S_ut = "500 MPa" }
+expect = { sigma_ar = 1e8 }
+
+[[figures]]
+file = "figures/fatigue_diagram.svg"
+symbols = ["sigma_a", "sigma_m", "S_ut"]
+caption = "Stress amplitude against mean stress: the Goodman line, the Gerber parabola, the Soderberg line and the ASME ellipse, each from the endurance limit to a strength"
+credit = "Drawn for kiloJoule, MIT license"

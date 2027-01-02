@@ -1,0 +1,514 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="259.2pt" height="180pt" viewBox="0 0 259.2 180" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 180 
+L 259.2 180 
+L 259.2 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 43.2 140.4 
+L 216 140.4 
+L 216 39.6 
+L 43.2 39.6 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 129.6 104.4 
+C 142.011505 104.4 153.916338 102.882725 162.692597 100.182338 
+C 171.468857 97.48195 176.4 93.818925 176.4 90 
+C 176.4 86.181075 171.468857 82.51805 162.692597 79.817662 
+C 153.916338 77.117275 142.011505 75.6 129.6 75.6 
+C 117.188495 75.6 105.283662 77.117275 96.507403 79.817662 
+C 87.731143 82.51805 82.8 86.181075 82.8 90 
+C 82.8 93.818925 87.731143 97.48195 96.507403 100.182338 
+C 105.283662 102.882725 117.188495 104.4 129.6 104.4 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $\sigma$ -->
+    <g style="fill: #1a1a1a" transform="translate(222.535 24.201) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-elliptical_hole-2" d="M 1197 -72 
+Q 913 -72 692 64 
+Q 472 200 351 431 
+Q 231 663 231 941 
+Q 231 1238 365 1566 
+Q 500 1894 733 2166 
+Q 966 2438 1259 2598 
+Q 1553 2759 1863 2759 
+L 3475 2759 
+Q 3541 2759 3587 2715 
+Q 3634 2672 3634 2597 
+Q 3634 2503 3567 2433 
+Q 3500 2363 3406 2363 
+L 2625 2363 
+Q 2809 2088 2809 1697 
+Q 2809 1375 2684 1062 
+Q 2559 750 2337 492 
+Q 2116 234 1820 81 
+Q 1525 -72 1197 -72 
+z
+M 1203 97 
+Q 1553 97 1823 370 
+Q 2094 644 2237 1039 
+Q 2381 1434 2381 1772 
+Q 2381 2047 2229 2205 
+Q 2078 2363 1806 2363 
+Q 1434 2363 1173 2113 
+Q 913 1863 783 1484 
+Q 653 1106 653 756 
+Q 653 481 798 289 
+Q 944 97 1203 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-elliptical_hole-2" transform="translate(0 0.890625)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $a$ -->
+    <g style="fill: #1a1a1a" transform="translate(150.7475 85.401) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-elliptical_hole-3" d="M 1113 -72 
+Q 709 -72 476 233 
+Q 244 538 244 953 
+Q 244 1363 456 1803 
+Q 669 2244 1030 2536 
+Q 1391 2828 1806 2828 
+Q 1997 2828 2147 2725 
+Q 2297 2622 2381 2444 
+Q 2453 2700 2663 2700 
+Q 2744 2700 2798 2651 
+Q 2853 2603 2853 2522 
+Q 2853 2503 2851 2493 
+Q 2850 2484 2847 2472 
+L 2400 684 
+Q 2356 494 2356 372 
+Q 2356 97 2541 97 
+Q 2741 97 2845 351 
+Q 2950 606 3022 941 
+Q 3034 978 3072 978 
+L 3150 978 
+Q 3175 978 3190 956 
+Q 3206 934 3206 916 
+Q 3094 469 2961 198 
+Q 2828 -72 2528 -72 
+Q 2313 -72 2147 54 
+Q 1981 181 1941 391 
+Q 1528 -72 1113 -72 
+z
+M 1119 97 
+Q 1350 97 1567 270 
+Q 1784 444 1941 678 
+Q 1947 684 1947 697 
+L 2291 2088 
+L 2297 2106 
+Q 2259 2334 2132 2498 
+Q 2006 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-elliptical_hole-3" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $b$ -->
+    <g style="fill: #1a1a1a" transform="translate(120.5725 85.401) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-elliptical_hole-4" d="M 1106 -72 
+Q 719 -72 503 231 
+Q 288 534 288 941 
+Q 288 1000 317 1173 
+Q 347 1347 347 1388 
+L 966 3872 
+Q 991 3981 997 4044 
+Q 997 4147 581 4147 
+Q 519 4147 519 4231 
+Q 522 4247 533 4287 
+Q 544 4328 561 4350 
+Q 578 4372 609 4372 
+L 1472 4441 
+Q 1550 4441 1550 4359 
+L 1075 2472 
+Q 1438 2828 1806 2828 
+Q 2078 2828 2273 2684 
+Q 2469 2541 2566 2306 
+Q 2663 2072 2663 1806 
+Q 2663 1497 2542 1167 
+Q 2422 838 2209 555 
+Q 1997 272 1712 100 
+Q 1428 -72 1106 -72 
+z
+M 1119 97 
+Q 1338 97 1528 280 
+Q 1719 463 1838 691 
+Q 1966 947 2077 1386 
+Q 2188 1825 2188 2088 
+Q 2188 2316 2092 2489 
+Q 1997 2663 1791 2663 
+Q 1559 2663 1348 2492 
+Q 1138 2322 978 2088 
+L 800 1363 
+Q 697 959 691 716 
+Q 691 475 795 286 
+Q 900 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-elliptical_hole-4" transform="translate(0 0.609375)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 84.6 94.32 
+L 66.6 117 
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $\rho_t = b^2/a$ -->
+    <g style="fill: #1a1a1a" transform="translate(56.63 127.9575) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-elliptical_hole-5" d="M 178 -1203 
+Q 178 -1166 184 -1153 
+L 819 1403 
+Q 909 1747 1129 2076 
+Q 1350 2406 1662 2617 
+Q 1975 2828 2322 2828 
+Q 2600 2828 2808 2683 
+Q 3016 2538 3120 2302 
+Q 3225 2066 3225 1784 
+Q 3225 1475 3098 1144 
+Q 2972 813 2748 538 
+Q 2525 263 2234 95 
+Q 1944 -72 1625 -72 
+Q 1438 -72 1272 39 
+Q 1106 150 1013 331 
+L 634 -1178 
+Q 616 -1269 541 -1325 
+Q 466 -1381 372 -1381 
+Q 294 -1381 236 -1332 
+Q 178 -1284 178 -1203 
+z
+M 1638 97 
+Q 1978 97 2229 445 
+Q 2481 794 2614 1264 
+Q 2747 1734 2747 2059 
+Q 2747 2303 2640 2483 
+Q 2534 2663 2309 2663 
+Q 2031 2663 1818 2452 
+Q 1606 2241 1478 1956 
+Q 1350 1672 1269 1363 
+L 1094 647 
+Q 1134 416 1276 256 
+Q 1419 97 1638 97 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-elliptical_hole-6" d="M 397 519 
+Q 397 613 416 697 
+L 878 2534 
+L 206 2534 
+Q 141 2534 141 2619 
+Q 166 2759 225 2759 
+L 934 2759 
+L 1191 3803 
+Q 1216 3888 1291 3947 
+Q 1366 4006 1459 4006 
+Q 1541 4006 1595 3957 
+Q 1650 3909 1650 3828 
+Q 1650 3809 1648 3798 
+Q 1647 3788 1644 3775 
+L 1388 2759 
+L 2047 2759 
+Q 2113 2759 2113 2675 
+Q 2109 2659 2100 2621 
+Q 2091 2584 2075 2559 
+Q 2059 2534 2028 2534 
+L 1331 2534 
+L 872 684 
+Q 825 503 825 372 
+Q 825 97 1013 97 
+Q 1294 97 1511 361 
+Q 1728 625 1844 941 
+Q 1869 978 1894 978 
+L 1972 978 
+Q 1997 978 2012 961 
+Q 2028 944 2028 922 
+Q 2028 909 2022 903 
+Q 1881 516 1612 222 
+Q 1344 -72 997 -72 
+Q 744 -72 570 93 
+Q 397 259 397 519 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-elliptical_hole-7" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-elliptical_hole-8" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-elliptical_hole-9" d="M 359 -1472 
+Q 359 -1453 366 -1447 
+L 2591 4722 
+Q 2603 4759 2634 4779 
+Q 2666 4800 2706 4800 
+Q 2763 4800 2798 4765 
+Q 2834 4731 2834 4672 
+L 2834 4647 
+L 609 -1522 
+Q 572 -1600 488 -1600 
+Q 434 -1600 396 -1562 
+Q 359 -1525 359 -1472 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-elliptical_hole-5" transform="translate(0 0.084203)"/>
+     <use xlink:href="#kj-elliptical_hole-6" transform="translate(51.708984 -14.915759) scale(0.7)"/>
+     <use xlink:href="#kj-elliptical_hole-7" transform="translate(102.688246 0.084203)"/>
+     <use xlink:href="#kj-elliptical_hole-4" transform="translate(200.37385 0.084203)"/>
+     <use xlink:href="#kj-elliptical_hole-8" transform="translate(259.84661 41.373437) scale(0.7)"/>
+     <use xlink:href="#kj-elliptical_hole-9" transform="translate(300.567026 0.084203)"/>
+     <use xlink:href="#kj-elliptical_hole-3" transform="translate(350.567026 0.084203)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 87.228 94.428 
+C 88.402319 94.428 89.5287 93.961438 90.359069 93.131069 
+C 91.189438 92.3007 91.656 91.174319 91.656 90 
+C 91.656 88.825681 91.189438 87.6993 90.359069 86.868931 
+C 89.5287 86.038562 88.402319 85.572 87.228 85.572 
+C 86.053681 85.572 84.9273 86.038562 84.096931 86.868931 
+C 83.266562 87.6993 82.8 88.825681 82.8 90 
+C 82.8 91.174319 83.266562 92.3007 84.096931 93.131069 
+C 84.9273 93.961438 86.053681 94.428 87.228 94.428 
+L 87.228 94.428 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: none; stroke: #c8362d; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 61.2 39.6 
+Q 61.2 26.1 61.2 13.374728 
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 57.2688 22.734728 
+L 61.2 13.374728 
+L 65.1312 22.734728 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 61.2 140.4 
+Q 61.2 153.9 61.2 166.625272 
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 65.1312 157.265272 
+L 61.2 166.625272 
+L 57.2688 157.265272 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 95.4 39.6 
+Q 95.4 26.1 95.4 13.374728 
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 91.4688 22.734728 
+L 95.4 13.374728 
+L 99.3312 22.734728 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 95.4 140.4 
+Q 95.4 153.9 95.4 166.625272 
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 99.3312 157.265272 
+L 95.4 166.625272 
+L 91.4688 157.265272 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 129.6 39.6 
+Q 129.6 26.1 129.6 13.374728 
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 125.6688 22.734728 
+L 129.6 13.374728 
+L 133.5312 22.734728 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 129.6 140.4 
+Q 129.6 153.9 129.6 166.625272 
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 133.5312 157.265272 
+L 129.6 166.625272 
+L 125.6688 157.265272 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 163.8 39.6 
+Q 163.8 26.1 163.8 13.374728 
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 159.8688 22.734728 
+L 163.8 13.374728 
+L 167.7312 22.734728 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 163.8 140.4 
+Q 163.8 153.9 163.8 166.625272 
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 167.7312 157.265272 
+L 163.8 166.625272 
+L 159.8688 157.265272 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 198 39.6 
+Q 198 26.1 198 13.374728 
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 194.0688 22.734728 
+L 198 13.374728 
+L 201.9312 22.734728 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 198 140.4 
+Q 198 153.9 198 166.625272 
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 201.9312 157.265272 
+L 198 166.625272 
+L 194.0688 157.265272 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 130.4544 90 
+Q 153 90 175.5456 90 
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 136.2144 92.16 
+L 130.4544 90 
+L 136.2144 87.84 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 169.7856 87.84 
+L 175.5456 90 
+L 169.7856 92.16 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 129.6 89.1456 
+Q 129.6 82.8 129.6 76.4544 
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 131.76 83.3856 
+L 129.6 89.1456 
+L 127.44 83.3856 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 127.44 82.2144 
+L 129.6 76.4544 
+L 131.76 82.2144 
+z
+" clip-path="url(#kj-elliptical_hole-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-elliptical_hole-1">
+   <rect x="0" y="0" width="259.2" height="180"/>
+  </clipPath>
+ </defs>
+</svg>

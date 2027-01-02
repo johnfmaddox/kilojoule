@@ -1,0 +1,539 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="367.2pt" height="172.8pt" viewBox="0 0 367.2 172.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 172.8 
+L 367.2 172.8 
+L 367.2 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 259.2 86.4 
+L 351 86.4 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke-dasharray: 2.4,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 59.4 113.4 
+L 113.4 113.4 
+L 113.4 59.4 
+L 59.4 59.4 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 249.317314 123.282686 
+L 296.082686 96.282686 
+L 269.082686 49.517314 
+L 222.317314 76.517314 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #d9dcdf; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- $\sigma_x$ -->
+    <g style="fill: #1a1a1a" transform="translate(152.2225 89.001) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-stress_transformation-2" d="M 1197 -72 
+Q 913 -72 692 64 
+Q 472 200 351 431 
+Q 231 663 231 941 
+Q 231 1238 365 1566 
+Q 500 1894 733 2166 
+Q 966 2438 1259 2598 
+Q 1553 2759 1863 2759 
+L 3475 2759 
+Q 3541 2759 3587 2715 
+Q 3634 2672 3634 2597 
+Q 3634 2503 3567 2433 
+Q 3500 2363 3406 2363 
+L 2625 2363 
+Q 2809 2088 2809 1697 
+Q 2809 1375 2684 1062 
+Q 2559 750 2337 492 
+Q 2116 234 1820 81 
+Q 1525 -72 1197 -72 
+z
+M 1203 97 
+Q 1553 97 1823 370 
+Q 2094 644 2237 1039 
+Q 2381 1434 2381 1772 
+Q 2381 2047 2229 2205 
+Q 2078 2363 1806 2363 
+Q 1434 2363 1173 2113 
+Q 913 1863 783 1484 
+Q 653 1106 653 756 
+Q 653 481 798 289 
+Q 944 97 1203 97 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-stress_transformation-3" d="M 500 184 
+Q 613 97 819 97 
+Q 1019 97 1172 289 
+Q 1325 481 1381 709 
+L 1672 1844 
+Q 1741 2153 1741 2266 
+Q 1741 2425 1652 2544 
+Q 1563 2663 1403 2663 
+Q 1200 2663 1022 2536 
+Q 844 2409 722 2214 
+Q 600 2019 550 1819 
+Q 538 1778 500 1778 
+L 422 1778 
+Q 372 1778 372 1838 
+L 372 1856 
+Q 434 2094 584 2320 
+Q 734 2547 951 2687 
+Q 1169 2828 1416 2828 
+Q 1650 2828 1839 2703 
+Q 2028 2578 2106 2363 
+Q 2216 2559 2386 2693 
+Q 2556 2828 2759 2828 
+Q 2897 2828 3040 2779 
+Q 3184 2731 3275 2631 
+Q 3366 2531 3366 2381 
+Q 3366 2219 3261 2101 
+Q 3156 1984 2994 1984 
+Q 2891 1984 2822 2050 
+Q 2753 2116 2753 2216 
+Q 2753 2350 2845 2451 
+Q 2938 2553 3066 2572 
+Q 2950 2663 2747 2663 
+Q 2541 2663 2389 2472 
+Q 2238 2281 2175 2047 
+L 1894 916 
+Q 1825 659 1825 494 
+Q 1825 331 1917 214 
+Q 2009 97 2163 97 
+Q 2463 97 2698 361 
+Q 2934 625 3009 941 
+Q 3022 978 3059 978 
+L 3138 978 
+Q 3163 978 3178 961 
+Q 3194 944 3194 922 
+Q 3194 916 3188 903 
+Q 3097 522 2806 225 
+Q 2516 -72 2150 -72 
+Q 1916 -72 1727 54 
+Q 1538 181 1459 397 
+Q 1359 209 1182 68 
+Q 1006 -72 806 -72 
+Q 669 -72 523 -23 
+Q 378 25 287 125 
+Q 197 225 197 378 
+Q 197 528 301 651 
+Q 406 775 563 775 
+Q 669 775 741 711 
+Q 813 647 813 544 
+Q 813 409 723 309 
+Q 634 209 500 184 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-stress_transformation-2" transform="translate(0 0.890625)"/>
+     <use xlink:href="#kj-stress_transformation-3" transform="translate(57.080078 -14.109337) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\sigma_y$ -->
+    <g style="fill: #1a1a1a" transform="translate(82.235 19.7905) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-stress_transformation-4" d="M 538 -916 
+Q 672 -1147 1006 -1147 
+Q 1309 -1147 1531 -934 
+Q 1753 -722 1889 -420 
+Q 2025 -119 2100 197 
+Q 1816 -72 1484 -72 
+Q 1231 -72 1053 15 
+Q 875 103 776 276 
+Q 678 450 678 697 
+Q 678 906 734 1126 
+Q 791 1347 892 1617 
+Q 994 1888 1069 2088 
+Q 1153 2322 1153 2472 
+Q 1153 2663 1013 2663 
+Q 759 2663 595 2402 
+Q 431 2141 353 1819 
+Q 341 1778 300 1778 
+L 225 1778 
+Q 172 1778 172 1838 
+L 172 1856 
+Q 275 2238 487 2533 
+Q 700 2828 1025 2828 
+Q 1253 2828 1411 2678 
+Q 1569 2528 1569 2297 
+Q 1569 2178 1516 2047 
+Q 1488 1969 1388 1706 
+Q 1288 1444 1234 1272 
+Q 1181 1100 1147 934 
+Q 1113 769 1113 603 
+Q 1113 391 1203 244 
+Q 1294 97 1491 97 
+Q 1888 97 2203 581 
+L 2688 2553 
+Q 2709 2638 2787 2698 
+Q 2866 2759 2956 2759 
+Q 3034 2759 3092 2709 
+Q 3150 2659 3150 2578 
+Q 3150 2541 3144 2528 
+L 2509 -19 
+Q 2425 -347 2200 -647 
+Q 1975 -947 1658 -1130 
+Q 1341 -1313 997 -1313 
+Q 831 -1313 668 -1248 
+Q 506 -1184 406 -1056 
+Q 306 -928 306 -756 
+Q 306 -581 409 -453 
+Q 513 -325 684 -325 
+Q 788 -325 858 -389 
+Q 928 -453 928 -556 
+Q 928 -703 818 -812 
+Q 709 -922 563 -922 
+Q 556 -919 550 -917 
+Q 544 -916 538 -916 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-stress_transformation-2" transform="translate(0 0.890625)"/>
+     <use xlink:href="#kj-stress_transformation-4" transform="translate(57.080078 -14.109337) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\tau_{xy}$ -->
+    <g style="fill: #1a1a1a" transform="translate(126.13 60.4705) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-stress_transformation-5" d="M 997 97 
+Q 997 141 1006 166 
+L 1678 2363 
+L 1100 2363 
+Q 866 2363 662 2216 
+Q 459 2069 325 1844 
+Q 313 1819 288 1819 
+L 213 1819 
+Q 153 1819 153 1881 
+Q 153 1894 166 1919 
+Q 375 2275 614 2517 
+Q 853 2759 1153 2759 
+L 3116 2759 
+Q 3184 2759 3231 2712 
+Q 3278 2666 3278 2597 
+Q 3278 2503 3211 2433 
+Q 3144 2363 3047 2363 
+L 1888 2363 
+L 1459 153 
+Q 1434 50 1365 -17 
+Q 1297 -84 1191 -84 
+Q 1109 -84 1053 -32 
+Q 997 19 997 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-stress_transformation-5" transform="translate(0 0.890625)"/>
+     <use xlink:href="#kj-stress_transformation-3" transform="translate(43.701172 -14.109337) scale(0.7)"/>
+     <use xlink:href="#kj-stress_transformation-4" transform="translate(83.657227 -14.109337) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\sigma_{x^\prime}$ -->
+    <g style="fill: #1a1a1a" transform="translate(314.512483 53.748) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-stress_transformation-6" d="M 225 347 
+Q 184 359 184 409 
+L 966 3316 
+Q 1003 3434 1093 3506 
+Q 1184 3578 1300 3578 
+Q 1450 3578 1564 3479 
+Q 1678 3381 1678 3231 
+Q 1678 3166 1644 3084 
+L 488 319 
+Q 466 275 428 275 
+Q 394 275 320 306 
+Q 247 338 225 347 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-stress_transformation-2" transform="translate(0 0.890625)"/>
+     <use xlink:href="#kj-stress_transformation-3" transform="translate(57.080078 -20.961474) scale(0.7)"/>
+     <use xlink:href="#kj-stress_transformation-6" transform="translate(104.91826 7.94099) scale(0.49)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\sigma_{y^\prime}$ -->
+    <g style="fill: #1a1a1a" transform="translate(219.5925 28.705093) scale(0.085 -0.085)">
+     <use xlink:href="#kj-stress_transformation-2" transform="translate(0 0.890625)"/>
+     <use xlink:href="#kj-stress_transformation-4" transform="translate(57.080078 -20.961474) scale(0.7)"/>
+     <use xlink:href="#kj-stress_transformation-6" transform="translate(99.278612 7.94099) scale(0.49)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\tau_{x^\prime y^\prime}$ -->
+    <g style="fill: #1a1a1a" transform="translate(276.693643 41.435007) scale(0.085 -0.085)">
+     <use xlink:href="#kj-stress_transformation-5" transform="translate(0 0.890625)"/>
+     <use xlink:href="#kj-stress_transformation-3" transform="translate(43.701172 -20.961474) scale(0.7)"/>
+     <use xlink:href="#kj-stress_transformation-6" transform="translate(91.539354 7.94099) scale(0.49)"/>
+     <use xlink:href="#kj-stress_transformation-4" transform="translate(109.01386 -20.961474) scale(0.7)"/>
+     <use xlink:href="#kj-stress_transformation-6" transform="translate(151.212393 7.94099) scale(0.49)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\theta$ -->
+    <g style="fill: #1a1a1a" transform="translate(347.2025 69.201) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-stress_transformation-7" d="M 1031 -72 
+Q 741 -72 566 140 
+Q 391 353 323 653 
+Q 256 953 256 1247 
+L 256 1253 
+Q 256 1572 317 1915 
+Q 378 2259 493 2601 
+Q 609 2944 744 3213 
+Q 838 3400 986 3631 
+Q 1134 3863 1317 4064 
+Q 1500 4266 1711 4389 
+Q 1922 4513 2138 4513 
+L 2144 4513 
+Q 2375 4513 2529 4384 
+Q 2684 4256 2770 4056 
+Q 2856 3856 2890 3628 
+Q 2925 3400 2925 3194 
+Q 2925 2709 2794 2204 
+Q 2663 1700 2431 1228 
+Q 2344 1050 2189 809 
+Q 2034 569 1861 378 
+Q 1688 188 1472 58 
+Q 1256 -72 1038 -72 
+L 1031 -72 
+z
+M 1044 97 
+Q 1256 97 1451 323 
+Q 1647 550 1794 873 
+Q 1941 1197 2052 1536 
+Q 2163 1875 2216 2113 
+L 909 2113 
+Q 809 1709 753 1417 
+Q 697 1125 697 844 
+Q 697 97 1044 97 
+z
+M 959 2338 
+L 2272 2338 
+Q 2341 2619 2381 2808 
+Q 2422 2997 2450 3206 
+Q 2478 3416 2478 3597 
+Q 2478 4347 2138 4347 
+Q 1731 4347 1436 3692 
+Q 1141 3038 959 2338 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-stress_transformation-7" transform="translate(0 0.484375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $x$ -->
+    <g style="fill: #1a1a1a" transform="translate(355.735 89.001) scale(0.085 -0.085)">
+     <use xlink:href="#kj-stress_transformation-3" transform="translate(0 0.8125)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 340.2 86.4 
+C 340.2 79.321339 339.272084 72.273119 337.439992 65.435657 
+C 335.6079 58.598195 332.887388 52.030301 329.348058 45.9 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 124.2 86.4 
+Q 135 86.4 144.508786 86.4 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 135.148786 82.4688 
+L 144.508786 86.4 
+L 135.148786 90.3312 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 118.8 105.84 
+Q 118.8 86.4 118.8 67.734728 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 116.2296 73.854728 
+L 118.8 67.734728 
+L 121.3704 73.854728 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 86.4 48.6 
+Q 86.4 37.8 86.4 28.291214 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 82.4688 37.651214 
+L 86.4 28.291214 
+L 90.3312 37.651214 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 66.96 54 
+Q 86.4 54 105.065272 54 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 98.945272 51.4296 
+L 105.065272 54 
+L 98.945272 56.5704 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 48.6 86.4 
+Q 37.8 86.4 28.291214 86.4 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 37.651214 90.3312 
+L 28.291214 86.4 
+L 37.651214 82.4688 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 54 66.96 
+Q 54 86.4 54 105.065272 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 56.5704 98.945272 
+L 54 105.065272 
+L 51.4296 98.945272 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 86.4 124.2 
+Q 86.4 135 86.4 144.508786 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 90.3312 135.148786 
+L 86.4 144.508786 
+L 82.4688 135.148786 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 105.84 118.8 
+Q 86.4 118.8 67.734728 118.8 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 73.854728 121.3704 
+L 67.734728 118.8 
+L 73.854728 116.2296 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 291.93576 67.5 
+Q 301.288835 62.1 309.523685 57.345607 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 299.452087 58.621088 
+L 309.523685 57.345607 
+L 303.383287 65.430126 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 296.979223 87.035534 
+Q 287.259223 70.2 277.926587 54.035401 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 278.760556 60.620676 
+L 277.926587 54.035401 
+L 283.212619 58.050276 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 240.3 53.66424 
+Q 234.9 44.311165 230.145607 36.076315 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 231.421088 46.147913 
+L 230.145607 36.076315 
+L 238.230126 42.216713 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 226.164466 68.060777 
+Q 243 58.340777 259.164599 49.008141 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 252.579324 49.842109 
+L 259.164599 49.008141 
+L 255.149724 54.294173 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 226.46424 105.3 
+Q 217.111165 110.7 208.876315 115.454393 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 218.947913 114.178912 
+L 208.876315 115.454393 
+L 215.016713 107.369874 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 221.420777 85.764466 
+Q 231.140777 102.6 240.473413 118.764599 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 239.639444 112.179324 
+L 240.473413 118.764599 
+L 235.187381 114.749724 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 278.1 119.13576 
+Q 283.5 128.488835 288.254393 136.723685 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 286.978912 126.652087 
+L 288.254393 136.723685 
+L 280.169874 130.583287 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 292.235534 104.739223 
+Q 275.4 114.459223 259.235401 123.791859 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 265.820676 122.957891 
+L 259.235401 123.791859 
+L 263.250276 118.505827 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 169.2 86.4 
+Q 178.2 86.4 186.425272 86.4 
+" clip-path="url(#kj-stress_transformation-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 178.325272 82.998 
+L 186.425272 86.4 
+L 178.325272 89.802 
+z
+" clip-path="url(#kj-stress_transformation-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-stress_transformation-1">
+   <rect x="0" y="0" width="367.2" height="172.8"/>
+  </clipPath>
+ </defs>
+</svg>

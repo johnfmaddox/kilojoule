@@ -1,0 +1,849 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="345.6pt" height="144pt" viewBox="0 0 345.6 144" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 144 
+L 345.6 144 
+L 345.6 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 57.6 108 
+L 280.8 108 
+L 280.8 36 
+L 57.6 36 
+L 57.6 108 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none"/>
+   </g>
+   <g>
+    <path d="M 57.6 108 
+L 280.8 108 
+L 280.8 86.4 
+L 57.6 86.4 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: #c8e8ee"/>
+   </g>
+   <g>
+    <path d="M 57.6 36 
+L 280.8 36 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 57.6 108 
+L 280.8 108 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 57.6 86.4 
+L 280.8 86.4 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $T_1,\ \omega_1$ -->
+    <g style="fill: #1a1a1a" transform="translate(23.93 47.5755) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-adiabatic_saturator-2" d="M 294 84 
+Q 297 100 308 140 
+Q 319 181 336 203 
+Q 353 225 384 225 
+Q 934 225 1113 256 
+Q 1284 300 1319 441 
+L 2194 3956 
+Q 2222 4034 2222 4097 
+Q 2222 4147 1997 4147 
+L 1625 4147 
+Q 1197 4147 964 4015 
+Q 731 3884 622 3668 
+Q 513 3453 341 2963 
+Q 319 2906 275 2906 
+L 219 2906 
+Q 153 2906 153 2988 
+L 609 4313 
+Q 622 4372 672 4372 
+L 4453 4372 
+Q 4519 4372 4519 4288 
+L 4306 2963 
+Q 4306 2944 4284 2925 
+Q 4263 2906 4244 2906 
+L 4184 2906 
+Q 4122 2906 4122 2988 
+Q 4191 3441 4191 3628 
+Q 4191 3853 4097 3968 
+Q 4003 4084 3853 4115 
+Q 3703 4147 3463 4147 
+L 3084 4147 
+Q 2913 4147 2853 4115 
+Q 2794 4084 2753 3928 
+L 1875 416 
+Q 1872 403 1870 390 
+Q 1869 378 1863 359 
+Q 1863 278 1959 256 
+Q 2125 225 2669 225 
+Q 2731 225 2731 141 
+Q 2709 50 2696 25 
+Q 2684 0 2625 0 
+L 359 0 
+Q 294 0 294 84 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-3" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-4" d="M 634 -1153 
+Q 634 -1125 659 -1100 
+Q 891 -878 1019 -587 
+Q 1147 -297 1147 25 
+L 1147 103 
+Q 1044 0 891 0 
+Q 744 0 641 103 
+Q 538 206 538 353 
+Q 538 503 641 603 
+Q 744 703 891 703 
+Q 1119 703 1216 492 
+Q 1313 281 1313 25 
+Q 1313 -331 1170 -651 
+Q 1028 -972 769 -1228 
+Q 744 -1241 728 -1241 
+Q 697 -1241 665 -1212 
+Q 634 -1184 634 -1153 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-5" d="M 775 -72 
+Q 413 -72 252 193 
+Q 91 459 91 844 
+Q 91 1097 136 1339 
+Q 181 1581 273 1829 
+Q 366 2078 484 2295 
+Q 603 2513 750 2719 
+Q 778 2759 825 2759 
+Q 866 2759 891 2734 
+Q 916 2709 916 2675 
+Q 916 2641 897 2613 
+Q 313 1809 313 1131 
+Q 313 838 448 627 
+Q 584 416 863 416 
+Q 1103 416 1308 556 
+Q 1513 697 1663 916 
+Q 1663 1028 1702 1265 
+Q 1741 1503 1823 1689 
+Q 1906 1875 2022 1875 
+Q 2169 1875 2169 1703 
+Q 2169 1603 2126 1451 
+Q 2084 1300 2032 1169 
+Q 1981 1038 1906 872 
+Q 1981 416 2363 416 
+Q 2584 416 2807 544 
+Q 3031 672 3203 880 
+Q 3375 1088 3473 1328 
+Q 3572 1569 3572 1784 
+Q 3572 1978 3511 2086 
+Q 3450 2194 3350 2312 
+Q 3250 2431 3250 2503 
+Q 3250 2628 3356 2731 
+Q 3463 2834 3584 2834 
+Q 3741 2834 3806 2692 
+Q 3872 2550 3872 2369 
+Q 3872 2075 3755 1628 
+Q 3638 1181 3488 884 
+Q 3281 481 2970 204 
+Q 2659 -72 2272 -72 
+Q 2025 -72 1873 76 
+Q 1722 225 1678 481 
+Q 1500 228 1272 78 
+Q 1044 -72 775 -72 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-adiabatic_saturator-2" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-adiabatic_saturator-3" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-adiabatic_saturator-4" transform="translate(99.118853 0.6875)"/>
+     <use xlink:href="#kj-adiabatic_saturator-5" transform="translate(180.137552 0.6875)"/>
+     <use xlink:href="#kj-adiabatic_saturator-3" transform="translate(242.344584 -14.312462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $T_2,\ \omega_2$ -->
+    <g style="fill: #1a1a1a" transform="translate(290.33 47.5755) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-adiabatic_saturator-6" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-adiabatic_saturator-2" transform="translate(0 0.6875)"/>
+     <use xlink:href="#kj-adiabatic_saturator-6" transform="translate(58.398438 -14.312462) scale(0.7)"/>
+     <use xlink:href="#kj-adiabatic_saturator-4" transform="translate(99.118853 0.6875)"/>
+     <use xlink:href="#kj-adiabatic_saturator-5" transform="translate(180.137552 0.6875)"/>
+     <use xlink:href="#kj-adiabatic_saturator-6" transform="translate(242.344584 -14.312462) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- saturated -->
+    <g style="fill: #5f5f5f" transform="translate(284.889336 80.001) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-adiabatic_saturator-7" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-8" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-9" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-10" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-11" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-12" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-13" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-adiabatic_saturator-7"/>
+     <use xlink:href="#kj-adiabatic_saturator-8" transform="translate(39.40625 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-9" transform="translate(89.40625 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-10" transform="translate(128.3125 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-11" transform="translate(183.90625 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-8" transform="translate(223.109375 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-9" transform="translate(273.109375 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-12" transform="translate(312.015625 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-13" transform="translate(356.421875 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- liquid water at $T_2$ -->
+    <g style="fill: #1a1a1a" transform="translate(136.0075 99.7755) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-adiabatic_saturator-14" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-15" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-16" d="M 3373 -1242 
+L 3373 -1043 
+C 2944 -1043 2874 -1043 2874 -755 
+L 2874 2829 
+L 2733 2829 
+L 2490 2246 
+C 2406 2426 2144 2829 1632 2829 
+C 890 2829 218 2208 218 1376 
+C 218 576 838 -70 1581 -70 
+C 2029 -70 2291 205 2432 390 
+L 2432 -755 
+C 2432 -1043 2362 -1043 1933 -1043 
+L 1933 -1242 
+L 2650 -1222 
+L 3373 -1242 
+z
+M 2451 870 
+C 2451 666 2336 486 2195 333 
+C 2112 243 1907 70 1606 70 
+C 1139 70 749 640 749 1376 
+C 749 2138 1197 2669 1670 2669 
+C 2182 2669 2451 2112 2451 1773 
+L 2451 870 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-17" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-18" d="M 4499 2560 
+L 4499 2758 
+C 4358 2746 4173 2739 4032 2739 
+L 3437 2758 
+L 3437 2560 
+C 3667 2554 3808 2438 3808 2253 
+C 3808 2214 3808 2202 3776 2118 
+L 3194 480 
+L 2560 2266 
+C 2534 2342 2528 2355 2528 2387 
+C 2528 2560 2778 2560 2906 2560 
+L 2906 2758 
+L 2240 2739 
+C 2048 2739 1862 2746 1670 2758 
+L 1670 2560 
+C 1907 2560 2010 2547 2074 2464 
+C 2106 2426 2176 2234 2221 2112 
+L 1670 563 
+L 1062 2272 
+C 1030 2349 1030 2362 1030 2387 
+C 1030 2560 1280 2560 1408 2560 
+L 1408 2758 
+L 710 2739 
+L 115 2758 
+L 115 2560 
+C 435 2560 512 2541 589 2336 
+L 1395 70 
+C 1427 -19 1446 -70 1530 -70 
+C 1613 -70 1626 -32 1658 58 
+L 2304 1869 
+L 2957 51 
+C 2982 -19 3002 -70 3085 -70 
+C 3168 -70 3187 -13 3213 51 
+L 3962 2150 
+C 4077 2470 4275 2554 4499 2560 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-adiabatic_saturator-14" transform="translate(0 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-15" transform="translate(27.799973 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-16" transform="translate(55.599945 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-10" transform="translate(108.399902 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-15" transform="translate(163.999847 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-13" transform="translate(191.79982 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-17" transform="translate(247.399765 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-18" transform="translate(280.699738 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-8" transform="translate(352.899673 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-9" transform="translate(402.899628 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-12" transform="translate(441.799591 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-11" transform="translate(486.199554 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-17" transform="translate(525.399521 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-8" transform="translate(558.699493 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-9" transform="translate(608.699448 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-17" transform="translate(647.599411 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-2" transform="translate(680.899384 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-6" transform="translate(739.297821 -14.406212) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- make-up water at $T_2$ -->
+    <g style="fill: #5f5f5f" transform="translate(180 128.5755) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-adiabatic_saturator-19" d="M 5203 0 
+L 5203 198 
+C 4870 198 4710 198 4704 390 
+L 4704 1613 
+C 4704 2163 4704 2362 4506 2592 
+C 4416 2701 4205 2829 3834 2829 
+C 3296 2829 3014 2445 2906 2202 
+C 2816 2758 2342 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+L 3424 198 
+C 2995 198 2925 198 2925 486 
+L 2925 1664 
+C 2925 2330 3379 2688 3789 2688 
+C 4192 2688 4262 2342 4262 1978 
+L 4262 486 
+C 4262 198 4192 198 3763 198 
+L 3763 0 
+L 4486 19 
+L 5203 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-20" d="M 3270 0 
+L 3270 198 
+C 3034 198 2893 198 2650 538 
+L 1837 1683 
+C 1830 1696 1798 1734 1798 1754 
+C 1798 1779 2253 2163 2317 2214 
+C 2720 2541 2989 2554 3123 2560 
+L 3123 2758 
+C 2938 2739 2854 2739 2675 2739 
+C 2445 2739 2048 2752 1958 2758 
+L 1958 2560 
+C 2080 2554 2144 2483 2144 2400 
+C 2144 2272 2054 2195 2003 2150 
+L 1101 1370 
+L 1101 4442 
+L 179 4371 
+L 179 4173 
+C 627 4173 678 4128 678 3814 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 877 19 
+L 1581 0 
+L 1581 198 
+C 1152 198 1082 198 1082 486 
+L 1082 1146 
+L 1491 1498 
+C 1984 819 2253 461 2253 346 
+C 2253 224 2144 198 2022 198 
+L 2022 0 
+L 2714 19 
+C 2899 19 3085 13 3270 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-21" d="M 1766 1197 
+L 1766 1568 
+L 70 1568 
+L 70 1197 
+L 1766 1197 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-22" d="M 3334 1382 
+C 3334 2195 2714 2829 1997 2829 
+C 1498 2829 1229 2547 1101 2406 
+L 1101 2829 
+L 179 2758 
+L 179 2560 
+C 634 2560 678 2522 678 2240 
+L 678 -755 
+C 678 -1043 608 -1043 179 -1043 
+L 179 -1242 
+L 896 -1222 
+L 1619 -1242 
+L 1619 -1043 
+C 1190 -1043 1120 -1043 1120 -755 
+L 1120 320 
+L 1120 378 
+C 1152 275 1421 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1382 
+C 2803 608 2355 70 1882 70 
+C 1626 70 1382 198 1210 461 
+C 1120 595 1120 602 1120 730 
+L 1120 2157 
+C 1306 2483 1619 2669 1946 2669 
+C 2413 2669 2803 2106 2803 1382 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-adiabatic_saturator-19" transform="translate(0 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-8" transform="translate(83.299927 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-20" transform="translate(133.299881 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-12" transform="translate(186.099838 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-21" transform="translate(230.499802 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-10" transform="translate(263.799774 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-22" transform="translate(319.399719 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-17" transform="translate(374.999664 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-18" transform="translate(408.299637 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-8" transform="translate(480.499573 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-9" transform="translate(530.499527 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-12" transform="translate(569.39949 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-11" transform="translate(613.799454 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-17" transform="translate(652.99942 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-8" transform="translate(686.299393 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-9" transform="translate(736.299347 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-17" transform="translate(775.19931 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-2" transform="translate(808.499283 0.59375)"/>
+     <use xlink:href="#kj-adiabatic_saturator-6" transform="translate(866.89772 -14.406212) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- insulated duct -->
+    <g style="fill: #5f5f5f" transform="translate(142.727148 24.201) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-adiabatic_saturator-23" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-adiabatic_saturator-24" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-adiabatic_saturator-15"/>
+     <use xlink:href="#kj-adiabatic_saturator-23" transform="translate(27.796875 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-7" transform="translate(83.390625 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-10" transform="translate(122.796875 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-14" transform="translate(178.390625 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-8" transform="translate(206.1875 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-9" transform="translate(256.1875 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-12" transform="translate(295.09375 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-13" transform="translate(339.5 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-17" transform="translate(395.09375 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-13" transform="translate(428.390625 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-10" transform="translate(483.984375 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-24" transform="translate(539.578125 0)"/>
+     <use xlink:href="#kj-adiabatic_saturator-9" transform="translate(583.984375 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 242.64 77.76 
+L 254.16 77.76 
+L 248.4 86.4 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 244.368 88.98048 
+L 252.432 88.98048 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 246.096 91.56096 
+L 250.704 91.56096 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 10.8 61.2 
+Q 35.541211 61.2 60.282422 61.2 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 68.4 61.2 
+L 58.32 57.42 
+L 61.596 61.2 
+L 58.32 64.98 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 270 61.2 
+Q 296.541541 61.2 323.083081 61.2 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 331.2 61.2 
+L 321.12 57.42 
+L 324.396 61.2 
+L 321.12 64.98 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 115.2 84.6 
+Q 115.2 79.223291 115.2 73.846582 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 115.2 66.6 
+L 111.825 75.6 
+L 115.2 72.675 
+L 118.575 75.6 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 169.2 84.6 
+Q 169.2 79.223291 169.2 73.846582 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 169.2 66.6 
+L 165.825 75.6 
+L 169.2 72.675 
+L 172.575 75.6 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 223.2 84.6 
+Q 223.2 79.223291 223.2 73.846582 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 223.2 66.6 
+L 219.825 75.6 
+L 223.2 72.675 
+L 226.575 75.6 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 169.2 135 
+Q 169.2 126.455933 169.2 117.911865 
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: none; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+    <path d="M 169.2 109.8 
+L 165.42 119.88 
+L 169.2 116.604 
+L 172.98 119.88 
+z
+" clip-path="url(#kj-adiabatic_saturator-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linejoin: miter; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-adiabatic_saturator-1">
+   <rect x="0" y="0" width="345.6" height="144"/>
+  </clipPath>
+ </defs>
+</svg>

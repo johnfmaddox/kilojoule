@@ -1,0 +1,26 @@
+schema = 1
+name = "Buckingham Pi theorem"
+aliases = ["dimensional analysis", "dimensionless groups", "pi groups", "similitude", "model testing", "repeating variables"]
+kind = "law"
+description = "Number of independent dimensionless groups that the variables of a physical relation make: the number of variables less the rank of their dimensional matrix"
+equation = "k = n - r"
+output = "k"
+note = "A relation among n variables can be written as a relation among the k groups alone, whatever the relation is. The rank is the number of base dimensions the variables have among them, unless some of those dimensions only occur together. A model and its prototype behave alike where their groups are equal."
+instructions = "`kj.dimensional.pi_groups(dict of each variable's units)` finds the groups, names the familiar ones, and shows the dimensional matrix."
+references = [{ key = "Buckingham1914" }]
+see_also = ["reynolds_number", "froude_number", "weber_number", "strouhal_number", "mach_number"]
+
+[symbols]
+k = { quantity = "number of independent dimensionless groups" }
+n = { quantity = "number of variables" }
+r = { quantity = "rank of the dimensional matrix" }
+
+[[examples]]
+given = { n = 5, r = 3 }
+expect = { k = 2 }
+
+[[figures]]
+file = "figures/model_and_prototype.svg"
+symbols = ["k"]
+caption = "A prototype and its model: geometrically alike, they behave alike where their dimensionless groups are equal"
+credit = "Drawn for kiloJoule, MIT license"

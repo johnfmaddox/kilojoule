@@ -1,0 +1,143 @@
+# kiloJoule's default nomenclature: the symbol each full name is shown as
+# and may be written as.
+#
+#     full_name = "short_name"
+#     full_name = { symbol = "short_name", latex = "raw LaTeX" }
+#
+# A short name is a Python name, shown by the usual rules for names
+# (`mdot` is an m with a dot, `c_p` a c with the subscript p). `latex`
+# replaces those rules with LaTeX of your own.
+#
+# A course changes entries under [nomenclature] in its kilojoule.toml, or
+# under [profiles.<name>.nomenclature]; names it leaves out keep the
+# symbols below. See docs/nomenclature.md.
+
+[nomenclature]
+
+# ---- state
+temperature = "T"
+pressure = "p"
+density = "rho"
+specific_volume = "v"
+specific_internal_energy = "u"
+specific_enthalpy = "h"
+specific_entropy = "s"
+specific_gibbs_energy = "g"
+quality = "x"
+isobaric_specific_heat = "c_p"
+isochoric_specific_heat = "c_v"
+heat_capacity_ratio = "gamma"
+speed_of_sound = "a"
+compressibility_factor = "Z"
+isobaric_expansion_coefficient = "beta"
+
+# ---- transport
+thermal_conductivity = "k"
+electrical_conductivity = "sigma_e"
+dynamic_viscosity = "mu"
+kinematic_viscosity = "nu"
+thermal_diffusivity = "alpha"
+prandtl_number = "Pr"
+surface_tension = "sigma"
+mass_diffusivity = "D_AB"
+
+# ---- radiation
+total_hemispherical_emissivity = "epsilon"
+total_normal_emissivity = "epsilon_n"
+solar_absorptivity = "alpha_s"
+
+# ---- a solid's stiffness and strength
+modulus_of_elasticity = "E"
+shear_modulus = "G"
+poisson_ratio = "nu"  # for a fluid nu is the kinematic viscosity
+yield_strength = "S_y"
+ultimate_strength = "S_ut"
+shear_strength = "S_us"
+modulus_of_rupture = "S_r"
+compressive_strength = "S_uc"
+
+# ---- constants of a substance
+molar_mass = "M"
+specific_gas_constant = "R"
+critical_temperature = "T_cr"
+critical_pressure = "p_cr"
+triple_point_temperature = "T_tp"
+triple_point_pressure = "p_tp"
+minimum_temperature = "T_min"
+maximum_temperature = "T_max"
+minimum_pressure = "p_min"
+maximum_pressure = "p_max"
+mole_fractions = "X"
+mass_fractions = "Y"
+
+# ---- molar basis
+molar_density = "rho_molar"
+molar_volume = "v_molar"
+molar_internal_energy = "u_molar"
+molar_enthalpy = "h_molar"
+molar_entropy = "s_molar"
+molar_gibbs_energy = "g_molar"
+molar_isobaric_heat_capacity = "c_p_molar"
+molar_isochoric_heat_capacity = "c_v_molar"
+
+# ---- humid air (specific values are per kg of dry air unless named otherwise)
+wet_bulb_temperature = "T_wb"
+dew_point_temperature = "T_dp"
+humidity_ratio = "omega"
+relative_humidity = "phi"
+water_mole_fraction = "y"
+water_vapor_pressure = "p_w"
+humid_air_specific_volume = "v_ha"
+humid_air_specific_enthalpy = "h_ha"
+humid_air_specific_entropy = "s_ha"
+humid_air_isobaric_specific_heat = "c_p_ha"
+humid_air_isochoric_specific_heat = "c_v_ha"
+water_specific_volume = "v_w"
+water_specific_enthalpy = "h_w"
+water_specific_entropy = "s_w"
+dry_air_mass = "m_a"
+water_mass = "m_w"
+dry_air_mass_flow_rate = "mdot_a"
+water_mass_flow_rate = "mdot_w"
+
+# ---- amounts and flows of a state
+mass = "m"
+mass_flow_rate = "mdot"
+volume = "Vol"
+volumetric_flow_rate = "Vdot"
+velocity = "Vel"
+amount = "N"
+mole_fraction = "y"
+mass_fraction = "mf"
+partial_pressure = "p_i"
+exergy = "X"
+exergy_rate = "Xdot"
+specific_exergy = "phi"
+specific_flow_exergy = "psi"
+
+# ---- motion (the dynamics preset's columns)
+time = "t"
+position = "s"
+position_vector = "r"
+acceleration = "a"
+angle = "theta"
+angular_velocity = "omega"
+angular_acceleration = "alpha"
+
+# ---- processes
+specific_heat_transfer = "q"
+specific_work = "w"
+heat_transfer = "Q"
+work = "W"
+heat_transfer_rate = "Qdot"
+power = "Wdot"
+
+# ---- totals over a process's streams
+internal_energy = "U"
+enthalpy = "H"
+entropy = "S"
+gibbs_energy = "G"
+internal_energy_rate = "Udot"
+enthalpy_rate = "Hdot"
+entropy_rate = "Sdot"
+gibbs_energy_rate = "Gdot"

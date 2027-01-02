@@ -1,0 +1,1144 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="316.8pt" height="172.8pt" viewBox="0 0 316.8 172.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 172.8 
+L 316.8 172.8 
+L 316.8 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 46.8 36 
+L 140.4 36 
+L 140.4 30.24 
+L 46.8 30.24 
+z
+" clip-path="url(#kj-helical_spring-1)" style="fill: #b9bec4; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 43.2 126 
+L 38.16 131.76 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 51.12 126 
+L 46.08 131.76 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 59.04 126 
+L 54 131.76 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 66.96 126 
+L 61.92 131.76 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 74.88 126 
+L 69.84 131.76 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 82.8 126 
+L 77.76 131.76 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 90.72 126 
+L 85.68 131.76 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 98.64 126 
+L 93.6 131.76 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 106.56 126 
+L 101.52 131.76 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 114.48 126 
+L 109.44 131.76 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 122.4 126 
+L 117.36 131.76 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 130.32 126 
+L 125.28 131.76 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 138.24 126 
+L 133.2 131.76 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 146.16 126 
+L 141.12 131.76 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 237.6 117 
+C 245.715215 117 253.499144 113.775791 259.237468 108.037468 
+C 264.975791 102.299144 268.2 94.515215 268.2 86.4 
+C 268.2 78.284785 264.975791 70.500856 259.237468 64.762532 
+C 253.499144 59.024209 245.715215 55.8 237.6 55.8 
+C 229.484785 55.8 221.700856 59.024209 215.962532 64.762532 
+C 210.224209 70.500856 207 78.284785 207 86.4 
+C 207 94.515215 210.224209 102.299144 215.962532 108.037468 
+C 221.700856 113.775791 229.484785 117 237.6 117 
+z
+" clip-path="url(#kj-helical_spring-1)" style="fill: #e3e6ea; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 126 126 
+L 125.878554 125.774436 
+L 125.515127 125.548872 
+L 124.07502 125.097744 
+L 121.722782 124.646617 
+L 116.64515 123.969925 
+L 107.542803 123.067669 
+L 85.64627 121.263158 
+L 73.200108 120.135338 
+L 67.417871 119.458647 
+L 63.393324 118.781955 
+L 61.825671 118.330827 
+L 61.396646 118.105263 
+L 61.209038 117.879699 
+L 61.264255 117.654135 
+L 61.561881 117.428571 
+L 62.873639 116.977444 
+L 65.10505 116.526316 
+L 70.02337 115.849624 
+L 78.970319 114.947368 
+L 98.050255 113.368421 
+L 113.39968 112.015038 
+L 120.931593 111.112782 
+L 124.484406 110.43609 
+L 125.710187 109.984962 
+L 125.963851 109.759398 
+L 125.974895 109.533835 
+L 125.743236 109.308271 
+L 124.560559 108.857143 
+L 122.451219 108.406015 
+L 117.694955 107.729323 
+L 108.908396 106.827068 
+L 92.707239 105.473684 
+L 74.411578 103.894737 
+L 66.686988 102.992481 
+L 62.955521 102.315789 
+L 61.600896 101.864662 
+L 61.281315 101.639098 
+L 61.204017 101.413534 
+L 61.369581 101.18797 
+L 61.776765 100.962406 
+L 63.301996 100.511278 
+L 65.734059 100.06015 
+L 70.916331 99.383459 
+L 80.119461 98.481203 
+L 118.365095 95.097744 
+L 122.901172 94.421053 
+L 124.845932 93.969925 
+L 125.855487 93.518797 
+L 125.998996 93.293233 
+L 125.899621 93.067669 
+L 125.558106 92.842105 
+L 124.160697 92.390977 
+L 121.848592 91.93985 
+L 116.823753 91.263158 
+L 107.772646 90.360902 
+L 88.64494 88.781955 
+L 73.39893 87.428571 
+L 67.568954 86.75188 
+L 63.486525 86.075188 
+L 61.876548 85.62406 
+L 61.216068 85.172932 
+L 61.249199 84.947368 
+L 61.524853 84.721805 
+L 62.793662 84.270677 
+L 64.984518 83.819549 
+L 69.849119 83.142857 
+L 78.743155 82.240602 
+L 97.797431 80.661654 
+L 113.197138 79.308271 
+L 120.793749 78.406015 
+L 124.406338 77.729323 
+L 125.675147 77.278195 
+L 125.950801 77.052632 
+L 125.983932 76.827068 
+L 125.774292 76.601504 
+L 124.634792 76.150376 
+L 122.566408 75.699248 
+L 117.864757 75.022556 
+L 109.132756 74.120301 
+L 92.962274 72.766917 
+L 74.617727 71.18797 
+L 66.829864 70.285714 
+L 63.039303 69.609023 
+L 61.641894 69.157895 
+L 61.300379 68.932331 
+L 61.201004 68.706767 
+L 61.344513 68.481203 
+L 61.729831 68.255639 
+L 63.212546 67.804511 
+L 65.604771 67.353383 
+L 70.734882 66.676692 
+L 79.887904 65.774436 
+L 104.481447 63.744361 
+L 116.283669 62.616541 
+L 121.465941 61.93985 
+L 123.898004 61.488722 
+L 125.423235 61.037594 
+L 125.830419 60.81203 
+L 125.995983 60.586466 
+L 125.918685 60.360902 
+L 125.599104 60.135338 
+L 124.244479 59.684211 
+L 121.97265 59.233083 
+L 117.000917 58.556391 
+L 108.00161 57.654135 
+L 88.897196 56.075188 
+L 73.599005 54.721805 
+L 66.132258 53.819549 
+L 62.639441 53.142857 
+L 61.456764 52.691729 
+L 61.225105 52.466165 
+L 61.236149 52.240602 
+L 61.489813 52.015038 
+L 62.715594 51.56391 
+L 64.865759 51.112782 
+L 69.676341 50.43609 
+L 78.516912 49.533835 
+L 94.74774 48.180451 
+L 112.993381 46.601504 
+L 120.654219 45.699248 
+L 124.326361 45.022556 
+L 125.638119 44.571429 
+L 125.935745 44.345865 
+L 125.990962 44.120301 
+L 125.803354 43.894737 
+L 124.707102 43.443609 
+L 122.679801 42.992481 
+L 118.033054 42.315789 
+L 109.356152 41.413534 
+L 93.217349 40.06015 
+L 74.825052 38.481203 
+L 66.974399 37.578947 
+L 63.12498 36.902256 
+L 61.684873 36.451128 
+L 61.321446 36.225564 
+L 61.2 36 
+L 61.2 36 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 2.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 39.6 126 
+L 147.6 126 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.2; stroke-linecap: round"/>
+   </g>
+   <g>
+    <!-- $F$ -->
+    <g style="fill: #1a1a1a" transform="translate(101.6375 11.601) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-helical_spring-2" d="M 300 0 
+Q 238 0 238 84 
+Q 241 100 250 139 
+Q 259 178 276 201 
+Q 294 225 319 225 
+Q 709 225 863 269 
+Q 947 297 984 441 
+L 1863 3956 
+Q 1875 4019 1875 4044 
+Q 1875 4113 1797 4122 
+Q 1678 4147 1338 4147 
+Q 1275 4147 1275 4231 
+Q 1278 4247 1287 4286 
+Q 1297 4325 1314 4348 
+Q 1331 4372 1356 4372 
+L 4738 4372 
+Q 4800 4372 4800 4288 
+L 4647 2963 
+Q 4647 2944 4625 2925 
+Q 4603 2906 4581 2906 
+L 4525 2906 
+Q 4459 2906 4459 2988 
+Q 4500 3278 4500 3463 
+Q 4500 3781 4362 3931 
+Q 4225 4081 4015 4114 
+Q 3806 4147 3438 4147 
+L 2753 4147 
+Q 2578 4147 2522 4117 
+Q 2466 4088 2419 3928 
+L 2009 2297 
+L 2491 2297 
+Q 2728 2297 2875 2322 
+Q 3022 2347 3119 2419 
+Q 3216 2491 3280 2627 
+Q 3344 2763 3397 2988 
+Q 3416 3047 3463 3047 
+L 3519 3047 
+Q 3584 3047 3584 2963 
+L 3194 1381 
+Q 3166 1325 3128 1325 
+L 3072 1325 
+Q 3009 1325 3009 1409 
+Q 3025 1475 3034 1519 
+Q 3044 1563 3058 1645 
+Q 3072 1728 3072 1791 
+Q 3072 1975 2909 2025 
+Q 2747 2075 2484 2075 
+L 1959 2075 
+L 1544 416 
+Q 1528 353 1528 353 
+Q 1528 278 1575 269 
+Q 1741 225 2228 225 
+Q 2291 225 2291 141 
+Q 2269 50 2256 25 
+Q 2244 0 2181 0 
+L 300 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-helical_spring-2" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $D$ -->
+    <g style="fill: #1a1a1a" transform="translate(90.0725 154.521) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-helical_spring-3" d="M 313 0 
+Q 250 0 250 84 
+Q 253 100 262 139 
+Q 272 178 289 201 
+Q 306 225 331 225 
+Q 722 225 878 269 
+Q 959 297 997 441 
+L 1875 3956 
+Q 1888 4019 1888 4044 
+Q 1888 4113 1813 4122 
+Q 1691 4147 1350 4147 
+Q 1288 4147 1288 4231 
+Q 1291 4247 1300 4286 
+Q 1309 4325 1326 4348 
+Q 1344 4372 1369 4372 
+L 3669 4372 
+Q 4116 4372 4450 4155 
+Q 4784 3938 4962 3570 
+Q 5141 3203 5141 2759 
+Q 5141 2269 4937 1778 
+Q 4734 1288 4368 881 
+Q 4003 475 3534 237 
+Q 3066 0 2572 0 
+L 313 0 
+z
+M 1509 275 
+Q 1509 225 1728 225 
+L 2472 225 
+Q 2828 225 3159 372 
+Q 3491 519 3750 775 
+Q 3991 1016 4175 1406 
+Q 4359 1797 4461 2222 
+Q 4563 2647 4563 3003 
+Q 4563 3263 4486 3472 
+Q 4409 3681 4270 3831 
+Q 4131 3981 3922 4064 
+Q 3713 4147 3450 4147 
+L 2747 4147 
+Q 2572 4147 2515 4117 
+Q 2459 4088 2413 3928 
+L 1538 416 
+Q 1509 338 1509 275 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-helical_spring-3" transform="translate(0 0.6875)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $d$ -->
+    <g style="fill: #1a1a1a" transform="translate(235.3475 138.321) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-helical_spring-4" d="M 1113 -72 
+Q 709 -72 476 233 
+Q 244 538 244 953 
+Q 244 1363 456 1803 
+Q 669 2244 1030 2536 
+Q 1391 2828 1806 2828 
+Q 1994 2828 2145 2723 
+Q 2297 2619 2381 2444 
+L 2741 3872 
+Q 2766 3981 2772 4044 
+Q 2772 4147 2356 4147 
+Q 2291 4147 2291 4231 
+Q 2294 4247 2305 4287 
+Q 2316 4328 2333 4350 
+Q 2350 4372 2381 4372 
+L 3244 4441 
+Q 3322 4441 3322 4359 
+L 2400 678 
+Q 2356 572 2356 372 
+Q 2356 97 2541 97 
+Q 2741 97 2845 351 
+Q 2950 606 3022 941 
+Q 3034 978 3072 978 
+L 3150 978 
+Q 3175 978 3190 956 
+Q 3206 934 3206 916 
+Q 3094 469 2961 198 
+Q 2828 -72 2528 -72 
+Q 2313 -72 2147 54 
+Q 1981 181 1941 391 
+Q 1528 -72 1113 -72 
+z
+M 1119 97 
+Q 1350 97 1567 270 
+Q 1784 444 1941 678 
+Q 1947 684 1947 703 
+L 2297 2113 
+Q 2259 2338 2131 2500 
+Q 2003 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-helical_spring-4" transform="translate(0 0.609375)"/>
+    </g>
+   </g>
+   <g>
+    <!-- $\tau_{\mathrm{max}}$ -->
+    <g style="fill: #1a1a1a" transform="translate(181.35 80.001) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-helical_spring-5" d="M 997 97 
+Q 997 141 1006 166 
+L 1678 2363 
+L 1100 2363 
+Q 866 2363 662 2216 
+Q 459 2069 325 1844 
+Q 313 1819 288 1819 
+L 213 1819 
+Q 153 1819 153 1881 
+Q 153 1894 166 1919 
+Q 375 2275 614 2517 
+Q 853 2759 1153 2759 
+L 3116 2759 
+Q 3184 2759 3231 2712 
+Q 3278 2666 3278 2597 
+Q 3278 2503 3211 2433 
+Q 3144 2363 3047 2363 
+L 1888 2363 
+L 1459 153 
+Q 1434 50 1365 -17 
+Q 1297 -84 1191 -84 
+Q 1109 -84 1053 -32 
+Q 997 19 997 97 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-6" d="M 191 0 
+L 191 225 
+Q 409 225 550 259 
+Q 691 294 691 428 
+L 691 2175 
+Q 691 2347 639 2423 
+Q 588 2500 491 2517 
+Q 394 2534 191 2534 
+L 191 2759 
+L 1119 2828 
+L 1119 2203 
+Q 1247 2478 1498 2653 
+Q 1750 2828 2047 2828 
+Q 2784 2828 2913 2228 
+Q 3041 2497 3287 2662 
+Q 3534 2828 3828 2828 
+Q 4119 2828 4317 2734 
+Q 4516 2641 4616 2448 
+Q 4716 2256 4716 1966 
+L 4716 428 
+Q 4716 294 4858 259 
+Q 5000 225 5216 225 
+L 5216 0 
+L 3750 0 
+L 3750 225 
+Q 3969 225 4109 259 
+Q 4250 294 4250 428 
+L 4250 1947 
+Q 4250 2269 4159 2466 
+Q 4069 2663 3788 2663 
+Q 3419 2663 3178 2366 
+Q 2938 2069 2938 1691 
+L 2938 428 
+Q 2938 294 3078 259 
+Q 3219 225 3438 225 
+L 3438 0 
+L 1972 0 
+L 1972 225 
+Q 2191 225 2331 259 
+Q 2472 294 2472 428 
+L 2472 1947 
+Q 2472 2259 2381 2461 
+Q 2291 2663 2009 2663 
+Q 1638 2663 1398 2366 
+Q 1159 2069 1159 1691 
+L 1159 428 
+Q 1159 294 1300 259 
+Q 1441 225 1656 225 
+L 1656 0 
+L 191 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-7" d="M 256 628 
+Q 256 1009 556 1248 
+Q 856 1488 1276 1586 
+Q 1697 1684 2075 1684 
+L 2075 1947 
+Q 2075 2131 1994 2304 
+Q 1913 2478 1759 2589 
+Q 1606 2700 1422 2700 
+Q 997 2700 775 2509 
+Q 897 2509 976 2417 
+Q 1056 2325 1056 2203 
+Q 1056 2075 965 1984 
+Q 875 1894 750 1894 
+Q 622 1894 531 1984 
+Q 441 2075 441 2203 
+Q 441 2541 747 2705 
+Q 1053 2869 1422 2869 
+Q 1681 2869 1943 2758 
+Q 2206 2647 2373 2440 
+Q 2541 2234 2541 1959 
+L 2541 519 
+Q 2541 394 2594 289 
+Q 2647 184 2759 184 
+Q 2866 184 2917 290 
+Q 2969 397 2969 519 
+L 2969 928 
+L 3156 928 
+L 3156 519 
+Q 3156 375 3081 245 
+Q 3006 116 2879 39 
+Q 2753 -38 2606 -38 
+Q 2419 -38 2283 107 
+Q 2147 253 2131 453 
+Q 2013 213 1781 70 
+Q 1550 -72 1288 -72 
+Q 1044 -72 808 0 
+Q 572 72 414 226 
+Q 256 381 256 628 
+z
+M 775 628 
+Q 775 403 940 250 
+Q 1106 97 1331 97 
+Q 1538 97 1706 200 
+Q 1875 303 1975 481 
+Q 2075 659 2075 856 
+L 2075 1522 
+Q 1784 1522 1479 1426 
+Q 1175 1331 975 1128 
+Q 775 925 775 628 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-8" d="M 78 0 
+L 78 225 
+Q 322 225 537 320 
+Q 753 416 903 603 
+L 1484 1344 
+L 728 2328 
+Q 616 2469 483 2501 
+Q 350 2534 109 2534 
+L 109 2759 
+L 1441 2759 
+L 1441 2534 
+Q 1356 2534 1282 2496 
+Q 1209 2459 1209 2388 
+Q 1209 2363 1228 2328 
+L 1741 1663 
+L 2125 2156 
+Q 2203 2250 2203 2344 
+Q 2203 2422 2151 2478 
+Q 2100 2534 2016 2534 
+L 2016 2759 
+L 3194 2759 
+L 3194 2534 
+Q 2947 2534 2730 2439 
+Q 2513 2344 2363 2156 
+L 1856 1509 
+L 2675 428 
+Q 2797 288 2928 256 
+Q 3059 225 3303 225 
+L 3303 0 
+L 1972 0 
+L 1972 225 
+Q 2050 225 2122 262 
+Q 2194 300 2194 372 
+Q 2194 400 2175 428 
+L 1600 1191 
+L 1141 603 
+Q 1069 522 1069 416 
+Q 1069 338 1122 281 
+Q 1175 225 1247 225 
+L 1247 0 
+L 78 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-helical_spring-5" transform="translate(0 0.890625)"/>
+     <use xlink:href="#kj-helical_spring-6" transform="translate(43.701172 -14.109337) scale(0.7)"/>
+     <use xlink:href="#kj-helical_spring-7" transform="translate(102.011719 -14.109337) scale(0.7)"/>
+     <use xlink:href="#kj-helical_spring-8" transform="translate(137.011719 -14.109337) scale(0.7)"/>
+    </g>
+   </g>
+   <g>
+    <!-- the wire, cut across: -->
+    <g style="fill: #5f5f5f" transform="translate(200.228555 31.701) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-helical_spring-9" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-10" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-11" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-12" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-13" d="M 4499 2560 
+L 4499 2758 
+C 4358 2746 4173 2739 4032 2739 
+L 3437 2758 
+L 3437 2560 
+C 3667 2554 3808 2438 3808 2253 
+C 3808 2214 3808 2202 3776 2118 
+L 3194 480 
+L 2560 2266 
+C 2534 2342 2528 2355 2528 2387 
+C 2528 2560 2778 2560 2906 2560 
+L 2906 2758 
+L 2240 2739 
+C 2048 2739 1862 2746 1670 2758 
+L 1670 2560 
+C 1907 2560 2010 2547 2074 2464 
+C 2106 2426 2176 2234 2221 2112 
+L 1670 563 
+L 1062 2272 
+C 1030 2349 1030 2362 1030 2387 
+C 1030 2560 1280 2560 1408 2560 
+L 1408 2758 
+L 710 2739 
+L 115 2758 
+L 115 2560 
+C 435 2560 512 2541 589 2336 
+L 1395 70 
+C 1427 -19 1446 -70 1530 -70 
+C 1613 -70 1626 -32 1658 58 
+L 2304 1869 
+L 2957 51 
+C 2982 -19 3002 -70 3085 -70 
+C 3168 -70 3187 -13 3213 51 
+L 3962 2150 
+C 4077 2470 4275 2554 4499 2560 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-14" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-15" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-16" d="M 1299 6 
+C 1299 416 1146 678 890 678 
+C 666 678 550 506 550 339 
+C 550 173 659 0 890 0 
+C 986 0 1075 38 1146 102 
+C 1158 -403 979 -794 698 -1094 
+C 659 -1133 653 -1139 653 -1165 
+C 653 -1210 685 -1235 717 -1235 
+C 794 -1235 1299 -730 1299 6 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-17" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-18" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-19" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-20" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-21" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-22" d="M 1229 2419 
+C 1229 2605 1075 2758 890 2758 
+C 704 2758 550 2605 550 2419 
+C 550 2234 704 2080 890 2080 
+C 1075 2080 1229 2234 1229 2419 
+z
+M 1229 339 
+C 1229 525 1075 678 890 678 
+C 704 678 550 525 550 339 
+C 550 154 704 0 890 0 
+C 1075 0 1229 154 1229 339 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-helical_spring-9"/>
+     <use xlink:href="#kj-helical_spring-10" transform="translate(38.90625 0)"/>
+     <use xlink:href="#kj-helical_spring-11" transform="translate(94.5 0)"/>
+     <use xlink:href="#kj-helical_spring-12" transform="translate(138.90625 0)"/>
+     <use xlink:href="#kj-helical_spring-13" transform="translate(172.203125 0)"/>
+     <use xlink:href="#kj-helical_spring-14" transform="translate(244.40625 0)"/>
+     <use xlink:href="#kj-helical_spring-15" transform="translate(272.203125 0)"/>
+     <use xlink:href="#kj-helical_spring-11" transform="translate(311.40625 0)"/>
+     <use xlink:href="#kj-helical_spring-16" transform="translate(355.8125 0)"/>
+     <use xlink:href="#kj-helical_spring-12" transform="translate(383.609375 0)"/>
+     <use xlink:href="#kj-helical_spring-17" transform="translate(416.90625 0)"/>
+     <use xlink:href="#kj-helical_spring-18" transform="translate(461.3125 0)"/>
+     <use xlink:href="#kj-helical_spring-9" transform="translate(516.90625 0)"/>
+     <use xlink:href="#kj-helical_spring-12" transform="translate(555.8125 0)"/>
+     <use xlink:href="#kj-helical_spring-19" transform="translate(589.109375 0)"/>
+     <use xlink:href="#kj-helical_spring-17" transform="translate(639.109375 0)"/>
+     <use xlink:href="#kj-helical_spring-15" transform="translate(683.515625 0)"/>
+     <use xlink:href="#kj-helical_spring-20" transform="translate(722.71875 0)"/>
+     <use xlink:href="#kj-helical_spring-21" transform="translate(772.71875 0)"/>
+     <use xlink:href="#kj-helical_spring-21" transform="translate(812.125 0)"/>
+     <use xlink:href="#kj-helical_spring-22" transform="translate(851.53125 0)"/>
+    </g>
+    <!-- the coil's axis is to the left -->
+    <g style="fill: #5f5f5f" transform="translate(188.189102 41.901) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-helical_spring-23" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-24" d="M 1114 4288 
+C 1126 4416 1018 4512 890 4512 
+C 762 4512 653 4416 666 4288 
+L 806 2707 
+L 973 2707 
+L 1114 4288 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-25" d="M 3302 0 
+L 3302 198 
+C 2957 198 2842 211 2694 397 
+L 1837 1504 
+C 2029 1747 2272 2061 2426 2227 
+C 2624 2458 2886 2554 3187 2560 
+L 3187 2758 
+C 3021 2746 2829 2739 2662 2739 
+C 2470 2739 2131 2752 2048 2758 
+L 2048 2560 
+C 2182 2547 2234 2464 2234 2362 
+C 2234 2259 2170 2176 2138 2138 
+L 1741 1638 
+L 1242 2285 
+C 1184 2349 1184 2362 1184 2400 
+C 1184 2496 1280 2554 1408 2560 
+L 1408 2758 
+L 717 2739 
+C 582 2739 282 2746 109 2758 
+L 109 2560 
+C 557 2560 563 2554 864 2170 
+L 1498 1344 
+C 1197 960 1197 947 896 582 
+C 589 211 211 198 77 198 
+L 77 0 
+C 243 13 442 19 608 19 
+L 1216 0 
+L 1216 198 
+C 1075 218 1030 301 1030 397 
+C 1030 538 1216 749 1606 1210 
+L 2093 570 
+C 2144 499 2227 397 2227 358 
+C 2227 301 2170 205 1997 198 
+L 1997 0 
+L 2688 19 
+C 2861 19 3110 13 3302 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-helical_spring-26" d="M 2285 4064 
+C 2285 4301 2048 4512 1709 4512 
+C 1261 4512 717 4173 717 3494 
+L 717 2758 
+L 211 2758 
+L 211 2560 
+L 717 2560 
+L 717 486 
+C 717 198 646 198 218 198 
+L 218 0 
+L 947 19 
+C 1203 19 1504 19 1760 0 
+L 1760 198 
+L 1626 198 
+C 1152 198 1139 269 1139 499 
+L 1139 2560 
+L 1869 2560 
+L 1869 2758 
+L 1120 2758 
+L 1120 3501 
+C 1120 4064 1427 4371 1709 4371 
+C 1728 4371 1824 4371 1920 4326 
+C 1843 4301 1728 4218 1728 4058 
+C 1728 3910 1830 3782 2003 3782 
+C 2189 3782 2285 3910 2285 4064 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-helical_spring-9"/>
+     <use xlink:href="#kj-helical_spring-10" transform="translate(38.90625 0)"/>
+     <use xlink:href="#kj-helical_spring-11" transform="translate(94.5 0)"/>
+     <use xlink:href="#kj-helical_spring-12" transform="translate(138.90625 0)"/>
+     <use xlink:href="#kj-helical_spring-17" transform="translate(172.203125 0)"/>
+     <use xlink:href="#kj-helical_spring-20" transform="translate(216.609375 0)"/>
+     <use xlink:href="#kj-helical_spring-14" transform="translate(266.609375 0)"/>
+     <use xlink:href="#kj-helical_spring-23" transform="translate(294.40625 0)"/>
+     <use xlink:href="#kj-helical_spring-24" transform="translate(322.203125 0)"/>
+     <use xlink:href="#kj-helical_spring-21" transform="translate(350 0)"/>
+     <use xlink:href="#kj-helical_spring-12" transform="translate(389.40625 0)"/>
+     <use xlink:href="#kj-helical_spring-19" transform="translate(422.703125 0)"/>
+     <use xlink:href="#kj-helical_spring-25" transform="translate(472.703125 0)"/>
+     <use xlink:href="#kj-helical_spring-14" transform="translate(525.5 0)"/>
+     <use xlink:href="#kj-helical_spring-21" transform="translate(553.296875 0)"/>
+     <use xlink:href="#kj-helical_spring-12" transform="translate(592.703125 0)"/>
+     <use xlink:href="#kj-helical_spring-14" transform="translate(626 0)"/>
+     <use xlink:href="#kj-helical_spring-21" transform="translate(653.796875 0)"/>
+     <use xlink:href="#kj-helical_spring-12" transform="translate(693.203125 0)"/>
+     <use xlink:href="#kj-helical_spring-9" transform="translate(726.5 0)"/>
+     <use xlink:href="#kj-helical_spring-20" transform="translate(765.40625 0)"/>
+     <use xlink:href="#kj-helical_spring-12" transform="translate(815.40625 0)"/>
+     <use xlink:href="#kj-helical_spring-9" transform="translate(848.703125 0)"/>
+     <use xlink:href="#kj-helical_spring-10" transform="translate(887.609375 0)"/>
+     <use xlink:href="#kj-helical_spring-11" transform="translate(943.203125 0)"/>
+     <use xlink:href="#kj-helical_spring-12" transform="translate(987.609375 0)"/>
+     <use xlink:href="#kj-helical_spring-23" transform="translate(1020.90625 0)"/>
+     <use xlink:href="#kj-helical_spring-11" transform="translate(1048.703125 0)"/>
+     <use xlink:href="#kj-helical_spring-26" transform="translate(1093.109375 0)"/>
+     <use xlink:href="#kj-helical_spring-9" transform="translate(1123.703125 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 162 129.6 
+L 162 43.2 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke-dasharray: 5.4,1.8,1.2,1.8; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 93.6 1.8 
+Q 93.6 15.3 93.6 27.508786 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #1a1a1a; stroke-linecap: round"/>
+    <path d="M 97.5312 18.148786 
+L 93.6 27.508786 
+L 89.6688 18.148786 
+z
+" clip-path="url(#kj-helical_spring-1)" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 61.2 136.08 
+L 61.2 148.32 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 126 136.08 
+L 126 148.32 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 62.108127 144 
+Q 93.6 144 125.091873 144 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 69.308127 146.52 
+L 62.108127 144 
+L 69.308127 141.48 
+z
+" clip-path="url(#kj-helical_spring-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 117.891873 141.48 
+L 125.091873 144 
+L 117.891873 146.52 
+z
+" clip-path="url(#kj-helical_spring-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 207 119.88 
+L 207 132.12 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 268.2 119.88 
+L 268.2 132.12 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 207.908127 127.8 
+Q 237.6 127.8 267.291873 127.8 
+" clip-path="url(#kj-helical_spring-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 215.108127 130.32 
+L 207.908127 127.8 
+L 215.108127 125.28 
+z
+" clip-path="url(#kj-helical_spring-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+    <path d="M 260.091873 125.28 
+L 267.291873 127.8 
+L 260.091873 130.32 
+z
+" clip-path="url(#kj-helical_spring-1)" style="fill: #5f5f5f; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 207 88.92 
+C 207.668312 88.92 208.309341 88.654477 208.781909 88.181909 
+C 209.254477 87.709341 209.52 87.068312 209.52 86.4 
+C 209.52 85.731688 209.254477 85.090659 208.781909 84.618091 
+C 208.309341 84.145523 207.668312 83.88 207 83.88 
+C 206.331688 83.88 205.690659 84.145523 205.218091 84.618091 
+C 204.745523 85.090659 204.48 85.731688 204.48 86.4 
+C 204.48 87.068312 204.745523 87.709341 205.218091 88.181909 
+C 205.690659 88.654477 206.331688 88.92 207 88.92 
+z
+" clip-path="url(#kj-helical_spring-1)" style="fill: #1a1a1a"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-helical_spring-1">
+   <rect x="0" y="0" width="316.8" height="172.8"/>
+  </clipPath>
+ </defs>
+</svg>

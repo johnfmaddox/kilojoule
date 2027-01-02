@@ -1,0 +1,42 @@
+schema = 1
+name = "Principal second moments of area"
+aliases = ["principal moments of inertia", "Mohr's circle for inertia", "product of inertia"]
+kind = "law"
+description = "Largest and smallest second moments of area of a section about axes through a point, from those about x and y and the product of inertia"
+output = "I_p"
+note = "An axis of symmetry is always a principal axis, and the product of inertia about it is zero."
+see_also = ["principal_axes_angle", "unsymmetric_bending_stress", "principal_stresses"]
+
+[applies_to]
+topic = ["section properties"]
+
+[options]
+which = ["maximum", "minimum"]
+
+[[cases]]
+when = { which = "maximum" }
+equation = "I_p = (I_x + I_y)/2 + sqrt(((I_x - I_y)/2)**2 + I_xy**2)"
+
+[[cases]]
+when = { which = "minimum" }
+equation = "I_p = (I_x + I_y)/2 - sqrt(((I_x - I_y)/2)**2 + I_xy**2)"
+
+[symbols]
+I_p = { quantity = "principal second moment of area", units = "m^4", latex = 'I_p' }
+I_x = { quantity = "second moment of area about the x axis", units = "m^4", latex = 'I_x' }
+I_y = { quantity = "second moment of area about the y axis", units = "m^4", latex = 'I_y' }
+I_xy = { quantity = "product of inertia about the x and y axes", units = "m^4", latex = 'I_{xy}' }
+
+[[examples]]
+given = { which = "maximum", I_x = 8e-6, I_y = 2e-6, I_xy = -3e-6 }
+expect = { I_p = 9.24264e-6 }
+
+[[examples]]
+given = { which = "minimum", I_x = 8e-6, I_y = 2e-6, I_xy = -3e-6 }
+expect = { I_p = 7.57359e-7 }
+
+[[figures]]
+file = "figures/principal_axes.svg"
+symbols = []
+caption = "An angle section with its centroidal x and y axes and its principal axes, turned from them"
+credit = "Drawn for kiloJoule, MIT license"

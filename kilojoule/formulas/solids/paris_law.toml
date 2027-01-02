@@ -1,0 +1,35 @@
+schema = 1
+name = "Paris law"
+aliases = ["Paris-Erdogan law", "fatigue crack growth rate", "da/dN"]
+kind = "correlation"
+description = "Growth of a fatigue crack in one cycle, from the range of the stress intensity factor over the cycle"
+equation = "rate = C*(Delta_K/K_ref)**m"
+output = "rate"
+note = "It is the straight middle part of the growth curve on logarithmic axes: below a threshold range the crack doesn't grow, and near the fracture toughness it runs away. The exponent is about 3 for steels and 3 to 4 for aluminum alloys."
+instructions = "The coefficient is the growth in a cycle at a range of K_ref, 1 MPa m**0.5 unless another is given, so that its units don't depend on the exponent. A coefficient quoted for meters a cycle and MPa m**0.5 is used as it is."
+references = [{ key = "Paris1963" }]
+see_also = ["paris_life", "stress_intensity_factor"]
+
+[applies_to]
+topic = ["fracture", "fatigue"]
+loading = ["cyclic"]
+
+[[uncertainty]]
+unstated = "the scatter is that of the crack growth tests the coefficient and exponent come from"
+
+[symbols]
+rate = { quantity = "crack growth in one cycle", units = "m", latex = 'da/dN', positive = true }
+C = { quantity = "growth in one cycle at a range of K_ref", units = "m", positive = true }
+Delta_K = { quantity = "range of the stress intensity factor over a cycle", units = "Pa*m**0.5", latex = '\Delta K', positive = true }
+K_ref = { quantity = "range that the coefficient is given for", units = "Pa*m**0.5", latex = 'K_{ref}', positive = true, default = "1 MPa*m**0.5" }
+m = { quantity = "exponent of the material" }
+
+[[examples]]
+given = { C = "1e-11 m", Delta_K = "20 MPa*m**0.5", m = 3 }
+expect = { rate = 8e-8 }
+
+[[figures]]
+file = "figures/crack_growth.svg"
+symbols = ["Delta_K", "m"]
+caption = "Growth of a fatigue crack for each cycle against the range of the stress intensity factor, on logarithmic axes: the straight middle part is the Paris law"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,22 @@
+schema = 1
+name = "Relative acceleration"
+aliases = ["acceleration of one particle relative to another", "relative motion", "translating axes", "acceleration as seen from"]
+kind = "law"
+description = "Acceleration of one particle as the acceleration of another plus its acceleration as seen from that one"
+display = "a_B = a_A + a_BA"
+note = "The accelerations add as the velocities do, in a triangle of their own."
+assumptions = ["an observer that moves without turning"]
+see_also = ["relative_velocity", "relative_position"]
+
+[applies_to]
+motion = "relative"
+
+[symbols]
+a_B = { quantity = "acceleration of B, a vector", units = "m/s^2" }
+a_A = { quantity = "acceleration of A", units = "m/s^2" }
+a_BA = { quantity = "acceleration of B as seen from A", units = "m/s^2", latex = 'a_{B/A}' }
+
+[[figures]]
+file = "figures/relative_velocity_triangle.svg"
+caption = "The velocity of B is the velocity of A plus the velocity of B as seen from A: the three arrows close a triangle"
+credit = "Drawn for kiloJoule, MIT license"

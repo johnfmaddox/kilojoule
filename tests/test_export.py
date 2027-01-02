@@ -8,8 +8,10 @@ import subprocess
 import warnings
 from pathlib import Path
 
+import pytest
+
 import kilojoule.export as export_mod
-from kilojoule import _pdf_export as pdfx
+from kilojoule.export import _pdf as pdfx
 from kilojoule.export import (
     _decoded_len,
     _looks_like_valid_asset,
@@ -149,9 +151,8 @@ def test_resolve_cell_attachments_skips_cells_without_attachments():
 
 # ---------------------------------------------------------------------------
 # export_html()/export_pdf(): the "N issue(s) auto-repaired" warnings are
-# gated behind verbose=, since these are transparently fixed and not
-# something a caller needs to see by default (regression test for that
-# gating, not just the repair functions themselves above).
+# shown only with verbose=, since the repairs are complete and a caller
+# doesn't need to hear of them. (The repairs themselves are tested above.)
 # ---------------------------------------------------------------------------
 def _notebook_with_fixable_issues():
     return {
@@ -203,15 +204,94 @@ def test_export_html_verbose_gates_autofix_warnings(tmp_path, monkeypatch):
     _assert_no_or_all_autofix_warnings(rec, True, "corrupted cell", "attachment:")
 
 
+
+def test_get_notebook_path_reads_kilojoule_notebook(monkeypatch):
+    # set by kilojoule's headless runs (build --execute) for the kernel
+    monkeypatch.setenv("KILOJOULE_NOTEBOOK", "course/hw/nb.ipynb")
+    assert export_mod.get_notebook_path() == Path("course/hw/nb.ipynb")
+    assert export_mod.get_notebook_path("other.ipynb") == Path("other.ipynb")
+
+
+def test_export_html_works_from_another_folder(tmp_path, monkeypatch):
+    # it opens the notebook, and nbconvert writes the HTML, in the notebook's folder
+    folder = tmp_path / "Problem" / "Solution"
+    folder.mkdir(parents=True)
+    nb_path = folder / "nb-Solution.ipynb"
+    nb_path.write_text(json.dumps(_notebook_with_fixable_issues()), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    calls = []
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **k: calls.append((cmd, Path.cwd())))
+    export_mod.export_html(filename=str(nb_path.relative_to(tmp_path)))
+    (cmd, cwd), = calls
+    assert cwd == folder and cmd[-1] == "nb-Solution.export-sanitized.ipynb"
+    assert Path.cwd() == tmp_path  # and comes back
+
+def test_export_pdf_leaves_out_the_worksheets_statement_layout(tmp_path, monkeypatch):
+    # a raw LaTeX cell in the Given is the worksheet's statement: the PDF has the notebook's
+    monkeypatch.chdir(tmp_path)
+    nb = {"cells": [
+        {"cell_type": "markdown", "metadata": {}, "source": "# Pump"},
+        {"cell_type": "markdown", "metadata": {}, "source": "## Given\nWater is pumped."},
+        {"cell_type": "raw", "metadata": {"format": "text/latex"}, "source": "Laid out by hand."},
+        {"cell_type": "markdown", "metadata": {}, "source": "## Solution"},
+        {"cell_type": "raw", "metadata": {"format": "text/latex"}, "source": "\\newpage"},
+    ], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
+    nb_path = tmp_path / "nb.ipynb"
+    nb_path.write_text(json.dumps(nb), encoding="utf-8")
+    _patch_export_pdf_internals(monkeypatch, tmp_path, 0, 0, 0)
+    seen = []
+
+    def fake_fix(in_path, out_path, **kwargs):
+        seen.append(json.loads(Path(in_path).read_text(encoding="utf-8")))
+        Path(out_path).write_text("{}", encoding="utf-8")
+        return (0, 0, 0, 0, [], 0, 0)
+
+    monkeypatch.setattr(pdfx, "fix_notebook_tables", fake_fix)
+    export_mod.export_pdf(filename=str(nb_path))
+    sources = [c["source"] for c in seen[0]["cells"]]
+    assert sources[2] == "" and sources[4] == "\\newpage" and len(sources) == 5
+    assert not (tmp_path / "nb.pdf-export-source.ipynb").exists()
+
+
+def test_export_pdf_builds_under_a_short_name_without_spaces(tmp_path, monkeypatch):
+    # nbconvert's \adjustimage can't include a plot from a path with spaces, and a
+    # long name used twice in each image's path can pass Windows' 260 characters
+    monkeypatch.chdir(tmp_path)
+    nb_path = tmp_path / "Ex1 Coffee in a Mug.ipynb"
+    nb_path.write_text("{}", encoding="utf-8")
+    _patch_export_pdf_internals(monkeypatch, tmp_path, 0, 0, 0)
+    names = []
+
+    def fake_convert(cmd, ipynb_name, out_basename, **k):
+        names.append(out_basename)
+        tex_path = Path(ipynb_name).parent / f"{out_basename}.tex"
+        tex_path.write_text("dummy", encoding="utf-8")
+        return tex_path
+
+    monkeypatch.setattr(pdfx, "convert_to_latex", fake_convert)
+    export_mod.export_pdf(filename=str(nb_path))
+    (name,) = names
+    assert name.startswith("kj-pdf-") and len(name) == 15
+    export_mod.export_pdf(filename=str(nb_path))
+    assert names == [name, name]  # the same each time
+    assert (tmp_path / "Ex1 Coffee in a Mug.pdf").exists()
+
+
 def _patch_export_pdf_internals(monkeypatch, tmp_path, n_sanitized, n_attachments, n_lists_fixed):
     def fake_fix_notebook_tables(in_path, out_path, **kwargs):
         Path(out_path).write_text("{}", encoding="utf-8")
         return (0, n_sanitized, n_attachments, 0, [], 0, n_lists_fixed)
 
-    def fake_convert_to_latex(*a, **k):
-        tex_path = tmp_path / "nb.tex"
+    # Like the real ones: paths relative to the working folder.
+    def fake_convert_to_latex(cmd, ipynb_name, out_basename, **k):
+        tex_path = Path(ipynb_name).parent / f"{out_basename}.tex"
         tex_path.write_text("dummy", encoding="utf-8")
         return tex_path
+
+    def fake_compile_latex(tex_path, **k):
+        pdf_path = tex_path.with_suffix(".pdf")
+        pdf_path.write_text(f"PDF built in {Path.cwd()}", encoding="utf-8")
+        return pdf_path
 
     monkeypatch.setattr(pdfx, "pick_latex_engine", lambda engine=None: "xelatex")
     monkeypatch.setattr(pdfx, "fix_notebook_tables", fake_fix_notebook_tables)
@@ -221,7 +301,7 @@ def _patch_export_pdf_internals(monkeypatch, tmp_path, n_sanitized, n_attachment
         "remove_title_block", "convert_lettered_lists",
     ):
         monkeypatch.setattr(pdfx, name, lambda *a, **k: None)
-    monkeypatch.setattr(pdfx, "compile_latex", lambda tex_path, **k: tex_path.with_suffix(".pdf"))
+    monkeypatch.setattr(pdfx, "compile_latex", fake_compile_latex)
     monkeypatch.setattr(pdfx, "cleanup_files", lambda *a, **k: None)
 
 
@@ -257,3 +337,170 @@ def test_export_pdf_no_warnings_at_all_when_nothing_needed_fixing(tmp_path, monk
         warnings.simplefilter("always")
         export_mod.export_pdf(filename=str(nb_path), verbose=True)
     assert len(rec) == 0
+
+
+# ---------------------------------------------------------------------------
+# export_pdf(): which notebook, where it is built, and where the PDF goes
+# ---------------------------------------------------------------------------
+def _notebook_in(folder, name="nb.ipynb"):
+    folder.mkdir(parents=True, exist_ok=True)
+    nb_path = folder / name
+    nb_path.write_text("{}", encoding="utf-8")
+    return nb_path
+
+
+def _export_pdf_quietly(monkeypatch, tmp_path, **kwargs):
+    _patch_export_pdf_internals(monkeypatch, tmp_path, 0, 0, 0)
+    export_mod.export_pdf(**kwargs)
+
+
+def _record_header_footer(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        pdfx, "patch_header_footer", lambda tex, header, footer: calls.append((header, footer))
+    )
+    return calls
+
+
+def test_export_pdf_default_header_footer_leaves_page_style_alone(tmp_path, monkeypatch):
+    nb_path = _notebook_in(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    _patch_export_pdf_internals(monkeypatch, tmp_path, 0, 0, 0)
+    calls = _record_header_footer(monkeypatch)
+    export_mod.export_pdf(filename=str(nb_path))
+    assert calls == []
+
+
+def test_export_pdf_passes_header_footer_text_through(tmp_path, monkeypatch):
+    nb_path = _notebook_in(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    _patch_export_pdf_internals(monkeypatch, tmp_path, 0, 0, 0)
+    calls = _record_header_footer(monkeypatch)
+    export_mod.export_pdf(
+        filename=str(nb_path),
+        header_left="Jane Doe",
+        header_right="ME 321 Final Exam",
+        footer_right="Page {page} of {pages}",
+    )
+    assert calls == [
+        (("Jane Doe", "", "ME 321 Final Exam"), ("", "{page}", "Page {page} of {pages}"))
+    ]
+
+
+def test_export_pdf_empty_footer_center_removes_page_number(tmp_path, monkeypatch):
+    nb_path = _notebook_in(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    _patch_export_pdf_internals(monkeypatch, tmp_path, 0, 0, 0)
+    calls = _record_header_footer(monkeypatch)
+    export_mod.export_pdf(filename=str(nb_path), footer_center="")
+    assert calls == [(("", "", ""), ("", "", ""))]
+
+
+def test_export_pdf_without_filename_exports_detected_notebook(tmp_path, monkeypatch):
+    # CoCalc's detected path is relative to the home folder, not the working
+    # folder; the kernel runs in the notebook's folder, so only the name counts.
+    _notebook_in(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        export_mod, "get_notebook_path", lambda filename=None: Path("course/hw/nb.ipynb")
+    )
+    _export_pdf_quietly(monkeypatch, tmp_path)
+    assert (tmp_path / "nb.pdf").exists()
+
+
+def test_export_pdf_filename_elsewhere_builds_there_and_writes_pdf_beside_it(
+    tmp_path, monkeypatch
+):
+    nb_path = _notebook_in(tmp_path / "submissions")
+    monkeypatch.chdir(tmp_path)
+    _export_pdf_quietly(monkeypatch, tmp_path, filename=str(nb_path))
+    pdf = tmp_path / "submissions" / "nb.pdf"
+    assert pdf.read_text(encoding="utf-8") == f"PDF built in {tmp_path / 'submissions'}"
+    assert Path.cwd() == tmp_path
+
+
+def test_export_pdf_output_file_path_creates_missing_folders(tmp_path, monkeypatch):
+    nb_path = _notebook_in(tmp_path / "submissions")
+    monkeypatch.chdir(tmp_path)
+    _export_pdf_quietly(
+        monkeypatch, tmp_path, filename=nb_path, output="Graded/Doe, Jane.pdf"
+    )
+    assert (tmp_path / "Graded" / "Doe, Jane.pdf").exists()
+    assert not (tmp_path / "submissions" / "nb.pdf").exists()
+
+
+def test_export_pdf_output_existing_folder_uses_notebook_name(tmp_path, monkeypatch):
+    nb_path = _notebook_in(tmp_path / "submissions")
+    (tmp_path / "To_Grade").mkdir()
+    monkeypatch.chdir(tmp_path)
+    _export_pdf_quietly(monkeypatch, tmp_path, filename=nb_path, output=tmp_path / "To_Grade")
+    assert (tmp_path / "To_Grade" / "nb.pdf").exists()
+
+
+def test_export_pdf_leaves_existing_pdf_beside_notebook_alone(tmp_path, monkeypatch):
+    nb_path = _notebook_in(tmp_path / "submissions")
+    own_pdf = tmp_path / "submissions" / "nb.pdf"
+    own_pdf.write_text("submitted by the student", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _export_pdf_quietly(monkeypatch, tmp_path, filename=nb_path, output="Graded/nb.pdf")
+    assert own_pdf.read_text(encoding="utf-8") == "submitted by the student"
+    assert (tmp_path / "Graded" / "nb.pdf").exists()
+
+
+def test_export_pdf_failed_compile_restores_folder_and_keeps_old_output(
+    tmp_path, monkeypatch
+):
+    nb_path = _notebook_in(tmp_path / "submissions")
+    old_output = tmp_path / "nb.pdf"
+    old_output.write_text("previous export", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _patch_export_pdf_internals(monkeypatch, tmp_path, 0, 0, 0)
+
+    def failing_compile(tex_path, **k):
+        raise RuntimeError("xelatex pass 1 reported errors")
+
+    monkeypatch.setattr(pdfx, "compile_latex", failing_compile)
+    try:
+        export_mod.export_pdf(filename=nb_path, output=old_output)
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("expected the compile error to propagate")
+    assert Path.cwd() == tmp_path
+    assert old_output.read_text(encoding="utf-8") == "previous export"
+
+
+# ---------------------------------------------------------- tables in text
+
+_TABLE = '<table border="1">\n  <caption>State Properties</caption>\n  <tr><td>573.2</td></tr>\n</table>'
+
+
+@pytest.mark.parametrize("text, says", [
+    (f"Fixing state $1$ {_TABLE}\n", f"Fixing state $1$\n\n{_TABLE}\n"),
+    (f"**Fixing**\n{_TABLE}\nNot found", f"**Fixing**\n\n{_TABLE}\n\nNot found"),
+    (f"a {_TABLE} b {_TABLE}", f"a\n\n{_TABLE}\n\nb\n\n{_TABLE}"),
+    (f"a\n\n{_TABLE}\n\nb", None),
+    (_TABLE, None),
+    (f"> a {_TABLE}", None),
+    (f"- a {_TABLE}", None),
+    ("no table", None),
+])
+def test_a_table_in_text_has_blank_lines_around_it(text, says):
+    nb = {"cells": [{"outputs": [{"data": {"text/markdown": text}}, {"data": {"text/markdown": [text]}}]},
+                    {"cell_type": "markdown", "source": text}]}
+    assert export_mod.separate_tables(nb) == (0 if says is None else 2)
+    one, lines = (output["data"]["text/markdown"] for output in nb["cells"][0]["outputs"])
+    assert one == "".join(lines) == (says or text) and nb["cells"][1]["source"] == text
+
+
+def test_the_row_fix_reports_is_a_table_in_a_web_page(tmp_path):
+    import nbformat
+
+    path = tmp_path / "a.ipynb"
+    output = nbformat.v4.new_output("display_data", data={"text/markdown": f"Fixing state $1$ {_TABLE}\n"})
+    nbformat.write(nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell("pass", outputs=[output])]), path)
+    before = path.read_bytes()
+    export_mod.export_html(filename=str(path))
+    page = path.with_suffix(".html").read_text(encoding="utf-8")
+    body = page[page.index("Fixing state"):]
+    assert "573.2" in body[body.index("<table"):body.index("</table>")] and path.read_bytes() == before

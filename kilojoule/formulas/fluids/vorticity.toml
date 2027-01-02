@@ -1,0 +1,24 @@
+schema = 1
+name = "Vorticity of a plane flow"
+aliases = ["curl of the velocity", "rotation", "angular velocity of a fluid element", "irrotational", "rotational flow"]
+kind = "definition"
+description = "Vorticity of a plane flow, the one component of the curl of its velocity: twice the rate at which a fluid element turns"
+display = "omega_z = partial(v)/partial(x) - partial(u)/partial(y)"
+note = "Positive counterclockwise. The element's rate of rotation is half of it, the average of the rates at which two of its sides at right angles turn. A flow with none everywhere is irrotational and has a velocity potential; a shear flow has vorticity though its streamlines are straight, and a free vortex has none though its streamlines are circles."
+see_also = ["vorticity_polar", "circulation", "shear_strain_rate", "velocity_potential"]
+
+[applies_to]
+flow = "kinematics"
+
+[symbols]
+omega_z = { quantity = "vorticity, out of the plane", units = "1/s", latex = '\omega_z' }
+u = { quantity = "x component of the velocity", units = "m/s" }
+v = { quantity = "y component of the velocity", units = "m/s" }
+x = { quantity = "position along x", units = "m" }
+y = { quantity = "position along y", units = "m" }
+
+[[figures]]
+file = "figures/fluid_element.svg"
+symbols = ["u", "v"]
+caption = "What a fluid element does in a short time: it moves, stretches, shears and turns"
+credit = "Drawn for kiloJoule, MIT license"

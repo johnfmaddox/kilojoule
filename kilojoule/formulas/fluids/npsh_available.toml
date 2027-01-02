@@ -1,0 +1,24 @@
+schema = 1
+name = "Net positive suction head available"
+aliases = ["NPSH", "pump cavitation", "suction lift"]
+kind = "definition"
+description = "Head by which the liquid's stagnation pressure at a pump's inlet exceeds its vapor pressure: the margin against cavitation"
+equation = "NPSH = (p_in - p_v)/(rho*g) + V_in**2/(2*g)"
+output = "NPSH"
+note = "It must exceed the NPSH the pump requires, which its maker gives and which rises with the flow. Drawing from a tank, p_in follows from the energy balance: the tank's pressure head, less the lift and the suction line's losses."
+see_also = ["cavitation_number", "mechanical_energy_balance"]
+
+[applies_to]
+equipment = ["pump"]
+
+[symbols]
+NPSH = { quantity = "net positive suction head available", units = "m", latex = '\mathrm{NPSH}' }
+p_in = { quantity = "absolute pressure at the pump's inlet", units = "Pa", latex = 'p_{in}' }
+p_v = { quantity = "vapor pressure of the liquid", units = "Pa", latex = 'p_v' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+V_in = { quantity = "mean velocity at the pump's inlet", units = "m/s", latex = 'V_{in}', default = "0 m/s" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { p_in = "60 kPa", p_v = "2.34 kPa", rho = "998 kg/m^3", V_in = "2 m/s" }
+expect = { NPSH = 6.09541 }

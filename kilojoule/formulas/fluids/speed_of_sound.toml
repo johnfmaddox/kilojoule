@@ -1,0 +1,23 @@
+schema = 1
+name = "Speed of sound in an ideal gas"
+aliases = ["sonic velocity", "acoustic velocity", "sound speed"]
+kind = "law"
+description = "Speed of a small pressure wave in an ideal gas"
+equation = "c = sqrt(gamma*R_gas*T)"
+output = "c"
+note = "It depends on the temperature alone: 340 m/s in air at 15 C. In general it is the square root of the derivative of pressure with density at constant entropy, which for a liquid is sqrt(K/rho)."
+references = [{ key = "Ames1953" }]
+see_also = ["mach_number", "pressure_wave_speed"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+c = { quantity = "speed of sound", units = "m/s", positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+R_gas = { quantity = "gas constant of the gas, the universal constant over its molar mass", units = "J/kg/K", latex = 'R', positive = true }
+T = { quantity = "absolute temperature", units = "K", positive = true }
+
+[[examples]]
+given = { gamma = 1.4, R_gas = "287.05 J/kg/K", T = "288.15 K" }
+expect = { c = 340.292 }

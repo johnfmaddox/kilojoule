@@ -1,0 +1,79 @@
+schema = 1
+name = "Slope at the end of a beam"
+aliases = ["beam slope table", "end rotation", "PL^2/2EI", "wL^3/24EI"]
+kind = "law"
+description = "Size of the slope at the free end of a cantilever, at the supports of a simply supported beam, or at the roller of a propped cantilever"
+output = "theta_end"
+instructions = "A cantilever's force and moment are at its free end, and the simply supported beam's force is at the middle."
+assumptions = ["linear elastic material", "uniform section", "small slopes", "deflection from bending alone, not from shear"]
+references = [{ key = "Timoshenko1955" }]
+see_also = ["beam_maximum_deflection", "cantilever_beam_deflection", "simply_supported_beam_deflection"]
+
+[applies_to]
+topic = ["deflection"]
+loading = ["bending"]
+member = ["beam"]
+support = ["cantilever", "simply supported", "propped cantilever"]
+
+[options]
+support = ["cantilever", "simply supported", "propped cantilever"]
+load = ["end force", "center force", "uniform load", "end moment"]
+
+[[cases]]
+when = { support = "cantilever", load = "end force" }
+equation = "theta_end = P*L**2/(2*E*I)"
+
+[[cases]]
+when = { support = "cantilever", load = "uniform load" }
+equation = "theta_end = w*L**3/(6*E*I)"
+
+[[cases]]
+when = { support = "cantilever", load = "end moment" }
+equation = "theta_end = M_0*L/(E*I)"
+
+[[cases]]
+when = { support = "simply supported", load = "center force" }
+equation = "theta_end = P*L**2/(16*E*I)"
+
+[[cases]]
+when = { support = "simply supported", load = "uniform load" }
+equation = "theta_end = w*L**3/(24*E*I)"
+
+[[cases]]
+when = { support = "propped cantilever", load = "uniform load" }
+equation = "theta_end = w*L**3/(48*E*I)"
+
+[symbols]
+theta_end = { quantity = "slope at the end", units = "rad", latex = '\theta_{end}' }
+P = { quantity = "force on the beam", units = "N" }
+w = { quantity = "load for a unit of length", units = "N/m" }
+M_0 = { quantity = "moment applied to the beam", units = "N*m", latex = 'M_0' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+I = { quantity = "second moment of area of the section about its neutral axis", units = "m^4", positive = true }
+L = { quantity = "length of the beam", units = "m", positive = true }
+
+[[examples]]
+given = { support = "cantilever", load = "end force", P = "1 kN", L = "2 m", E = "200 GPa", I = 8.64e-6 }
+expect = { theta_end = 0.00115741 }
+
+[[examples]]
+given = { support = "simply supported", load = "uniform load", w = "5 kN/m", L = "4 m", E = "200 GPa", I = 8.64e-6 }
+expect = { theta_end = 0.00771605 }
+
+[[figures]]
+file = "figures/cantilever_beams.svg"
+symbols = ["L"]
+caption = "A cantilever with a force at its end, a uniform load, a moment at its end, and a load that falls to zero at its end"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[figures]]
+file = "figures/simply_supported_beams.svg"
+symbols = ["L"]
+caption = "A simply supported beam with a force at its middle, a force anywhere, a uniform load, and a moment at one end"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[figures]]
+file = "figures/fixed_beams.svg"
+symbols = ["L"]
+caption = "A beam built in at both ends, and one built in at one end and propped at the other"
+credit = "Drawn for kiloJoule, MIT license"

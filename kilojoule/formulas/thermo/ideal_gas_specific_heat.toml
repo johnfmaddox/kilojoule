@@ -1,0 +1,34 @@
+schema = 1
+name = "Specific heats of an ideal gas from their ratio"
+aliases = ["Mayer's relation", "c_p - c_v = R", "specific heat ratio"]
+kind = "law"
+description = "Specific heat of an ideal gas at constant pressure or at constant volume, from the gas constant and the ratio of the two"
+output = "c"
+note = "They differ by the gas constant, c_p - c_v = R, because heating at constant pressure also does the work of expansion. gamma is 5/3 for monatomic gases, about 1.4 for diatomic ones near room temperature and 1.3 or less for larger molecules."
+
+[applies_to]
+substance = "ideal gas"
+
+[options]
+of = ["constant pressure", "constant volume"]
+
+[[cases]]
+when = { of = "constant pressure" }
+equation = "c = gamma*R/(gamma - 1)"
+
+[[cases]]
+when = { of = "constant volume" }
+equation = "c = R/(gamma - 1)"
+
+[symbols]
+c = { quantity = "specific heat: c_p or c_v", units = "kJ/kg/K", positive = true }
+R = { quantity = "gas constant of the gas", units = "kJ/kg/K", positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { R = "0.287 kJ/kg/K", gamma = 1.4, of = "constant pressure" }
+expect = { c = 1.0045 }
+
+[[examples]]
+given = { R = "0.287 kJ/kg/K", gamma = 1.4, of = "constant volume" }
+expect = { c = 0.7175 }

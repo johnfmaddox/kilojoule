@@ -1,0 +1,23 @@
+schema = 1
+name = "Acceleration of a particle"
+aliases = ["instantaneous acceleration", "rate of change of velocity", "deceleration", "rectilinear acceleration"]
+kind = "definition"
+description = "Acceleration of a particle moving along a line: the rate at which its velocity changes"
+display = "a = d(v)/d(t)"
+note = "The acceleration is the slope of the velocity plotted against time. With the same sign as the velocity the particle speeds up, and with the other sign it slows down."
+instructions = "In a `%%kilojoule` cell, `a = kj.d(v)/kj.d(t)`, or `kj.d(s, 2)/kj.d(t)**2` from the position."
+see_also = ["particle_velocity", "acceleration_from_position", "average_acceleration"]
+
+[applies_to]
+motion = "rectilinear"
+
+[symbols]
+a = { quantity = "acceleration", units = "m/s^2" }
+v = { quantity = "velocity", units = "m/s" }
+t = { quantity = "time", units = "s" }
+
+[[figures]]
+file = "figures/rectilinear_motion.svg"
+symbols = ["v", "a"]
+caption = "A particle on a line: its position s from the origin O, its velocity and its acceleration"
+credit = "Drawn for kiloJoule, MIT license"

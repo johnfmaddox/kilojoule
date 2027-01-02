@@ -1,0 +1,28 @@
+schema = 1
+name = "Force on a body from the flow through a control surface"
+aliases = ["momentum equation", "linear momentum balance", "momentum flux", "Blasius theorem"]
+kind = "law"
+description = "x component of the force a steady flow without friction puts on a body, for a unit of depth, from the pressure and the velocity on a closed curve around it"
+display = "F_x = -Integral(p*n_x*d(s), closed=True) - Integral(rho*u*V_n*d(s), closed=True)"
+note = "The momentum balance of the fluid between the body and the curve: the first integral is the pressure on the curve and the second the x momentum the flow carries out through it. The y component has n_y and v in place of n_x and u. Any curve that holds the body and nothing else gives the same force. For a potential flow it gives no drag (d'Alembert's paradox) and the lift of the Kutta-Joukowski theorem."
+instructions = "`kj.flow.Field(...).force(rho, radius)` integrates it around a circle."
+assumptions = ["steady flow", "no friction", "no body force in the plane"]
+see_also = ["kutta_joukowski_lift", "bernoulli", "jet_force_on_vane"]
+
+[applies_to]
+flow = "kinematics"
+
+[symbols]
+F_x = { quantity = "x component of the force on the body, for a unit of depth", units = "N/m", latex = "F_x'" }
+p = { quantity = "pressure on the curve", units = "Pa" }
+n_x = { quantity = "x component of the curve's outward unit normal", latex = "n_x" }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+u = { quantity = "x component of the velocity", units = "m/s" }
+V_n = { quantity = "the velocity's component out through the curve", units = "m/s", latex = "V_n" }
+s = { quantity = "distance along the curve", units = "m" }
+
+[[figures]]
+file = "figures/control_volume_force.svg"
+symbols = ["F_x", "p", "V_n"]
+caption = "The pressure on a control surface and the momentum the flow carries through it balance the force on what is inside"
+credit = "Drawn for kiloJoule, MIT license"

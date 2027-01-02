@@ -1,0 +1,17 @@
+name = "Bar chart"
+category = "Plots"
+order = 8
+description = "Compares a few designs or materials, each bar labeled with its value."
+imports = ["matplotlib"]
+before = '''
+names = ['copper', 'aluminum', 'brass', 'steel']
+Qdot_fins = Quantity([31.2, 27.9, 21.4, 12.6], 'W')
+'''
+code = '''
+fig, ax = plt.subplots(figsize=(6, 3.5))
+bars = ax.bar(${1:names}, ${2:Qdot_fins}.to('${3:W}').magnitude, width=0.6)
+ax.bar_label(bars, fmt='%.${4:1}f', padding=2)
+ax.margins(y=0.12)
+ax.set_ylabel('${5:Heat transfer rate} (${3:W})')
+plt.show()$0
+'''

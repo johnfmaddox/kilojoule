@@ -1,0 +1,28 @@
+schema = 1
+name = "Radius of gyration of a section"
+aliases = ["r = sqrt(I/A)", "least radius of gyration"]
+kind = "definition"
+description = "Distance from an axis at which a section's whole area would have the same second moment of area"
+equation = "r = sqrt(I/A)"
+output = "r"
+note = "A column buckles about the axis with the least radius of gyration. A rectangle's is its side across the axis over the square root of 12, and a solid circle's is d/4."
+see_also = ["slenderness_ratio", "second_moment_of_area"]
+
+[applies_to]
+topic = ["section properties"]
+loading = ["buckling"]
+
+[symbols]
+r = { quantity = "radius of gyration", units = "m", positive = true }
+I = { quantity = "second moment of area about the axis", units = "m^4", positive = true }
+A = { quantity = "cross-sectional area", units = "m^2", positive = true }
+
+[[examples]]
+given = { I = 2.16e-6, A = "7200 mm^2" }
+expect = { r = 0.0173205 }
+
+[[figures]]
+file = "figures/section_shapes.svg"
+symbols = []
+caption = "Sections and the dimensions their second moments of area are written with, each about the centroidal axis drawn"
+credit = "Drawn for kiloJoule, MIT license"

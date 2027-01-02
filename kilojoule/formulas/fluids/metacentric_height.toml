@@ -1,0 +1,29 @@
+schema = 1
+name = "Metacentric height of a floating body"
+aliases = ["stability of floating bodies", "metacenter", "ship stability"]
+kind = "law"
+description = "Height of a floating body's metacenter above its center of gravity, which decides whether it rights itself when tilted a little"
+equation = "GM = I_w/V_d - BG"
+output = "GM"
+note = "Positive: stable, the buoyant force's shift outweighs the tilt of the weight. Negative: the body rolls over. A wide waterline area gives stability."
+instructions = "For a rectangular waterline of length L and beam W, tilting about the long axis, I_w = L W^3/12."
+see_also = ["buoyant_force"]
+
+[applies_to]
+flow = ["hydrostatic"]
+
+[symbols]
+GM = { quantity = "metacentric height", units = "m", latex = '\overline{GM}' }
+I_w = { quantity = "second moment of the waterline area about the axis the body tilts around", units = "m^4", latex = 'I_o', positive = true }
+V_d = { quantity = "volume of fluid displaced", units = "m^3", latex = 'V_d', positive = true }
+BG = { quantity = "height of the center of gravity above the center of buoyancy", units = "m", latex = '\overline{BG}' }
+
+[[examples]]
+given = { I_w = "53.3333 m^4", V_d = "40 m^3", BG = "0.8 m" }
+expect = { GM = 0.533332 }
+
+[[figures]]
+file = "figures/floating_body.svg"
+symbols = ["V_d", "GM", "BG"]
+caption = "A floating body: buoyant force, center of buoyancy, metacenter"
+credit = "Drawn for kiloJoule, MIT license"

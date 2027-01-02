@@ -1,0 +1,34 @@
+schema = 1
+title = "Mass transfer"
+description = "Convection mass transfer correlations, the heat and mass transfer analogy, and species diffusion rate equations."
+version = "2026.12"
+
+[applies_to]
+mode = ["diffusion", "convection"]
+flow = ["internal", "external"]
+convection = ["forced", "free"]
+regime = ["laminar", "turbulent"]
+development = ["fully developed"]
+geometry = ["circular tube", "flat plate", "sphere", "packed bed", "plane wall", "vertical plate"]
+interface = ["evaporation", "solubility", "surface reaction", "homogeneous reaction"]
+
+# The set's docs, a page for each topic, in the order to read them in. A
+# formula goes on the page of the first rule below that it fits.
+
+[[pages]]
+name = "diffusion"
+title = "Diffusion"
+description = "Fick's law in a wall and in a stagnant gas, what sets the concentration at a surface, reactions, and how diffusivity changes with temperature and pressure."
+
+[[pages]]
+name = "convection"
+title = "Convection mass transfer"
+description = "The mass transfer coefficient, the Sherwood, Schmidt and Lewis numbers, the heat and mass transfer analogy, correlations and evaporative cooling."
+
+[[page_rules]]
+page = "diffusion"
+where = { mode = "diffusion" }
+
+[[page_rules]]
+page = "convection"
+where = { mode = "convection" }

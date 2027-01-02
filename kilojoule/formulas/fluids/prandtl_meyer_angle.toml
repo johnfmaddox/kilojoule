@@ -1,0 +1,36 @@
+schema = 1
+name = "Prandtl-Meyer angle"
+aliases = ["Prandtl-Meyer function", "expansion fan", "supersonic expansion", "expansion around a corner"]
+kind = "law"
+description = "Angle through which a sonic flow must turn in an expansion fan to reach a given supersonic Mach number"
+equation = "nu_pm = rad_1*(sqrt((gamma + 1)/(gamma - 1))*arctan(sqrt((gamma - 1)/(gamma + 1)*(Ma**2 - 1))) - arctan(sqrt(Ma**2 - 1)))"
+output = "nu_pm"
+note = "A supersonic flow turning away from itself around a corner by the angle theta speeds up, without loss, to the Mach number whose Prandtl-Meyer angle is larger by theta. The most it can turn, into a vacuum, is 130.5 degrees for air."
+range = ["Ma >= 1"]
+references = [{ key = "Ames1953" }]
+see_also = ["oblique_shock_deflection", "isentropic_flow_ratio"]
+
+[applies_to]
+flow = ["compressible"]
+
+[constants]
+rad_1 = "1 rad"
+
+[symbols]
+nu_pm = { quantity = "Prandtl-Meyer angle", units = "deg", latex = '\nu' }
+Ma = { quantity = "Mach number", latex = '\mathrm{Ma}', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { Ma = 2, gamma = 1.4 }
+expect = { nu_pm = 26.3798 }
+
+[[examples]]
+given = { Ma = 1, gamma = 1.4 }
+expect = { nu_pm = 0 }
+
+[[figures]]
+file = "figures/shocks.svg"
+symbols = ["Ma"]
+caption = "A normal shock, an oblique shock on a wedge, and an expansion fan around a corner"
+credit = "Drawn for kiloJoule, MIT license"

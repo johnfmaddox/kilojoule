@@ -1,0 +1,46 @@
+schema = 1
+name = "Ribbed tube, Stanton number (Webb, Eckert and Goldstein)"
+aliases = ["Webb repeated ribs heat transfer", "repeated-rib roughness", "transverse ribs"]
+kind = "correlation"
+description = "Stanton number of fully rough turbulent flow in a tube with ribs across the flow"
+equation = "St = (f/2)/(1 + (f/2)**(1/2)*(4.5*e_plus**0.28*Pr**0.57 - 0.95*(p/e)**0.53))"
+output = "St"
+note = "St = Nu_D/(Re_D*Pr), on the area of the tube without its ribs and the diameter D to their base. f is from fluids.ribbed_tube_friction. The flow is fully rough at an e_plus above 35."
+instructions = "Compare designs at equal pumping power: ribs raise the friction factor more than the heat transfer."
+assumptions = ["fully developed turbulent flow", "fully rough", "ribs across the flow"]
+range = ["e/D*Re_D*(f/2)**(1/2) >= 35", "0.01 <= e/D <= 0.04", "10 <= p/e <= 40", "0.71 <= Pr <= 37.6"]
+references = [{ key = "Webb1971" }]
+see_also = ["fluids.ribbed_tube_friction", "ribbed_channel_stanton", "liou_ribbed_wall", "stanton_number"]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+regime = "turbulent"
+development = "fully developed"
+geometry = "circular tube"
+
+[intermediates]
+e_plus = "e/D*Re_D*(f/2)**(1/2)"
+
+[symbols]
+St = { quantity = "Stanton number", latex = '\mathrm{St}', positive = true }
+f = { quantity = "Fanning friction factor", positive = true }
+Re_D = { quantity = "Reynolds number", latex = '\mathrm{Re}_D', positive = true }
+Pr = { quantity = "Prandtl number", latex = '\mathrm{Pr}', positive = true }
+D = { quantity = "inside diameter, to the base of the ribs", units = "m", positive = true }
+e = { quantity = "height of the ribs", units = "m", positive = true }
+p = { quantity = "pitch of the ribs along the flow", units = "m", positive = true }
+e_plus = { quantity = "roughness Reynolds number", latex = 'e^{+}', positive = true }
+
+[[figures]]
+file = "figures/ribbed_tube.svg"
+symbols = ["D", "e", "p", "St", "Re_D"]
+caption = "A tube with ribs of height e, a pitch p apart, around its inside wall of diameter D"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+unstated = "the paper gives a scatter for its friction factor, and none for this equation"
+
+[[examples]]
+given = { Re_D = 5e4, Pr = 0.71, f = 0.0354, D = "36.83 mm", e = "0.7366 mm", p = "7.366 mm" }
+expect = { St = 0.0070553 }

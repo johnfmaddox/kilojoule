@@ -1,0 +1,44 @@
+schema = 1
+name = "Annular fin temperature"
+aliases = ["temperature distribution in an annular fin", "circular fin temperature"]
+kind = "model"
+description = "Temperature along an annular fin of rectangular profile (uniform thickness) on a tube, with an insulated tip"
+equation = "T = T_inf + theta_b*(I_0(m*r)*K_1(m*r_2) + K_0(m*r)*I_1(m*r_2))/(I_0(m*r_1)*K_1(m*r_2) + K_0(m*r_1)*I_1(m*r_2))"
+output = "T"
+function_of = "r"
+note = "Leave out r to get T as a function of r. For a convecting tip, give the corrected outer radius r_2 + t/2 as r_2."
+assumptions = ["steady, one-dimensional (radial) conduction", "constant thermal conductivity", "uniform convection coefficient", "an insulated tip", "no radiation or heat generation"]
+range = ["r_1 <= r <= r_2"]
+references = [{ key = "Gardner1945" }]
+see_also = ["annular_fin_heat_rate", "fin_efficiency", "fin_temperature"]
+
+[applies_to]
+mode = ["conduction", "convection"]
+geometry = ["annular fin"]
+
+[intermediates]
+theta_b = "T_b - T_inf"
+m = "sqrt(2*h/(k*t))"
+
+[symbols]
+T = { quantity = "temperature of the fin at radius r", units = "K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+theta_b = { quantity = "excess temperature at the base, T_b - T_inf", units = "K", latex = "\\theta_b" }
+T_b = { quantity = "temperature at the fin's base (the tube's surface)", units = "K" }
+m = { quantity = "fin parameter", units = "1/m", positive = true }
+h = { quantity = "convection coefficient", units = "W/m^2/K", positive = true }
+k = { quantity = "thermal conductivity of the fin", units = "W/m/K", positive = true }
+t = { quantity = "thickness of the fin", units = "m", positive = true }
+r = { quantity = "radius", units = "m", positive = true }
+r_1 = { quantity = "inner radius of the fin (the tube's)", units = "m", positive = true }
+r_2 = { quantity = "outer radius of the fin", units = "m", positive = true }
+
+[[figures]]
+file = "figures/fin_profiles.svg"
+symbols = ["t", "r_1", "r_2"]
+caption = "Fin profiles: a straight fin of thickness t at its base, length L and width w (rectangular, triangular or parabolic profile); an annular fin of thickness t from radius r_1 to r_2 on a tube; a pin fin of diameter D and length L"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { h = 50, k = 186, t = 0.006, r_1 = 0.025, r_2 = 0.045, T_b = 500, T_inf = 300, r = 0.035 }
+expect = { T = 496.644 }

@@ -1,0 +1,34 @@
+schema = 1
+name = "Half body: speed of the flow"
+aliases = ["Rankine half body", "velocity around a half body"]
+kind = "law"
+description = "Speed at a point of the flow around a half body, from its distance and angle from the source"
+equation = "V = U*sqrt(1 + 2*b/r*cos(theta) + (b/r)**2)"
+output = "V"
+note = "With Bernoulli's equation it gives the pressure. On the surface the speed rises from zero at the nose to its largest, 1.26 U, at 63 degrees from the downstream direction, and falls back to U far downstream."
+assumptions = ["constant density", "no vorticity"]
+see_also = ["rankine_half_body_stagnation", "bernoulli", "pressure_coefficient"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+V = { quantity = "speed at the point", units = "m/s" }
+U = { quantity = "speed of the stream", units = "m/s", positive = true }
+b = { quantity = "distance from the source to the stagnation point", units = "m", positive = true }
+r = { quantity = "distance from the source", units = "m", positive = true }
+theta = { quantity = "angle around the source, from the downstream direction", units = "deg", latex = '\theta' }
+
+[[examples]]
+given = { U = "10 m/s", b = "0.5 m", r = "1 m", theta = "90 deg" }
+expect = { V = 11.1803 }
+
+[[examples]]
+given = { U = "10 m/s", b = "0.5 m", r = "0.5 m", theta = "180 deg" }
+expect = { V = 0 }
+
+[[figures]]
+file = "figures/half_body.svg"
+symbols = ["b", "r", "theta", "U"]
+caption = "A uniform stream and a source make the flow around a half body, which begins at the stagnation point a distance b ahead of the source"
+credit = "Drawn for kiloJoule, MIT license"

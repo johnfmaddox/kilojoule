@@ -1,0 +1,39 @@
+schema = 1
+name = "Flow around a cylinder: stagnation points"
+aliases = ["cylinder with circulation", "rotating cylinder"]
+kind = "law"
+description = "Angle of the stagnation point on a circular cylinder with circulation in a uniform stream, from the downstream direction"
+equation = "theta = rad_1*arcsin(Gamma_c/(4*pi*U*R))"
+output = "theta"
+note = "The other stagnation point is at 180 degrees less this angle. A clockwise circulation, negative here, moves both below the middle. When the circulation reaches 4 pi U R they meet at the bottom, and beyond that the one stagnation point leaves the surface."
+assumptions = ["constant density", "no vorticity", "no separation"]
+range = ["Gamma_c <= Gamma_max", "Gamma_c >= Gamma_min"]
+see_also = ["cylinder_surface_velocity", "kutta_joukowski_lift"]
+
+[applies_to]
+flow = "potential"
+
+[constants]
+rad_1 = "1 rad"
+
+[intermediates]
+Gamma_max = "4*pi*U*R"
+Gamma_min = "-4*pi*U*R"
+
+[symbols]
+theta = { quantity = "angle of the stagnation point, from the downstream direction", units = "deg", latex = '\theta' }
+U = { quantity = "speed of the stream", units = "m/s", positive = true }
+R = { quantity = "radius of the cylinder", units = "m", positive = true }
+Gamma_c = { quantity = "circulation around the cylinder, positive counterclockwise", units = "m^2/s", latex = '\Gamma' }
+Gamma_max = { quantity = "largest circulation with stagnation points on the surface", units = "m^2/s", latex = '\Gamma_{\max}' }
+Gamma_min = { quantity = "the same, clockwise", units = "m^2/s", latex = '\Gamma_{\min}' }
+
+[[examples]]
+given = { U = "10 m/s", R = "2 m", Gamma_c = "-50 m^2/s" }
+expect = { theta = -11.4752 }
+
+[[figures]]
+file = "figures/cylinder_flow.svg"
+symbols = ["U", "R", "theta", "Gamma_c"]
+caption = "Potential flow around a cylinder: without circulation, and with a clockwise circulation, which moves the stagnation points down and lifts the cylinder"
+credit = "Drawn for kiloJoule, MIT license"

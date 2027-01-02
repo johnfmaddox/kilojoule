@@ -1,0 +1,47 @@
+schema = 1
+name = "Deflection of a round plate under pressure"
+aliases = ["circular plate", "clamped plate", "simply supported plate", "diaphragm deflection"]
+kind = "law"
+description = "Deflection at the center of a round plate under a uniform pressure, with its edge clamped or simply supported"
+output = "w_max"
+note = "A simply supported plate of steel deflects about four times as far as a clamped one."
+assumptions = ["linear elastic material", "plate thin against its radius", "deflection small against the thickness"]
+references = [{ key = "Timoshenko1959" }]
+see_also = ["plate_flexural_rigidity", "circular_plate_stress"]
+
+[applies_to]
+topic = ["plates"]
+member = ["plate"]
+loading = ["bending", "pressure"]
+
+[options]
+edge = ["clamped", "simply supported"]
+
+[[cases]]
+when = { edge = "clamped" }
+equation = "w_max = p*a**4/(64*D_p)"
+
+[[cases]]
+when = { edge = "simply supported" }
+equation = "w_max = (5 + nu)/(1 + nu)*p*a**4/(64*D_p)"
+
+[symbols]
+w_max = { quantity = "deflection at the center", units = "m", latex = 'w_{max}' }
+p = { quantity = "pressure on the plate", units = "Pa" }
+a = { quantity = "radius of the plate", units = "m", positive = true }
+D_p = { quantity = "flexural rigidity of the plate", units = "N*m", latex = 'D', positive = true }
+nu = { quantity = "Poisson's ratio", latex = '\nu' }
+
+[[examples]]
+given = { edge = "clamped", p = "50 kPa", a = "100 mm", D_p = 2289.38 }
+expect = { w_max = 3.4125e-5 }
+
+[[examples]]
+given = { edge = "simply supported", p = "50 kPa", a = "100 mm", D_p = 2289.38, nu = 0.3 }
+expect = { w_max = 0.000139125 }
+
+[[figures]]
+file = "figures/circular_plate.svg"
+symbols = ["edge", "p", "a"]
+caption = "A round plate under uniform pressure with its edge clamped, and with its edge simply supported"
+credit = "Drawn for kiloJoule, MIT license"

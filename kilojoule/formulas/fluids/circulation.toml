@@ -1,0 +1,23 @@
+schema = 1
+name = "Circulation"
+aliases = ["line integral of the velocity", "Stokes's theorem", "Kelvin's theorem", "vortex strength"]
+kind = "definition"
+description = "Circulation around a closed curve in a flow: the velocity's component along the curve, added up around it"
+display = "Gamma_c = Integral(V_s*d(s), closed=True)"
+note = "Taken counterclockwise. By Stokes's theorem it equals the vorticity added up over the area inside the curve, so it is zero around any curve in a flow without vorticity that holds no vortex, and the same around every curve that holds one. The lift of a body in a stream is in proportion to the circulation around it."
+instructions = "`kj.flow.Field(...).circulation(radius=...)` works it out around a circle, or around a polygon given by its corners."
+see_also = ["vorticity", "vortex_velocity", "kutta_joukowski_lift"]
+
+[applies_to]
+flow = "kinematics"
+
+[symbols]
+Gamma_c = { quantity = "circulation, positive counterclockwise", units = "m^2/s", latex = '\Gamma' }
+V_s = { quantity = "the velocity's component along the curve", units = "m/s", latex = "V_s" }
+s = { quantity = "distance along the curve", units = "m" }
+
+[[figures]]
+file = "figures/circulation_curve.svg"
+symbols = ["Gamma_c"]
+caption = "The circulation around a closed curve adds up the velocity along it, and equals the vorticity inside"
+credit = "Drawn for kiloJoule, MIT license"

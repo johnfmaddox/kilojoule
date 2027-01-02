@@ -1,0 +1,52 @@
+schema = 1
+name = "Martin, friction in a chevron plate heat exchanger"
+kind = "correlation"
+description = "Darcy friction factor in the channels of a plate heat exchanger with chevron corrugations, for any angle up to 80 degrees"
+equation = "f = 4/(cos(phi)/(0.045*tan(phi) + 0.09*sin(phi) + f_0/cos(phi))**(1/2) + (1 - cos(phi))/(3.8*f_1)**(1/2))**2"
+output = "f"
+note = "Re = u*D_h/nu with D_h = 4*a_hat/Phi, a_hat the amplitude of the corrugations (half their depth) and Phi the plate_area_enlargement; u is the volume flow of one channel over 2*a_hat times the plate's width. For phi, some makers give the angle from the horizontal, or between the two sides of the chevron, twice this one."
+instructions = "The pressure drop is f (L/D_h) rho u^2/2, L being the straight distance between the ports; the ports' own losses add to it. Martin gives the Fanning friction factor, a quarter of this one. The measurements of different plates are from half to twice the formula. For the heat transfer, use heat_transfer.martin_chevron with this f."
+assumptions = ["sinusoidal corrugations in contact, crossing at twice the angle"]
+range = ["0 <= phi <= 80"]
+references = [{ key = "Martin1996" }, { key = "Martin1999" }]
+see_also = ["heat_transfer.martin_chevron", "plate_area_enlargement"]
+
+[applies_to]
+flow = "internal"
+regime = ["laminar", "turbulent"]
+geometry = "chevron plate"
+equipment = "heat exchanger"
+
+[[cases]]
+when = "Re < 2000"
+intermediates = { f_0 = "16/Re", f_1 = "149/Re + 0.9625" }
+
+[[cases]]
+when = "Re >= 2000"
+intermediates = { f_0 = "(1.56*ln(Re) - 3.0)**(-2)", f_1 = "9.75/Re**0.289" }
+
+[symbols]
+f = { quantity = "Darcy friction factor", positive = true }
+Re = { quantity = "Reynolds number, u*D_h/nu", latex = '\mathrm{Re}', positive = true }
+phi = { quantity = "angle of the corrugations from the main flow direction", units = "deg", latex = '\varphi' }
+f_0 = { quantity = "Fanning friction factor along the furrows, a smooth tube's", latex = 'f_0', positive = true }
+f_1 = { quantity = "Fanning friction factor across the furrows, at 90 degrees", latex = 'f_1', positive = true }
+
+[[figures]]
+file = "figures/chevron_plate.svg"
+symbols = ["phi"]
+caption = "A chevron plate: corrugations at the angle phi to the main flow, and their section, of amplitude a_hat and wavelength Lambda"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+within = 100
+source = "Martin1996"
+note = "The measurements of different plates are from half to twice the formula"
+
+[[examples]]
+given = { Re = 1000, phi = "60 deg" }
+expect = { f = 2.05016 }
+
+[[examples]]
+given = { Re = 20000, phi = "45 deg" }
+expect = { f = 0.781892 }

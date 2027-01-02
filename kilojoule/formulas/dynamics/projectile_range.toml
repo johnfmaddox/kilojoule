@@ -1,0 +1,29 @@
+schema = 1
+name = "Projectile: range over level ground"
+aliases = ["range", "horizontal range", "projectile motion", "ballistics", "maximum range"]
+kind = "law"
+description = "Horizontal distance a projectile covers before it returns to the height it was launched from"
+equation = "R = v_0**2*sin(2*theta)/g"
+output = "R"
+note = "The range is greatest at 45 degrees, and the same for two angles equally above and below it. For a landing higher or lower than the launch, use the path's equation."
+assumptions = ["no air resistance", "constant gravitational acceleration"]
+see_also = ["projectile_trajectory", "projectile_time_of_flight", "projectile_peak_height"]
+
+[applies_to]
+motion = "projectile"
+
+[symbols]
+R = { quantity = "range", units = "m" }
+v_0 = { quantity = "launch speed", units = "m/s", positive = true }
+theta = { quantity = "launch angle above the horizontal", units = "deg", latex = '\theta' }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { v_0 = "20 m/s", theta = "30 deg", g = "9.81 m/s^2" }
+expect = { R = 35.3119 }
+
+[[figures]]
+file = "figures/projectile_path.svg"
+symbols = ["R", "v_0", "theta"]
+caption = "A projectile: its launch speed and angle, the height of its peak and its range over level ground"
+credit = "Drawn for kiloJoule, MIT license"

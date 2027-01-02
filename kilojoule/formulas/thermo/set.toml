@@ -1,0 +1,89 @@
+schema = 1
+title = "Thermodynamics"
+description = "Balances, efficiencies and limits; ideal-gas processes and power cycles; exergy; property relations and equations of state; moist air; combustion."
+version = "2026.12"
+
+[applies_to]
+law = ["first law", "second law"]
+system = ["closed system", "control volume"]
+operation = ["steady", "transient"]
+device = ["turbine", "compressor", "pump", "fan", "valve", "nozzle", "diffuser", "heat exchanger", "heat engine", "refrigerator", "heat pump"]
+substance = ["ideal gas", "incompressible"]
+cycle = ["gas power"]
+topic = ["exergy", "property relations", "equations of state", "psychrometrics", "combustion"]
+
+# The set's docs, a page for each topic, in the order to read them in. A
+# formula goes on the page of the first rule below that it fits.
+
+[[pages]]
+name = "energy-balances"
+title = "The first law: energy balances"
+description = "Energy balances for closed systems and steady-flow devices, boundary work, thermal efficiency and the coefficient of performance."
+ids = ["adiabatic_mixing"]  # two streams of any kind, though moist air is the usual case
+
+[[pages]]
+name = "ideal-gases"
+title = "Ideal gases"
+description = "The ideal gas law, specific heats, entropy changes, and isentropic and isothermal processes."
+
+[[pages]]
+name = "second-law"
+title = "The second law: entropy and efficiencies"
+description = "The Carnot limits, entropy balances and entropy generation, and the isentropic efficiencies of turbines, compressors, pumps, nozzles and diffusers."
+
+[[pages]]
+name = "gas-power-cycles"
+title = "Gas power cycles"
+description = "The Otto, Diesel, dual and Brayton cycles, compression ratio, mean effective pressure, and jet propulsion."
+
+[[pages]]
+name = "exergy"
+title = "Exergy"
+description = "The work a state, a flow or a heat transfer could give, exergy destruction and second-law efficiency."
+
+[[pages]]
+name = "property-relations"
+title = "Property relations and equations of state"
+description = "The Clapeyron equation and other relations between properties, the compressibility factor, and cubic and virial equations of state."
+
+[[pages]]
+name = "moist-air"
+title = "Moist air and cooling towers"
+description = "Humidity ratio and relative humidity, the enthalpy and volume of moist air, adiabatic saturation, wet coils, energy recovery and cooling towers."
+
+[[pages]]
+name = "combustion"
+title = "Combustion"
+description = "Air-fuel and equivalence ratios, and heating values."
+
+[[page_rules]]
+page = "exergy"
+where = { topic = "exergy" }
+
+[[page_rules]]
+page = "moist-air"
+where = { topic = "psychrometrics" }
+
+[[page_rules]]
+page = "combustion"
+where = { topic = "combustion" }
+
+[[page_rules]]
+page = "property-relations"
+where = { topic = ["property relations", "equations of state"] }
+
+[[page_rules]]
+page = "gas-power-cycles"
+where = { cycle = true }
+
+[[page_rules]]
+page = "ideal-gases"
+where = { substance = "ideal gas" }
+
+[[page_rules]]
+page = "second-law"
+where = { law = "second law" }
+
+[[page_rules]]
+page = "energy-balances"
+where = { law = "first law" }

@@ -7,13 +7,19 @@ can then check their solutions against the stored hashes to verify
 accuracy.
 """
 
+from __future__ import annotations
+
+from . import _complex
+from ._logging import verbose_logging
 from .common import get_caller_namespace
 from .units import Quantity
 from .display import numeric_to_string, to_latex, Latex
 from IPython.display import display, Markdown
 
 import hashlib
+import logging
 import json
+import math
 from os.path import exists
 from pathlib import Path
 import sys
@@ -21,10 +27,20 @@ import sys
 import shutil
 import os
 
+from ._showcalc import labels as _labels
+from ._showcalc.unknowns import contains_unknown
 from sigfig import round
 import warnings
 import re
 from numpy import unique
+from typing import TYPE_CHECKING, Any, Sequence
+
+if TYPE_CHECKING:
+    from .organization import ColumnRange
+    import pint
+    import types
+
+logger = logging.getLogger(__name__)
 
 default_hash_filename = ".solution_hashes"
 default_student_dir = "student/"
@@ -49,7 +65,7 @@ _sol_kind_descriptions = {
 }
 
 
-def build_legend(kinds=None):
+def build_legend(kinds: set[str] | None = None) -> str:
     """Build the LaTeX ``align*`` legend mapping each check symbol to its
     meaning, restricted to `kinds`.
 
@@ -71,11 +87,18 @@ def build_legend(kinds=None):
 sol_legend = build_legend()
 
 
-def name_and_date(Name):
-    """Display a name and the current date/time (US Central), for a
-    notebook's signature block
+def name_and_date(Name: str) -> None:
+    """Show a name with the date and the time, as the heading of a
+    notebook that's turned in
 
-    :param Name: name to display; raises if left at the "Jane Doe" placeholder
+    In the notebook's first cell, with your own name in place of the
+    placeholder::
+
+        Name = "Jane Student"
+        kj.name_and_date(Name)    # shows Jane Student, and under it the date and the time the cell ran
+
+    :param Name: the name to show
+    :raises ValueError: if the name is still the placeholder, "Jane Doe"
     """
     if Name == "Jane Doe":
         raise ValueError("Update the Name variable above")
@@ -85,7 +108,8 @@ def name_and_date(Name):
 
     today = datetime.now(pytz.timezone("US/Central"))
     display(Markdown(Name))
-    display(Markdown(today.strftime("%B %d, %Y (%I:%M %p CDT)")))
+    # %Z is the zone's abbreviation on that date: CST in winter, CDT in summer
+    display(Markdown(today.strftime("%B %d, %Y (%I:%M %p %Z)")))
 
 
 class QuietError(Exception):
@@ -100,7 +124,7 @@ class IncorrectValueError(QuietError):
     pass
 
 
-def quiet_hook(kind, message, traceback):
+def quiet_hook(kind: type[BaseException], message: BaseException, traceback: types.TracebackType | None) -> None:
     """`sys.excepthook` replacement (installed below) that prints
     `QuietError` subclasses as a plain one-line message instead of a full
     traceback, so a failed solution check doesn't bury a notebook in noise
@@ -110,9 +134,7 @@ def quiet_hook(kind, message, traceback):
     :param traceback: the traceback object
     """
     if QuietError in kind.__bases__:
-        print(
-            "{0}: {1}".format(kind.__name__, message)
-        )  # Only print Error Type and Message
+        print(f"{kind.__name__}: {message}", file=sys.stderr)  # type and message only
     else:
         sys.__excepthook__(
             kind, message, traceback
@@ -122,9 +144,21 @@ def quiet_hook(kind, message, traceback):
 sys.excepthook = quiet_hook
 
 
-def hashq(
-    obj, units=None, sigfigs=None, round_machine_zero=True, verbose=True, **kwargs
-):
+def _complex_text(value, sigfigs):
+    """A complex number as text to hash: each part rounded where the
+    larger one has its last significant figure, so a part that is small
+    beside the other is as good as the value is"""
+    larger = max(abs(value.real), abs(value.imag))
+    if sigfigs is None or not math.isfinite(larger):
+        return str(value)
+    place = math.floor(math.log10(larger)) + 1 - sigfigs
+    across, up = (math.floor(part/10.0**place + 0.5) for part in (value.real, value.imag))
+    return f"({across}{up:+d}j)e{place}"
+
+
+@verbose_logging
+def hashq(obj: Any, units: str | pint.Unit | None = None, sigfigs: int | None = None, round_machine_zero: bool = True,
+          verbose: bool = True, **kwargs: Any) -> tuple[str, str, dict[str, Any]]:
     """Hash a value's magnitude (in base units, rounded to `sigfigs`) so it
     can be compared for equality without exposing the actual value
 
@@ -133,13 +167,15 @@ def hashq(
     Rounds to `sigfigs` significant figures, snaps near-zero magnitudes to
     exactly `0` (so `-0.0`/`0.0`/tiny floating-point residue all hash the
     same), then strips insignificant leading/trailing zeros before hashing
-    the string representation with MD5.
+    the string representation with MD5. A complex number has both its
+    parts rounded to the place of the larger one's last figure.
 
     :param obj: value to hash -- a Quantity, or a plain number paired with `units`
     :param units: units to report alongside the hash if `obj` is not itself a Quantity (Default value = None)
     :param sigfigs: number of significant figures to round to before hashing (Default value = None, no rounding)
     :param round_machine_zero: snap magnitudes below `default_machine_zero` to exactly `0` (Default value = True)
-    :param verbose: print the value/magnitude/rounding/hash at each step (Default value = True)
+    :param verbose: show debug messages with the value, magnitude, rounding
+        and hash at each step (Default value = True)
     :param **kwargs: currently unused
     :returns: `(hash_hex, rounded_str_rep, hash_dict)` where `hash_dict` is
         `{"hash": ..., "units": ..., "sigfigs": ...}`
@@ -151,8 +187,9 @@ def hashq(
     else:
         base = base_mag = obj
         base_units = units
-    if verbose:
-        print(f"{base_mag=}; {base_units=}")
+    logger.debug("base_mag=%r; base_units=%r", base_mag, base_units)
+    if _complex.is_complex(base_mag) and not getattr(base_mag, "ndim", 0):
+        base_mag = _complex.number(base_mag, default_machine_zero)
     if round_machine_zero:
         try:
             if abs(base_mag) < default_machine_zero:
@@ -162,14 +199,17 @@ def hashq(
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            if isinstance(base_mag, int) and sigfigs is not None:
-                base_mag = float(base_mag)
-            rounded_base_mag = round(base_mag, sigfigs=sigfigs)
-            if rounded_base_mag == 0:
-                rounded_base_mag = (
-                    0  # fix for case of `-0.0` being interpreted differently than `0.0`
-                )
-            str_rep = str(rounded_base_mag)
+            if isinstance(base_mag, complex):
+                str_rep = _complex_text(base_mag, sigfigs)
+            else:
+                if isinstance(base_mag, int) and sigfigs is not None:
+                    base_mag = float(base_mag)
+                rounded_base_mag = round(base_mag, sigfigs=sigfigs)
+                if rounded_base_mag == 0:
+                    rounded_base_mag = (
+                        0  # fix for case of `-0.0` being interpreted differently than `0.0`
+                    )
+                str_rep = str(rounded_base_mag)
     except:
         if base_mag == 0:
             ssbase_mag = (
@@ -184,15 +224,12 @@ def hashq(
     encoded_str = str_rep.encode()
     hash_obj = hashlib.md5(encoded_str)
     hexa_value = hash_obj.hexdigest()
-    if verbose:
-        if isinstance(obj, Quantity):
-            print(
-                f"value:{obj:~} ->  base units:{base:~} -> magnitude:{base_mag} -> rounded:{str_rep}-> hash:{hexa_value}"
-            )
-        else:
-            print(
-                f"value:{obj} ->  base units:{base} -> magnitude:{base_mag} -> rounded:{str_rep}-> hash:{hexa_value}"
-            )
+    if logger.isEnabledFor(logging.DEBUG):
+        spec = "~" if isinstance(obj, Quantity) else ""
+        logger.debug(
+            f"value: {obj:{spec}} -> base units: {base:{spec}} -> magnitude: {base_mag}"
+            f" -> rounded: {str_rep} -> hash: {hexa_value}"
+        )
     if units is not None:
         str_rep += f" {base_units}"
     hash_dict = dict(
@@ -203,15 +240,32 @@ def hashq(
     return hexa_value, str_rep, hash_dict
 
 
-def str_to_sol_list(sol_list):
+def _is_column(value):
+    """Whether `value` is a whole table column, such as ``Wdot`` from
+    ``from kilojoule.symbols import *`` before the notebook gives it a value"""
+    from .organization import Column
+
+    return isinstance(value, Column)
+
+
+def str_to_sol_list(sol_list: str | list[str | dict[str, Quantity | str] | ColumnRange],
+                    namespace: dict[str, Any] | None = None) -> list[str | dict[str, Quantity | str]]:
     """Split a delimited string of variable names into a list, if given one
 
     Tries comma, then semicolon, then space as the delimiter (first one
-    found in the string wins). Passes non-string input through unchanged.
+    found in the string wins). A column's range (``h[1:4]``), alone or in
+    a list, gives its entries' names. Passes other input through
+    unchanged.
 
-    :param sol_list: a delimited string of names, or an already-built list/dict
+    :param sol_list: a delimited string of names, a column's range, or an
+        already-built list/dict
+    :param namespace: where to find a range's column name (Default value = None)
     :returns: a list of name strings (or `sol_list` unchanged if not a string)
     """
+    from .organization import ColumnRange, entry_names
+
+    if isinstance(sol_list, (ColumnRange, list, tuple)):
+        return entry_names(sol_list, namespace)
     # if the first argument is a string rather than a list, convert it to a list of variable names by splitting
     # on delimeters in the order: comma (","), semicolon (";"), or space (" ")
     if isinstance(sol_list, str):
@@ -224,29 +278,32 @@ def str_to_sol_list(sol_list):
     return sol_list
 
 
-def check_solutions(sol_list, n_col=3, namespace=None, legend=False, **kwargs):
-    """Check and display a batch of solutions in a grid, via :func:`check_solution`
+def check_solutions(sol_list: str | Sequence | ColumnRange, n_col: int = 3, namespace: dict | None = None,
+                    legend: bool = False, **kwargs: Any) -> None:
+    """Check answers against the solution's, and show which are right::
 
-    :param sol_list: a delimited string of variable names (see
-        :func:`str_to_sol_list`), or a list whose items are each either a
-        variable name string or a dict of kwargs for :func:`check_solution`
-    :param n_col: number of checks per row (Default value = 3)
-    :param namespace: namespace to evaluate variables in (Default value = None, uses the caller's namespace)
-    :param legend: also display the correct/partial/incorrect symbol
-        legend below the results, restricted to the symbols actually
-        relevant here: omitted entirely when everything checked is
-        correct (nothing to decode), and otherwise always including the
-        checkmark's meaning alongside whichever of partial/incorrect
-        appear -- even if nothing in this batch happened to be fully
-        correct -- so the student knows what they're aiming for
-        (Default value = False)
-    :param **kwargs: passed through to :func:`check_solution` for every item
+        kj.check_solutions(["mdot", "Vdot", "T[2]"])
+
+    Each answer is shown with a mark: a check when it matches the
+    solution's to the figures the solution was stored with, ≈ when only
+    its first figure does, and × when it doesn't. An answer with no value
+    yet is shown as ``??``.
+
+    :param sol_list: the answers to check: a list of their names, the
+        names in one piece of text separated by commas, or a range of a
+        column, such as ``h[1:4]``
+    :param n_col: how many answers go on a row
+    :param namespace: where to find the answers (default: the notebook)
+    :param legend: ``True`` shows what the marks mean under the answers,
+        when one of them isn't right
+    :param **kwargs: options for every check: ``units=`` to check in
+        other units, ``sigfigs=`` for other significant figures
     """
     namespace = namespace or get_caller_namespace()
     kwargs["namespace"] = namespace
     n = 1
     result_str = r"\begin{align} "
-    sol_list = str_to_sol_list(sol_list)
+    sol_list = str_to_sol_list(sol_list, namespace)
     used_kinds = set()
     for sol in sol_list:
         if isinstance(sol, str):
@@ -265,7 +322,7 @@ def check_solutions(sol_list, n_col=3, namespace=None, legend=False, **kwargs):
     # use regex to remove empty line from end of align environment if it exists
     result_str += r" \end{align}"
     result_str = re.sub(r"\\\\\s*{\s*}\s*\\end{align}", r"\n\\end{align}", result_str)
-    display(Latex(result_str))
+    display(Latex(_labels.numbered(result_str)))
     if legend and used_kinds and used_kinds != {"correct"}:
         # No legend at all when everything's correct -- nothing to
         # decode. Once anything is partial/incorrect, though, always
@@ -275,20 +332,21 @@ def check_solutions(sol_list, n_col=3, namespace=None, legend=False, **kwargs):
         display(Latex(build_legend(used_kinds | {"correct"})))
 
 
+@verbose_logging
 def check_solution(
-    name,
-    value=None,
-    units=None,
-    sigfigs=None,
-    namespace=None,
-    prefix="",
-    filename=default_hash_filename,
-    verbose=False,
-    raise_error=False,
-    single_check=True,
-    legend=False,
-    **kwargs,
-):
+    name: str,
+    value: Any = None,
+    units: str | pint.Unit | None = None,
+    sigfigs: int | None = None,
+    namespace: dict[str, Any] | None = None,
+    prefix: str = "",
+    filename: str = default_hash_filename,
+    verbose: bool = False,
+    raise_error: bool = False,
+    single_check: bool = True,
+    legend: bool = False,
+    **kwargs: Any,
+) -> tuple[str, str | None]:
     """Check one value's hash against the stored solution hash and display
     (or return) a correct/partial/incorrect indicator
 
@@ -305,7 +363,8 @@ def check_solution(
     :param namespace: namespace to evaluate `name` in (Default value = None, uses the caller's namespace)
     :param prefix: prefix added to `name` to form the hash database key (Default value = "")
     :param filename: hash database file to read (Default value = ".solution_hashes")
-    :param verbose: print debug information, including on a missing/mismatched hash (Default value = False)
+    :param verbose: show debug messages for this call, including a missing
+        or mismatched hash (Default value = False)
     :param raise_error: raise `IncorrectValueError` on mismatch, or re-raise
         `KeyError` if `name` isn't in the database, instead of just
         displaying the indicator (Default value = False)
@@ -323,13 +382,14 @@ def check_solution(
 
     # If no value was provided, evaluate the variable name in the namespace
     try:
-        value = value or eval(name, namespace)
+        if value is None:  # not `value or ...`: a temperature in degC has no truth value
+            value = eval(name, namespace)
+            if _is_column(value) or contains_unknown(value):
+                raise NameError(name)  # Wdot from the import, or Unknown("kW"): not yet a value
     except (NameError, KeyError):
         # NameError if undefined variable
         # KeyError if undefined index in a dict
         value = "??"
-    # if verbose:
-    #     print(f"key={key}; value={value:sigfigs}")
     try:
         result_str_body = f"{to_latex(name)} &= {numeric_to_string(value)} && "
     except:
@@ -358,8 +418,7 @@ def check_solution(
                 verbose=verbose,
                 **kwargs,
             )
-            if verbose:
-                print(f"hash: {hash_value} <-> target: {target_hashes}")
+            logger.debug("hash: %s <-> target: %s", hash_value, target_hashes)
             assert hash_value in target_hashes
             result_str_body += sol_symbols["correct"]
             kind = "correct"
@@ -369,10 +428,11 @@ def check_solution(
                 first_sigfig_hash_value, str_rep, hash_dict = hashq(
                     value, units=units, sigfigs=1, verbose=verbose, **kwargs
                 )
-                if verbose:
-                    print(
-                        f"first sigfig hash: {first_sigfig_hash_value} <-> target: {firt_sigfig_hashes}"
-                    )
+                logger.debug(
+                    "first sigfig hash: %s <-> target: %s",
+                    first_sigfig_hash_value,
+                    firt_sigfig_hashes,
+                )
                 assert first_sigfig_hash_value in firt_sigfig_hashes
                 result_str_body += sol_symbols["partial"]
                 kind = "partial"
@@ -383,8 +443,7 @@ def check_solution(
                 if raise_error:
                     raise IncorrectValueError(msg)
     except KeyError as err:
-        if verbose:
-            print(f"{name} not in hash database")
+        logger.debug("%s not in hash database", name)
         if raise_error:
             raise err
     if single_check:
@@ -394,7 +453,7 @@ def check_solution(
         return result_str_body, kind
 
 
-def read_solution_hashes(filename=default_hash_filename):
+def read_solution_hashes(filename: str = default_hash_filename) -> dict[str, Any]:
     """Load the stored hash database from disk
 
     :param filename: path to the hash database file (Default value = ".solution_hashes")
@@ -411,39 +470,66 @@ def read_solution_hashes(filename=default_hash_filename):
 
 
 def store_solutions(
-    sol_list=None,
-    namespace=None,
-    filename=default_hash_filename,
-    copy_to_student=True,
-    student_dir=default_student_dir,
-    ext_hash_location=default_ext_hash_location,
-    **kwargs,
-):
-    """Store a batch of solution hashes, via :func:`store_solution`, then
-    distribute the resulting hash file to the student-facing locations
+    sol_list: str | Sequence | ColumnRange | None = None,
+    namespace: dict | None = None,
+    filename: str = default_hash_filename,
+    copy_to_student: bool = True,
+    student_dir: str | Path = default_student_dir,
+    ext_hash_location: str | Path = default_ext_hash_location,
+    **kwargs: Any,
+) -> None:
+    """Store answers from a solution notebook, for a student's notebook to
+    be checked against
 
-    :param sol_list: a delimited string of variable names (see
-        :func:`str_to_sol_list`), or a list whose items are each either a
-        variable name string or a dict of kwargs for :func:`store_solution`
-    :param namespace: namespace to evaluate variables in (Default value = None, uses the caller's namespace)
-    :param filename: hash database file to write to and distribute (Default value = ".solution_hashes")
-    :param copy_to_student: also copy the hash file into `student_dir` (Default value = True)
-    :param student_dir: destination directory for the student copy (Default value = "student/")
-    :param ext_hash_location: if this directory exists, also copy the hash
-        file there, mirroring the path relative to the home directory (Default value = "~/src/solution_hashes/")
-    :param **kwargs: passed through to :func:`store_solution` for every item
-        (note: a dict item in `sol_list` that also sets `namespace` or
-        `filename` will collide with these and raise `TypeError`)
+    What's stored is a hash of each answer, not the answer: a student can
+    check a value against it and can't read the value from it. A name
+    with no value, such as the quality of a compressed liquid, is left
+    out with a warning, and the others are still stored.
+
+    In the solution notebook, after the cells that find the answers::
+
+        h_bar = Quantity(7.83, "W/m^2/K")
+        Qdot_conv = Quantity(234.8, "W")
+        kj.store_solutions(["h_bar", "Qdot_conv"])    # writes .solution_hashes, and a copy of it in student/
+        kj.check_solutions(["h_bar", "Qdot_conv"])    # what a student's notebook runs: both have a check mark here
+
+    :param sol_list: the answers to store: a list of their names, the
+        names in one piece of text separated by commas, or a range of a
+        column, such as ``h[1:4]``
+    :param namespace: where to find the answers (default: the notebook)
+    :param filename: the file to store them in
+    :param copy_to_student: ``False`` doesn't copy the file into
+        `student_dir`
+    :param student_dir: the folder the students' copy goes in
+    :param ext_hash_location: a second folder to copy the file to, if the
+        folder exists
+    :param **kwargs: options for every answer: ``units=`` for the units
+        to store it in, ``sigfigs=`` for its significant figures
     """
     namespace = namespace or get_caller_namespace()
     kwargs["namespace"] = namespace
     kwargs["filename"] = filename
-    sol_list = str_to_sol_list(sol_list)
+    sol_list = str_to_sol_list(sol_list, namespace)
+    missing = []
     for sol in sol_list:
-        if isinstance(sol, str):
-            store_solution(sol, **kwargs)
-        elif isinstance(sol, dict):
-            store_solution(**sol, **kwargs)
+        item = {"name": sol} if isinstance(sol, str) else dict(sol)
+        if item.get("value") is None:
+            try:
+                item["value"] = eval(item["name"], namespace)
+                if _is_column(item["value"]) or contains_unknown(item["value"]):
+                    raise NameError(item["name"])
+            except (NameError, KeyError):
+                missing.append(item["name"])
+                continue
+        store_solution(**item, **kwargs)
+    if missing:
+        warnings.warn(
+            f"store_solutions stored the other solutions, but not these, which "
+            f"aren't defined: {', '.join(missing)}",
+            stacklevel=2,
+        )
+    if not exists(filename):  # nothing was stored, so there's nothing to copy
+        return
     if copy_to_student:
         os.makedirs(student_dir, exist_ok=True)
         shutil.copy2(filename, student_dir)
@@ -454,19 +540,20 @@ def store_solutions(
         shutil.copy2(filename, dest)
 
 
+@verbose_logging
 def store_solution(
-    name,
-    value=None,
-    units=None,
-    sigfigs=default_sigfigs,
-    append=False,
-    namespace=None,
-    prefix="",
-    filename=default_hash_filename,
-    round_machine_zero=True,
-    verbose=False,
-    **kwargs,
-):
+    name: str,
+    value: Any = None,
+    units: str | pint.Unit | None = None,
+    sigfigs: int | None = default_sigfigs,
+    append: bool = False,
+    namespace: dict[str, Any] | None = None,
+    prefix: str = "",
+    filename: str = default_hash_filename,
+    round_machine_zero: bool = True,
+    verbose: bool = False,
+    **kwargs: Any,
+) -> None:
     """Store the hash of a value
 
     Generate a hash of the value stored in `name` and store that hash in a file
@@ -478,18 +565,17 @@ def store_solution(
     """
     namespace = namespace or get_caller_namespace()
     # If no value was provided, evaluate the variable name in the namespace
-    value = value or eval(name, namespace)
+    if value is None:  # not `value or ...`: a temperature in degC has no truth value
+        value = eval(name, namespace)
     if units is not None:
         value = value.to(units)
     if isinstance(value, Quantity):
         units = value.units
     key = prefix + name
-    if verbose:
-        print(f"key={key}; value={value}")
+    logger.debug("key=%s; value=%s", key, value)
     # Read in existing hash database
     hash_db = read_solution_hashes(filename)
     if isinstance(value, list):
-        #         print('isinstance of list')
         hashes = [
             str(hashq(i, units, sigfigs, verbose=verbose, **kwargs)[0]) for i in value
         ]
@@ -501,22 +587,19 @@ def store_solution(
             if round_machine_zero and val < default_machine_zero:
                 round_machine_zero = False
     else:
-        #         print('isnotinstance of list')
         hashes = [str(hashq(value, units, sigfigs, verbose=verbose, **kwargs)[0])]
         first_sigfig_hashes = [
             str(hashq(value, units, sigfigs=1, verbose=verbose, **kwargs)[0])
         ]
-        # print(value)
         try:
             if round_machine_zero and value.magnitude < default_machine_zero:
                 round_machine_zero = False
-        except TypeError:
+        except (TypeError, AttributeError):  # a plain number has no magnitude
             pass
     if append:
         hashes.extend(hash_db[key]["hashes"])
         first_sigfig_hashes.extend(hash_db[key]["first_sigfig_hashes"])
 
-    #     print(f'{hashes}')
     hash_db[key] = dict(
         hashes=list(unique(hashes)),
         first_sigfig_hashes=list(unique(first_sigfig_hashes)),
@@ -529,7 +612,7 @@ def store_solution(
         json.dump(hash_db, f, indent=4)
 
 
-def read_solution_hash(key, filename=default_hash_filename):
+def read_solution_hash(key: str, filename: str = default_hash_filename) -> dict[str, Any]:
     """Look up one entry from the stored hash database
 
     :param key: database key to look up, i.e. `prefix + name`
@@ -540,7 +623,7 @@ def read_solution_hash(key, filename=default_hash_filename):
     return hashes[key]
 
 
-def get_notebook_filename():
+def get_notebook_filename() -> str | None:
     """Get the current notebook's filename from the environment (CoCalc or
     JupyterHub), split into `(directory, filename)`
 
@@ -559,7 +642,7 @@ def get_notebook_filename():
     return filename
 
 
-def export_html(show_code=False, capture_output=True, **kwargs):
+def export_html(show_code: bool = False, capture_output: bool = True, **kwargs: Any) -> None:
     """Deprecated: warns that this has moved to :func:`kilojoule.export.export_html`
 
     :param show_code: unused, kept for signature compatibility (Default value = False)

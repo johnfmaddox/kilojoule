@@ -1,0 +1,30 @@
+schema = 1
+name = "Thrust of a nozzle"
+aliases = ["rocket thrust", "jet thrust", "momentum thrust", "pressure thrust"]
+kind = "law"
+description = "Thrust of a nozzle from its jet's momentum and the pressure at its exit"
+equation = "F = m_dot*V_e + (p_e - p_amb)*A_e"
+output = "F"
+note = "The momentum balance of the nozzle and what is in it. The second term is zero at the design condition, where the jet leaves at the surroundings' pressure, and the thrust of a given flow is then at its largest. A rocket's nozzle that is underexpanded at altitude loses what a longer nozzle would have turned into velocity."
+see_also = ["jet_force_on_vane", "choked_mass_flow", "nozzle_mass_flow"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+F = { quantity = "thrust", units = "N" }
+m_dot = { quantity = "mass flow rate", units = "kg/s", latex = '\dot{m}' }
+V_e = { quantity = "velocity at the exit", units = "m/s", latex = "V_e" }
+p_e = { quantity = "pressure at the exit", units = "Pa", latex = "p_e" }
+p_amb = { quantity = "pressure of the surroundings", units = "Pa", latex = 'p_{\mathrm{amb}}' }
+A_e = { quantity = "area of the exit", units = "m^2", latex = "A_e", positive = true }
+
+[[examples]]
+given = { m_dot = "2 kg/s", V_e = "600 m/s", p_e = "120 kPa", p_amb = "100 kPa", A_e = "0.003 m^2" }
+expect = { F = 1260 }
+
+[[figures]]
+file = "figures/nozzle_thrust.svg"
+symbols = ["F", "V_e", "p_e", "p_amb", "A_e"]
+caption = "A nozzle's thrust: the momentum of its jet, and its exit's pressure above the surroundings' on the exit's area"
+credit = "Drawn for kiloJoule, MIT license"

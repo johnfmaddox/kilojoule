@@ -1,0 +1,69 @@
+schema = 1
+name = "Kim and Mudawar, flow boiling in small channels"
+kind = "correlation"
+description = "Heat transfer coefficient of saturated flow boiling in a small channel, before dryout"
+equation = "h = (h_nb**2 + h_cb**2)**(1/2)"
+output = "h"
+note = "Properties at the saturation temperature. P_ratio is below 1 where part of the wetted perimeter isn't heated, as the cover of a channel milled in a cold plate."
+instructions = "Compare h_nb and h_cb to see which kind of boiling sets h. It holds up to the quality where the liquid film dries out, kim_mudawar_dryout_quality; past it h drops sharply. Fitted to 10805 measurements with 18 fluids; in ordinary tubes use kandlikar_flow_boiling."
+assumptions = ["saturated flow boiling, before dryout", "smooth channel"]
+range = ["0.19e-3 <= D_h <= 6.5e-3", "19 <= m_flux <= 1608", "0.005 <= p_r <= 0.69"]
+references = [{ key = "KimMudawar2013d" }]
+see_also = ["fluids.kim_mudawar_boiling_chisholm", "kandlikar_flow_boiling", "kim_mudawar_dryout_quality", "martinelli_parameter"]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+phase = "flow boiling"
+geometry = ["circular tube", "noncircular duct"]
+
+[intermediates]
+X_tt = "(mu_l/mu_v)**0.1*((1 - X)/X)**0.9*(rho_v/rho_l)**0.5"
+We_lo = "m_flux**2*D_h/(rho_l*sigma)"
+Bo = "q_flux/(m_flux*h_fg)"
+h_0 = "0.023*(m_flux*(1 - X)*D_h/mu_l)**0.8*Pr_l**0.4*k_l/D_h"
+h_nb = "2345*(Bo*P_ratio)**0.70*p_r**0.38*(1 - X)**(-0.51)*h_0"
+h_cb = "(5.2*(Bo*P_ratio)**0.08*We_lo**(-0.54) + 3.5*(1/X_tt)**0.94*(rho_v/rho_l)**0.25)*h_0"
+
+[symbols]
+h = { quantity = "flow boiling heat transfer coefficient, on the heated perimeter", units = "W/m^2/K", positive = true }
+m_flux = { quantity = "mass flux of both phases, mass flow rate per unit cross-sectional area", units = "kg/s/m^2", latex = "m''", positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X', positive = true }
+D_h = { quantity = "hydraulic diameter of the channel", units = "m", latex = 'D_h', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+mu_v = { quantity = "viscosity of the vapor", units = "Pa*s", latex = '\mu_v', positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex = 'k_l', positive = true }
+Pr_l = { quantity = "Prandtl number of the liquid", latex = '\mathrm{Pr}_l', positive = true }
+q_flux = { quantity = "heat flux on the heated perimeter", units = "W/m^2", latex = "q''_s", positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+p_r = { quantity = "reduced pressure, the saturation pressure over the critical pressure", latex = 'p_r', positive = true }
+P_ratio = { quantity = "heated perimeter over the wetted perimeter (1 if heated all around)", latex = 'P_H/P_F', positive = true, default = 1 }
+X_tt = { quantity = "Martinelli parameter with both phases turbulent", latex = 'X_{tt}', positive = true }
+We_lo = { quantity = "Weber number with all the flow liquid", latex = '\mathrm{We}_{lo}', positive = true }
+Bo = { quantity = "boiling number", latex = '\mathrm{Bo}', positive = true }
+h_0 = { quantity = "coefficient of the liquid alone (Dittus-Boelter)", units = "W/m^2/K", latex = 'h_0', positive = true }
+h_nb = { quantity = "nucleate boiling part", units = "W/m^2/K", latex = 'h_{\mathrm{nb}}', positive = true }
+h_cb = { quantity = "convective boiling part", units = "W/m^2/K", latex = 'h_{\mathrm{cb}}', positive = true }
+
+[[uncertainty]]
+within = 50
+covers = 95.5
+source = "KimMudawar2013d"
+note = "The mean absolute deviation is 20.3 %"
+
+[[examples]]
+given = { m_flux = "300 kg/s/m^2", X = 0.3, D_h = "1 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m", k_l = "0.081 W/m/K", Pr_l = 3.4, q_flux = "30 kW/m^2", h_fg = "178 kJ/kg", p_r = 0.164, P_ratio = 1 }
+expect = { h = 6804.35 }
+
+[[examples]]
+given = { m_flux = "300 kg/s/m^2", X = 0.3, D_h = "1 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m", k_l = "0.081 W/m/K", Pr_l = 3.4, q_flux = "30 kW/m^2", h_fg = "178 kJ/kg", p_r = 0.164, P_ratio = 0.75 }
+expect = { h = 5825.8 }
+
+[[figures]]
+file = "figures/flow_boiling_tube.svg"
+symbols = ["m_flux", "X", "q_flux", "D_h"]
+caption = "Flow boiling in a heated tube: bubbles, then an annular film around a vapor core"
+credit = "Drawn for kiloJoule, MIT license"

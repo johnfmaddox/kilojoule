@@ -1,0 +1,32 @@
+schema = 1
+name = "Humidity ratio from adiabatic saturation"
+aliases = ["wet-bulb temperature", "psychrometer", "sling psychrometer", "adiabatic saturator"]
+kind = "law"
+description = "Humidity ratio of air from its dry-bulb temperature and its adiabatic saturation (thermodynamic wet-bulb) temperature"
+equation = "omega_1 = (c_pa*(T_2 - T_1) + omega_2*h_fg2)/(h_g1 - h_f2)"
+output = "omega_1"
+note = "Air passed over water in an insulated duct until it is saturated cools to its adiabatic saturation temperature, giving up sensible heat to evaporate the water. For air and water at atmospheric pressure this is very nearly the reading of a wet-bulb thermometer."
+see_also = ["humidity_ratio", "relative_humidity", "moist_air_enthalpy"]
+
+[applies_to]
+topic = "psychrometrics"
+
+[symbols]
+omega_1 = { quantity = "humidity ratio of the air", latex = '\omega_1' }
+c_pa = { quantity = "specific heat of dry air", units = "kJ/kg/K", latex = 'c_{pa}', positive = true, default = "1.006 kJ/kg/K" }
+T_1 = { quantity = "dry-bulb temperature of the air", units = "K" }
+T_2 = { quantity = "adiabatic saturation (wet-bulb) temperature", units = "K" }
+omega_2 = { quantity = "humidity ratio of saturated air at the wet-bulb temperature", latex = '\omega_2' }
+h_fg2 = { quantity = "enthalpy of vaporization of water at the wet-bulb temperature", units = "kJ/kg", latex = 'h_{fg2}', positive = true }
+h_g1 = { quantity = "enthalpy of saturated water vapor at the dry-bulb temperature", units = "kJ/kg", latex = 'h_{g1}' }
+h_f2 = { quantity = "enthalpy of saturated liquid water at the wet-bulb temperature", units = "kJ/kg", latex = 'h_{f2}' }
+
+[[examples]]
+given = { T_1 = "298.15 K", T_2 = "288.15 K", omega_2 = 0.01065, h_fg2 = "2465.4 kJ/kg", h_g1 = "2546.5 kJ/kg", h_f2 = "62.98 kJ/kg" }
+expect = { omega_1 = 0.00652159 }
+
+[[figures]]
+file = "figures/adiabatic_saturator.svg"
+symbols = ["omega_1", "T_1", "T_2", "omega_2"]
+caption = "An adiabatic saturator: air passes over water until it is saturated"
+credit = "Drawn for kiloJoule, MIT license"

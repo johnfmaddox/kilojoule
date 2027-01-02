@@ -1,0 +1,61 @@
+schema = 1
+name = "Wetted perimeter of a channel section"
+aliases = ["trapezoidal channel", "rectangular channel", "triangular channel", "partly full pipe"]
+kind = "definition"
+description = "Length of an open channel's wall under water at a depth: a trapezoid, a rectangle, a triangle, or a circular pipe that flows partly full"
+output = "P_w"
+note = "The free surface isn't counted: it doesn't resist the flow. A rectangle is a trapezoid with z = 0, and a triangle one with b = 0."
+instructions = "For a pipe, theta is from `circular_section_angle`. `kj.channels.Trapezoid(b, z).wetted_perimeter(y)` gives the same."
+see_also = ["channel_flow_area", "channel_top_width", "hydraulic_radius", "circular_section_angle"]
+
+[applies_to]
+flow = ["open channel"]
+
+[options]
+section = ["trapezoid", "rectangle", "triangle", "circle"]
+
+[[cases]]
+when = { section = "trapezoid" }
+equation = "P_w = b + 2*y*sqrt(1 + z**2)"
+
+[[cases]]
+when = { section = "rectangle" }
+equation = "P_w = b + 2*y"
+
+[[cases]]
+when = { section = "triangle" }
+equation = "P_w = 2*y*sqrt(1 + z**2)"
+
+[[cases]]
+when = { section = "circle" }
+equation = "P_w = D*theta/2"
+
+[symbols]
+P_w = { quantity = "wetted perimeter", units = "m", latex = 'P' }
+b = { quantity = "width of the bed", units = "m" }
+z = { quantity = "side slope: how far a side goes out for a unit it rises", default = "0" }
+y = { quantity = "depth of the flow", units = "m", positive = true }
+D = { quantity = "pipe diameter", units = "m", positive = true }
+theta = { quantity = "angle the water surface subtends at the pipe's center", units = "rad", latex = '\theta' }
+
+[[examples]]
+given = { b = "3 m", z = 2, y = "1.2 m", section = "trapezoid" }
+expect = { P_w = 8.36656 }
+
+[[examples]]
+given = { b = "4 m", y = "1.5 m", section = "rectangle" }
+expect = { P_w = 7.0 }
+
+[[examples]]
+given = { z = 1.5, y = "1.2 m", section = "triangle" }
+expect = { P_w = 4.32666 }
+
+[[examples]]
+given = { D = "1.2 m", theta = "2.461919 rad", section = "circle" }
+expect = { P_w = 1.47715 }
+
+[[figures]]
+file = "figures/channel_sections.svg"
+symbols = ["P_w", "b", "z", "y", "D", "theta"]
+caption = "A trapezoidal channel, with its bed width, side slope and surface width, and a pipe flowing partly full, with the angle its surface subtends"
+credit = "Drawn for kiloJoule, MIT license"

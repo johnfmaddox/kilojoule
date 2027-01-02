@@ -1,0 +1,28 @@
+schema = 1
+name = "Direction of the principal axes of a section"
+aliases = ["principal axes of inertia"]
+kind = "law"
+description = "Angle from the x axis, counterclockwise, to one of the two principal axes of a section"
+equation = "theta_p = arctan(-2*I_xy/(I_x - I_y))/2"
+output = "theta_p"
+note = "The other principal axis is at right angles to it. Which of the two has the larger second moment of area is found by trying the angle, or with `kj.sections`."
+see_also = ["principal_second_moments", "principal_angle"]
+
+[applies_to]
+topic = ["section properties"]
+
+[symbols]
+theta_p = { quantity = "angle of a principal axis from the x axis", units = "deg", latex = '\theta_p' }
+I_x = { quantity = "second moment of area about the x axis", units = "m^4", latex = 'I_x' }
+I_y = { quantity = "second moment of area about the y axis", units = "m^4", latex = 'I_y' }
+I_xy = { quantity = "product of inertia about the x and y axes", units = "m^4", latex = 'I_{xy}' }
+
+[[examples]]
+given = { I_x = 8e-6, I_y = 2e-6, I_xy = -3e-6 }
+expect = { theta_p = 22.5 }
+
+[[figures]]
+file = "figures/principal_axes.svg"
+symbols = ["theta_p"]
+caption = "An angle section with its centroidal x and y axes and its principal axes, turned from them"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,27 @@
+schema = 1
+name = "True strain"
+aliases = ["logarithmic strain", "natural strain"]
+kind = "definition"
+description = "Strain added up from each small stretch over the length at that moment, from the engineering strain"
+equation = "epsilon_t = ln(1 + epsilon)"
+output = "epsilon_t"
+assumptions = ["uniform strain along the gauge length: before necking"]
+see_also = ["true_stress", "normal_strain"]
+
+[applies_to]
+topic = ["stress and strain"]
+loading = ["axial"]
+
+[symbols]
+epsilon_t = { quantity = "true strain", latex = '\varepsilon_t' }
+epsilon = { quantity = "engineering strain", latex = '\varepsilon' }
+
+[[examples]]
+given = { epsilon = 0.1 }
+expect = { epsilon_t = 0.0953102 }
+
+[[figures]]
+file = "figures/stress_strain_curve.svg"
+symbols = ["epsilon"]
+caption = "A stress-strain curve of a ductile metal: the elastic slope, the yield strength by the 0.2 % offset, the ultimate strength, and the true stress above the engineering stress"
+credit = "Drawn for kiloJoule, MIT license"

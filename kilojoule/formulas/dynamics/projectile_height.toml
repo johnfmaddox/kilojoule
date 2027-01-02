@@ -1,0 +1,31 @@
+schema = 1
+name = "Projectile: height"
+aliases = ["projectile motion", "trajectory", "ballistics", "free flight", "vertical position"]
+kind = "law"
+description = "Height of a projectile at a time after launch"
+equation = "y = y_0 + v_0*sin(theta)*t - g*t**2/2"
+output = "y"
+note = "Vertically the projectile has the constant acceleration g downward."
+assumptions = ["no air resistance", "constant gravitational acceleration"]
+see_also = ["projectile_horizontal_position", "projectile_vertical_velocity", "projectile_peak_height"]
+
+[applies_to]
+motion = "projectile"
+
+[symbols]
+y = { quantity = "height at time t", units = "m" }
+y_0 = { quantity = "height at launch", units = "m", default = "0 m" }
+v_0 = { quantity = "launch speed", units = "m/s", positive = true }
+theta = { quantity = "launch angle above the horizontal", units = "deg", latex = '\theta' }
+t = { quantity = "time since launch", units = "s", positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { v_0 = "20 m/s", theta = "30 deg", t = "2 s", g = "9.81 m/s^2" }
+expect = { y = 0.38 }
+
+[[figures]]
+file = "figures/projectile_path.svg"
+symbols = ["v_0", "theta"]
+caption = "A projectile: its launch speed and angle, the height of its peak and its range over level ground"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,54 @@
+schema = 1
+name = "Smallest and largest active cavity (Hsu)"
+aliases = ["Hsu", "active nucleation sites", "range of active cavity sizes", "nucleation site size"]
+kind = "model"
+description = "Radius of the smallest and of the largest cavity that bubbles grow from, when only a thin layer of the liquid on the wall is superheated"
+output = "r_c"
+note = "A bubble grows where the liquid at its top is as hot as the bubble needs. The liquid is at T_w on the wall and cools to T_sat across the layer, in a straight line. A small cavity needs more superheat than the liquid has, and the bubble on a large one reaches out of the warm layer. Delta_T_onb is the superheat at which the two limits meet: with less, no cavity is active, whatever its size, and where they meet is onset_of_nucleate_boiling. Hsu took the bubble to be 1.6 of its radii tall, which is a contact angle of 53°."
+instructions = "delta = k_l*Delta_T/q_s, with the heat flux at the wall. In a liquid at T_sat it's the thickness of the whole thermal boundary layer, k_l/h; in a subcooled one it's the part of it that is above T_sat. The bubble's height is r_b*(1 + cos(theta)), and its cavity's radius r_b*sin(theta). Hsu (1962) writes it with the whole boundary layer's thickness and the subcooling, which comes to the same."
+assumptions = ["temperature falling in a straight line from the wall", "bubble a sphere cut by the wall at the contact angle", "vapor much less dense than the liquid", "cavities that hold some vapor"]
+range = ["Delta_T >= Delta_T_onb"]
+references = [{ key = "Hsu1962" }, { key = "HsuGraham1961" }, { key = "SatoMatsumura1964", where = "Eqs. (12) and (19)" }, { key = "Forrest2016", where = "Eqs. (8), (11), (15) and (16)" }, { key = "Han2024", where = "Eq. (18)" }]
+see_also = ["cavity_superheat", "onset_of_nucleate_boiling"]
+
+[applies_to]
+phase = ["pool boiling", "flow boiling"]
+
+[options]
+limit = ["smallest", "largest"]
+
+[intermediates]
+Delta_T_onb = "8*(1 + cos(theta))*sigma*T_sat/(rho_v*h_fg*delta)"
+
+[[cases]]
+when = { limit = "smallest" }
+equation = "r_c = delta*sin(theta)/(2*(1 + cos(theta)))*(1 - sqrt(1 - Delta_T_onb/Delta_T))"
+
+[[cases]]
+when = { limit = "largest" }
+equation = "r_c = delta*sin(theta)/(2*(1 + cos(theta)))*(1 + sqrt(1 - Delta_T_onb/Delta_T))"
+
+[symbols]
+r_c = { quantity = "radius of the cavity's mouth", units = "m", latex = 'r_c', positive = true }
+delta = { quantity = "thickness of the superheated layer: the distance from the wall at which the liquid is at T_sat", units = "m", latex = '\delta', positive = true }
+Delta_T = { quantity = "superheat of the wall, T_w - T_sat", units = "K", latex = '\Delta T', positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+T_sat = { quantity = "saturation temperature", units = "K", latex = 'T_{\mathrm{sat}}', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+h_fg = { quantity = "latent heat of vaporization", units = "J/kg", latex = 'h_{fg}', positive = true }
+theta = { quantity = "contact angle of the liquid on the surface; 90° takes the bubble as half a sphere", units = "rad", latex = '\theta', positive = true, default = "90 deg" }
+Delta_T_onb = { quantity = "superheat of the wall at which the first cavity becomes active", units = "K", latex = '\Delta T_{\mathrm{ONB}}', positive = true }
+
+[[examples]]
+given = { delta = "50 um", Delta_T = "5 K", sigma = "58.92 mN/m", T_sat = "373.12 K", rho_v = "0.5976 kg/m^3", h_fg = "2256.5 kJ/kg", limit = "smallest" }
+expect = { r_c = 7.71007e-06 }
+
+[[examples]]
+given = { delta = "50 um", Delta_T = "5 K", sigma = "58.92 mN/m", T_sat = "373.12 K", rho_v = "0.5976 kg/m^3", h_fg = "2256.5 kJ/kg", limit = "largest" }
+expect = { r_c = 4.22899e-05 }
+
+[[figures]]
+file = "figures/nucleation_cavity.svg"
+symbols = ["r_c", "delta", "theta"]
+caption = "A bubble of radius r_b growing from a cavity whose mouth has radius r_c, in a superheated layer of thickness delta on a heated wall"
+credit = "Drawn for kiloJoule, MIT license"

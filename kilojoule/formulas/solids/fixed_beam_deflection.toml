@@ -1,0 +1,55 @@
+schema = 1
+name = "Deflection of a beam built in at both ends"
+aliases = ["fixed-fixed beam", "built-in beam", "encastre beam", "PL^3/192EI", "wL^4/384EI"]
+kind = "law"
+description = "Deflection of a beam built in at both ends at a distance from its left end, under a force at its middle or a uniform load"
+output = "delta"
+function_of = "x"
+note = "At the middle: P L**3/(192 E I) and w L**4/(384 E I), a quarter and a fifth of the simply supported beam's. The largest moments are at the ends, P L/8 and w L**2/12."
+instructions = "The supports are taken to hold the ends' slope without pulling along the beam. For other loads and supports use `kj.beams.Beam`."
+assumptions = ["linear elastic material", "uniform section", "small slopes", "deflection from bending alone, not from shear"]
+range = ["0 <= x <= L"]
+references = [{ key = "Timoshenko1955" }]
+see_also = ["beam_maximum_deflection", "beam_maximum_moment", "propped_cantilever_deflection", "simply_supported_beam_deflection"]
+
+[applies_to]
+topic = ["deflection"]
+loading = ["bending"]
+member = ["beam"]
+support = ["fixed"]
+
+[options]
+load = ["center force", "uniform load"]
+
+[[cases]]
+when = { load = "center force" }
+equation = "delta = P*xi**2*(3*L - 4*xi)/(48*E*I)"
+intermediates = { xi = "L/2 - abs(x - L/2)" }
+
+[[cases]]
+when = { load = "uniform load" }
+equation = "delta = w*x**2*(L - x)**2/(24*E*I)"
+
+[symbols]
+delta = { quantity = "deflection, in the direction of the load", units = "m", latex = '\delta' }
+x = { quantity = "distance from the left end", units = "m" }
+P = { quantity = "force on the beam", units = "N" }
+w = { quantity = "load for a unit of length", units = "N/m" }
+xi = { quantity = "distance from the nearer end", units = "m", latex = '\xi' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+I = { quantity = "second moment of area of the section about its neutral axis", units = "m^4", positive = true }
+L = { quantity = "length of the beam", units = "m", positive = true }
+
+[[examples]]
+given = { load = "center force", P = "10 kN", x = "2 m", L = "4 m", E = "200 GPa", I = 8.64e-6 }
+expect = { delta = 0.00192901 }
+
+[[examples]]
+given = { load = "uniform load", w = "5 kN/m", x = "2 m", L = "4 m", E = "200 GPa", I = 8.64e-6 }
+expect = { delta = 0.00192901 }
+
+[[figures]]
+file = "figures/fixed_beams.svg"
+symbols = ["load", "L"]
+caption = "A beam built in at both ends, and one built in at one end and propped at the other"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,24 @@
+schema = 1
+name = "Distributed load and shear force"
+aliases = ["dV/dx = -w", "slope of the shear diagram", "shear and moment diagrams"]
+kind = "law"
+description = "The shear force in a beam falls along it at the rate of the distributed load it carries"
+display = "d(V)/d(x) = -w"
+note = "The change of shear force between two sections is the load between them, and a concentrated force makes it jump by that force."
+see_also = ["moment_shear_relation"]
+
+[applies_to]
+topic = ["bending", "deflection"]
+loading = ["bending", "shear"]
+member = ["beam"]
+
+[symbols]
+V = { quantity = "shear force at the section", units = "N" }
+x = { quantity = "position along the beam", units = "m" }
+w = { quantity = "distributed load, positive downward", units = "N/m" }
+
+[[figures]]
+file = "figures/beam_sign_convention.svg"
+symbols = ["V", "w"]
+caption = "A beam's distributed load, shear force and bending moment in their positive senses"
+credit = "Drawn for kiloJoule, MIT license"

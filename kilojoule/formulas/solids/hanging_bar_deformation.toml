@@ -1,0 +1,32 @@
+schema = 1
+name = "Stretch of a bar under its own weight"
+aliases = ["bar hanging under its own weight", "self-weight elongation"]
+kind = "law"
+description = "Change of length of a uniform bar that hangs from one end, from its own weight"
+equation = "delta = rho*g*L**2/(2*E)"
+output = "delta"
+note = "It is half of what the bar's whole weight would give as a force at its lower end. The stress is largest at the top, rho g L."
+assumptions = ["linear elastic material", "uniform section"]
+see_also = ["axial_deformation"]
+
+[applies_to]
+topic = ["axial loading"]
+loading = ["axial"]
+member = ["bar"]
+
+[symbols]
+delta = { quantity = "change of length", units = "m", latex = '\delta' }
+rho = { quantity = "density of the material", units = "kg/m^3", latex = '\rho', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+L = { quantity = "length of the member", units = "m", positive = true }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+
+[[examples]]
+given = { rho = "7850 kg/m^3", L = "100 m", E = "200 GPa" }
+expect = { delta = 0.00192456 }
+
+[[figures]]
+file = "figures/bar_cases.svg"
+symbols = ["L", "rho"]
+caption = "A tapered round bar under an axial force, and a bar that hangs under its own weight"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,31 @@
+schema = 1
+name = "Free surface of a liquid in an accelerating tank"
+aliases = ["rigid-body motion of a liquid", "sloshing angle", "accelerating tank"]
+kind = "law"
+description = "Tilt of the free surface of a liquid that moves as a rigid body with a steady acceleration"
+equation = "theta = rad_1*arctan(a_x/(g + a_z))"
+output = "theta"
+note = "The surfaces of constant pressure are all tilted this way, normal to the vector g minus the acceleration. Along the vertical the pressure rises by rho (g + a_z) per unit of depth."
+see_also = ["rotating_free_surface", "hydrostatic_pressure"]
+
+[applies_to]
+flow = ["hydrostatic"]
+
+[constants]
+rad_1 = "1 rad"
+
+[symbols]
+theta = { quantity = "angle of the free surface from horizontal, falling in the direction of the acceleration", units = "deg", latex = '\theta' }
+a_x = { quantity = "horizontal acceleration", units = "m/s^2", latex = 'a_x' }
+a_z = { quantity = "upward acceleration", units = "m/s^2", latex = 'a_z', default = "0 m/s^2" }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { a_x = "2 m/s^2" }
+expect = { theta = 11.527 }
+
+[[figures]]
+file = "figures/rigid_body_liquid.svg"
+symbols = ["theta", "a_x", "a_z"]
+caption = "A liquid in an accelerating tank and in a rotating one"
+credit = "Drawn for kiloJoule, MIT license"

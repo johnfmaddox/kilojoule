@@ -1,0 +1,12 @@
+name = "Summary of results"
+category = "Tables"
+order = 2
+description = "The values you name, together. With no names, it lists every quantity in the notebook."
+before = '''
+Qdot_out = Quantity(2.35, 'kW')
+T_out = Quantity(64.2, 'degC')
+eta = Quantity(0.82, '')
+'''
+code = '''
+kj.Summary([${1:'Qdot_out', 'T_out', 'eta'}], n_col=${2:3})$0
+'''

@@ -1,0 +1,55 @@
+schema = 1
+name = "Temperature effectiveness of two exchangers in series"
+aliases = ["exchangers in series", "series coupling", "overall counterflow", "overall parallel flow"]
+kind = "law"
+description = "Temperature effectiveness of two heat exchangers that both fluids pass through one after the other, from each exchanger's own"
+output = "P_1"
+note = "In overall counterflow, fluid 1 goes through A and then B, and fluid 2 through B and then A. In overall parallel flow both go through A and then B. P_A and P_B are at the same R_1, and each fluid is mixed between them."
+instructions = "The two exchangers can be of different arrangements and sizes. For more than two, combine two and then that pair with the next. For n alike in overall counterflow, multiple_shell_pass_effectiveness gives the same result."
+assumptions = ["each fluid mixed between the exchangers", "no heat transfer to the surroundings", "constant specific heats"]
+references = [{ key = "Domingos1969" }]
+see_also = ["multiple_shell_pass_effectiveness", "temperature_effectiveness", "fluid_capacity_rate_ratio"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[options]
+coupling = ["counterflow", "parallel flow"]
+
+[[cases]]
+when = { coupling = "counterflow", condition = "R_1 < 1 or R_1 > 1" }
+equation = "P_1 = (X - 1)/(X - R_1)"
+intermediates = { X = "(1 - P_A*R_1)*(1 - P_B*R_1)/((1 - P_A)*(1 - P_B))" }
+
+[[cases]]
+when = { coupling = "counterflow", condition = "R_1 == 1" }
+equation = "P_1 = X/(1 + X)"
+intermediates = { X = "P_A/(1 - P_A) + P_B/(1 - P_B)" }
+
+[[cases]]
+when = { coupling = "parallel flow" }
+equation = "P_1 = (1 - (1 - (1 + R_1)*P_A)*(1 - (1 + R_1)*P_B))/(1 + R_1)"
+
+[symbols]
+P_1 = { quantity = "temperature effectiveness of fluid 1 over both exchangers", positive = true }
+P_A = { quantity = "temperature effectiveness of fluid 1 in exchanger A alone", positive = true }
+P_B = { quantity = "temperature effectiveness of fluid 1 in exchanger B alone", positive = true }
+R_1 = { quantity = "heat capacity rate ratio of fluid 1 to fluid 2", positive = true }
+X = { quantity = "group of the equation" }
+
+[[examples]]
+given = { P_A = 0.4, P_B = 0.3, R_1 = 0.7, coupling = "counterflow" }
+expect = { P_1 = 0.541485 }
+
+[[examples]]
+given = { P_A = 0.4, P_B = 0.3, R_1 = 1, coupling = "counterflow" }
+expect = { P_1 = 0.522727 }
+
+[[examples]]
+given = { P_A = 0.4, P_B = 0.3, R_1 = 0.7, coupling = "parallel flow" }
+expect = { P_1 = 0.496 }
+
+[[figures]]
+file = "figures/shells_in_series.svg"
+caption = "Two shells in series, each with two tube passes: the tube fluid goes through one shell and then the other, and the shell fluid the other way"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,20 @@
+schema = 1
+name = "Pressure coefficient"
+aliases = ["Euler number", "Cp", "wind load"]
+kind = "definition"
+description = "Pressure at a point of a flow above the free stream's, over the free stream's dynamic pressure"
+equation = "C_p = (p - p_inf)/(rho*V**2/2)"
+output = "C_p"
+note = "It is 1 at a stagnation point and 1 - (V_local/V)^2 wherever Bernoulli's equation holds. Half the Euler number."
+see_also = ["bernoulli", "drag_coefficient"]
+
+[symbols]
+C_p = { quantity = "Pressure coefficient", latex = 'C_p' }
+p = { quantity = "pressure at the point", units = "Pa" }
+p_inf = { quantity = "pressure of the free stream", units = "Pa", latex = 'p_\infty' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+V = { quantity = "speed of the free stream", units = "m/s" }
+
+[[examples]]
+given = { p = "101025 Pa", p_inf = "101325 Pa", rho = "1.2 kg/m^3", V = "20 m/s" }
+expect = { C_p = -1.25 }

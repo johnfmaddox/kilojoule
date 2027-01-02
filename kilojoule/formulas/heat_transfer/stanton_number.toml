@@ -1,0 +1,22 @@
+schema = 1
+name = "Stanton number"
+kind = "definition"
+description = "Dimensionless convection coefficient: heat transferred to the fluid relative to the heat the flow carries"
+equation = "St = h/(rho*V*c_p)"
+output = "St"
+note = "It equals Nu/(Re*Pr) with the same length in Nu and Re. V is the velocity the correlation is based on (u_inf, u_m, or the empty-channel velocity for a packed bed)."
+see_also = ["colburn_j_factor", "chilton_colburn_analogy", "nusselt_number"]
+
+[applies_to]
+mode = "convection"
+
+[symbols]
+St = { quantity = "Stanton number", latex = '\mathrm{St}', positive = true }
+h = { quantity = "convection heat transfer coefficient", units = "W/m^2/K", positive = true }
+rho = { quantity = "fluid density", units = "kg/m^3", latex = '\rho', positive = true }
+V = { quantity = "fluid velocity", units = "m/s", positive = true }
+c_p = { quantity = "fluid specific heat", units = "J/kg/K", positive = true }
+
+[[examples]]
+given = { h = "50 W/m^2/K", rho = "1.1 kg/m^3", V = "10 m/s", c_p = "1007 J/kg/K" }
+expect = { St = 0.0045137 }

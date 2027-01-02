@@ -1,0 +1,28 @@
+schema = 1
+name = "Specific energy of open-channel flow"
+aliases = ["specific head", "alternate depths", "flow over a bump"]
+kind = "definition"
+description = "Energy of a flow in a rectangular channel per unit weight, measured from the channel bed: its depth plus its velocity head"
+equation = "E_s = y + q**2/(2*g*y**2)"
+output = "E_s"
+note = "For one flow rate and one specific energy there are two possible depths, one subcritical and one supercritical (the alternate depths). Over a smooth bump or through a smooth contraction with no losses the specific energy changes by the bump's height, which gives the new depth."
+see_also = ["critical_depth", "froude_number", "hydraulic_jump"]
+
+[applies_to]
+flow = ["open channel"]
+
+[symbols]
+E_s = { quantity = "specific energy", units = "m", latex = 'E_s' }
+y = { quantity = "depth of the flow", units = "m", positive = true }
+q = { quantity = "flow rate per width of channel", units = "m^2/s", positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { y = "1.5 m", q = "2 m^2/s" }
+expect = { E_s = 1.59064 }
+
+[[figures]]
+file = "figures/specific_energy.svg"
+symbols = ["E_s", "y"]
+caption = "Depth against specific energy for one flow rate per width"
+credit = "Drawn for kiloJoule, MIT license"

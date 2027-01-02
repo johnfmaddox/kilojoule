@@ -1,0 +1,36 @@
+schema = 1
+name = "Thermal gap conductance of a joint"
+aliases = ["gap conductance", "interstitial gas conductance", "thermal interface", "contact resistance in air"]
+kind = "correlation"
+description = "Conductance of the gas (or grease) that fills the gaps between two rough surfaces in contact, which acts in parallel with the solid spots"
+equation = "h_g = k_g/(1.53*sigma_s*(P/H_c)**(-0.097) + M_g)"
+output = "h_g"
+note = "The gas conducts across a gap whose mean thickness is a few times the roughness and shrinks slowly as the pressure rises. M_g lengthens it for a gas: near a wall a gas conducts less well, by a temperature jump of the order of its mean free path. In air at light pressures the gap carries most of the heat; in vacuum only the solid spots are left."
+instructions = "M_g = alpha beta Lambda: Lambda is the gas's mean free path (0.07 micrometer for air at room conditions, and inversely as the pressure), beta = 2 gamma/((gamma + 1) Pr), and alpha = (2 - a_1)/a_1 + (2 - a_2)/a_2 from the accommodation coefficients of the two surfaces (about 2.4 in all for air on engineering surfaces). Use 0 for a liquid or a grease."
+assumptions = ["nominally flat surfaces with random roughness", "conduction only across the gaps"]
+references = [{ key = "Yovanovich1998" }]
+see_also = ["contact_conductance", "contact_resistance"]
+
+[applies_to]
+mode = ["conduction"]
+
+[symbols]
+h_g = { quantity = "gap conductance", units = "W/m^2/K", latex = 'h_g', positive = true }
+k_g = { quantity = "thermal conductivity of the gas or grease in the gaps", units = "W/m/K", latex = 'k_g', positive = true }
+sigma_s = { quantity = "effective rms roughness of the two surfaces", units = "m", latex = '\sigma_s', positive = true }
+P = { quantity = "contact pressure", units = "Pa", positive = true }
+H_c = { quantity = "microhardness of the softer surface", units = "Pa", latex = 'H_c', positive = true }
+M_g = { quantity = "gas parameter, the temperature-jump distances of the two surfaces", units = "m", latex = 'M', default = "0 m" }
+
+[[uncertainty]]
+unstated = "none is given in the texts searched; the original paper may state one"
+
+[[examples]]
+given = { k_g = "0.028 W/m/K", sigma_s = "2 um", P = "1 MPa", H_c = "1.5 GPa", M_g = "0.3 um" }
+expect = { h_g = 4294.37 }
+
+[[figures]]
+file = "figures/contact_joint.svg"
+symbols = ["P", "sigma_s", "k_g"]
+caption = "Two rough surfaces pressed together: solid spots and gaps"
+credit = "Drawn for kiloJoule, MIT license"

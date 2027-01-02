@@ -1,0 +1,47 @@
+schema = 1
+name = "Louvered fin, Colburn factor (Chang and Wang)"
+aliases = ["louver fin heat transfer", "louvered fin j factor", "automotive radiator fin", "corrugated louver fin", "compact heat exchanger surface"]
+kind = "correlation"
+description = "Colburn j factor of the air side of a louvered fin heat exchanger with flat tubes, as in radiators, condensers and evaporators of vehicles"
+equation = "j_H = Re_Lp**(-0.49)*(theta/theta_0)**0.27*(F_p/L_p)**(-0.14)*(F_l/L_p)**(-0.29)*(T_d/L_p)**(-0.23)*(L_l/L_p)**0.68*(T_p/L_p)**(-0.28)*(delta_f/L_p)**(-0.05)"
+output = "j_H"
+note = "The louvers turn the air so that it flows along them, and each one starts a new boundary layer. Fitted to 91 heat exchangers; it holds 89% of the corrugated-fin data within 15%."
+instructions = "Re_Lp is on the louver pitch and the velocity through the minimum free-flow area. j_H = St Pr^(2/3), for air."
+range = ["100 <= Re_Lp <= 3000"]
+references = [{ key = "ChangWang1997" }]
+see_also = ["offset_strip_fin_colburn", "colburn_j_factor"]
+
+[applies_to]
+equipment = ["heat exchanger"]
+flow = ["external"]
+convection = ["forced"]
+
+[constants]
+theta_0 = "90 deg"
+
+[symbols]
+j_H = { quantity = "Colburn j factor, St Pr^(2/3)", latex = 'j_H', positive = true }
+Re_Lp = { quantity = "Reynolds number on the louver pitch", latex = '\mathrm{Re}_{L_p}', positive = true }
+theta = { quantity = "louver angle", units = "deg", latex = '\theta', positive = true }
+F_p = { quantity = "fin pitch", units = "m", latex = 'F_p', positive = true }
+L_p = { quantity = "louver pitch", units = "m", latex = 'L_p', positive = true }
+F_l = { quantity = "fin length, the distance between the tubes that the fin spans", units = "m", latex = 'F_l', positive = true }
+T_d = { quantity = "tube depth, in the flow direction", units = "m", latex = 'T_d', positive = true }
+L_l = { quantity = "louver length", units = "m", latex = 'L_l', positive = true }
+T_p = { quantity = "tube pitch", units = "m", latex = 'T_p', positive = true }
+delta_f = { quantity = "fin thickness", units = "m", latex = '\delta_f', positive = true }
+
+[[uncertainty]]
+within = 15
+covers = 89
+source = "ChangWang1997"
+
+[[examples]]
+given = { Re_Lp = 500, theta = "28 deg", F_p = "1.8 mm", L_p = "1.4 mm", F_l = "8 mm", T_d = "22 mm", L_l = "6.5 mm", T_p = "10 mm", delta_f = "0.1 mm" }
+expect = { j_H = 0.0200577 }
+
+[[figures]]
+file = "figures/louvered_fin.svg"
+symbols = ["theta", "F_p", "L_p", "F_l", "T_d", "L_l", "T_p"]
+caption = "A louvered fin between flat tubes: seen from the front, and a section through the louvers"
+credit = "Drawn for kiloJoule, MIT license"

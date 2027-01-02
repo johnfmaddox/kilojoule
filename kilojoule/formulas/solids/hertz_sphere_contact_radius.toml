@@ -1,0 +1,31 @@
+schema = 1
+name = "Contact radius of two spheres"
+aliases = ["Hertz contact", "Hertzian contact of spheres", "ball on a plate"]
+kind = "law"
+description = "Radius of the round patch over which two spheres pressed together touch"
+equation = "a = (3*F*R/(4*E_star))**(1/3)"
+output = "a"
+note = "The two centers come nearer by a**2/R."
+assumptions = ["linear elastic materials", "smooth surfaces without friction", "a contact patch small against the radii"]
+references = [{ key = "Hertz1882" }, { key = "Johnson1985" }]
+see_also = ["hertz_sphere_contact_pressure", "contact_modulus", "effective_contact_radius"]
+
+[applies_to]
+topic = ["contact"]
+loading = ["contact"]
+
+[symbols]
+a = { quantity = "radius of the contact patch", units = "m", positive = true }
+F = { quantity = "force pressing the spheres together", units = "N", positive = true }
+R = { quantity = "effective radius: 1/R = 1/R_1 + 1/R_2", units = "m", positive = true }
+E_star = { quantity = "contact modulus of the two materials", units = "Pa", latex = 'E^*', positive = true }
+
+[[examples]]
+given = { F = "1 kN", R = "10 mm", E_star = 1.0989e11 }
+expect = { a = 0.000408665 }
+
+[[figures]]
+file = "figures/hertz_contact.svg"
+symbols = ["F", "a"]
+caption = "Two spheres, and two parallel cylinders, pressed together: the contact patch and the pressure over it"
+credit = "Drawn for kiloJoule, MIT license"

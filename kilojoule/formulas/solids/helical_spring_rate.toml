@@ -1,0 +1,32 @@
+schema = 1
+name = "Rate of a helical spring"
+aliases = ["spring constant", "spring stiffness", "coil spring rate"]
+kind = "law"
+description = "Force for a unit of deflection of a helical compression or extension spring of round wire"
+equation = "k = G*d**4/(8*D**3*N_a)"
+output = "k"
+note = "The wire is twisted, not bent, as the spring is pressed, which is why the shear modulus sets the rate."
+assumptions = ["linear elastic material", "coils close to flat: a small pitch angle", "the coils don't touch"]
+see_also = ["helical_spring_shear_stress"]
+
+[applies_to]
+topic = ["springs"]
+member = ["spring"]
+loading = ["torsion"]
+
+[symbols]
+k = { quantity = "spring rate", units = "N/m", positive = true }
+G = { quantity = "shear modulus (modulus of rigidity)", units = "Pa", positive = true }
+d = { quantity = "diameter of the wire", units = "m", positive = true }
+D = { quantity = "mean diameter of the coil", units = "m", positive = true }
+N_a = { quantity = "number of active coils", latex = 'N_a', positive = true }
+
+[[examples]]
+given = { G = "79 GPa", d = "4 mm", D = "30 mm", N_a = 10 }
+expect = { k = 9362.96 }
+
+[[figures]]
+file = "figures/helical_spring.svg"
+symbols = ["d", "D"]
+caption = "A helical compression spring of round wire under a force, and the wire's section"
+credit = "Drawn for kiloJoule, MIT license"

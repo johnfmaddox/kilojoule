@@ -1,0 +1,27 @@
+schema = 1
+name = "Acceleration from its normal and tangential components"
+aliases = ["magnitude of the acceleration", "total acceleration", "normal and tangential components"]
+kind = "definition"
+description = "Size of a particle's acceleration from its components along the path and toward the center of curvature"
+equation = "a = sqrt(a_t**2 + a_n**2)"
+output = "a"
+see_also = ["tangential_acceleration", "normal_acceleration"]
+
+[applies_to]
+motion = "curvilinear"
+components = "normal-tangential"
+
+[symbols]
+a = { quantity = "size of the acceleration", units = "m/s^2", positive = true }
+a_t = { quantity = "tangential acceleration", units = "m/s^2" }
+a_n = { quantity = "normal acceleration", units = "m/s^2" }
+
+[[examples]]
+given = { a_t = "3 m/s^2", a_n = "4 m/s^2" }
+expect = { a = 5.0 }
+
+[[figures]]
+file = "figures/path_normal_tangential.svg"
+symbols = ["a_t", "a_n"]
+caption = "A particle on a curved path: its velocity along the tangent, and its acceleration in parts along the tangent and toward the center of curvature"
+credit = "Drawn for kiloJoule, MIT license"

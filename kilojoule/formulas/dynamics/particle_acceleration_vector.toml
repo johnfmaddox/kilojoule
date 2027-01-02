@@ -1,0 +1,24 @@
+schema = 1
+name = "Acceleration of a particle on a curved path"
+aliases = ["acceleration vector", "curvilinear motion", "rate of change of the velocity vector"]
+kind = "definition"
+description = "Acceleration of a particle as a vector: the rate at which its velocity vector changes"
+display = "a = d(v)/d(t)"
+note = "The velocity changes in size and in direction, so the acceleration is not tangent to the path: it points to the side the path curves toward. In rectangular components each is the rate of one velocity component."
+instructions = "In a `%%kilojoule` cell, `a = kj.d(v)/kj.d(t)`, or `kj.d(r, 2)/kj.d(t)**2` from the position vector."
+see_also = ["particle_velocity_vector", "normal_acceleration", "tangential_acceleration"]
+
+[applies_to]
+motion = "curvilinear"
+components = "rectangular"
+
+[symbols]
+a = { quantity = "the acceleration, a vector", units = "m/s^2" }
+v = { quantity = "the velocity, a vector", units = "m/s" }
+t = { quantity = "time", units = "s" }
+
+[[figures]]
+file = "figures/path_normal_tangential.svg"
+symbols = ["v"]
+caption = "A particle on a curved path: its velocity along the tangent, and its acceleration in parts along the tangent and toward the center of curvature"
+credit = "Drawn for kiloJoule, MIT license"

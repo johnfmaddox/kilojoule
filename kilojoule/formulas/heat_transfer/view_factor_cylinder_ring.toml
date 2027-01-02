@@ -1,0 +1,44 @@
+schema = 1
+name = "View factor, a ring of a cylinder's inside to its end"
+aliases = ["ring element to end disk", "tube wall to opening", "local view factor in a tube", "radiation escaping from a hole"]
+kind = "model"
+description = "Fraction of the radiation leaving a narrow ring of a cylinder's inside wall that reaches the disk at the cylinder's end, or leaves through it"
+equation = "F_dij = (X**2 + 1/2)/sqrt(X**2 + 1) - X"
+output = "F_dij"
+note = "It's 1/2 at the end itself and falls off within a few radii. It says how much of a tube's or a hole's wall is seen from outside, a distance x in."
+instructions = "For a length of the wall rather than a narrow ring use view_factor_cylinder_sections. The other end is at its own distance, L - x."
+assumptions = ["diffuse surfaces, uniform radiosity", "nothing inside the cylinder"]
+range = ["x >= 0"]
+references = [{ key = "HowellCatalog", where = "B-93" }]
+see_also = ["cylinder_ring_kernel", "view_factor_cylinder_sections", "view_factor_cylinder", "cavity_apparent_emissivity"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[intermediates]
+X = "x/(2*r)"
+
+[symbols]
+F_dij = { quantity = "view factor from the ring, di, to the disk at the end", latex = "F_{\\mathrm{d}i\\text{-}j}" }
+x = { quantity = "distance from the ring to the end", units = "m" }
+r = { quantity = "radius of the cylinder", units = "m", positive = true }
+X = { quantity = "x/(2 r)" }
+
+[[figures]]
+file = "figures/view_factors_cylinder_sections.svg"
+symbols = ["x", "r"]
+caption = "The inside of a cylinder: a section i and a section j a distance d from it, and a narrow ring di at a distance x from an end or from another ring dj"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { x = 0, r = 1 }
+expect = { F_dij = 0.5 }
+
+[[examples]]
+given = { x = 1, r = 1 }
+expect = { F_dij = 0.17082 }
+
+[[examples]]
+given = { x = 3, r = 1 }
+expect = { F_dij = 0.025426 }

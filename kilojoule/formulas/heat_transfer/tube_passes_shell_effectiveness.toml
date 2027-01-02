@@ -1,0 +1,40 @@
+schema = 1
+name = "Temperature effectiveness, one shell pass, any number of tube passes"
+aliases = ["1-N shell and tube", "TEMA E shell, N tube passes", "six tube passes", "eight tube passes", "P-NTU shell and tube"]
+kind = "model"
+description = "Temperature effectiveness of the shell fluid in a shell-and-tube heat exchanger with one shell pass and any whole number of tube passes, from the exact solution of the energy balances of the shell fluid and of each pass"
+equation = "P_s = one_pass_shell(NTU_s, R_s, N)"
+output = "P_s"
+note = "one_pass_shell(NTU_s, R_s, N) solves the energy balances of the shell fluid and of the N tube passes together. They are linear with constant coefficients, so the two ends of the shell are related by a matrix exponential. The first pass runs against the shell fluid. NTU_s = U A/C_s and R_s = C_s/C_t, with s for the shell fluid and t for the tube fluid, whichever is hot. The tube fluid's temperature effectiveness is P_t = P_s R_s."
+instructions = "For the numbers of passes that have no closed form here: 5 and more. With one pass it is counterflow_effectiveness, and with 2, 3 and 4 it is shell_and_tube_effectiveness, three_tube_pass_shell_effectiveness and four_tube_pass_shell_effectiveness, which show their work. As N grows it tends to cross flow with both fluids mixed (cross_flow_both_mixed_effectiveness)."
+assumptions = ["no heat transfer to the surroundings", "constant U and specific heats", "shell fluid well mixed across each section", "the same area in each tube pass"]
+range = ["R_s >= 0", "N <= 16"]
+references = [{ key = "Shah2003" }]
+see_also = ["shell_and_tube_effectiveness", "three_tube_pass_shell_effectiveness", "four_tube_pass_shell_effectiveness", "cross_flow_both_mixed_effectiveness", "lmtd_correction_from_ntu", "effectiveness_from_temperature_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+arrangement = "shell and tube"
+
+[symbols]
+P_s = { quantity = "temperature effectiveness of the shell fluid", positive = true }
+NTU_s = { quantity = "number of transfer units of the shell fluid, U A/C_s", latex = '\mathrm{NTU}_s', positive = true }
+R_s = { quantity = "heat capacity rate of the shell fluid over the tube fluid's, C_s/C_t", positive = true }
+N = { quantity = "number of tube passes, a whole number", positive = true }
+
+[[examples]]
+given = { NTU_s = 2, R_s = 0.8, N = 6 }
+expect = { P_s = 0.603309 }
+
+[[examples]]
+given = { NTU_s = 1.5, R_s = 1, N = 8 }
+expect = { P_s = 0.524321 }
+
+[[examples]]
+given = { NTU_s = 1, R_s = 2.5, N = 5 }
+expect = { P_s = 0.304903 }
+
+[[figures]]
+file = "figures/shell_types.svg"
+caption = "Shells of a shell-and-tube heat exchanger, with the path of the shell fluid: one pass (TEMA E), split flow (G), double split flow (H) and divided flow (J)"
+credit = "Drawn for kiloJoule, MIT license"

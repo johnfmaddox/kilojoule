@@ -1,0 +1,30 @@
+schema = 1
+name = "Efficiency of the ideal Diesel cycle"
+aliases = ["Diesel cycle", "compression-ignition engine", "cutoff ratio"]
+kind = "model"
+description = "Thermal efficiency of the air-standard Diesel cycle, the ideal cycle of compression-ignition engines, from the compression ratio and the cutoff ratio"
+equation = "eta = 1 - (r_c**gamma - 1)/(r**(gamma - 1)*gamma*(r_c - 1))"
+output = "eta"
+note = "As the Otto cycle but with the heat added at constant pressure. At the same compression ratio it is less efficient than the Otto cycle, the more so the larger the cutoff ratio; diesel engines win by running at compression ratios of 12 to 24."
+assumptions = ["air as an ideal gas with constant specific heats", "internally reversible processes"]
+see_also = ["otto_efficiency", "dual_cycle_efficiency", "mean_effective_pressure"]
+
+[applies_to]
+cycle = "gas power"
+device = "heat engine"
+
+[symbols]
+eta = { quantity = "thermal efficiency", latex = '\eta_{th}', positive = true }
+r = { quantity = "compression ratio, the largest volume over the smallest", positive = true }
+r_c = { quantity = "cutoff ratio: the volume after combustion over the volume before", latex = 'r_c', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { r = 18, r_c = 2, gamma = 1.4 }
+expect = { eta = 0.631578 }
+
+[[figures]]
+file = "figures/reciprocating_cycles.svg"
+symbols = ["r", "r_c"]
+caption = "Pressure against volume for the air-standard Otto, Diesel and dual cycles"
+credit = "Drawn for kiloJoule, MIT license"

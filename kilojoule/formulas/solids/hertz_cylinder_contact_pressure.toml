@@ -1,0 +1,32 @@
+schema = 1
+name = "Contact pressure of two parallel cylinders"
+aliases = ["Hertz line contact stress", "roller contact pressure", "gear tooth contact stress"]
+kind = "law"
+description = "Largest pressure, along the middle of the strip, between two parallel cylinders pressed together"
+equation = "p_0 = sqrt(F*E_star/(pi*L*R))"
+output = "p_0"
+note = "It is 4/pi times the average pressure, F/(2 b L), and grows with the square root of the force. The largest shear stress is about 0.30 p_0, at a depth of 0.78 b."
+assumptions = ["linear elastic materials", "smooth surfaces without friction", "a contact patch small against the radii", "cylinders long against the strip's width"]
+references = [{ key = "Hertz1882" }, { key = "Johnson1985" }]
+see_also = ["hertz_cylinder_contact_width", "hertz_sphere_contact_pressure", "contact_modulus"]
+
+[applies_to]
+topic = ["contact"]
+loading = ["contact"]
+
+[symbols]
+p_0 = { quantity = "largest contact pressure", units = "Pa", latex = 'p_0', positive = true }
+F = { quantity = "force pressing the cylinders together", units = "N", positive = true }
+E_star = { quantity = "contact modulus of the two materials", units = "Pa", latex = 'E^*', positive = true }
+L = { quantity = "length of the contact", units = "m", positive = true }
+R = { quantity = "effective radius: 1/R = 1/R_1 + 1/R_2", units = "m", positive = true }
+
+[[examples]]
+given = { F = "1 kN", R = "10 mm", L = "20 mm", E_star = 1.0989e11 }
+expect = { p_0 = 4.18205e8 }
+
+[[figures]]
+file = "figures/hertz_contact.svg"
+symbols = ["F", "p_0"]
+caption = "Two spheres, and two parallel cylinders, pressed together: the contact patch and the pressure over it"
+credit = "Drawn for kiloJoule, MIT license"

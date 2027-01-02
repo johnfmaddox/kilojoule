@@ -1,0 +1,37 @@
+schema = 1
+name = "Freezing or melting layer, temperature"
+aliases = ["temperature in the frozen layer", "temperature profile of the Stefan problem"]
+kind = "model"
+description = "Temperature at a depth x in the layer that has frozen or melted, a time t after the surface temperature was changed"
+equation = "T = T_s + (T_m - T_s)*erf(x/(2*sqrt(alpha*t)))/erf(lambda_f)"
+output = "T"
+function_of = "x"
+note = "It runs from T_s at the surface to T_m at the front, x = 2 lambda sqrt(alpha t). For a small Stefan number it's nearly a straight line."
+instructions = "x must be within the layer. lambda_f is from stefan_growth_constant or neumann_growth_constant, and alpha is of the phase that forms."
+assumptions = ["one-dimensional conduction in a semi-infinite body", "the surface held at a constant temperature from time zero", "constant properties"]
+references = [{ key = "CarslawJaeger1959", where = "ch. XI" }]
+see_also = ["phase_change_front", "phase_change_surface_heat_flux", "semi_infinite_solid_temperature"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["transient", "phase change"]
+geometry = ["semi-infinite solid"]
+
+[symbols]
+T = { quantity = "temperature at depth x", units = "K" }
+T_s = { quantity = "surface temperature", units = "K", latex = "T_s" }
+T_m = { quantity = "melting temperature", units = "K", latex = "T_m" }
+x = { quantity = "depth below the surface, within the layer", units = "m" }
+alpha = { quantity = "thermal diffusivity of the phase that forms", units = "m^2/s", latex = "\\alpha", positive = true }
+t = { quantity = "time since the surface temperature was changed", units = "s", positive = true }
+lambda_f = { quantity = "growth constant of the front", latex = "\\lambda", positive = true }
+
+[[examples]]
+given = { T_s = "253.15 K", T_m = "273.15 K", x = "0.03 m", alpha = "1.1e-6 m^2/s", t = "21600 s", lambda_f = 0.24003 }
+expect = { T = 261.388 }
+
+[[figures]]
+file = "figures/phase_change_front.svg"
+symbols = ["T_s", "T_m", "x"]
+caption = "A layer of thickness X that has frozen (or melted) on a surface, with the front at the melting temperature T_m: the surface is held at T_s or exchanges heat with a fluid at T_inf, and the rest of the body is at T_m or on its way from T_i"
+credit = "Drawn for kiloJoule, MIT license"

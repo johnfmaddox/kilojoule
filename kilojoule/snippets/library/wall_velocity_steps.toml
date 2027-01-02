@@ -1,0 +1,14 @@
+name = "Velocity near a wall, with its steps"
+category = "Fluid flow"
+order = 37
+description = "How the velocity at a distance from a wall is worked out, step by step: the wall's shear stress, the friction velocity, the distance in wall units, and the law that holds in its layer."
+preset = "fluids"
+before = '''
+rho = Quantity(1.2, 'kg/m^3')
+mu = Quantity(18, 'uPa*s')
+'''
+code = '''
+%%kilojoule
+wall = kj.wall.Wall.of_plate(U=Quantity(${1:20}, '${2:m/s}'), x=Quantity(${3:1.5}, '${4:m}'), rho=${5:rho}, mu=${6:mu})
+wall.steps(Quantity(${7:2}, '${8:mm}'))$0
+'''

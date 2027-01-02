@@ -1,0 +1,26 @@
+schema = 1
+name = "Modulus of resilience"
+aliases = ["resilience", "elastic energy at yield"]
+kind = "definition"
+description = "Most energy a unit of volume of a material can take in and give back: the strain energy density at the yield strength"
+equation = "u_r = S_y**2/(2*E)"
+output = "u_r"
+see_also = ["strain_energy_density"]
+
+[applies_to]
+topic = ["stress and strain", "energy"]
+
+[symbols]
+u_r = { quantity = "modulus of resilience", units = "J/m^3", latex = 'u_r' }
+S_y = { quantity = "yield strength", units = "Pa", latex = 'S_y', positive = true }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+
+[[examples]]
+given = { S_y = "250 MPa", E = "200 GPa" }
+expect = { u_r = 156250.0 }
+
+[[figures]]
+file = "figures/stress_strain_curve.svg"
+symbols = ["S_y", "E"]
+caption = "A stress-strain curve of a ductile metal: the elastic slope, the yield strength by the 0.2 % offset, the ultimate strength, and the true stress above the engineering stress"
+credit = "Drawn for kiloJoule, MIT license"

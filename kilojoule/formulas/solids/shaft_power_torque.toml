@@ -1,0 +1,29 @@
+schema = 1
+name = "Power carried by a shaft"
+aliases = ["torque from power and speed", "power transmission", "P = T omega"]
+kind = "law"
+description = "Power a turning shaft carries: its torque times its angular speed"
+equation = "P = T*omega"
+output = "P"
+instructions = "Give the speed in any units of rotation: `Quantity(1800, 'rpm')` is turned into radians a second."
+see_also = ["torsion_shear_stress", "solid_shaft_shear_stress"]
+
+[applies_to]
+topic = ["torsion"]
+loading = ["torsion"]
+member = ["shaft"]
+
+[symbols]
+P = { quantity = "power", units = "W" }
+T = { quantity = "torque", units = "N*m" }
+omega = { quantity = "angular speed", units = "rad/s", latex = '\omega' }
+
+[[examples]]
+given = { T = "500 N*m", omega = "1800 rpm" }
+expect = { P = 94247.8 }
+
+[[figures]]
+file = "figures/shaft_torsion.svg"
+symbols = ["T"]
+caption = "A round shaft twisted by a torque: the angle of twist, and the shear stress that grows from zero at the axis to its largest at the surface"
+credit = "Drawn for kiloJoule, MIT license"

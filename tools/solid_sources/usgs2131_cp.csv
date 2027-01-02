@@ -1,0 +1,24 @@
+# source: R. A. Robie and B. S. Hemingway, "Thermodynamic Properties of Minerals and Related Substances at 298.15 K and 1 Bar (10^5 Pascals) Pressure and at Higher Temperatures", U.S. Geological Survey Bulletin 2131 (1995), pp. 70 (gold), 103 (platinum), 77 (diamond) and 221 (thorianite). https://doi.org/10.3133/b2131 (a US Government work)
+# units: molar heat capacity in J mol^-1 K^-1, T in K
+# notation: (x) extrapolated by kiloJoule below the report's 298.15 K with the report's own heat-capacity equation, Cp = A1 + A2 T + A3 T^-2 + A4 T^-0.5 + A5 T^2 (coefficients on pp. 41, 43 and 50). For gold, NSRDS-NBS 18 (1968) gives 25.20 at 273.15 K, 1.2% above the extrapolated value.
+# transcribed by hand from the page images
+T,Gold,Platinum,Diamond,ThO2
+273.15,(24.90),(25.58),(5.22),(59.33)
+298.15,25.18,25.81,6.14,61.79
+300,25.19,25.83,6.21,61.95
+400,25.88,26.49,10.24,67.82
+500,26.26,27.02,13.60,70.95
+600,26.57,27.53,16.12,72.99
+700,26.91,28.04,18.02,74.52
+800,27.36,28.56,19.48,75.78
+900,27.93,29.08,20.65,76.88
+1000,28.67,29.61,21.63,77.88
+1100,29.57,30.15,22.52,78.82
+1200,30.66,30.69,23.36,79.72
+1300,31.95,31.22,24.20,
+1336.15,32.47,,,
+1400,,31.76,25.08,
+1500,,32.29,26.04,
+1600,,32.82,27.08,
+1700,,33.34,,
+1800,,33.86,,

@@ -1,0 +1,39 @@
+schema = 1
+name = "Effectiveness, cross flow, both fluids unmixed, exact"
+aliases = ["cross-flow effectiveness, unmixed, series", "Nusselt's cross-flow solution"]
+kind = "model"
+description = "Effectiveness of a single-pass cross-flow heat exchanger with both fluids unmixed, from the series that solves its energy balances exactly"
+equation = "epsilon = cross_flow_unmixed(NTU, C_r)"
+output = "epsilon"
+note = "cross_flow_unmixed(NTU, C_r) is 1/(C_r NTU) times the sum over n = 1, 2, ... of P(n, NTU) P(n, C_r NTU), with P(n, x) = 1 - exp(-x) (1 + x + ... + x^(n-1)/(n-1)!). For C_r = 0 it is 1 - exp(-NTU)."
+instructions = "cross_flow_unmixed_effectiveness is the usual one-line approximation: within 2% of this for 1 <= NTU <= 10, and up to 4% below it for smaller NTU. It can't be solved for NTU in closed form, but evaluate(\"NTU\", ...) finds it numerically."
+assumptions = ["single pass", "both fluids unmixed", "no heat transfer to the surroundings", "constant U and specific heats"]
+range = ["0 <= C_r <= 1"]
+references = [{ key = "Shah2003" }, { key = "Kays1984" }]
+see_also = ["cross_flow_unmixed_effectiveness", "cross_flow_both_mixed_effectiveness", "heat_exchanger_effectiveness", "number_of_transfer_units", "capacity_rate_ratio"]
+
+[applies_to]
+equipment = "heat exchanger"
+arrangement = "cross flow"
+
+[symbols]
+epsilon = { quantity = "effectiveness", positive = true }
+NTU = { quantity = "number of transfer units", latex = '\mathrm{NTU}', positive = true }
+C_r = { quantity = "heat capacity rate ratio", positive = true }
+
+[[examples]]
+given = { NTU = 2, C_r = 1 }
+expect = { epsilon = 0.614247 }
+
+[[examples]]
+given = { NTU = 1, C_r = 0.5 }
+expect = { epsilon = 0.54749 }
+
+[[examples]]
+given = { NTU = 3, C_r = 0.25 }
+expect = { epsilon = 0.888457 }
+
+[[figures]]
+file = "figures/cross_flow_mixing.svg"
+caption = "Cross flow with neither fluid mixed (tubes with fins), with the fluid outside the tubes mixed (bare tubes), and with both mixed"
+credit = "Drawn for kiloJoule, MIT license"

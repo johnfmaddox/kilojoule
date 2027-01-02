@@ -1,0 +1,37 @@
+schema = 1
+name = "Oblique shock: largest deflection"
+aliases = ["detachment angle", "maximum wedge angle", "detached shock", "bow shock"]
+kind = "law"
+description = "Largest angle an attached oblique shock can turn a supersonic flow through, from the Mach number ahead"
+equation = "theta_max = rad_1*arctan(2/tan(beta_m)*(Ma_1**2*sin(beta_m)**2 - 1)/(Ma_1**2*(gamma + cos(2*beta_m)) + 2))"
+output = "theta_max"
+note = "A wedge or a ramp steeper than this has no attached shock: the shock stands ahead of it, curved, with subsonic flow behind its middle. It is 23 degrees at Mach 2 and nears 45.6 degrees at very high Mach numbers in air. The shock angle at which it is reached, beta_m, is in radians."
+assumptions = ["ideal gas with constant specific heats"]
+range = ["Ma_1 > 1"]
+references = [{ key = "Ames1953" }]
+see_also = ["oblique_shock_angle", "oblique_shock_deflection"]
+
+[applies_to]
+flow = ["compressible"]
+
+[constants]
+rad_1 = "1 rad"
+
+[intermediates]
+beta_m = "arcsin(sqrt(((gamma + 1)/4*Ma_1**2 - 1 + sqrt((gamma + 1)*(1 + (gamma - 1)/2*Ma_1**2 + (gamma + 1)/16*Ma_1**4)))/(gamma*Ma_1**2)))"
+
+[symbols]
+theta_max = { quantity = "largest deflection of the flow", units = "deg", latex = '\theta_{\max}', positive = true }
+Ma_1 = { quantity = "Mach number ahead of the shock", latex = '\mathrm{Ma}_1', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+beta_m = { quantity = "shock angle at the largest deflection, in radians", latex = '\beta_m' }
+
+[[examples]]
+given = { Ma_1 = 2, gamma = 1.4 }
+expect = { theta_max = 22.9735 }
+
+[[figures]]
+file = "figures/deflection_curve.svg"
+symbols = ["theta_max", "Ma_1"]
+caption = "The deflection of the flow against the shock's angle, at four Mach numbers, with the largest deflection of each marked"
+credit = "Drawn for kiloJoule, MIT license"

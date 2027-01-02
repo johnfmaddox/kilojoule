@@ -1,0 +1,1068 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="316.8pt" height="216pt" viewBox="0 0 316.8 216" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_theory_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 216 
+L 316.8 216 
+L 316.8 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 17.5 198.5 
+L 311.8 198.5 
+L 311.8 5 
+L 17.5 5 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g>
+    <g>
+     <!-- Reynolds Number -->
+     <g style="fill: #1a1a1a" transform="translate(131.26293 209.351) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-correlation_and_data-1" d="M 4685 563 
+C 4685 602 4685 672 4602 672 
+C 4531 672 4531 614 4525 570 
+C 4486 115 4262 0 4102 0 
+C 3789 0 3738 326 3648 922 
+L 3565 1434 
+C 3450 1843 3136 2054 2784 2176 
+C 3405 2330 3904 2720 3904 3219 
+C 3904 3834 3174 4371 2234 4371 
+L 224 4371 
+L 224 4173 
+L 378 4173 
+C 870 4173 883 4102 883 3872 
+L 883 499 
+C 883 269 870 198 378 198 
+L 224 198 
+L 224 0 
+C 454 19 909 19 1158 19 
+C 1408 19 1862 19 2093 0 
+L 2093 198 
+L 1939 198 
+C 1446 198 1434 269 1434 499 
+L 1434 2118 
+L 2170 2118 
+C 2272 2118 2541 2118 2765 1901 
+C 3008 1670 3008 1472 3008 1043 
+C 3008 627 3008 371 3270 128 
+C 3533 -102 3885 -141 4077 -141 
+C 4576 -141 4685 384 4685 563 
+z
+M 3245 3219 
+C 3245 2778 3091 2259 2144 2259 
+L 1434 2259 
+L 1434 3917 
+C 1434 4064 1434 4141 1574 4160 
+C 1638 4173 1824 4173 1952 4173 
+C 2528 4173 3245 4147 3245 3219 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-correlation_and_data-2" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-correlation_and_data-3" d="M 3251 2560 
+L 3251 2758 
+C 3104 2746 2918 2739 2771 2739 
+L 2214 2758 
+L 2214 2560 
+C 2413 2554 2515 2445 2515 2285 
+C 2515 2221 2509 2208 2477 2131 
+L 1830 557 
+L 1120 2278 
+C 1094 2342 1082 2368 1082 2394 
+C 1082 2560 1318 2560 1440 2560 
+L 1440 2758 
+L 742 2739 
+C 570 2739 314 2746 122 2758 
+L 122 2560 
+C 429 2560 550 2560 640 2336 
+L 1600 0 
+L 1440 -378 
+C 1299 -730 1120 -1171 710 -1171 
+C 678 -1171 531 -1171 410 -1056 
+C 608 -1030 659 -890 659 -787 
+C 659 -621 538 -518 390 -518 
+C 262 -518 122 -602 122 -794 
+C 122 -1082 390 -1312 710 -1312 
+C 1114 -1312 1376 -947 1530 -582 
+L 2656 2150 
+C 2822 2554 3149 2560 3251 2560 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-correlation_and_data-4" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-correlation_and_data-5" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-correlation_and_data-6" d="M 1632 0 
+L 1632 198 
+C 1203 198 1133 198 1133 486 
+L 1133 4442 
+L 211 4371 
+L 211 4173 
+C 659 4173 710 4128 710 3814 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 922 19 
+L 1632 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-correlation_and_data-7" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-correlation_and_data-8" d="M 2304 819 
+C 2304 1158 2112 1350 2035 1427 
+C 1824 1632 1574 1683 1306 1734 
+C 947 1805 518 1888 518 2259 
+C 518 2483 685 2746 1235 2746 
+C 1939 2746 1971 2170 1984 1971 
+C 1990 1914 2061 1914 2061 1914 
+C 2144 1914 2144 1946 2144 2067 
+L 2144 2714 
+C 2144 2822 2144 2867 2074 2867 
+C 2042 2867 2029 2867 1946 2790 
+C 1926 2765 1862 2707 1837 2688 
+C 1594 2867 1331 2867 1235 2867 
+C 454 2867 211 2438 211 2080 
+C 211 1856 314 1677 486 1536 
+C 691 1370 870 1331 1331 1242 
+C 1472 1216 1997 1114 1997 653 
+C 1997 326 1773 70 1274 70 
+C 736 70 506 435 384 979 
+C 365 1062 358 1088 294 1088 
+C 211 1088 211 1043 211 928 
+L 211 83 
+C 211 -26 211 -70 282 -70 
+C 314 -70 320 -64 442 58 
+C 454 70 454 83 570 205 
+C 851 -64 1139 -70 1274 -70 
+C 2010 -70 2304 358 2304 819 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-correlation_and_data-9" transform="scale(0.015625)"/>
+       <path id="kj-correlation_and_data-10" d="M 4582 4173 
+L 4582 4371 
+L 3834 4352 
+L 3085 4371 
+L 3085 4173 
+C 3744 4173 3744 3872 3744 3699 
+L 3744 966 
+L 1485 4288 
+C 1427 4365 1421 4371 1299 4371 
+L 211 4371 
+L 211 4173 
+L 397 4173 
+C 493 4173 621 4166 717 4160 
+C 864 4141 870 4134 870 4013 
+L 870 672 
+C 870 499 870 198 211 198 
+L 211 0 
+L 960 19 
+L 1709 0 
+L 1709 198 
+C 1050 198 1050 499 1050 672 
+L 1050 4000 
+C 1082 3968 1088 3962 1114 3923 
+L 3725 83 
+C 3782 6 3789 0 3834 0 
+C 3923 0 3923 45 3923 166 
+L 3923 3699 
+C 3923 3872 3923 4173 4582 4173 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-correlation_and_data-11" d="M 3424 0 
+L 3424 198 
+C 2976 198 2925 243 2925 557 
+L 2925 2829 
+L 1984 2758 
+L 1984 2560 
+C 2432 2560 2483 2515 2483 2202 
+L 2483 1062 
+C 2483 506 2176 70 1709 70 
+C 1171 70 1146 371 1146 704 
+L 1146 2829 
+L 205 2758 
+L 205 2560 
+C 704 2560 704 2541 704 1971 
+L 704 1011 
+C 704 512 704 -70 1677 -70 
+C 2035 -70 2317 109 2502 506 
+L 2502 -70 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-correlation_and_data-12" d="M 5203 0 
+L 5203 198 
+C 4870 198 4710 198 4704 390 
+L 4704 1613 
+C 4704 2163 4704 2362 4506 2592 
+C 4416 2701 4205 2829 3834 2829 
+C 3296 2829 3014 2445 2906 2202 
+C 2816 2758 2342 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+L 3424 198 
+C 2995 198 2925 198 2925 486 
+L 2925 1664 
+C 2925 2330 3379 2688 3789 2688 
+C 4192 2688 4262 2342 4262 1978 
+L 4262 486 
+C 4262 198 4192 198 3763 198 
+L 3763 0 
+L 4486 19 
+L 5203 0 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-correlation_and_data-13" d="M 3334 1382 
+C 3334 2195 2707 2829 1978 2829 
+C 1478 2829 1203 2528 1101 2413 
+L 1101 4442 
+L 179 4371 
+L 179 4173 
+C 627 4173 678 4128 678 3814 
+L 678 0 
+L 838 0 
+L 1069 397 
+C 1165 250 1434 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1389 
+C 2803 1152 2790 768 2605 480 
+C 2470 282 2227 70 1882 70 
+C 1594 70 1363 224 1210 461 
+C 1120 595 1120 614 1120 730 
+L 1120 2048 
+C 1120 2170 1120 2176 1190 2278 
+C 1440 2637 1792 2688 1946 2688 
+C 2234 2688 2464 2522 2618 2278 
+C 2784 2016 2803 1651 2803 1389 
+z
+" transform="scale(0.015625)"/>
+       <path id="kj-correlation_and_data-14" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-correlation_and_data-1"/>
+      <use xlink:href="#kj-correlation_and_data-2" transform="translate(73.59375 0)"/>
+      <use xlink:href="#kj-correlation_and_data-3" transform="translate(118 0)"/>
+      <use xlink:href="#kj-correlation_and_data-4" transform="translate(170.796875 0)"/>
+      <use xlink:href="#kj-correlation_and_data-5" transform="translate(226.390625 0)"/>
+      <use xlink:href="#kj-correlation_and_data-6" transform="translate(276.390625 0)"/>
+      <use xlink:href="#kj-correlation_and_data-7" transform="translate(304.1875 0)"/>
+      <use xlink:href="#kj-correlation_and_data-8" transform="translate(359.78125 0)"/>
+      <use xlink:href="#kj-correlation_and_data-9" transform="translate(399.1875 0)"/>
+      <use xlink:href="#kj-correlation_and_data-10" transform="translate(432.484375 0)"/>
+      <use xlink:href="#kj-correlation_and_data-11" transform="translate(507.484375 0)"/>
+      <use xlink:href="#kj-correlation_and_data-12" transform="translate(563.078125 0)"/>
+      <use xlink:href="#kj-correlation_and_data-13" transform="translate(643.578125 0)"/>
+      <use xlink:href="#kj-correlation_and_data-2" transform="translate(701.96875 0)"/>
+      <use xlink:href="#kj-correlation_and_data-14" transform="translate(746.375 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <g>
+     <!-- Nusselt Number -->
+     <g style="fill: #1a1a1a" transform="translate(11.851 131.793516) rotate(-90) scale(0.085 -0.085)">
+      <defs>
+       <path id="kj-correlation_and_data-15" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      </defs>
+      <use xlink:href="#kj-correlation_and_data-10"/>
+      <use xlink:href="#kj-correlation_and_data-11" transform="translate(75 0)"/>
+      <use xlink:href="#kj-correlation_and_data-8" transform="translate(130.59375 0)"/>
+      <use xlink:href="#kj-correlation_and_data-8" transform="translate(170 0)"/>
+      <use xlink:href="#kj-correlation_and_data-2" transform="translate(209.40625 0)"/>
+      <use xlink:href="#kj-correlation_and_data-6" transform="translate(253.8125 0)"/>
+      <use xlink:href="#kj-correlation_and_data-15" transform="translate(281.609375 0)"/>
+      <use xlink:href="#kj-correlation_and_data-9" transform="translate(320.515625 0)"/>
+      <use xlink:href="#kj-correlation_and_data-10" transform="translate(353.8125 0)"/>
+      <use xlink:href="#kj-correlation_and_data-11" transform="translate(428.8125 0)"/>
+      <use xlink:href="#kj-correlation_and_data-12" transform="translate(484.40625 0)"/>
+      <use xlink:href="#kj-correlation_and_data-13" transform="translate(564.90625 0)"/>
+      <use xlink:href="#kj-correlation_and_data-2" transform="translate(623.296875 0)"/>
+      <use xlink:href="#kj-correlation_and_data-14" transform="translate(667.703125 0)"/>
+     </g>
+    </g>
+   </g>
+   <g>
+    <defs>
+     <path id="kj-correlation_and_data-17" d="M 74.46129 -77.340764 
+L 74.46129 -61.584106 
+L 77.948716 -63.973192 
+L 81.436142 -66.362279 
+L 84.923568 -68.751365 
+L 88.410994 -71.140452 
+L 91.89842 -73.529538 
+L 95.385846 -75.918625 
+L 98.873272 -78.307711 
+L 102.360698 -80.696798 
+L 105.848124 -83.085884 
+L 109.33555 -85.474971 
+L 112.822976 -87.864057 
+L 116.310402 -90.253144 
+L 119.797828 -92.64223 
+L 123.285253 -95.031317 
+L 126.772679 -97.420403 
+L 130.260105 -99.80949 
+L 133.747531 -102.198577 
+L 137.234957 -104.587663 
+L 140.722383 -106.97675 
+L 144.209809 -109.365836 
+L 147.697235 -111.754923 
+L 151.184661 -114.144009 
+L 154.672087 -116.533096 
+L 158.159513 -118.922182 
+L 161.646939 -121.311269 
+L 165.134365 -123.700355 
+L 168.621791 -126.089442 
+L 172.109217 -128.478528 
+L 175.596643 -130.867615 
+L 179.084068 -133.256701 
+L 182.571494 -135.645788 
+L 186.05892 -138.034874 
+L 189.546346 -140.423961 
+L 193.033772 -142.813048 
+L 196.521198 -145.202134 
+L 200.008624 -147.591221 
+L 203.49605 -149.980307 
+L 206.983476 -152.369394 
+L 210.470902 -154.75848 
+L 213.958328 -157.147567 
+L 217.445754 -159.536653 
+L 220.93318 -161.92574 
+L 224.420606 -164.314826 
+L 227.908032 -166.703913 
+L 231.395458 -169.092999 
+L 234.882883 -171.482086 
+L 238.370309 -173.871172 
+L 241.857735 -176.260259 
+L 245.345161 -178.649345 
+L 245.345161 -194.406004 
+L 245.345161 -194.406004 
+L 241.857735 -192.016917 
+L 238.370309 -189.627831 
+L 234.882883 -187.238744 
+L 231.395458 -184.849658 
+L 227.908032 -182.460571 
+L 224.420606 -180.071484 
+L 220.93318 -177.682398 
+L 217.445754 -175.293311 
+L 213.958328 -172.904225 
+L 210.470902 -170.515138 
+L 206.983476 -168.126052 
+L 203.49605 -165.736965 
+L 200.008624 -163.347879 
+L 196.521198 -160.958792 
+L 193.033772 -158.569706 
+L 189.546346 -156.180619 
+L 186.05892 -153.791533 
+L 182.571494 -151.402446 
+L 179.084068 -149.01336 
+L 175.596643 -146.624273 
+L 172.109217 -144.235187 
+L 168.621791 -141.8461 
+L 165.134365 -139.457014 
+L 161.646939 -137.067927 
+L 158.159513 -134.67884 
+L 154.672087 -132.289754 
+L 151.184661 -129.900667 
+L 147.697235 -127.511581 
+L 144.209809 -125.122494 
+L 140.722383 -122.733408 
+L 137.234957 -120.344321 
+L 133.747531 -117.955235 
+L 130.260105 -115.566148 
+L 126.772679 -113.177062 
+L 123.285253 -110.787975 
+L 119.797828 -108.398889 
+L 116.310402 -106.009802 
+L 112.822976 -103.620716 
+L 109.33555 -101.231629 
+L 105.848124 -98.842543 
+L 102.360698 -96.453456 
+L 98.873272 -94.064369 
+L 95.385846 -91.675283 
+L 91.89842 -89.286196 
+L 88.410994 -86.89711 
+L 84.923568 -84.508023 
+L 81.436142 -82.118937 
+L 77.948716 -79.72985 
+L 74.46129 -77.340764 
+z
+"/>
+    </defs>
+    <g clip-path="url(#kj-correlation_and_data-16)">
+     <use xlink:href="#kj-correlation_and_data-17" x="0" y="216" style="fill: #257de0; fill-opacity: 0.15"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 17.5 185.559312 
+L 23.829032 181.223562 
+L 30.158065 176.887813 
+L 36.487097 172.552063 
+L 42.816129 168.216313 
+L 49.145161 163.880564 
+L 55.474194 159.544814 
+L 61.803226 155.209065 
+L 68.132258 150.873315 
+L 74.46129 146.537565 
+" clip-path="url(#kj-correlation_and_data-16)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: #257de0; stroke-width: 1.5"/>
+   </g>
+   <g>
+    <path d="M 245.345161 29.472325 
+L 252.729032 24.413951 
+L 260.112903 19.355576 
+L 267.496774 14.297202 
+L 274.880645 9.238827 
+L 282.264516 4.180453 
+L 289.648387 -0.877922 
+L 289.826588 -1 
+" clip-path="url(#kj-correlation_and_data-16)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: #257de0; stroke-width: 1.5"/>
+   </g>
+   <g>
+    <path d="M 74.46129 198.5 
+L 74.46129 5 
+" clip-path="url(#kj-correlation_and_data-16)" style="fill: none; stroke-dasharray: 0.6,1.2; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 245.345161 198.5 
+L 245.345161 5 
+" clip-path="url(#kj-correlation_and_data-16)" style="fill: none; stroke-dasharray: 0.6,1.2; stroke-dashoffset: 0; stroke: #5f5f5f; stroke-width: 0.6"/>
+   </g>
+   <g>
+    <path d="M 17.5 198.5 
+L 17.5 5 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <path d="M 17.5 198.5 
+L 311.8 198.5 
+" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g>
+    <defs>
+     <path id="kj-correlation_and_data-18" d="M 0 1.5 
+C 0.397805 1.5 0.77937 1.341951 1.06066 1.06066 
+C 1.341951 0.77937 1.5 0.397805 1.5 0 
+C 1.5 -0.397805 1.341951 -0.77937 1.06066 -1.06066 
+C 0.77937 -1.341951 0.397805 -1.5 0 -1.5 
+C -0.397805 -1.5 -0.77937 -1.341951 -1.06066 -1.06066 
+C -1.341951 -0.77937 -1.5 -0.397805 -1.5 0 
+C -1.5 0.397805 -1.341951 0.77937 -1.06066 1.06066 
+C -0.77937 1.341951 -0.397805 1.5 0 1.5 
+z
+" style="stroke: #5f5f5f; stroke-width: 0.8"/>
+    </defs>
+    <g clip-path="url(#kj-correlation_and_data-16)">
+     <use xlink:href="#kj-correlation_and_data-18" x="74.46129" y="146.532788" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="78.25871" y="142.775886" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="82.056129" y="142.399327" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="85.853548" y="142.191982" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="89.650968" y="137.897558" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="93.448387" y="137.381546" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="97.245806" y="130.695289" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="101.043226" y="123.122461" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="104.840645" y="127.637535" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="108.638065" y="125.534238" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="112.435484" y="118.620682" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="116.232903" y="116.535586" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="120.030323" y="114.910774" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="123.827742" y="116.33235" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="127.625161" y="110.230873" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="131.422581" y="104.81549" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="135.22" y="110.134856" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="139.017419" y="104.090148" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="142.814839" y="107.095194" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="146.612258" y="102.11816" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="150.409677" y="101.661263" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="154.207097" y="92.820137" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="158.004516" y="94.228016" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="161.801935" y="85.650719" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="165.599355" y="83.494001" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="169.396774" y="82.227299" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="173.194194" y="88.674139" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="176.991613" y="78.390528" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="180.789032" y="73.885333" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="184.586452" y="70.655467" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="188.383871" y="74.436616" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="192.18129" y="67.748059" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="195.97871" y="67.091419" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="199.776129" y="63.830981" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="203.573548" y="53.968091" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="207.370968" y="58.623022" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="211.168387" y="53.011677" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="214.965806" y="46.849244" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="218.763226" y="49.948986" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="222.560645" y="45.514838" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="226.358065" y="42.050568" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="230.155484" y="39.630417" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="233.952903" y="42.034389" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="237.750323" y="34.379521" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="241.547742" y="26.796552" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+     <use xlink:href="#kj-correlation_and_data-18" x="245.345161" y="35.480927" style="fill: #ffffff; stroke: #5f5f5f; stroke-width: 0.8"/>
+    </g>
+   </g>
+   <g>
+    <!-- range of the measurements -->
+    <g style="fill: #5f5f5f" transform="translate(110.020179 188.033864) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-correlation_and_data-19" d="M 3091 570 
+L 3091 928 
+L 2931 928 
+L 2931 570 
+C 2931 198 2771 160 2701 160 
+C 2490 160 2464 448 2464 480 
+L 2464 1760 
+C 2464 2029 2464 2278 2234 2515 
+C 1984 2765 1664 2867 1357 2867 
+C 832 2867 390 2566 390 2144 
+C 390 1952 518 1843 685 1843 
+C 864 1843 979 1971 979 2138 
+C 979 2214 947 2426 653 2432 
+C 826 2656 1139 2726 1344 2726 
+C 1658 2726 2022 2477 2022 1907 
+L 2022 1670 
+C 1696 1651 1248 1632 845 1440 
+C 365 1222 205 890 205 608 
+C 205 90 826 -70 1229 -70 
+C 1651 -70 1946 186 2067 486 
+C 2093 230 2266 -38 2566 -38 
+C 2701 -38 3091 51 3091 570 
+z
+M 2022 896 
+C 2022 288 1562 70 1274 70 
+C 960 70 698 294 698 614 
+C 698 966 966 1498 2022 1536 
+L 2022 896 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-correlation_and_data-20" d="M 3104 2586 
+C 3104 2694 3027 2899 2778 2899 
+C 2650 2899 2368 2861 2099 2598 
+C 1830 2810 1562 2829 1421 2829 
+C 826 2829 384 2387 384 1894 
+C 384 1613 525 1370 685 1235 
+C 602 1139 486 928 486 704 
+C 486 506 570 262 768 134 
+C 384 26 179 -250 179 -506 
+C 179 -966 813 -1318 1594 -1318 
+C 2349 -1318 3014 -992 3014 -493 
+C 3014 -269 2925 58 2598 237 
+C 2259 416 1888 416 1498 416 
+C 1338 416 1062 416 1018 422 
+C 813 448 678 646 678 851 
+C 678 877 678 1024 787 1152 
+C 1037 973 1299 954 1421 954 
+C 2016 954 2458 1395 2458 1888 
+C 2458 2125 2355 2362 2195 2509 
+C 2426 2726 2656 2758 2771 2758 
+C 2771 2758 2816 2758 2835 2752 
+C 2765 2726 2733 2656 2733 2579 
+C 2733 2470 2816 2394 2918 2394 
+C 2982 2394 3104 2438 3104 2586 
+z
+M 1978 1894 
+C 1978 1722 1971 1517 1875 1357 
+C 1824 1280 1677 1101 1421 1101 
+C 864 1101 864 1741 864 1888 
+C 864 2061 870 2266 966 2426 
+C 1018 2502 1165 2682 1421 2682 
+C 1978 2682 1978 2042 1978 1894 
+z
+M 2682 -506 
+C 2682 -851 2227 -1171 1600 -1171 
+C 954 -1171 512 -845 512 -506 
+C 512 -211 755 26 1037 45 
+L 1414 45 
+C 1965 45 2682 45 2682 -506 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-correlation_and_data-21" d="M 2285 4064 
+C 2285 4301 2048 4512 1709 4512 
+C 1261 4512 717 4173 717 3494 
+L 717 2758 
+L 211 2758 
+L 211 2560 
+L 717 2560 
+L 717 486 
+C 717 198 646 198 218 198 
+L 218 0 
+L 947 19 
+C 1203 19 1504 19 1760 0 
+L 1760 198 
+L 1626 198 
+C 1152 198 1139 269 1139 499 
+L 1139 2560 
+L 1869 2560 
+L 1869 2758 
+L 1120 2758 
+L 1120 3501 
+C 1120 4064 1427 4371 1709 4371 
+C 1728 4371 1824 4371 1920 4326 
+C 1843 4301 1728 4218 1728 4058 
+C 1728 3910 1830 3782 2003 3782 
+C 2189 3782 2285 3910 2285 4064 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-correlation_and_data-22" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-correlation_and_data-14"/>
+     <use xlink:href="#kj-correlation_and_data-19" transform="translate(39.203125 0)"/>
+     <use xlink:href="#kj-correlation_and_data-4" transform="translate(89.203125 0)"/>
+     <use xlink:href="#kj-correlation_and_data-20" transform="translate(144.796875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-2" transform="translate(194.796875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-9" transform="translate(239.203125 0)"/>
+     <use xlink:href="#kj-correlation_and_data-5" transform="translate(272.5 0)"/>
+     <use xlink:href="#kj-correlation_and_data-21" transform="translate(322.5 0)"/>
+     <use xlink:href="#kj-correlation_and_data-9" transform="translate(353.09375 0)"/>
+     <use xlink:href="#kj-correlation_and_data-15" transform="translate(386.390625 0)"/>
+     <use xlink:href="#kj-correlation_and_data-22" transform="translate(425.296875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-2" transform="translate(480.890625 0)"/>
+     <use xlink:href="#kj-correlation_and_data-9" transform="translate(525.296875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-12" transform="translate(558.59375 0)"/>
+     <use xlink:href="#kj-correlation_and_data-2" transform="translate(641.890625 0)"/>
+     <use xlink:href="#kj-correlation_and_data-19" transform="translate(686.296875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-8" transform="translate(736.296875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-11" transform="translate(775.703125 0)"/>
+     <use xlink:href="#kj-correlation_and_data-14" transform="translate(831.296875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-2" transform="translate(870.5 0)"/>
+     <use xlink:href="#kj-correlation_and_data-12" transform="translate(914.90625 0)"/>
+     <use xlink:href="#kj-correlation_and_data-2" transform="translate(998.203125 0)"/>
+     <use xlink:href="#kj-correlation_and_data-4" transform="translate(1042.609375 0)"/>
+     <use xlink:href="#kj-correlation_and_data-15" transform="translate(1095.40625 0)"/>
+     <use xlink:href="#kj-correlation_and_data-8" transform="translate(1134.3125 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- beyond it, -->
+    <g style="fill: #5f5f5f" transform="translate(259.796878 35.517934) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-correlation_and_data-23" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-correlation_and_data-24" d="M 1299 6 
+C 1299 416 1146 678 890 678 
+C 666 678 550 506 550 339 
+C 550 173 659 0 890 0 
+C 986 0 1075 38 1146 102 
+C 1158 -403 979 -794 698 -1094 
+C 659 -1133 653 -1139 653 -1165 
+C 653 -1210 685 -1235 717 -1235 
+C 794 -1235 1299 -730 1299 6 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-correlation_and_data-13"/>
+     <use xlink:href="#kj-correlation_and_data-2" transform="translate(58.390625 0)"/>
+     <use xlink:href="#kj-correlation_and_data-3" transform="translate(102.796875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-5" transform="translate(152.796875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-4" transform="translate(202.796875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-7" transform="translate(258.390625 0)"/>
+     <use xlink:href="#kj-correlation_and_data-9" transform="translate(313.984375 0)"/>
+     <use xlink:href="#kj-correlation_and_data-23" transform="translate(347.28125 0)"/>
+     <use xlink:href="#kj-correlation_and_data-15" transform="translate(375.078125 0)"/>
+     <use xlink:href="#kj-correlation_and_data-24" transform="translate(413.984375 0)"/>
+    </g>
+    <!-- a guess -->
+    <g style="fill: #5f5f5f" transform="translate(265.307932 45.811434) scale(0.085 -0.085)">
+     <use xlink:href="#kj-correlation_and_data-19"/>
+     <use xlink:href="#kj-correlation_and_data-9" transform="translate(50 0)"/>
+     <use xlink:href="#kj-correlation_and_data-20" transform="translate(83.296875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-11" transform="translate(133.296875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-2" transform="translate(188.890625 0)"/>
+     <use xlink:href="#kj-correlation_and_data-8" transform="translate(233.296875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-8" transform="translate(272.703125 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- the fit, with -->
+    <g style="fill: #257de0" transform="translate(85.491092 84.880964) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-correlation_and_data-25" d="M 3373 0 
+L 3373 198 
+C 2944 198 2874 198 2874 486 
+L 2874 2835 
+L 2067 2778 
+C 1965 2771 1952 2765 1952 2765 
+C 1939 2758 1926 2758 1837 2758 
+L 1082 2758 
+L 1082 3482 
+C 1082 4115 1632 4371 2029 4371 
+C 2221 4371 2451 4307 2579 4160 
+C 2317 4147 2278 3968 2278 3866 
+C 2278 3654 2445 3571 2566 3571 
+C 2714 3571 2861 3674 2861 3866 
+C 2861 4243 2509 4512 2035 4512 
+C 1440 4512 678 4186 678 3488 
+L 678 2758 
+L 173 2758 
+L 173 2560 
+L 678 2560 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 890 19 
+L 1600 0 
+L 1600 198 
+C 1171 198 1101 198 1101 486 
+L 1101 2560 
+L 2112 2560 
+C 2406 2560 2451 2477 2451 2214 
+L 2451 486 
+C 2451 198 2381 198 1952 198 
+L 1952 0 
+L 2662 19 
+L 3373 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-correlation_and_data-26" d="M 4499 2560 
+L 4499 2758 
+C 4358 2746 4173 2739 4032 2739 
+L 3437 2758 
+L 3437 2560 
+C 3667 2554 3808 2438 3808 2253 
+C 3808 2214 3808 2202 3776 2118 
+L 3194 480 
+L 2560 2266 
+C 2534 2342 2528 2355 2528 2387 
+C 2528 2560 2778 2560 2906 2560 
+L 2906 2758 
+L 2240 2739 
+C 2048 2739 1862 2746 1670 2758 
+L 1670 2560 
+C 1907 2560 2010 2547 2074 2464 
+C 2106 2426 2176 2234 2221 2112 
+L 1670 563 
+L 1062 2272 
+C 1030 2349 1030 2362 1030 2387 
+C 1030 2560 1280 2560 1408 2560 
+L 1408 2758 
+L 710 2739 
+L 115 2758 
+L 115 2560 
+C 435 2560 512 2541 589 2336 
+L 1395 70 
+C 1427 -19 1446 -70 1530 -70 
+C 1613 -70 1626 -32 1658 58 
+L 2304 1869 
+L 2957 51 
+C 2982 -19 3002 -70 3085 -70 
+C 3168 -70 3187 -13 3213 51 
+L 3962 2150 
+C 4077 2470 4275 2554 4499 2560 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-correlation_and_data-15"/>
+     <use xlink:href="#kj-correlation_and_data-22" transform="translate(38.90625 0)"/>
+     <use xlink:href="#kj-correlation_and_data-2" transform="translate(94.5 0)"/>
+     <use xlink:href="#kj-correlation_and_data-9" transform="translate(138.90625 0)"/>
+     <use xlink:href="#kj-correlation_and_data-25" transform="translate(172.203125 0)"/>
+     <use xlink:href="#kj-correlation_and_data-15" transform="translate(227.796875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-24" transform="translate(266.703125 0)"/>
+     <use xlink:href="#kj-correlation_and_data-9" transform="translate(294.5 0)"/>
+     <use xlink:href="#kj-correlation_and_data-26" transform="translate(327.796875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-23" transform="translate(400 0)"/>
+     <use xlink:href="#kj-correlation_and_data-15" transform="translate(427.796875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-22" transform="translate(466.703125 0)"/>
+    </g>
+    <!-- its scatter -->
+    <g style="fill: #257de0" transform="translate(89.216483 95.080964) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-correlation_and_data-27" d="M 2656 762 
+C 2656 826 2592 826 2573 826 
+C 2515 826 2502 800 2490 762 
+C 2304 166 1888 90 1651 90 
+C 1312 90 749 365 749 1395 
+C 749 2438 1274 2707 1613 2707 
+C 1670 2707 2074 2701 2298 2470 
+C 2035 2451 1997 2259 1997 2176 
+C 1997 2010 2112 1882 2291 1882 
+C 2458 1882 2586 1990 2586 2182 
+C 2586 2618 2099 2867 1606 2867 
+C 806 2867 218 2176 218 1382 
+C 218 563 851 -70 1594 -70 
+C 2451 -70 2656 698 2656 762 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-correlation_and_data-23"/>
+     <use xlink:href="#kj-correlation_and_data-15" transform="translate(27.796875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-8" transform="translate(66.703125 0)"/>
+     <use xlink:href="#kj-correlation_and_data-9" transform="translate(106.109375 0)"/>
+     <use xlink:href="#kj-correlation_and_data-8" transform="translate(139.40625 0)"/>
+     <use xlink:href="#kj-correlation_and_data-27" transform="translate(178.8125 0)"/>
+     <use xlink:href="#kj-correlation_and_data-19" transform="translate(223.21875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-15" transform="translate(273.21875 0)"/>
+     <use xlink:href="#kj-correlation_and_data-15" transform="translate(312.125 0)"/>
+     <use xlink:href="#kj-correlation_and_data-2" transform="translate(351.03125 0)"/>
+     <use xlink:href="#kj-correlation_and_data-14" transform="translate(395.4375 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 74.46129 146.537565 
+L 77.948716 144.148479 
+L 81.436142 141.759392 
+L 84.923568 139.370306 
+L 88.410994 136.981219 
+L 91.89842 134.592133 
+L 95.385846 132.203046 
+L 98.873272 129.81396 
+L 102.360698 127.424873 
+L 105.848124 125.035787 
+L 109.33555 122.6467 
+L 112.822976 120.257614 
+L 116.310402 117.868527 
+L 119.797828 115.47944 
+L 123.285253 113.090354 
+L 126.772679 110.701267 
+L 130.260105 108.312181 
+L 133.747531 105.923094 
+L 137.234957 103.534008 
+L 140.722383 101.144921 
+L 144.209809 98.755835 
+L 147.697235 96.366748 
+L 151.184661 93.977662 
+L 154.672087 91.588575 
+L 158.159513 89.199489 
+L 161.646939 86.810402 
+L 165.134365 84.421316 
+L 168.621791 82.032229 
+L 172.109217 79.643143 
+L 175.596643 77.254056 
+L 179.084068 74.864969 
+L 182.571494 72.475883 
+L 186.05892 70.086796 
+L 189.546346 67.69771 
+L 193.033772 65.308623 
+L 196.521198 62.919537 
+L 200.008624 60.53045 
+L 203.49605 58.141364 
+L 206.983476 55.752277 
+L 210.470902 53.363191 
+L 213.958328 50.974104 
+L 217.445754 48.585018 
+L 220.93318 46.195931 
+L 224.420606 43.806845 
+L 227.908032 41.417758 
+L 231.395458 39.028672 
+L 234.882883 36.639585 
+L 238.370309 34.250499 
+L 241.857735 31.861412 
+L 245.345161 29.472325 
+" clip-path="url(#kj-correlation_and_data-16)" style="fill: none; stroke: #257de0; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-correlation_and_data-16">
+   <rect x="17.5" y="5" width="294.3" height="193.5"/>
+  </clipPath>
+ </defs>
+</svg>

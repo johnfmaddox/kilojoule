@@ -1,0 +1,72 @@
+schema = 1
+name = "Fin efficiency of plate and annular fins on tubes (Schmidt)"
+aliases = ["Schmidt approximation", "plate fin-and-tube fin efficiency", "continuous fin efficiency", "sector method", "finned coil"]
+kind = "correlation"
+description = "Efficiency of a fin around a tube, without Bessel functions: an annular fin, or the part of a continuous plate fin that belongs to one tube, a rectangle with tubes in line and a hexagon with tubes staggered"
+equation = "eta_f = tanh(m*r*phi)/(m*r*phi)"
+output = "eta_f"
+note = "A plate fin shared by many tubes is divided among them by the lines midway between the tubes; each piece acts as an annular fin of an equivalent outer radius. Against the exact solutions the annular form is within 1.5% while the efficiency is above 0.6, and the rectangular one within 4% (checked for M/r of 2 to 3, L/M up to 1.6 and m r up to 0.5)."
+instructions = "m = sqrt(2 h/(k t)) for a fin of thickness t. M and L are half the piece's two dimensions, with L the larger: tubes in line, half the two pitches; tubes staggered, M is half the transverse pitch and L = sqrt((P_t/2)^2 + P_l^2)/2."
+range = ["R_r > 1"]
+references = [{ key = "Schmidt1949" }]
+see_also = ["fin_efficiency", "fin_parameter", "overall_surface_efficiency", "briggs_young"]
+
+[applies_to]
+geometry = ["annular fin"]
+mode = ["conduction", "convection"]
+equipment = ["heat exchanger"]
+
+[options]
+fin = ["annular", "rectangular, tubes in line", "hexagonal, tubes staggered"]
+
+[[cases]]
+when = { fin = "annular" }
+intermediates = { R_r = "r_2/r", phi = "(R_r - 1)*(1 + 0.35*ln(R_r))" }
+
+[[cases]]
+when = { fin = "rectangular, tubes in line" }
+intermediates = { R_r = "1.28*M/r*sqrt(L/M - 0.2)", phi = "(R_r - 1)*(1 + 0.35*ln(R_r))" }
+
+[[cases]]
+when = { fin = "hexagonal, tubes staggered" }
+intermediates = { R_r = "1.27*M/r*sqrt(L/M - 0.3)", phi = "(R_r - 1)*(1 + 0.35*ln(R_r))" }
+
+[symbols]
+eta_f = { quantity = "fin efficiency", latex = '\eta_f', positive = true }
+m = { quantity = "fin parameter, sqrt(2 h/(k t))", units = "1/m", positive = true }
+r = { quantity = "outer radius of the tube, where the fin starts", units = "m", positive = true }
+r_2 = { quantity = "outer radius of the annular fin", units = "m", latex = 'r_2', positive = true }
+M = { quantity = "half the smaller dimension of the piece of plate fin around one tube", units = "m", positive = true }
+L = { quantity = "half its larger dimension", units = "m", positive = true }
+R_r = { quantity = "equivalent outer radius over the tube's radius", latex = 'R_{eq}/r', positive = true }
+phi = { quantity = "(R_r - 1)(1 + 0.35 ln R_r)", latex = '\phi', positive = true }
+
+[[uncertainty]]
+none = "an approximation of a solution, to 1.5 %"
+when = { fin = "annular" }
+
+[[uncertainty]]
+none = "an approximation of a solution, to 4 %"
+when = { fin = "rectangular, tubes in line" }
+
+[[uncertainty]]
+none = "an approximation of a solution"
+when = { fin = "hexagonal, tubes staggered" }
+
+[[examples]]
+given = { m = "50 1/m", r = "0.01 m", r_2 = "0.02 m", fin = "annular" }
+expect = { eta_f = 0.888512 }
+
+[[examples]]
+given = { m = "50 1/m", r = "0.01 m", M = "0.02 m", L = "0.03 m", fin = "rectangular, tubes in line" }
+expect = { eta_f = 0.656924 }
+
+[[examples]]
+given = { m = "50 1/m", r = "0.01 m", M = "0.02 m", L = "0.03 m", fin = "hexagonal, tubes staggered" }
+expect = { eta_f = 0.691336 }
+
+[[figures]]
+file = "figures/finned_tubes.svg"
+symbols = ["M", "L", "fin"]
+caption = "A tube with circular fins, and a plate fin shared by tubes in line and staggered"
+credit = "Drawn for kiloJoule, MIT license"

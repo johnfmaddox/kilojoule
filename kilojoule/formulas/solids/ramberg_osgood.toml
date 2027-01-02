@@ -1,0 +1,33 @@
+schema = 1
+name = "Ramberg-Osgood stress-strain curve"
+aliases = ["Ramberg-Osgood equation", "stress-strain curve fit", "strain hardening curve"]
+kind = "model"
+description = "Strain of a metal at a stress, elastic and plastic parts together, as a smooth curve through the yield strength"
+equation = "epsilon = sigma/E + epsilon_o*(sigma/S_y)**n"
+output = "epsilon"
+note = "The plastic part is the offset strain at the yield strength, and grows as a power of the stress: the larger the exponent, the sharper the knee of the curve."
+instructions = "The exponent comes from a fit to a measured curve; values run from about 5 for annealed metals to 30 or more for hard ones."
+references = [{ key = "Ramberg1943" }]
+see_also = ["hookes_law", "true_stress"]
+
+[applies_to]
+topic = ["stress and strain"]
+loading = ["axial"]
+
+[symbols]
+epsilon = { quantity = "normal strain", latex = '\varepsilon' }
+sigma = { quantity = "normal stress", units = "Pa", latex = '\sigma' }
+E = { quantity = "modulus of elasticity (Young's modulus)", units = "Pa", positive = true }
+S_y = { quantity = "yield strength", units = "Pa", latex = 'S_y', positive = true }
+epsilon_o = { quantity = "offset strain that defines the yield strength", latex = '\varepsilon_o', default = 0.002 }
+n = { quantity = "strain hardening exponent of the fit", positive = true }
+
+[[examples]]
+given = { sigma = "300 MPa", E = "70 GPa", S_y = "280 MPa", n = 15 }
+expect = { epsilon = 0.00991532 }
+
+[[figures]]
+file = "figures/stress_strain_curve.svg"
+symbols = ["S_y", "E"]
+caption = "A stress-strain curve of a ductile metal: the elastic slope, the yield strength by the 0.2 % offset, the ultimate strength, and the true stress above the engineering stress"
+credit = "Drawn for kiloJoule, MIT license"

@@ -1,0 +1,19 @@
+# source: S. M. Shelton, "Thermal Conductivity of Some Irons and Steels over the Temperature Range 100 to 500 C", Bureau of Standards Journal of Research 12, 441 (1934), RP669, Table 2, p. 447; compositions in Table 1, p. 443. https://doi.org/10.6028/jres.012.042 (a US Government work)
+# units: thermal conductivity in W cm^-1 degC^-1, T in degC. The report gives an accuracy of 2% relative to its lead standard.
+# transcribed by hand from the page image
+material,property,T C,value,where
+C2 wrought iron,k,100,0.589,"Table 2, p. 447, specimen C2"
+C2 wrought iron,k,200,0.543,"Table 2, p. 447, specimen C2"
+C2 wrought iron,k,300,0.497,"Table 2, p. 447, specimen C2"
+C2 wrought iron,k,400,0.451,"Table 2, p. 447, specimen C2"
+C2 wrought iron,k,500,0.405,"Table 2, p. 447, specimen C2"
+C3 cast iron,k,100,0.550,"Table 2, p. 447, specimen C3"
+C3 cast iron,k,200,0.519,"Table 2, p. 447, specimen C3"
+C3 cast iron,k,300,0.488,"Table 2, p. 447, specimen C3"
+C3 cast iron,k,400,0.458,"Table 2, p. 447, specimen C3"
+C3 cast iron,k,500,0.426,"Table 2, p. 447, specimen C3"
+S1 high-carbon steel,k,100,0.458,"Table 2, p. 447, specimen S1"
+S1 high-carbon steel,k,200,0.435,"Table 2, p. 447, specimen S1"
+S1 high-carbon steel,k,300,0.413,"Table 2, p. 447, specimen S1"
+S1 high-carbon steel,k,400,0.390,"Table 2, p. 447, specimen S1"
+S1 high-carbon steel,k,500,0.367,"Table 2, p. 447, specimen S1"

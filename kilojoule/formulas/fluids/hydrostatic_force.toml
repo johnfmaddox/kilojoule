@@ -1,0 +1,31 @@
+schema = 1
+name = "Hydrostatic force on a plane surface"
+aliases = ["force on a gate", "force on a dam", "force on a submerged plate"]
+kind = "law"
+description = "Force of a fluid at rest on a flat submerged surface of any shape and tilt: the pressure at the surface's centroid times its area"
+equation = "F = (p_0 + rho*g*h_c)*A"
+output = "F"
+note = "It acts below the centroid, at the center of pressure, because the pressure grows with depth."
+instructions = "For a curved surface, the horizontal part of the force is this on the surface's vertical projection, and the vertical part is the weight of the fluid above it (real or imagined)."
+see_also = ["center_of_pressure", "hydrostatic_pressure", "buoyant_force"]
+
+[applies_to]
+flow = ["hydrostatic"]
+
+[symbols]
+F = { quantity = "force on the surface, normal to it", units = "N" }
+p_0 = { quantity = "pressure at the free surface above atmospheric (0 for an open tank with air on the other side)", units = "Pa", latex = 'p_0', default = "0 Pa" }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+h_c = { quantity = "depth of the surface's centroid below the free surface", units = "m", latex = 'h_c' }
+A = { quantity = "area of the surface", units = "m^2", positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { rho = "1000 kg/m^3", h_c = "3 m", A = "2 m^2" }
+expect = { F = 58839.9 }
+
+[[figures]]
+file = "figures/submerged_surface.svg"
+symbols = ["F", "p_0", "rho", "h_c", "A"]
+caption = "The hydrostatic force on a tilted plane surface and its center of pressure"
+credit = "Drawn for kiloJoule, MIT license"

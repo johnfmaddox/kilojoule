@@ -1,0 +1,89 @@
+schema = 1
+name = "Discharge coefficient of an orifice plate (Reader-Harris and Sattary)"
+aliases = ["Reader-Harris", "Reader-Harris/Sattary", "orifice plate coefficient"]
+kind = "correlation"
+description = "Discharge coefficient of a square-edged orifice plate, from its diameter ratio, the pipe Reynolds number and where the pressure taps are"
+output = "C_d"
+note = "The taps are in the corners at the plate's faces, 25.4 mm (1 in) from the faces at flanges, or one diameter upstream and half a diameter downstream (D and D/2). The downstream tap's distance from the plate's downstream face is taken as 0.47*D for D and D/2 taps, as in the standard ISO 5167-2, since that tap is measured from the upstream face; it gives the paper's measured tap terms within 0.0011."
+instructions = "D matters only for flange taps. It is fitted to 11,346 measured points; discharge_coefficient's orifice needs neither the taps nor the pipe's size, and differs by about 0.2 % at a pipe Reynolds number of 1e6. Use the coefficient in obstruction_flow_meter."
+assumptions = ["square-edged concentric orifice", "smooth pipe with fully developed flow", "incompressible, or corrected for expansion"]
+range = ["0.1 <= beta <= 0.75", "1700 <= Re_D/beta <= 5e7", "D >= 0.050", "beta*D >= 0.0125"]
+references = [{ key = "ReaderHarris1990" }]
+see_also = ["discharge_coefficient", "obstruction_flow_meter"]
+
+[applies_to]
+flow = ["internal"]
+equipment = ["flow meter"]
+
+[options]
+taps = ["corner", "flange", "D and D/2"]
+
+[constants]
+s = "25.4 mm"
+
+[[cases]]
+when = { taps = "corner", condition = "Re_D >= 3500" }
+equation = "C_d = 0.5960 + 0.0313*beta**2 - 0.225*beta**8 + 0.000526*(1e6*beta/Re_D)**0.7 + (0.0166 + 0.0035*A)*beta**4*B"
+intermediates = { A = "(19000*beta/Re_D)**0.8", B = "(1e6/Re_D)**0.4" }
+
+[[cases]]
+when = { taps = "corner", condition = "Re_D < 3500" }
+equation = "C_d = 0.5960 + 0.0313*beta**2 - 0.225*beta**8 + 0.000526*(1e6*beta/Re_D)**0.7 + (0.0166 + 0.0035*A)*beta**4*B"
+intermediates = { A = "(19000*beta/Re_D)**0.8", B = "37.6 - 8000*(Re_D/1e6)" }
+
+[[cases]]
+when = { taps = "flange", condition = "Re_D >= 3500" }
+equation = "C_d = 0.5960 + 0.0313*beta**2 - 0.225*beta**8 + 0.000526*(1e6*beta/Re_D)**0.7 + (0.0166 + 0.0035*A)*beta**4*B + (0.0433 + 0.0712*exp(-8.5*L_1) - 0.1145*exp(-6*L_1))*(1 - 0.23*A)*beta**4/(1 - beta**4) - 0.0116*(M_2 - 0.52*M_2**1.3)*(1 - 0.14*A)*beta**1.1"
+intermediates = { A = "(19000*beta/Re_D)**0.8", B = "(1e6/Re_D)**0.4", L_1 = "s/D", M_2 = "2*L_1/(1 - beta)" }
+
+[[cases]]
+when = { taps = "flange", condition = "Re_D < 3500" }
+equation = "C_d = 0.5960 + 0.0313*beta**2 - 0.225*beta**8 + 0.000526*(1e6*beta/Re_D)**0.7 + (0.0166 + 0.0035*A)*beta**4*B + (0.0433 + 0.0712*exp(-8.5*L_1) - 0.1145*exp(-6*L_1))*(1 - 0.23*A)*beta**4/(1 - beta**4) - 0.0116*(M_2 - 0.52*M_2**1.3)*(1 - 0.14*A)*beta**1.1"
+intermediates = { A = "(19000*beta/Re_D)**0.8", B = "37.6 - 8000*(Re_D/1e6)", L_1 = "s/D", M_2 = "2*L_1/(1 - beta)" }
+
+[[cases]]
+when = { taps = "D and D/2", condition = "Re_D >= 3500" }
+equation = "C_d = 0.5960 + 0.0313*beta**2 - 0.225*beta**8 + 0.000526*(1e6*beta/Re_D)**0.7 + (0.0166 + 0.0035*A)*beta**4*B + (0.0433 + 0.0712*exp(-8.5) - 0.1145*exp(-6))*(1 - 0.23*A)*beta**4/(1 - beta**4) - 0.0116*(M_2 - 0.52*M_2**1.3)*(1 - 0.14*A)*beta**1.1"
+intermediates = { A = "(19000*beta/Re_D)**0.8", B = "(1e6/Re_D)**0.4", M_2 = "2*0.47/(1 - beta)" }
+
+[[cases]]
+when = { taps = "D and D/2", condition = "Re_D < 3500" }
+equation = "C_d = 0.5960 + 0.0313*beta**2 - 0.225*beta**8 + 0.000526*(1e6*beta/Re_D)**0.7 + (0.0166 + 0.0035*A)*beta**4*B + (0.0433 + 0.0712*exp(-8.5) - 0.1145*exp(-6))*(1 - 0.23*A)*beta**4/(1 - beta**4) - 0.0116*(M_2 - 0.52*M_2**1.3)*(1 - 0.14*A)*beta**1.1"
+intermediates = { A = "(19000*beta/Re_D)**0.8", B = "37.6 - 8000*(Re_D/1e6)", M_2 = "2*0.47/(1 - beta)" }
+
+[symbols]
+C_d = { quantity = "discharge coefficient", latex = 'C_d', positive = true }
+beta = { quantity = "diameter ratio, orifice over pipe", latex = '\beta', positive = true }
+Re_D = { quantity = "Reynolds number of the flow in the pipe", latex = '\mathrm{Re}_D', positive = true }
+D = { quantity = "pipe diameter", units = "m", positive = true }
+A = { quantity = "effect of a low Reynolds number", positive = true }
+B = { quantity = "effect of the velocity profile in the pipe", positive = true }
+L_1 = { quantity = "distance of the upstream tap from the plate, over D", latex = 'L_1', positive = true }
+M_2 = { quantity = "distance of the downstream tap from the plate, over the height of the plate above the bore", latex = 'M_2', positive = true }
+
+[[figures]]
+file = "figures/orifice_taps.svg"
+symbols = ["beta", "D", "taps"]
+caption = "An orifice plate of bore d in a pipe of diameter D, with its corner taps, flange taps, and D and D/2 taps"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[uncertainty]]
+rms = 0.285
+source = "ReaderHarris1990"
+note = "The data's standard deviation, over 11,346 points; it's larger for small pipes, large beta and low Re_D"
+
+[[examples]]
+given = { beta = 0.5, Re_D = 1e5, taps = "corner" }
+expect = { C_d = 0.607259 }
+
+[[examples]]
+given = { beta = 0.5, Re_D = 1e5, D = "100 mm", taps = "flange" }
+expect = { C_d = 0.606399 }
+
+[[examples]]
+given = { beta = 0.5, Re_D = 1e5, taps = "D and D/2" }
+expect = { C_d = 0.606327 }
+
+[[examples]]
+given = { beta = 0.5, Re_D = 3000, taps = "corner" }
+expect = { C_d = 0.643429 }

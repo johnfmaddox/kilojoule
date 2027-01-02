@@ -1,0 +1,67 @@
+schema = 1
+name = "Finite-difference node, steady 2-D conduction"
+aliases = ["nodal finite-difference equation", "finite-difference equation"]
+kind = "model"
+description = "Energy balance on a node of a square grid (Delta x = Delta y) for steady two-dimensional conduction without generation: inside the solid, or on a surface with convection or a heat flux"
+output = "T_mn"
+note = "Solved for T_mn, each equation gives a node's temperature from its neighbors', as in Gauss-Seidel iteration. Written for every node, they're a linear system A T = b: kj.conduction.Grid builds and solves it."
+instructions = "The figure shows where each node's neighbors are; a symmetry plane is an insulated surface (h = 0 or q_s = 0). For a grid of another shape, write the energy balance on the node's own control volume."
+assumptions = ["steady two-dimensional conduction", "constant thermal conductivity", "square grid, Delta x = Delta y", "no heat generation"]
+see_also = ["conduction_shape_factor"]
+
+[applies_to]
+mode = ["conduction"]
+conduction = ["two-dimensional", "numerical"]
+
+[options]
+node = ["interior", "internal corner, convection", "plane surface, convection", "external corner, convection", "plane surface, heat flux"]
+
+[[cases]]
+when = { node = "interior" }
+equation = "4*T_mn = T_above + T_below + T_right + T_left"
+
+[[cases]]
+when = { node = "internal corner, convection" }
+equation = "2*(3 + h*Delta_x/k)*T_mn = 2*(T_left + T_above) + (T_right + T_below) + 2*h*Delta_x/k*T_inf"
+
+[[cases]]
+when = { node = "plane surface, convection" }
+equation = "2*(h*Delta_x/k + 2)*T_mn = (2*T_left + T_above + T_below) + 2*h*Delta_x/k*T_inf"
+
+[[cases]]
+when = { node = "external corner, convection" }
+equation = "2*(h*Delta_x/k + 1)*T_mn = (T_below + T_left) + 2*h*Delta_x/k*T_inf"
+
+[[cases]]
+when = { node = "plane surface, heat flux" }
+equation = "4*T_mn = (2*T_left + T_above + T_below) + 2*q_s*Delta_x/k"
+
+[symbols]
+T_mn = { quantity = "temperature of the node", units = "K", latex = "T_{m,n}" }
+T_left = { quantity = "temperature of the node to the left", units = "K", latex = "T_{m-1,n}" }
+T_right = { quantity = "temperature of the node to the right", units = "K", latex = "T_{m+1,n}" }
+T_above = { quantity = "temperature of the node above", units = "K", latex = "T_{m,n+1}" }
+T_below = { quantity = "temperature of the node below", units = "K", latex = "T_{m,n-1}" }
+h = { quantity = "convection coefficient", units = "W/m^2/K" }
+T_inf = { quantity = "fluid temperature", units = "K" }
+k = { quantity = "thermal conductivity", units = "W/m/K", positive = true }
+Delta_x = { quantity = "grid spacing, Delta x = Delta y", units = "m", positive = true }
+q_s = { quantity = "heat flux into the surface", units = "W/m^2", latex = "q''_s" }
+
+[[figures]]
+file = "figures/finite_difference_nodes.svg"
+symbols = ["T_mn", "T_left", "T_right", "T_above", "T_below", "h", "T_inf", "q_s", "Delta_x", "node"]
+caption = "The five nodes: each node's neighbors, its control volume (shaded), and the surface it's on"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { T_above = 310, T_below = 300, T_right = 320, T_left = 290, node = "interior" }
+expect = { T_mn = 305 }
+
+[[examples]]
+given = { T_left = 320, T_above = 310, T_below = 300, h = 50, T_inf = 290, k = 1, Delta_x = 0.01, node = "plane surface, convection" }
+expect = { T_mn = 308 }
+
+[[examples]]
+given = { T_left = 320, T_below = 300, h = 50, T_inf = 290, k = 1, Delta_x = 0.01, node = "external corner, convection" }
+expect = { T_mn = 303.333 }

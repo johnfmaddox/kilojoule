@@ -1,0 +1,30 @@
+schema = 1
+name = "Mach number in a nozzle, supersonic branch"
+aliases = ["area-Mach relation", "converging-diverging nozzle", "nozzle exit Mach number"]
+kind = "law"
+description = "The supersonic Mach number of isentropic flow at a given ratio of the duct's area to the sonic throat area"
+equation = "A_ratio*Ma = (2/(gamma + 1)*(1 + (gamma - 1)/2*Ma**2))**((gamma + 1)/(2*(gamma - 1)))"
+output = "Ma"
+note = "In the diverging part of a nozzle that is choked and running supersonic."
+assumptions = ["ideal gas with constant specific heats", "one-dimensional isentropic flow"]
+range = ["A_ratio >= 1", "1 < Ma < 50"]
+references = [{ key = "Ames1953" }]
+see_also = ["area_mach_ratio", "isentropic_flow_ratio", "choked_mass_flow"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+Ma = { quantity = "Mach number", latex = '\mathrm{Ma}', positive = true }
+A_ratio = { quantity = "area over the sonic throat area, A/A*", latex = 'A/A^*', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { A_ratio = 2, gamma = 1.4 }
+expect = { Ma = 2.1972 }
+
+[[figures]]
+file = "figures/nozzle.svg"
+symbols = ["A_ratio", "Ma"]
+caption = "A converging-diverging nozzle, sonic at its throat"
+credit = "Drawn for kiloJoule, MIT license"

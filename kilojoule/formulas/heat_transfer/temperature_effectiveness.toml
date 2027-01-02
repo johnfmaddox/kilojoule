@@ -1,0 +1,32 @@
+schema = 1
+name = "Temperature effectiveness"
+aliases = ["thermal effectiveness", "P-NTU method", "P"]
+kind = "definition"
+description = "Temperature effectiveness of one fluid of a heat exchanger: its temperature change as a fraction of the difference between the two inlet temperatures"
+equation = "P_1 = (T_1i - T_1o)/(T_1i - T_2i)"
+output = "P_1"
+note = "Fluid 1 is either fluid, hot or cold: both differences change sign together. For a given flow arrangement P_1 depends only on NTU_1 = U A/C_1 and R_1 = C_1/C_2, and unlike the effectiveness it needn't know which fluid has the smaller heat capacity rate. The other fluid's is P_2 = P_1 R_1."
+range = ["0 <= P_1 <= 1"]
+see_also = ["fluid_transfer_units", "fluid_capacity_rate_ratio", "effectiveness_from_temperature_effectiveness", "heat_exchanger_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+P_1 = { quantity = "temperature effectiveness of fluid 1", positive = true }
+T_1i = { quantity = "inlet temperature of fluid 1", units = "K", latex = 'T_{1,i}' }
+T_1o = { quantity = "outlet temperature of fluid 1", units = "K", latex = 'T_{1,o}' }
+T_2i = { quantity = "inlet temperature of fluid 2", units = "K", latex = 'T_{2,i}' }
+
+[[examples]]
+given = { T_1i = 400, T_1o = 340, T_2i = 300 }
+expect = { P_1 = 0.6 }
+
+[[examples]]
+given = { T_1i = 300, T_1o = 325, T_2i = 400 }
+expect = { P_1 = 0.25 }
+
+[[figures]]
+file = "figures/two_fluid_exchanger.svg"
+caption = "A heat exchanger's two fluids, with the inlet and outlet temperatures and the heat capacity rate of each"
+credit = "Drawn for kiloJoule, MIT license"

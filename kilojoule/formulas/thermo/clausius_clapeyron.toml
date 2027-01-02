@@ -1,0 +1,30 @@
+schema = 1
+name = "Clausius-Clapeyron equation"
+aliases = ["vapor pressure curve", "saturation pressure and temperature", "boiling point at altitude"]
+kind = "model"
+description = "Saturation pressure at one temperature from the saturation pressure at another, for a liquid or a solid in equilibrium with its vapor at low pressure"
+equation = "p_2 = p_1*exp(h_fg/R*(1/T_1 - 1/T_2))"
+output = "p_2"
+note = "The Clapeyron equation with the vapor an ideal gas, the liquid's volume neglected and a constant enthalpy of vaporization: ln(p) is a straight line in 1/T. Good over modest temperature ranges well below the critical point."
+assumptions = ["the vapor an ideal gas", "the condensed phase's volume neglected", "constant enthalpy of vaporization"]
+see_also = ["clapeyron"]
+
+[applies_to]
+topic = "property relations"
+
+[symbols]
+p_2 = { quantity = "pressure at state 2", units = "kPa", positive = true }
+p_1 = { quantity = "pressure at state 1", units = "kPa", positive = true }
+h_fg = { quantity = "enthalpy of vaporization (or sublimation)", units = "kJ/kg", latex = 'h_{fg}', positive = true }
+R = { quantity = "gas constant of the gas", units = "kJ/kg/K", positive = true }
+T_1 = { quantity = "temperature at state 1", units = "K", positive = true }
+T_2 = { quantity = "temperature at state 2", units = "K", positive = true }
+
+[[examples]]
+given = { p_1 = "101.325 kPa", h_fg = "2257 kJ/kg", R = "0.4615 kJ/kg/K", T_1 = "373.15 K", T_2 = "393.15 K" }
+expect = { p_2 = 197.366 }
+
+[[figures]]
+file = "figures/phase_diagram.svg"
+caption = "Pressure against temperature for a pure substance, with its three phases"
+credit = "Drawn for kiloJoule, MIT license"

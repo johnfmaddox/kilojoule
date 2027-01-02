@@ -1,0 +1,35 @@
+schema = 1
+name = "Mach angle"
+aliases = ["Mach cone", "Mach wave", "zone of silence", "sonic boom"]
+kind = "law"
+description = "Half-angle of the cone inside which a small disturbance spreads in a supersonic flow"
+equation = "mu = rad_1*arcsin(1/Ma)"
+output = "mu"
+note = "In the time a body moving at V goes a distance V t, the sound it made at the start has spread to a distance c t, and c over V is 1 over the Mach number. Nothing is heard outside the cone. It is also the angle of a shock too weak to turn the flow, and of each wave of an expansion fan."
+range = ["Ma >= 1"]
+references = [{ key = "Ames1953" }]
+see_also = ["mach_number", "oblique_shock_angle", "prandtl_meyer_angle"]
+
+[applies_to]
+flow = ["compressible"]
+
+[constants]
+rad_1 = "1 rad"
+
+[symbols]
+mu = { quantity = "Mach angle", units = "deg", latex = '\mu' }
+Ma = { quantity = "Mach number", latex = '\mathrm{Ma}', positive = true }
+
+[[examples]]
+given = { Ma = 2 }
+expect = { mu = 30 }
+
+[[examples]]
+given = { Ma = 1.25 }
+expect = { mu = 53.1301 }
+
+[[figures]]
+file = "figures/mach_cone.svg"
+symbols = ["mu", "Ma"]
+caption = "A source of sound that moves faster than sound: the waves it has sent out lie inside a cone of half-angle mu, the Mach angle"
+credit = "Drawn for kiloJoule, MIT license"

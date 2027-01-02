@@ -1,0 +1,67 @@
+schema = 1
+name = "View factor, a small surface to a sphere, at any tilt"
+aliases = ["satellite to Earth", "Earth view factor", "planetary view factor", "tilted element to a sphere", "sphere on the horizon"]
+kind = "model"
+description = "Fraction of the radiation leaving a small flat surface that reaches a sphere, whichever way the surface faces: the whole sphere in front of its plane, a part of it, or none"
+output = "F_dij"
+note = "With the whole sphere in front of the surface's plane it's (r/h)**2 cos(theta). A sphere that the plane cuts is seen in part, down to 0 when the surface faces well away. A satellite's plate and the Earth are the usual case, with h the Earth's radius plus the altitude."
+instructions = "theta is from the small surface's normal to the sphere's center: 0 facing it, 90 degrees edge on, 180 degrees facing away. An edge-on surface still sees part of the sphere, for h close to r a good part."
+assumptions = ["diffuse surfaces, uniform radiosity over the sphere", "the small surface is flat and much smaller than the distances", "nothing between the surfaces"]
+range = ["h > r"]
+references = [{ key = "HowellCatalog", where = "B-41 and B-42" }]
+see_also = ["view_factor_element", "view_factor_spheres", "view_factor_sphere", "tilted_surface_irradiance"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[intermediates]
+z = "h*cos(theta)"
+
+[[cases]]
+when = { condition = "z >= r" }
+equation = "F_dij = (r/h)**2*cos(theta)"
+
+[[cases]]
+when = { condition = "-r < z < r" }
+intermediates = { H = "h/r", w = "sqrt(H**2 - 1)" }
+equation = "F_dij = 1/2 - arcsin(w/(H*sin(theta)))/pi + (cos(theta)*arccos(-w*cos(theta)/sin(theta)) - w*sqrt(1 - H**2*cos(theta)**2))/(pi*H**2)"
+
+[[cases]]
+when = { condition = "z <= -r" }
+equation = "F_dij = 0"
+
+[symbols]
+F_dij = { quantity = "view factor from the small surface, di, to the sphere", latex = "F_{\\mathrm{d}i\\text{-}j}" }
+r = { quantity = "radius of the sphere", units = "m", positive = true }
+h = { quantity = "distance from the small surface to the sphere's center", units = "m", positive = true }
+theta = { quantity = "angle from the small surface's normal to the sphere's center", units = "deg", latex = "\\theta" }
+z = { quantity = "height of the sphere's center above the small surface's plane, h cos(theta): below it when negative", units = "m" }
+H = { quantity = "h/r", positive = true }
+w = { quantity = "sqrt(H^2 - 1)", positive = true }
+
+[[figures]]
+file = "figures/view_factors_element_curved.svg"
+symbols = ["r", "h", "theta"]
+caption = "A small surface di and a sphere partly below its plane, and a small surface at the level of a cylinder's end, facing the cylinder or facing along its axis"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { r = 1, h = 3, theta = 30 }
+expect = { F_dij = 0.096225 }
+
+[[examples]]
+given = { r = 1, h = 1.5, theta = 90 }
+expect = { F_dij = 0.0741101 }
+
+[[examples]]
+given = { r = 6371, h = 6771, theta = 90 }
+expect = { F_dij = 0.288624 }
+
+[[examples]]
+given = { r = 1, h = 1.2, theta = 120 }
+expect = { F_dij = 0.032169 }
+
+[[examples]]
+given = { r = 1, h = 2, theta = 170 }
+expect = { F_dij = 0 }

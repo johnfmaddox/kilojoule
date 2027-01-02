@@ -1,0 +1,16 @@
+name = "Duct with friction (Fanno)"
+category = "Fluid flow"
+order = 13
+description = "A gas in a duct of constant area with friction: its outlet, and its states on the Fanno line. `choked=True` in place of `Ma=` finds the fastest flow the duct passes."
+imports = ["matplotlib"]
+preset = "fluids"
+before = '''
+air = kj.idealgas.Properties('Air')
+'''
+code = '''
+pipe = kj.compressible.Fanno(${1:air}, Ma=${2:0.3}, T=Quantity(${3:300}, '${4:K}'), p=Quantity(${5:200}, '${6:kPa}'),
+                             f=${7:0.02}, L=Quantity(${8:10}, '${9:m}'), D=Quantity(${10:5}, '${11:cm}'))
+pipe.plot()
+plt.show()
+pipe   # its results as a table; each is also a value: pipe.Ma_2, pipe.p_2, pipe.L_star$0
+'''

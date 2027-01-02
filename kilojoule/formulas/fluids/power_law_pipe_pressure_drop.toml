@@ -1,0 +1,37 @@
+schema = 1
+name = "Laminar pipe flow of a power-law fluid"
+aliases = ["power-law Hagen-Poiseuille", "Rabinowitsch-Mooney", "non-Newtonian pressure drop"]
+kind = "law"
+description = "Pressure drop of a power-law fluid in fully developed laminar flow in a round pipe"
+equation = "Delta_p = 4*K*L/D*(8*V/(D*gamma_0)*(3*n + 1)/(4*n))**n"
+output = "Delta_p"
+note = "It is the momentum balance with the power law, solved exactly. The term raised to the power n is the shear rate at the wall, which is above a Newtonian fluid's 8 V/D where n is below 1. At n = 1 it is the Hagen-Poiseuille equation."
+instructions = "`kj.rheology.PipeFlow(fluid, D, L).solve(Q=...)` uses it where the generalized Reynolds number is below 2100."
+assumptions = ["fully developed laminar flow", "no slip at the wall"]
+see_also = ["power_law_fluid", "metzner_reed_reynolds_number", "power_law_velocity_profile", "hagen_poiseuille"]
+
+[applies_to]
+flow = ["internal"]
+regime = ["laminar"]
+geometry = ["circular tube"]
+
+[constants]
+gamma_0 = "1 1/s"
+
+[symbols]
+Delta_p = { quantity = "pressure drop", units = "Pa", latex = '\Delta p' }
+K = { quantity = "consistency index: the shear stress at a shear rate of 1/s, which is the number tabulated in Pa s^n", units = "Pa", latex = 'K', positive = true }
+L = { quantity = "length of the pipe", units = "m", positive = true }
+D = { quantity = "pipe diameter", units = "m", positive = true }
+V = { quantity = "mean velocity", units = "m/s", positive = true }
+n = { quantity = "flow behavior index", positive = true }
+
+[[examples]]
+given = { K = "2.5 Pa", L = "20 m", D = "5 cm", V = "1.0186 m/s", n = 0.6 }
+expect = { Delta_p = 93218.5 }
+
+[[figures]]
+file = "figures/non_newtonian_profiles.svg"
+symbols = ["V", "D", "n"]
+caption = "Velocity across a pipe in laminar flow at one flow rate: a Newtonian fluid's parabola, a shear-thinning fluid's flatter profile, and a Bingham plastic's plug"
+credit = "Drawn for kiloJoule, MIT license"

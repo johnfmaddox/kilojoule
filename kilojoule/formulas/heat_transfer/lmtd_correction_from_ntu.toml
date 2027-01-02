@@ -1,0 +1,41 @@
+schema = 1
+name = "LMTD correction factor from P, R and NTU"
+aliases = ["F factor", "F from P-NTU"]
+kind = "law"
+description = "Factor F that corrects the counterflow log mean temperature difference, for any flow arrangement, from one fluid's temperature effectiveness, heat capacity rate ratio and number of transfer units"
+output = "F"
+note = "F is the number of transfer units a counterflow exchanger needs for the same P_1 and R_1, over the number this one has: the area counterflow would save. Take P_1 from the arrangement's own relation, such as divided_flow_shell_effectiveness."
+instructions = "F doesn't depend on which fluid is called 1. Below about F = 0.75 a design is sensitive to small changes."
+assumptions = ["no heat transfer to the surroundings", "constant U and specific heats"]
+range = ["0 < P_1 < 1", "P_1*R_1 < 1"]
+see_also = ["lmtd_correction_factor", "log_mean_temperature_difference", "lmtd_rate_equation", "temperature_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+
+[symbols]
+F = { quantity = "LMTD correction factor", positive = true }
+P_1 = { quantity = "temperature effectiveness of fluid 1", positive = true }
+R_1 = { quantity = "heat capacity rate ratio of fluid 1 to fluid 2", positive = true }
+NTU_1 = { quantity = "number of transfer units of fluid 1, U A/C_1", latex = '\mathrm{NTU}_1', positive = true }
+
+[[cases]]
+when = "R_1 < 1 or R_1 > 1"
+equation = "F = ln((1 - R_1*P_1)/(1 - P_1))/((1 - R_1)*NTU_1)"
+
+[[cases]]
+when = "R_1 == 1"
+equation = "F = P_1/((1 - P_1)*NTU_1)"
+
+[[examples]]
+given = { P_1 = 0.528759, R_1 = 0.8, NTU_1 = 1.2 }
+expect = { F = 0.843584 }
+
+[[examples]]
+given = { P_1 = 0.5, R_1 = 1, NTU_1 = 1.25 }
+expect = { F = 0.8 }
+
+[[figures]]
+file = "figures/two_fluid_exchanger.svg"
+caption = "A heat exchanger's two fluids, with the inlet and outlet temperatures and the heat capacity rate of each"
+credit = "Drawn for kiloJoule, MIT license"

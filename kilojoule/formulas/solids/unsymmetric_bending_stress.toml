@@ -1,0 +1,34 @@
+schema = 1
+name = "Bending about two principal axes"
+aliases = ["unsymmetric bending", "skew bending", "biaxial bending"]
+kind = "law"
+description = "Normal stress at a point of a beam's section under moments about both of its principal axes"
+equation = "sigma = -M_z*y/I_z + M_y*z/I_y"
+output = "sigma"
+note = "The y and z axes are the section's principal axes through its centroid, and each moment is positive by the right-hand rule about its axis."
+assumptions = ["linear elastic material", "straight beam whose sections stay plane"]
+see_also = ["flexure_formula", "neutral_axis_angle", "principal_second_moments"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["bending", "combined"]
+member = ["beam"]
+
+[symbols]
+sigma = { quantity = "normal stress along the beam", units = "Pa", latex = '\sigma' }
+M_z = { quantity = "moment about the z axis", units = "N*m", latex = 'M_z' }
+y = { quantity = "position of the point along y", units = "m" }
+I_z = { quantity = "second moment of area about the z axis", units = "m^4", latex = 'I_z', positive = true }
+M_y = { quantity = "moment about the y axis", units = "N*m", latex = 'M_y' }
+z = { quantity = "position of the point along z", units = "m" }
+I_y = { quantity = "second moment of area about the y axis", units = "m^4", latex = 'I_y', positive = true }
+
+[[examples]]
+given = { M_z = "4 kN*m", y = "60 mm", I_z = 8.64e-6, M_y = "3 kN*m", z = "30 mm", I_y = 2.16e-6 }
+expect = { sigma = 1.38889e7 }
+
+[[figures]]
+file = "figures/unsymmetric_bending.svg"
+symbols = ["M_z", "M_y", "y", "z"]
+caption = "A section bent by a moment that is not about a principal axis: the neutral axis is not along the moment"
+credit = "Drawn for kiloJoule, MIT license"

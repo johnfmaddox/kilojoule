@@ -1,0 +1,31 @@
+schema = 1
+name = "Terminal velocity of a sphere"
+aliases = ["settling velocity", "fall velocity", "rise velocity of a bubble"]
+kind = "law"
+description = "Steady speed at which a sphere falls (or rises) through a fluid, where its drag balances its weight less its buoyancy"
+equation = "V_t = sqrt(4*g*D*(rho_p - rho)/(3*C_D*rho))"
+output = "V_t"
+note = "The drag coefficient depends on the velocity sought, through the Reynolds number, so this is solved together with sphere_drag_coefficient. In the Stokes regime it reduces to stokes_settling_velocity."
+see_also = ["stokes_settling_velocity", "sphere_drag_coefficient", "archimedes_number"]
+
+[applies_to]
+flow = ["external"]
+geometry = ["sphere"]
+
+[symbols]
+V_t = { quantity = "terminal velocity", units = "m/s", latex = 'V_t' }
+D = { quantity = "diameter of the sphere", units = "m", positive = true }
+rho_p = { quantity = "density of the sphere", units = "kg/m^3", latex = '\rho_p', positive = true }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+C_D = { quantity = "drag coefficient at the terminal velocity", latex = 'C_D', positive = true }
+g = { quantity = "gravitational acceleration", units = "m/s^2", positive = true, default = "9.80665 m/s^2" }
+
+[[examples]]
+given = { D = "1 mm", rho_p = "2500 kg/m^3", rho = "1000 kg/m^3", C_D = 0.8 }
+expect = { V_t = 0.156578 }
+
+[[figures]]
+file = "figures/falling_sphere.svg"
+symbols = ["V_t", "D", "rho_p", "rho"]
+caption = "The forces on a sphere falling at its terminal velocity"
+credit = "Drawn for kiloJoule, MIT license"

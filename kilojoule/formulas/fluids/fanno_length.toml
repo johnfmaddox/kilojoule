@@ -1,0 +1,33 @@
+schema = 1
+name = "Fanno flow: length to choking"
+aliases = ["Fanno line", "adiabatic duct flow with friction", "frictional choking", "gas pipeline"]
+kind = "law"
+description = "Length of constant-area duct, as f L/D, in which friction takes an adiabatic ideal gas flow from a given Mach number to Mach 1"
+equation = "fL_D = (1 - Ma**2)/(gamma*Ma**2) + (gamma + 1)/(2*gamma)*ln((gamma + 1)*Ma**2/(2 + (gamma - 1)*Ma**2))"
+output = "fL_D"
+note = "Friction drives both subsonic and supersonic flow toward Mach 1. The length between two Mach numbers is the difference of their values; a duct longer than the length to choking forces the flow at its inlet to change. f is the Darcy friction factor, averaged along the duct."
+assumptions = ["ideal gas with constant specific heats", "adiabatic flow in a duct of constant area"]
+references = [{ key = "Ames1953" }]
+see_also = ["rayleigh_stagnation_temperature", "isentropic_flow_ratio", "moody_friction_factor"]
+
+[applies_to]
+flow = ["compressible"]
+
+[symbols]
+fL_D = { quantity = "friction factor times the length to the sonic point over the hydraulic diameter, f L*/D", latex = 'f L^*/D' }
+Ma = { quantity = "Mach number", latex = '\mathrm{Ma}', positive = true }
+gamma = { quantity = "ratio of specific heats, c_p/c_v", latex = '\gamma', positive = true }
+
+[[examples]]
+given = { Ma = 0.5, gamma = 1.4 }
+expect = { fL_D = 1.06906 }
+
+[[examples]]
+given = { Ma = 2, gamma = 1.4 }
+expect = { fL_D = 0.304997 }
+
+[[figures]]
+file = "figures/duct_flow.svg"
+symbols = ["fL_D", "Ma"]
+caption = "Flow in a duct of constant area with friction (Fanno) and with heating (Rayleigh)"
+credit = "Drawn for kiloJoule, MIT license"

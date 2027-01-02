@@ -1,0 +1,30 @@
+schema = 1
+name = "Largest in-plane shear stress"
+aliases = ["maximum shear stress", "radius of Mohr's circle"]
+kind = "law"
+description = "Largest shear stress on any plane through a point, turning in the x-y plane: the radius of Mohr's circle"
+equation = "tau_max = sqrt(((sigma_x - sigma_y)/2)**2 + tau_xy**2)"
+output = "tau_max"
+note = "Its planes are at 45 degrees to the principal planes and carry the average normal stress, (sigma_x + sigma_y)/2, as well. It is half the difference of the two in-plane principal stresses."
+instructions = "The largest shear stress of all can be on a plane out of the x-y plane: see absolute_maximum_shear_stress."
+assumptions = ["plane stress: no stress on the faces normal to z"]
+see_also = ["principal_stresses", "absolute_maximum_shear_stress", "plane_stress_shear"]
+
+[applies_to]
+topic = ["transformation"]
+
+[symbols]
+tau_max = { quantity = "largest in-plane shear stress", units = "Pa", latex = '\tau_{max}' }
+sigma_x = { quantity = "normal stress on the x face", units = "Pa", latex = '\sigma_x' }
+sigma_y = { quantity = "normal stress on the y face", units = "Pa", latex = '\sigma_y' }
+tau_xy = { quantity = "shear stress on the x face along y", units = "Pa", latex = '\tau_{xy}' }
+
+[[examples]]
+given = { sigma_x = "80 MPa", sigma_y = "-40 MPa", tau_xy = "25 MPa" }
+expect = { tau_max = 6.5e7 }
+
+[[figures]]
+file = "figures/mohr_circle.svg"
+symbols = ["tau_max", "sigma_x", "sigma_y", "tau_xy"]
+caption = "Mohr's circle for plane stress: its center is the average normal stress, its radius the largest in-plane shear stress, and its ends on the axis the principal stresses"
+credit = "Drawn for kiloJoule, MIT license"

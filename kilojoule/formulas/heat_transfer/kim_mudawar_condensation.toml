@@ -1,0 +1,88 @@
+schema = 1
+name = "Kim and Mudawar, condensation in small channels"
+kind = "correlation"
+description = "Heat transfer coefficient of a vapor condensing in a small channel, annular or slug and bubbly flow"
+output = "h"
+note = "dp_dz is from fluids.two_phase_friction_gradient and dp_dz_v from fluids.single_phase_friction_gradient, with C of fluids.kim_mudawar_chisholm_parameter. Their ratio is the multiplier phi_v**2. Properties at the saturation temperature."
+instructions = "It's the local value at the quality X, which falls along the channel: average it over the quality. The modified Weber number decides whether the liquid is an annular film (above 7*X_tt**0.2) or fills the channel in slugs. Fitted to 4045 measurements with 17 fluids; in larger horizontal tubes use dobson_chato."
+assumptions = ["saturated vapor condensing in a small channel", "smooth channel"]
+range = ["0.424e-3 <= D_h <= 6.22e-3", "53 <= m_flux <= 1403"]
+references = [{ key = "KimMudawar2013a" }]
+see_also = ["dobson_chato", "fluids.kim_mudawar_chisholm_parameter", "fluids.two_phase_friction_gradient", "martinelli_parameter"]
+
+[applies_to]
+flow = "internal"
+convection = "forced"
+phase = "film condensation"
+geometry = ["circular tube", "noncircular duct"]
+
+[intermediates]
+X_tt = "(mu_l/mu_v)**0.1*((1 - X)/X)**0.9*(rho_v/rho_l)**0.5"
+Re_l = "m_flux*(1 - X)*D_h/mu_l"
+Re_v = "m_flux*X*D_h/mu_v"
+Su_vo = "rho_v*sigma*D_h/mu_v**2"
+We_star = "2.45*Re_v**0.64/(Su_vo**0.3*(1 + 1.09*X_tt**0.039)**0.4)"
+We_star_t = "0.85*Re_v**0.79*X_tt**0.157/(Su_vo**0.3*(1 + 1.09*X_tt**0.039)**0.4)*((mu_v/mu_l)**2*(rho_l/rho_v))**0.084"
+
+[[cases]]
+when = "Re_l <= 1250 and We_star > 7*X_tt**0.2"
+equation = "h = 0.048*Re_l**0.69*Pr_l**0.34*(dp_dz/dp_dz_v)**(1/2)/X_tt*k_l/D_h"
+
+[[cases]]
+when = "Re_l > 1250 and We_star_t > 7*X_tt**0.2"
+equation = "h = 0.048*Re_l**0.69*Pr_l**0.34*(dp_dz/dp_dz_v)**(1/2)/X_tt*k_l/D_h"
+
+[[cases]]
+when = "Re_l <= 1250 and We_star <= 7*X_tt**0.2"
+equation = "h = ((0.048*Re_l**0.69*Pr_l**0.34*(dp_dz/dp_dz_v)**(1/2)/X_tt)**2 + (3.2e-7*Re_l**(-0.38)*Su_vo**1.39)**2)**(1/2)*k_l/D_h"
+
+[[cases]]
+when = "Re_l > 1250 and We_star_t <= 7*X_tt**0.2"
+equation = "h = ((0.048*Re_l**0.69*Pr_l**0.34*(dp_dz/dp_dz_v)**(1/2)/X_tt)**2 + (3.2e-7*Re_l**(-0.38)*Su_vo**1.39)**2)**(1/2)*k_l/D_h"
+
+[symbols]
+h = { quantity = "condensation heat transfer coefficient", units = "W/m^2/K", positive = true }
+m_flux = { quantity = "mass flux of both phases, mass flow rate per unit cross-sectional area", units = "kg/s/m^2", latex = "m''", positive = true }
+X = { quantity = "vapor mass fraction (quality)", latex = 'X', positive = true }
+D_h = { quantity = "hydraulic diameter of the channel", units = "m", latex = 'D_h', positive = true }
+rho_l = { quantity = "density of the liquid", units = "kg/m^3", latex = '\rho_l', positive = true }
+rho_v = { quantity = "density of the vapor", units = "kg/m^3", latex = '\rho_v', positive = true }
+mu_l = { quantity = "viscosity of the liquid", units = "Pa*s", latex = '\mu_l', positive = true }
+mu_v = { quantity = "viscosity of the vapor", units = "Pa*s", latex = '\mu_v', positive = true }
+sigma = { quantity = "surface tension", units = "N/m", latex = '\sigma', positive = true }
+k_l = { quantity = "thermal conductivity of the liquid", units = "W/m/K", latex = 'k_l', positive = true }
+Pr_l = { quantity = "Prandtl number of the liquid", latex = '\mathrm{Pr}_l', positive = true }
+dp_dz = { quantity = "frictional pressure gradient (a pressure drop per length)", units = "Pa/m", latex = 'dp/dz', positive = true }
+dp_dz_v = { quantity = "frictional pressure gradient of the vapor flowing alone", units = "Pa/m", latex = '\left(dp/dz\right)_v', positive = true }
+X_tt = { quantity = "Martinelli parameter with both phases turbulent", latex = 'X_{tt}', positive = true }
+Re_l = { quantity = "Reynolds number of the liquid alone", latex = '\mathrm{Re}_l', positive = true }
+Re_v = { quantity = "Reynolds number of the vapor alone", latex = '\mathrm{Re}_v', positive = true }
+Su_vo = { quantity = "Suratman number", latex = '\mathrm{Su}_{vo}', positive = true }
+We_star = { quantity = "modified Weber number, liquid Reynolds number up to 1250", latex = '\mathrm{We}^*', positive = true }
+We_star_t = { quantity = "modified Weber number, liquid Reynolds number above 1250", latex = '\mathrm{We}^*_t', positive = true }
+
+[[uncertainty]]
+mean = 16
+source = "KimMudawar2013a"
+
+[[examples]]
+given = { m_flux = "200 kg/s/m^2", X = 0.7, D_h = "1 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m", k_l = "0.081 W/m/K", Pr_l = 3.4, dp_dz = "40.0 kPa/m", dp_dz_v = "25.0 kPa/m" }
+expect = { h = 3838.37 }
+
+[[examples]]
+given = { m_flux = "800 kg/s/m^2", X = 0.5, D_h = "2 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m", k_l = "0.081 W/m/K", Pr_l = 3.4, dp_dz = "60.0 kPa/m", dp_dz_v = "40.0 kPa/m" }
+expect = { h = 5177.62 }
+
+[[examples]]
+given = { m_flux = "100 kg/s/m^2", X = 0.1, D_h = "1 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m", k_l = "0.081 W/m/K", Pr_l = 3.4, dp_dz = "2.0 kPa/m", dp_dz_v = "0.3 kPa/m" }
+expect = { h = 1500.16 }
+
+[[examples]]
+given = { m_flux = "900 kg/s/m^2", X = 0.02, D_h = "2 mm", rho_l = "1206.7 kg/m^3", rho_v = "32.35 kg/m^3", mu_l = "195 uPa*s", mu_v = "11.7 uPa*s", sigma = "8.03 mN/m", k_l = "0.081 W/m/K", Pr_l = 3.4, dp_dz = "20.0 kPa/m", dp_dz_v = "0.4 kPa/m" }
+expect = { h = 1654.18 }
+
+[[figures]]
+file = "figures/in_tube_condensation.svg"
+symbols = ["D_h"]
+caption = "Condensation inside a horizontal tube: an annular film at a high mass flux, a pool along the bottom at a low one"
+credit = "Drawn for kiloJoule, MIT license"

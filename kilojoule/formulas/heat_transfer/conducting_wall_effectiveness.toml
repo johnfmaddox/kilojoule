@@ -1,0 +1,41 @@
+schema = 1
+name = "Effectiveness, counterflow with conduction along the wall"
+aliases = ["longitudinal conduction", "axial conduction", "wall conduction parameter", "high-effectiveness exchanger", "cryogenic heat exchanger"]
+kind = "model"
+description = "Effectiveness of a counterflow heat exchanger whose wall conducts heat along its length, from the hot end to the cold end, from a numerical solution of the energy balances of the two streams and the wall"
+equation = "epsilon = conducting_wall(NTU, C_r, lambda_w, hA_ratio)"
+output = "epsilon"
+note = "conducting_wall(NTU, C_r, lambda_w, hA_ratio) divides the exchanger along its length into cells, in each of which the wall is at one temperature, and solves the energy balances of the two streams and of the wall, whose ends are insulated. It does that twice, the second time with twice the cells, and combines the two so that the cells' error cancels. With lambda_w = 0 it is counterflow_effectiveness."
+instructions = "lambda_w = k A_w/(L C_min): the wall's conductivity times its cross-section over the exchanger's length, over the smaller heat capacity rate. NTU = 1/(C_min (1/(h A)_h + 1/(h A)_c)). hA_ratio is (h A) on the side of the smaller heat capacity rate over (h A) on the other, 1 when left out. Conduction along the wall matters most in a short exchanger of high effectiveness with equal heat capacity rates."
+assumptions = ["the wall's ends insulated", "the wall at one temperature across its thickness", "constant properties and coefficients", "no heat transfer to the surroundings"]
+range = ["0 < C_r <= 1", "lambda_w >= 0", "NTU <= 500"]
+references = [{ key = "Kroeger1967" }, { key = "Shah2003" }]
+see_also = ["counterflow_effectiveness", "number_of_transfer_units", "capacity_rate_ratio", "periodic_regenerator_effectiveness"]
+
+[applies_to]
+equipment = "heat exchanger"
+arrangement = "counterflow"
+
+[symbols]
+epsilon = { quantity = "effectiveness", latex = '\varepsilon', positive = true }
+NTU = { quantity = "number of transfer units", latex = '\mathrm{NTU}', positive = true }
+C_r = { quantity = "heat capacity rate ratio, C_min/C_max", positive = true }
+lambda_w = { quantity = "wall conduction parameter, k A_w/(L C_min)", latex = '\lambda' }
+hA_ratio = { quantity = "(h A) on the side of the smaller heat capacity rate over (h A) on the other", latex = '(hA)^*', positive = true, default = 1 }
+
+[[examples]]
+given = { NTU = 20, C_r = 1, lambda_w = 0.02, hA_ratio = 1 }
+expect = { epsilon = 0.935226 }
+
+[[examples]]
+given = { NTU = 5, C_r = 0.6, lambda_w = 0.1, hA_ratio = 1 }
+expect = { epsilon = 0.905554 }
+
+[[examples]]
+given = { NTU = 50, C_r = 1, lambda_w = 0.01, hA_ratio = 2 }
+expect = { epsilon = 0.97103 }
+
+[[figures]]
+file = "figures/conducting_wall.svg"
+caption = "A counterflow heat exchanger whose wall conducts heat along its length, from its hot end to its cold end"
+credit = "Drawn for kiloJoule, MIT license"

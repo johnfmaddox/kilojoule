@@ -1,0 +1,30 @@
+schema = 1
+name = "View factor of a cavity to itself"
+aliases = ["concave surface to itself", "groove view factor", "cavity self view factor", "hole view factor"]
+kind = "law"
+description = "Fraction of the radiation leaving the inside of a cavity that lands on the cavity again, from the areas of its inside surface and of its opening"
+equation = "F_ii = 1 - A_o/A_i"
+output = "F_ii"
+note = "All the radiation through the flat opening reaches the cavity, so the opening's factor to the cavity is 1, and reciprocity gives the cavity's factor to the opening, A_o/A_i. The rest lands on the cavity itself. It holds for a cavity of any shape: a groove, a hole, a hemisphere (1/2), a deep cylinder."
+assumptions = ["diffuse surface, uniform radiosity over the whole inside of the cavity", "a flat opening"]
+references = [{ key = "HowellCatalog" }]
+see_also = ["cavity_apparent_emissivity", "view_factor_reciprocity", "view_factor_cylinder", "view_factor_inside_sphere", "view_factor_cone"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["view factors"]
+
+[symbols]
+F_ii = { quantity = "view factor from the cavity's inside surface to itself", latex = "F_{ii}" }
+A_o = { quantity = "area of the opening", units = "m^2", latex = "A_o", positive = true }
+A_i = { quantity = "area of the cavity's inside surface", units = "m^2", latex = "A_i", positive = true }
+
+[[figures]]
+file = "figures/cavity.svg"
+symbols = ["A_o", "A_i"]
+caption = "A cavity of inside area A_i and emissivity epsilon behind a flat opening of area A_o"
+credit = "Drawn for kiloJoule, MIT license"
+
+[[examples]]
+given = { A_o = 1, A_i = 2 }
+expect = { F_ii = 0.5 }

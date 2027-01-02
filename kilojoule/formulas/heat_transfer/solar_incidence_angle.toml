@@ -1,0 +1,36 @@
+schema = 1
+name = "Angle of incidence of the sun on a tilted surface"
+aliases = ["incidence angle", "angle of incidence of beam radiation", "tilted collector", "sun angle", "solar geometry"]
+kind = "law"
+description = "Angle between the sun's rays and the normal of a surface of any tilt and direction, from the latitude, the declination and the hour angle"
+equation = "theta = rad_1*arccos(sin(delta)*sin(phi)*cos(beta) - sin(delta)*cos(phi)*sin(beta)*cos(gamma) + cos(delta)*cos(phi)*cos(beta)*cos(omega) + cos(delta)*sin(phi)*sin(beta)*cos(gamma)*cos(omega) + cos(delta)*sin(beta)*sin(gamma)*sin(omega))"
+output = "theta"
+note = "The cosine is the dot product of the direction to the sun and the surface's normal. The beam irradiance on the surface is the irradiance normal to the rays times the cosine. For a horizontal surface it's the zenith angle."
+instructions = "The tilt beta is from horizontal. The azimuth gamma is the direction the surface faces, measured from due south: zero facing south, negative toward the east, positive toward the west (for the southern hemisphere, measure it the same way; a surface that faces the equator there has gamma of 180 degrees). An angle above 90 degrees means the sun is behind the surface."
+references = [{ key = "DuffieBeckman2013" }]
+see_also = ["solar_zenith_angle", "solar_declination", "solar_hour_angle", "tilted_surface_irradiance"]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["solar"]
+
+[constants]
+rad_1 = "1 rad"
+
+[symbols]
+theta = { quantity = "angle of incidence", units = "deg", latex = '\theta' }
+phi = { quantity = "latitude, positive north", units = "deg", latex = '\phi' }
+delta = { quantity = "declination", units = "deg", latex = '\delta' }
+omega = { quantity = "hour angle", units = "deg", latex = '\omega' }
+beta = { quantity = "tilt of the surface from horizontal", units = "deg", latex = '\beta' }
+gamma = { quantity = "azimuth of the surface: zero facing south, west positive", units = "deg", latex = '\gamma', default = "0 deg" }
+
+[[examples]]
+given = { phi = "38 deg", delta = "-13.62 deg", omega = "-22.5 deg", beta = "45 deg", gamma = "15 deg" }
+expect = { theta = 33.4832 }
+
+[[figures]]
+file = "figures/sun_angles.svg"
+symbols = ["theta", "beta", "gamma"]
+caption = "The sun's zenith angle, and its angle of incidence on a tilted surface"
+credit = "Drawn for kiloJoule, MIT license"

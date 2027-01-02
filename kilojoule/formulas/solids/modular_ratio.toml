@@ -1,0 +1,28 @@
+schema = 1
+name = "Modular ratio"
+aliases = ["transformed section", "composite beam", "ratio of moduli"]
+kind = "definition"
+description = "Ratio of the moduli of elasticity of the two materials of a composite beam, by which one material's width is multiplied to make a section of the other material alone"
+equation = "n_E = E_2/E_1"
+output = "n_E"
+see_also = ["transformed_section_stress"]
+
+[applies_to]
+topic = ["bending"]
+loading = ["bending"]
+member = ["beam"]
+
+[symbols]
+n_E = { quantity = "modular ratio", latex = 'n', positive = true }
+E_2 = { quantity = "modulus of elasticity of the material transformed", units = "Pa", positive = true }
+E_1 = { quantity = "modulus of elasticity of the material kept", units = "Pa", positive = true }
+
+[[examples]]
+given = { E_2 = "200 GPa", E_1 = "12.5 GPa" }
+expect = { n_E = 16 }
+
+[[figures]]
+file = "figures/composite_beam.svg"
+symbols = ["E_1", "E_2"]
+caption = "A beam of two materials and its transformed section, the stiffer material widened by the ratio of the moduli"
+credit = "Drawn for kiloJoule, MIT license"

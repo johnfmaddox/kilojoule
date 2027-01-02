@@ -1,0 +1,32 @@
+schema = 1
+name = "Flow rate through an orifice, nozzle or venturi meter"
+aliases = ["orifice meter", "venturi meter", "flow nozzle", "differential pressure flow meter"]
+kind = "law"
+description = "Volume flow rate in a pipe from the pressure drop across a constriction, an orifice plate, a flow nozzle or a venturi"
+equation = "Vdot = C_d*pi*d**2/4*sqrt(2*Delta_p/(rho*(1 - beta**4)))"
+output = "Vdot"
+note = "Bernoulli and continuity between the pipe and the throat give the flow without the coefficient; C_d corrects for friction and for the jet's contraction past an orifice."
+instructions = "C_d is from discharge_coefficient."
+see_also = ["discharge_coefficient", "bernoulli"]
+
+[applies_to]
+flow = ["internal"]
+equipment = ["flow meter"]
+
+[symbols]
+Vdot = { quantity = "volume flow rate", units = "m^3/s", latex = '\dot{V}' }
+C_d = { quantity = "discharge coefficient", latex = 'C_d', positive = true }
+d = { quantity = "diameter of the throat or orifice", units = "m", positive = true }
+beta = { quantity = "diameter ratio, throat over pipe", latex = '\beta', positive = true }
+Delta_p = { quantity = "pressure difference", units = "Pa", latex = '\Delta p' }
+rho = { quantity = "density of the fluid", units = "kg/m^3", latex = '\rho', positive = true }
+
+[[examples]]
+given = { C_d = 0.61, d = "0.05 m", beta = 0.5, Delta_p = "20 kPa", rho = "1000 kg/m^3" }
+expect = { Vdot = 0.00782355 }
+
+[[figures]]
+file = "figures/flow_meters.svg"
+symbols = ["d", "Delta_p", "beta"]
+caption = "An orifice plate, a flow nozzle and a venturi in a pipe"
+credit = "Drawn for kiloJoule, MIT license"

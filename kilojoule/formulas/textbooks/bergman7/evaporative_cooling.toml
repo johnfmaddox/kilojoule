@@ -1,0 +1,3 @@
+schema = 1
+extends = "mass_transfer.evaporative_cooling"
+references = [{ key = "Bergman2011", where = "Eq. (6.64)" }]

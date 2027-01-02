@@ -1,0 +1,28 @@
+schema = 1
+name = "Lift coefficient from the circulation"
+aliases = ["Kutta-Joukowski theorem", "section lift coefficient", "airfoil circulation"]
+kind = "law"
+description = "Lift coefficient of a section of a wing, for a unit of its span, from the circulation around it"
+equation = "C_l = -2*Gamma_c/(U*c)"
+output = "C_l"
+note = "The Kutta-Joukowski lift over the stream's dynamic pressure and the chord. With the circulation counted positive counterclockwise, as here, a section that lifts toward +y in a stream along +x has a negative one."
+assumptions = ["constant density", "no vorticity outside the body", "steady flow"]
+see_also = ["kutta_joukowski_lift", "airfoil_lift_coefficient", "lift_coefficient"]
+
+[applies_to]
+flow = "potential"
+
+[symbols]
+C_l = { quantity = "lift coefficient for a unit of span", latex = "C_l" }
+Gamma_c = { quantity = "circulation around the section, positive counterclockwise", units = "m^2/s", latex = '\Gamma' }
+U = { quantity = "speed of the stream", units = "m/s", positive = true }
+c = { quantity = "chord of the section", units = "m", positive = true }
+
+[[examples]]
+given = { Gamma_c = "-12 m^2/s", U = "40 m/s", c = "1 m" }
+expect = { C_l = 0.6 }
+
+[[figures]]
+file = "figures/panel_method.svg"
+caption = "A body's outline as straight panels, and the distances and the angle that give the velocity one panel's source or vortex puts at a point"
+credit = "Drawn for kiloJoule, MIT license"

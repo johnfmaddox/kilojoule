@@ -1,0 +1,28 @@
+schema = 1
+name = "Stress ratio of a cycle"
+aliases = ["R ratio", "load ratio"]
+kind = "definition"
+description = "Smallest over largest stress of a cycle"
+equation = "R = sigma_min/sigma_max"
+output = "R"
+note = "-1 for a fully reversed stress, as in a turning shaft in bending, and 0 for a stress that rises from zero and falls back."
+see_also = ["stress_amplitude", "cycle_mean_stress"]
+
+[applies_to]
+topic = ["fatigue"]
+loading = ["cyclic"]
+
+[symbols]
+R = { quantity = "stress ratio" }
+sigma_min = { quantity = "smallest stress of the cycle", units = "Pa", latex = '\sigma_{min}' }
+sigma_max = { quantity = "largest stress of the cycle", units = "Pa", latex = '\sigma_{max}' }
+
+[[examples]]
+given = { sigma_max = "180 MPa", sigma_min = "-60 MPa" }
+expect = { R = -0.333333 }
+
+[[figures]]
+file = "figures/stress_cycle.svg"
+symbols = ["sigma_max", "sigma_min"]
+caption = "A stress that cycles between a largest and a smallest value: its amplitude and its mean"
+credit = "Drawn for kiloJoule, MIT license"

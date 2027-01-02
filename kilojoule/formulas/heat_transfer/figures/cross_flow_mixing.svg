@@ -1,0 +1,693 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="453.6pt" height="144pt" viewBox="0 0 453.6 144" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>kiloJoule, tools/build_formula_figures.py</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g>
+  <g>
+   <path d="M 0 144 
+L 453.6 144 
+L 453.6 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g>
+   <g>
+    <path d="M 46.8 90 
+L 136.8 90 
+L 136.8 21.6 
+L 46.8 21.6 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 198 90 
+L 288 90 
+L 288 21.6 
+L 198 21.6 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 349.2 90 
+L 439.2 90 
+L 439.2 21.6 
+L 349.2 21.6 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 55.8 90 
+L 55.8 21.6 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 64.8 90 
+L 64.8 21.6 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 73.8 90 
+L 73.8 21.6 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 82.8 90 
+L 82.8 21.6 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 91.8 90 
+L 91.8 21.6 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 100.8 90 
+L 100.8 21.6 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 109.8 90 
+L 109.8 21.6 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 118.8 90 
+L 118.8 21.6 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 127.8 90 
+L 127.8 21.6 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #5f5f5f; stroke-width: 0.6; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 36 81.72 
+L 147.6 81.72 
+L 147.6 73.08 
+L 36 73.08 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 36 60.12 
+L 147.6 60.12 
+L 147.6 51.48 
+L 36 51.48 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 36 38.52 
+L 147.6 38.52 
+L 147.6 29.88 
+L 36 29.88 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 187.2 81.72 
+L 298.8 81.72 
+L 298.8 73.08 
+L 187.2 73.08 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 187.2 60.12 
+L 298.8 60.12 
+L 298.8 51.48 
+L 187.2 51.48 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <path d="M 187.2 38.52 
+L 298.8 38.52 
+L 298.8 29.88 
+L 187.2 29.88 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #fbe4df; stroke: #1a1a1a; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g>
+    <!-- neither mixed -->
+    <g style="fill: #5f5f5f" transform="translate(66.168516 11.601) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-cross_flow_mixing-2" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-cross_flow_mixing-3" d="M 2656 762 
+C 2656 826 2605 838 2573 838 
+C 2515 838 2502 800 2490 749 
+C 2266 90 1690 90 1626 90 
+C 1306 90 1050 282 902 518 
+C 710 826 710 1248 710 1478 
+L 2496 1478 
+C 2637 1478 2656 1478 2656 1613 
+C 2656 2246 2310 2867 1510 2867 
+C 768 2867 179 2208 179 1408 
+C 179 550 851 -70 1587 -70 
+C 2368 -70 2656 640 2656 762 
+z
+M 2234 1613 
+L 717 1613 
+C 755 2566 1293 2726 1510 2726 
+C 2170 2726 2234 1862 2234 1613 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-cross_flow_mixing-4" d="M 1581 0 
+L 1581 198 
+C 1158 198 1133 230 1133 480 
+L 1133 2829 
+L 237 2758 
+L 237 2560 
+C 653 2560 710 2522 710 2208 
+L 710 486 
+C 710 198 640 198 211 198 
+L 211 0 
+L 915 19 
+C 1139 19 1363 6 1581 0 
+z
+M 1229 3866 
+C 1229 4038 1082 4205 890 4205 
+C 672 4205 544 4026 544 3866 
+C 544 3693 691 3526 883 3526 
+C 1101 3526 1229 3706 1229 3866 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-cross_flow_mixing-5" d="M 2125 794 
+L 2125 1158 
+L 1965 1158 
+L 1965 806 
+C 1965 333 1773 90 1536 90 
+C 1107 90 1107 672 1107 781 
+L 1107 2560 
+L 2022 2560 
+L 2022 2758 
+L 1107 2758 
+L 1107 3936 
+L 947 3936 
+C 941 3411 749 2726 122 2701 
+L 122 2560 
+L 666 2560 
+L 666 794 
+C 666 6 1261 -70 1491 -70 
+C 1946 -70 2125 384 2125 794 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-cross_flow_mixing-6" d="M 3424 0 
+L 3424 198 
+C 3091 198 2931 198 2925 390 
+L 2925 1613 
+C 2925 2163 2925 2362 2726 2592 
+C 2637 2701 2426 2829 2054 2829 
+C 1517 2829 1235 2445 1133 2214 
+L 1126 2214 
+L 1126 4442 
+L 205 4371 
+L 205 4173 
+C 653 4173 704 4128 704 3814 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-cross_flow_mixing-7" d="M 2330 2438 
+C 2330 2643 2131 2829 1856 2829 
+C 1389 2829 1158 2400 1069 2125 
+L 1069 2829 
+L 179 2758 
+L 179 2560 
+C 627 2560 678 2515 678 2202 
+L 678 486 
+C 678 198 608 198 179 198 
+L 179 0 
+L 909 19 
+C 1165 19 1466 19 1722 0 
+L 1722 198 
+L 1587 198 
+C 1114 198 1101 269 1101 499 
+L 1101 1485 
+C 1101 2118 1370 2688 1856 2688 
+C 1901 2688 1914 2688 1926 2682 
+C 1907 2675 1779 2598 1779 2432 
+C 1779 2253 1914 2157 2054 2157 
+C 2170 2157 2330 2234 2330 2438 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-cross_flow_mixing-8" transform="scale(0.015625)"/>
+      <path id="kj-cross_flow_mixing-9" d="M 5203 0 
+L 5203 198 
+C 4870 198 4710 198 4704 390 
+L 4704 1613 
+C 4704 2163 4704 2362 4506 2592 
+C 4416 2701 4205 2829 3834 2829 
+C 3296 2829 3014 2445 2906 2202 
+C 2816 2758 2342 2829 2054 2829 
+C 1587 2829 1286 2554 1107 2157 
+L 1107 2829 
+L 205 2758 
+L 205 2560 
+C 653 2560 704 2515 704 2202 
+L 704 486 
+C 704 198 634 198 205 198 
+L 205 0 
+L 928 19 
+L 1645 0 
+L 1645 198 
+C 1216 198 1146 198 1146 486 
+L 1146 1664 
+C 1146 2330 1600 2688 2010 2688 
+C 2413 2688 2483 2342 2483 1978 
+L 2483 486 
+C 2483 198 2413 198 1984 198 
+L 1984 0 
+L 2707 19 
+L 3424 0 
+L 3424 198 
+C 2995 198 2925 198 2925 486 
+L 2925 1664 
+C 2925 2330 3379 2688 3789 2688 
+C 4192 2688 4262 2342 4262 1978 
+L 4262 486 
+C 4262 198 4192 198 3763 198 
+L 3763 0 
+L 4486 19 
+L 5203 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-cross_flow_mixing-10" d="M 3302 0 
+L 3302 198 
+C 2957 198 2842 211 2694 397 
+L 1837 1504 
+C 2029 1747 2272 2061 2426 2227 
+C 2624 2458 2886 2554 3187 2560 
+L 3187 2758 
+C 3021 2746 2829 2739 2662 2739 
+C 2470 2739 2131 2752 2048 2758 
+L 2048 2560 
+C 2182 2547 2234 2464 2234 2362 
+C 2234 2259 2170 2176 2138 2138 
+L 1741 1638 
+L 1242 2285 
+C 1184 2349 1184 2362 1184 2400 
+C 1184 2496 1280 2554 1408 2560 
+L 1408 2758 
+L 717 2739 
+C 582 2739 282 2746 109 2758 
+L 109 2560 
+C 557 2560 563 2554 864 2170 
+L 1498 1344 
+C 1197 960 1197 947 896 582 
+C 589 211 211 198 77 198 
+L 77 0 
+C 243 13 442 19 608 19 
+L 1216 0 
+L 1216 198 
+C 1075 218 1030 301 1030 397 
+C 1030 538 1216 749 1606 1210 
+L 2093 570 
+C 2144 499 2227 397 2227 358 
+C 2227 301 2170 205 1997 198 
+L 1997 0 
+L 2688 19 
+C 2861 19 3110 13 3302 0 
+z
+" transform="scale(0.015625)"/>
+      <path id="kj-cross_flow_mixing-11" d="M 3373 0 
+L 3373 198 
+C 2925 198 2874 243 2874 557 
+L 2874 4442 
+L 1952 4371 
+L 1952 4173 
+C 2400 4173 2451 4128 2451 3814 
+L 2451 2432 
+C 2266 2662 1990 2829 1645 2829 
+C 890 2829 218 2202 218 1376 
+C 218 563 845 -70 1574 -70 
+C 1984 -70 2272 147 2432 352 
+L 2432 -70 
+L 3373 0 
+z
+M 2432 755 
+C 2432 640 2432 627 2362 518 
+C 2170 211 1882 70 1606 70 
+C 1318 70 1088 237 934 480 
+C 768 742 749 1107 749 1370 
+C 749 1606 762 1990 947 2278 
+C 1082 2477 1325 2688 1670 2688 
+C 1894 2688 2163 2592 2362 2304 
+C 2432 2195 2432 2182 2432 2067 
+L 2432 755 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-cross_flow_mixing-2"/>
+     <use xlink:href="#kj-cross_flow_mixing-3" transform="translate(55.59375 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-4" transform="translate(100 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-5" transform="translate(127.796875 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-6" transform="translate(166.703125 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-3" transform="translate(222.296875 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-7" transform="translate(266.703125 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-8" transform="translate(305.90625 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-9" transform="translate(339.203125 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-4" transform="translate(422.5 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-10" transform="translate(450.296875 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-3" transform="translate(503.09375 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-11" transform="translate(547.5 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- one mixed -->
+    <g style="fill: #5f5f5f" transform="translate(223.994531 11.601) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-cross_flow_mixing-12" d="M 3014 1370 
+C 3014 2189 2374 2867 1600 2867 
+C 800 2867 179 2170 179 1370 
+C 179 544 845 -70 1594 -70 
+C 2368 -70 3014 557 3014 1370 
+z
+M 2483 1421 
+C 2483 1190 2483 845 2342 563 
+C 2202 275 1920 90 1600 90 
+C 1325 90 1043 224 870 518 
+C 710 800 710 1190 710 1421 
+C 710 1670 710 2016 864 2298 
+C 1037 2592 1338 2726 1594 2726 
+C 1875 2726 2150 2586 2317 2310 
+C 2483 2035 2483 1664 2483 1421 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-cross_flow_mixing-12"/>
+     <use xlink:href="#kj-cross_flow_mixing-2" transform="translate(50 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-3" transform="translate(105.59375 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-8" transform="translate(150 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-9" transform="translate(183.296875 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-4" transform="translate(266.59375 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-10" transform="translate(294.390625 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-3" transform="translate(347.1875 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-11" transform="translate(391.59375 0)"/>
+    </g>
+   </g>
+   <g>
+    <!-- both mixed -->
+    <g style="fill: #5f5f5f" transform="translate(372.94668 11.601) scale(0.085 -0.085)">
+     <defs>
+      <path id="kj-cross_flow_mixing-13" d="M 3334 1382 
+C 3334 2195 2707 2829 1978 2829 
+C 1478 2829 1203 2528 1101 2413 
+L 1101 4442 
+L 179 4371 
+L 179 4173 
+C 627 4173 678 4128 678 3814 
+L 678 0 
+L 838 0 
+L 1069 397 
+C 1165 250 1434 -70 1907 -70 
+C 2669 -70 3334 557 3334 1382 
+z
+M 2803 1389 
+C 2803 1152 2790 768 2605 480 
+C 2470 282 2227 70 1882 70 
+C 1594 70 1363 224 1210 461 
+C 1120 595 1120 614 1120 730 
+L 1120 2048 
+C 1120 2170 1120 2176 1190 2278 
+C 1440 2637 1792 2688 1946 2688 
+C 2234 2688 2464 2522 2618 2278 
+C 2784 2016 2803 1651 2803 1389 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#kj-cross_flow_mixing-13"/>
+     <use xlink:href="#kj-cross_flow_mixing-12" transform="translate(58.390625 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-5" transform="translate(108.390625 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-6" transform="translate(147.296875 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-8" transform="translate(202.890625 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-9" transform="translate(236.1875 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-4" transform="translate(319.484375 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-10" transform="translate(347.28125 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-3" transform="translate(400.078125 0)"/>
+     <use xlink:href="#kj-cross_flow_mixing-11" transform="translate(444.484375 0)"/>
+    </g>
+   </g>
+   <g>
+    <path d="M 10.8 77.4 
+Q 18.733777 77.4 26.667554 77.4 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
+    <path d="M 34.2 77.4 
+L 24.84 73.89 
+L 27.882 77.4 
+L 24.84 80.91 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 64.8 115.2 
+Q 64.8 107.266223 64.8 99.332446 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 64.8 91.8 
+L 61.29 101.16 
+L 64.8 98.118 
+L 68.31 101.16 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 10.8 55.8 
+Q 18.733777 55.8 26.667554 55.8 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
+    <path d="M 34.2 55.8 
+L 24.84 52.29 
+L 27.882 55.8 
+L 24.84 59.31 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 91.8 115.2 
+Q 91.8 107.266223 91.8 99.332446 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 91.8 91.8 
+L 88.29 101.16 
+L 91.8 98.118 
+L 95.31 101.16 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 10.8 34.2 
+Q 18.733777 34.2 26.667554 34.2 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
+    <path d="M 34.2 34.2 
+L 24.84 30.69 
+L 27.882 34.2 
+L 24.84 37.71 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 118.8 115.2 
+Q 118.8 107.266223 118.8 99.332446 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 118.8 91.8 
+L 115.29 101.16 
+L 118.8 98.118 
+L 122.31 101.16 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 162 77.4 
+Q 169.933777 77.4 177.867554 77.4 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
+    <path d="M 185.4 77.4 
+L 176.04 73.89 
+L 179.082 77.4 
+L 176.04 80.91 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 216 115.2 
+Q 216 107.266223 216 99.332446 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 216 91.8 
+L 212.49 101.16 
+L 216 98.118 
+L 219.51 101.16 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 162 55.8 
+Q 169.933777 55.8 177.867554 55.8 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
+    <path d="M 185.4 55.8 
+L 176.04 52.29 
+L 179.082 55.8 
+L 176.04 59.31 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 243 115.2 
+Q 243 107.266223 243 99.332446 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 243 91.8 
+L 239.49 101.16 
+L 243 98.118 
+L 246.51 101.16 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 162 34.2 
+Q 169.933777 34.2 177.867554 34.2 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
+    <path d="M 185.4 34.2 
+L 176.04 30.69 
+L 179.082 34.2 
+L 176.04 37.71 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 270 115.2 
+Q 270 107.266223 270 99.332446 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 270 91.8 
+L 266.49 101.16 
+L 270 98.118 
+L 273.51 101.16 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 313.2 77.4 
+Q 326.532239 77.4 339.864478 77.4 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
+    <path d="M 347.4 77.4 
+L 338.04 73.89 
+L 341.082 77.4 
+L 338.04 80.91 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 367.2 115.2 
+Q 367.2 107.266223 367.2 99.332446 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 367.2 91.8 
+L 363.69 101.16 
+L 367.2 98.118 
+L 370.71 101.16 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 313.2 55.8 
+Q 326.532239 55.8 339.864478 55.8 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
+    <path d="M 347.4 55.8 
+L 338.04 52.29 
+L 341.082 55.8 
+L 338.04 59.31 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 394.2 115.2 
+Q 394.2 107.266223 394.2 99.332446 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 394.2 91.8 
+L 390.69 101.16 
+L 394.2 98.118 
+L 397.71 101.16 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 313.2 34.2 
+Q 326.532239 34.2 339.864478 34.2 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #c8362d; stroke-linecap: round"/>
+    <path d="M 347.4 34.2 
+L 338.04 30.69 
+L 341.082 34.2 
+L 338.04 37.71 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #c8362d; stroke: #c8362d; stroke-linecap: round"/>
+   </g>
+   <g>
+    <path d="M 421.2 115.2 
+Q 421.2 107.266223 421.2 99.332446 
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: none; stroke: #2a6fbd; stroke-linecap: round"/>
+    <path d="M 421.2 91.8 
+L 417.69 101.16 
+L 421.2 98.118 
+L 424.71 101.16 
+z
+" clip-path="url(#kj-cross_flow_mixing-1)" style="fill: #2a6fbd; stroke: #2a6fbd; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kj-cross_flow_mixing-1">
+   <rect x="0" y="0" width="453.6" height="144"/>
+  </clipPath>
+ </defs>
+</svg>

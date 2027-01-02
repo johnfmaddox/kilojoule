@@ -1,0 +1,31 @@
+schema = 1
+name = "Contact pressure of two spheres"
+aliases = ["Hertz stress", "Hertzian contact pressure", "maximum contact pressure"]
+kind = "law"
+description = "Largest pressure, at the center of the patch, between two spheres pressed together"
+equation = "p_0 = (6*F*E_star**2/(pi**3*R**2))**(1/3)"
+output = "p_0"
+note = "It is 1.5 times the average pressure, F/(pi a**2), and grows only with the cube root of the force. The largest shear stress is under the surface, about 0.31 p_0 at a depth of 0.48 a for a Poisson's ratio of 0.3, and that is where yielding and contact fatigue start."
+assumptions = ["linear elastic materials", "smooth surfaces without friction", "a contact patch small against the radii"]
+references = [{ key = "Hertz1882" }, { key = "Johnson1985" }]
+see_also = ["hertz_sphere_contact_radius", "hertz_cylinder_contact_pressure", "contact_modulus"]
+
+[applies_to]
+topic = ["contact"]
+loading = ["contact"]
+
+[symbols]
+p_0 = { quantity = "largest contact pressure", units = "Pa", latex = 'p_0', positive = true }
+F = { quantity = "force pressing the spheres together", units = "N", positive = true }
+E_star = { quantity = "contact modulus of the two materials", units = "Pa", latex = 'E^*', positive = true }
+R = { quantity = "effective radius: 1/R = 1/R_1 + 1/R_2", units = "m", positive = true }
+
+[[examples]]
+given = { F = "1 kN", R = "10 mm", E_star = 1.0989e11 }
+expect = { p_0 = 2.85895e9 }
+
+[[figures]]
+file = "figures/hertz_contact.svg"
+symbols = ["F", "p_0"]
+caption = "Two spheres, and two parallel cylinders, pressed together: the contact patch and the pressure over it"
+credit = "Drawn for kiloJoule, MIT license"

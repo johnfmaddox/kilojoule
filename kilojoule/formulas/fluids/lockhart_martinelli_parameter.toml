@@ -1,0 +1,43 @@
+schema = 1
+name = "Chisholm's parameter for the Lockhart-Martinelli method"
+aliases = ["Lockhart-Martinelli", "Chisholm C", "two-phase multiplier", "separated flow model"]
+kind = "correlation"
+description = "Chisholm's constant C of the Lockhart-Martinelli method for two-phase frictional pressure drop, by whether the liquid and the vapor would each flow laminar or turbulent alone"
+output = "C"
+note = "Lockhart and Martinelli plotted the two-phase multiplier against X^2 = (dp/dz)_l/(dp/dz)_v, the ratio of the gradients of each phase flowing alone in the tube; Chisholm fitted their four curves with phi_l^2 = 1 + C/X + 1/X^2, which is two_phase_friction_gradient. For air-water and similar flows near atmospheric pressure."
+instructions = "A phase is taken as turbulent when its Reynolds number, flowing alone, is above about 2000."
+references = [{ key = "KimMudawar2012" }]
+see_also = ["two_phase_friction_gradient", "kim_mudawar_chisholm_parameter", "friedel_multiplier", "muller_steinhagen_heck"]
+
+[applies_to]
+flow = "internal"
+phase = "two-phase"
+
+[options]
+regimes = ["liquid turbulent, vapor turbulent", "liquid laminar, vapor turbulent", "liquid turbulent, vapor laminar", "liquid laminar, vapor laminar"]
+
+[[cases]]
+when = { regimes = "liquid turbulent, vapor turbulent" }
+equation = "C = 20"
+
+[[cases]]
+when = { regimes = "liquid laminar, vapor turbulent" }
+equation = "C = 12"
+
+[[cases]]
+when = { regimes = "liquid turbulent, vapor laminar" }
+equation = "C = 10"
+
+[[cases]]
+when = { regimes = "liquid laminar, vapor laminar" }
+equation = "C = 5"
+
+[symbols]
+C = { quantity = "Chisholm's parameter, the interaction of the phases", positive = true }
+
+[[uncertainty]]
+none = "counted in the pressure gradient it's used in (two_phase_friction_gradient)"
+
+[[examples]]
+given = { regimes = "liquid laminar, vapor turbulent" }
+expect = { C = 12 }

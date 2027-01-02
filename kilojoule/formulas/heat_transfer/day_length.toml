@@ -1,0 +1,35 @@
+schema = 1
+name = "Length of the day"
+aliases = ["hours of daylight", "sunset hour angle", "sunrise and sunset"]
+kind = "law"
+description = "Hours between sunrise and sunset, from the latitude and the declination"
+equation = "N_d = 2*rad_1*arccos(-tan(phi)*tan(delta))/omega_e"
+output = "N_d"
+note = "The sun sets at the hour angle whose cosine is -tan(phi) tan(delta), where the zenith angle reaches 90 degrees, and rises at its negative. Solar noon is midway."
+instructions = "Not for latitudes within the polar circles on days when the sun doesn't rise or set."
+references = [{ key = "DuffieBeckman2013" }]
+see_also = ["solar_declination", "solar_hour_angle", "solar_zenith_angle"]
+
+examples = [
+  { given = { phi = "38 deg", delta = "23.45 deg" }, expect = { N_d = 14.6413 } },
+  { given = { phi = "38 deg", delta = "0 deg" }, expect = { N_d = 12 } },
+]
+
+[applies_to]
+mode = ["radiation"]
+radiation = ["solar"]
+
+[constants]
+rad_1 = "1 rad"
+omega_e = "15 deg/h"
+
+[symbols]
+N_d = { quantity = "length of the day", units = "h", latex = 'N' }
+phi = { quantity = "latitude, positive north", units = "deg", latex = '\phi' }
+delta = { quantity = "declination", units = "deg", latex = '\delta' }
+
+[[figures]]
+file = "figures/sun_through_the_year.svg"
+symbols = ["delta"]
+caption = "The sun's declination and the equation of time through the year"
+credit = "Drawn for kiloJoule, MIT license"
