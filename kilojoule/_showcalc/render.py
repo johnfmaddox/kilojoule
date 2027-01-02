@@ -708,6 +708,8 @@ class Renderer:
             self._not_known -= 1
         symbolic = f"{{{display.subscript_base(base.symbolic)}}}_{{ {subscript} }}"
         outcome = self.evaluator.outcome(node)
+        if outcome.ok and not _matrix.is_array(whole.value):
+            symbolic = display.matrix_symbol(symbolic, outcome.value)  # v['B'], a vector kept at a point
         if self.roles and (
             (outcome.ok and unknowns.is_unknown(outcome.value))
             or isinstance(self.evaluator.outcome(node.value).value, unknowns.Family)
@@ -1057,10 +1059,10 @@ class Renderer:
 
     def _in_unit_vectors(self, node, rows) -> bool:
         """Whether ``kj.vector([...])`` is written as a sum along the unit
-        vectors, as its value is (``display.vector_values``)"""
+        vectors, as its value is (``display.vector_form``)"""
         from .. import display
 
-        if display.vector_values != "unit vectors" or len(rows.elts) not in (2, 3) or _matrix.with_matrices.get():
+        if display.vector_form != "ijk" or len(rows.elts) not in (2, 3) or _matrix.with_matrices.get():
             return False
         outcome = self.evaluator.outcome(node)
         return outcome.ok and not isinstance(outcome.value, _matrix.MixedArray)

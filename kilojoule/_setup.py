@@ -316,7 +316,7 @@ PRESETS = {
             # v is a velocity here, not a specific volume
             "nomenclature": {"velocity": "v"},
             # a vector is the sum of its components along i, j and k
-            "display.vector_values": "unit vectors",
+            "display.vector_form": "ijk",
             # a coordinate can be negative
             "solver.positive_lengths": False},
         description="dynamics: the motion of particles, bodies and machines",

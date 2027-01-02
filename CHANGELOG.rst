@@ -382,7 +382,7 @@ makes them with ``--write`` (docs/migrating.md).
   (docs/matrices.md). A vector's or a matrix's symbol is bold, and an
   element's plain; ``display.vectors`` can put an arrow over a vector, or
   leave them plain. A vector's value can be written with unit
-  vectors, (3 i + 4 j) kN: the ``display.vector_values`` setting, or a
+  vectors, {3 i + 4 j} kN: the ``display.vector_form`` setting, or a
   cell's ``--unit-vectors``. The derivative of a vector of functions of
   a variable is taken element by element, and ``kj.norm`` of one is a
   function too.

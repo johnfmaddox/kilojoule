@@ -181,7 +181,7 @@ def test_elsewhere_x_is_a_quality_and_a_length_is_positive(notebook):
 
 def test_vectors_show_with_unit_vectors(notebook):
     _setup_in(notebook, "dynamics")
-    assert params["display.vector_values"] == "unit vectors"
+    assert params["display.vector_form"] == "ijk"
     output = _shown(notebook, 'r_A = kj.vector([0.3, 0.4, 0], "m")\n')
     assert r"\mathbf{i}" in output and "pmatrix" not in output
 
@@ -219,7 +219,7 @@ def test_one_point_seen_from_another_comes_from_the_two(notebook):
     assert np.allclose(_numbers(r["B", "A"], "m"), [0.4, -0.3, 0])
     assert np.allclose(_numbers(r["A", "B"], "m"), [-0.4, 0.3, 0])
     assert notebook["d"].to("m").magnitude == pytest.approx(0.5)
-    assert "{r}_{ B/A }" in output and "Unknowns" not in output
+    assert r"\boldsymbol{{r}}_{ B/A }" in output and "Unknowns" not in output
 
 
 def test_a_point_named_as_a_substance_is_still_a_point(notebook):
@@ -228,7 +228,7 @@ def test_a_point_named_as_a_substance_is_still_a_point(notebook):
     output = _shown(notebook, (
         'v["C"] = kj.vector([20, 0], "m/s")\nv["R"] = kj.vector([0, -8], "m/s")\n'
         'v_rain = kj.norm(v["R", "C"])\n'))
-    assert "{v}_{ R/C }" in output and "C},R" not in output
+    assert r"\boldsymbol{{v}}_{ R/C }" in output and "C},R" not in output
     assert notebook["v_rain"].to("m/s").magnitude == pytest.approx(21.5407, abs=1e-3)
 
 
@@ -240,7 +240,7 @@ def test_one_point_seen_from_another_can_be_given(notebook):
         'omega["AB"] = Quantity(7.5, "rad/s", exact=True)\n'
         'v["B", "A"] = kj.cross(kj.vector([0, 0, omega["AB"]]), r["B", "A"])\n'
         'v["B"] = v["A"] + v["B", "A"]\n'))
-    assert r"{v}_{ B/A } &= {\omega}_{ {\mathrm{AB}} }\,\mathbf{k} \times {r}_{ B/A }" in output
+    assert r"\boldsymbol{{v}}_{ B/A } &= {\omega}_{ {\mathrm{AB}} }\,\mathbf{k} \times \boldsymbol{{r}}_{ B/A }" in output
     assert np.allclose(_numbers(notebook["v"]["B"], "m/s"), [2.25, 0, 0])
     assert "B/A" in kj.states.rows
 

@@ -266,9 +266,9 @@ inverse_functions = "power"
 vectors = "bold"
 
 #: how the value of a vector of two or three elements is written:
-#: ``"column"``, or ``"unit vectors"``, a sum of its components along i,
+#: ``"column"``, or ``"ijk"``, a sum of its components along i,
 #: j and k
-vector_values = "column"
+vector_form = "column"
 
 #: the first index shown for an element of an array, ``d[0]``: 0, as the
 #: code has it, or 1
@@ -304,5 +304,5 @@ __all__ = [
     "post_latex_substitutions", "post_sympy_latex_substitutions", "pre_latex_substitutions",
     "pre_sympy_latex_substitutions", "process_subscript", "Quantities", "QuantityTables", "set_latex",
     "significant_figures", "string_item_latex", "subscript_base", "Summary", "symbol_to_latex", "Text", "times_ten",
-    "to_latex", "to_numeric", "unknown_stages", "upright_multichar_names", "unit_vector_sum", "variable_name_latex_subs", "vector_values", "vectors",
+    "to_latex", "to_numeric", "unknown_stages", "upright_multichar_names", "unit_vector_sum", "variable_name_latex_subs", "vector_form", "vectors",
 ]

@@ -347,8 +347,8 @@ _ARGUMENTS = [
         default=None,
         action="store_true",
         help=(
-            "Write the value of this cell's vectors of two or three elements with unit vectors, (3 i + 4 j) kN, "
-            "whatever the display.vector_values setting says"
+            "Write the value of this cell's vectors of two or three elements with unit vectors, {3 i + 4 j} kN, "
+            "whatever the display.vector_form setting says"
         ),
     ),
     argument(
@@ -357,7 +357,7 @@ _ARGUMENTS = [
         default=None,
         action="store_false",
         help=(
-            "Write the value of this cell's vectors as columns, whatever the display.vector_values setting says"
+            "Write the value of this cell's vectors as columns, whatever the display.vector_form setting says"
         ),
     ),
     argument(
@@ -544,7 +544,7 @@ class KilojouleMagics(Magics):
             during = {} if incompressible is None else {"devices.incompressible": incompressible}
             unit_vectors = options.pop("unit_vectors")
             if unit_vectors is not None:
-                during["display.vector_values"] = "unit vectors" if unit_vectors else "column"
+                during["display.vector_form"] = "ijk" if unit_vectors else "column"
             with self._errors(name, line, cell, params["display.traceback"] if full is None else full), \
                     params.context(during):
                 Calculations(namespace=local_ns, input_string=cell, **options)

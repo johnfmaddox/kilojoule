@@ -704,9 +704,9 @@ UNIT_VECTORS = ("\\mathbf{i}", "\\mathbf{j}", "\\mathbf{k}")
 
 def _in_unit_vectors(value, shape) -> bool:
     """Whether a vector of this `shape` is written with unit vectors: the
-    ``vector_values`` setting says so, it has two or three elements in one
+    ``vector_form`` setting says so, it has two or three elements in one
     unit, and the line has no matrix in it"""
-    return (_package.vector_values == "unit vectors" and len(shape) == 1 and shape[0] in (2, 3)
+    return (_package.vector_form == "ijk" and len(shape) == 1 and shape[0] in (2, 3)
             and not isinstance(value, _matrix.MixedArray)
             and _matrix.layout.get() != "row" and not _matrix.with_matrices.get())
 
@@ -728,7 +728,7 @@ def unit_vector_sum(terms: list[tuple[str, bool, bool] | None]) -> str:
     :param terms: for each component, its LaTeX without a sign, whether it
         is negative, and whether it needs parentheses (a sum, or a value
         with its ±); or ``None`` for one that is left out
-    :returns: the sum, in parentheses if it has more than one term
+    :returns: the sum, in braces if it has more than one term
     """
     written = []
     for unit, term in zip(UNIT_VECTORS, terms):
@@ -742,12 +742,12 @@ def unit_vector_sum(terms: list[tuple[str, bool, bool] | None]) -> str:
     if not written:
         return "0"
     text = "".join(written)
-    return f"\\left( {text} \\right)" if len(written) > 1 else text
+    return f"\\left\\{{ {text} \\right\\}}" if len(written) > 1 else text
 
 
 def _unit_vector_latex(value, array, texts) -> str:
     """A vector of two or three elements as the sum of its components:
-    ``(3 i + 4 j) kN``. A component of 0 is left out."""
+    ``{3 i + 4 j} kN``. A component of 0 is left out."""
     terms = []
     for index, item in _matrix.elements(array):
         text = texts[index].strip()

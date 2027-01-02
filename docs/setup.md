@@ -120,7 +120,7 @@ r_A = kj.vector([0.3, -0.4, 0], "m")
 >
 > $$
 > \begin{aligned}
->   r_{A} &=  \left( 0.3\thinspace\mathbf{i} - 0.4\thinspace\mathbf{j} \right)\ \mathrm{m} 
+>   \boldsymbol{r}_{A} &=  \left\lbrace 0.3\thinspace\mathbf{i} - 0.4\thinspace\mathbf{j} \right\rbrace\ \mathrm{m} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -144,34 +144,34 @@ v["B"] == v["A"] + kj.cross(kj.vector([0, 0, omega_AB]), r["B", "A"])
 >
 > $$
 > \begin{aligned}
->   {r}_{ B/A } &=  \left( 0.4\thinspace\mathbf{i} - 0.3\thinspace\mathbf{j} \right)\ \mathrm{m} 
+>   \boldsymbol{{r}}_{ B/A } &=  \left\lbrace 0.4\thinspace\mathbf{i} - 0.3\thinspace\mathbf{j} \right\rbrace\ \mathrm{m} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   {v}_{ A } &=  -3.0\thinspace\mathbf{j}\ \frac{\mathrm{m}}{\mathrm{s}} 
+>   \boldsymbol{{v}}_{ A } &=  -3.0\thinspace\mathbf{j}\ \frac{\mathrm{m}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   {v}_{ B } &=  v_{\mathrm{Bx}}\thinspace\mathbf{i} 
+>   \boldsymbol{{v}}_{ B } &=  v_{\mathrm{Bx}}\thinspace\mathbf{i} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   {v}_{ B } &= {v}_{ A } +  \omega_{\mathrm{AB}}\thinspace\mathbf{k} \times {r}_{ B/A } 
+>   \boldsymbol{{v}}_{ B } &= \boldsymbol{{v}}_{ A } +  \omega_{\mathrm{AB}}\thinspace\mathbf{k} \times \boldsymbol{{r}}_{ B/A } 
 > \end{aligned}
 > $$
 >
-> **Solved** lines 4 and 5 for $\omega_{\mathrm{AB}}$, ${ v }_ { B }$, $v_{\mathrm{Bx}}$, symbolically:
+> **Solved** lines 4 and 5 for $\omega_{\mathrm{AB}}$, $\boldsymbol{{ v }}_ { B }$, $v_{\mathrm{Bx}}$, symbolically:
 >
 > $$
 > \begin{aligned}
 >   \omega_{\mathrm{AB}} &= 7.5\ \frac{\mathrm{rad}}{\mathrm{s}} \\
->   { v }_{ B } &= 2.25\thinspace\mathbf{i}\ \frac{\mathrm{m}}{\mathrm{s}} \\
+>   \boldsymbol{{ v }}_{ B } &= 2.25\thinspace\mathbf{i}\ \frac{\mathrm{m}}{\mathrm{s}} \\
 >   v_{\mathrm{Bx}} &= 2.25\ \frac{\mathrm{m}}{\mathrm{s}}
 > \end{aligned}
 > $$
@@ -180,7 +180,7 @@ v["B"] == v["A"] + kj.cross(kj.vector([0, 0, omega_AB]), r["B", "A"])
 >
 > $$
 > \begin{aligned}
->   {v}_{ B } &=  v_{\mathrm{Bx}}\thinspace\mathbf{i}  = 2.25\thinspace\mathbf{i}\ \frac{\mathrm{m}}{\mathrm{s}} 
+>   \boldsymbol{{v}}_{ B } &=  v_{\mathrm{Bx}}\thinspace\mathbf{i}  = 2.25\thinspace\mathbf{i}\ \frac{\mathrm{m}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
@@ -188,8 +188,8 @@ v["B"] == v["A"] + kj.cross(kj.vector([0, 0, omega_AB]), r["B", "A"])
 >
 > $$
 > \begin{aligned}
->   {v}_{ B } &= {v}_{ A } +  \omega_{\mathrm{AB}}\thinspace\mathbf{k} \times {r}_{ B/A } \\
->   2.25\thinspace\mathbf{i}\ \frac{\mathrm{m}}{\mathrm{s}} &= -3.0\thinspace\mathbf{j}\ \frac{\mathrm{m}}{\mathrm{s}} +  7.5\thinspace\mathbf{k}\ \frac{\mathrm{rad}}{\mathrm{s}} \times \left( 0.4\thinspace\mathbf{i} - 0.3\thinspace\mathbf{j} \right)\ \mathrm{m} \\
+>   \boldsymbol{{v}}_{ B } &= \boldsymbol{{v}}_{ A } +  \omega_{\mathrm{AB}}\thinspace\mathbf{k} \times \boldsymbol{{r}}_{ B/A } \\
+>   2.25\thinspace\mathbf{i}\ \frac{\mathrm{m}}{\mathrm{s}} &= -3.0\thinspace\mathbf{j}\ \frac{\mathrm{m}}{\mathrm{s}} +  7.5\thinspace\mathbf{k}\ \frac{\mathrm{rad}}{\mathrm{s}} \times \left\lbrace 0.4\thinspace\mathbf{i} - 0.3\thinspace\mathbf{j} \right\rbrace\ \mathrm{m} \\
 >   2.25\thinspace\mathbf{i}\ \frac{\mathrm{m}}{\mathrm{s}} &= 2.25\thinspace\mathbf{i}\ \frac{\mathrm{m}}{\mathrm{s}} \quad \checkmark
 > \end{aligned}
 > $$
@@ -197,7 +197,7 @@ v["B"] == v["A"] + kj.cross(kj.vector([0, 0, omega_AB]), r["B", "A"])
 
 - **An undefined name takes its units from how it starts:** `v_0` is in m/s, `alpha_2` in rad/s², and `x`, `y_B` and `z_B` are lengths, since `x` is a coordinate here and not a quality. So are names that start with `h`, `d`, `L`, `R` and `rho`: a height, a diameter, a length, a radius and a radius of curvature. Any other name has no units until you declare them: `k_s = Unknown("N/m")`.
 - **An unknown length may be negative**, as a coordinate can be (`solver.positive_lengths` is off). Elsewhere [a length is positive](solver.md#more-than-one-solution) unless you declare it otherwise.
-- **A vector is written with unit vectors**, $\left( 0.3\thinspace\mathbf{i} - 0.4\thinspace\mathbf{j} \right)\ \mathrm{m}$ ([Unit vectors](matrices.md#unit-vectors)).
+- **A vector is written with unit vectors**, $\left\lbrace 0.3\thinspace\mathbf{i} - 0.4\thinspace\mathbf{j} \right\rbrace\ \mathrm{m}$ ([Unit vectors](matrices.md#unit-vectors)).
 - **An angle is kept in radians**, and an angular speed in rad/s, whatever they were typed in. `theta.set_units("deg")` shows the column in degrees.
 
 ## Units and temperature
@@ -421,7 +421,7 @@ display(Markdown("\n".join(_rows)))
 | `display.note_marks` | the marks of footnotes, a line's (#[note=...]) and those in text: 'symbols' († ‡ § ¶ ‖ †† and on, then letters), 'letters' or 'numbers' | `'symbols'` |
 | `display.export_style` | how export_html() and export_pdf() make the notebook look: 'current' (as it is), 'report' (in black, with each ± at its value's size) or 'publication' (a report with no boxes or double underlines around results); or any of 'black', 'full-size' and 'unboxed', separated by commas; their style= says otherwise | `'current'` |
 | `display.vectors` | how the symbol of a vector or a matrix is written: 'bold', 'arrow' (an arrow over a vector, a matrix in bold) or 'plain'. An element's symbol is plain in any of them | `'bold'` |
-| `display.vector_values` | how the value of a vector of two or three elements is written: as a 'column', or with 'unit vectors', (3 i + 4 j) kN, as statics and dynamics have it. A line with a matrix product keeps its columns; a cell's --unit-vectors or --no-unit-vectors says otherwise | `'column'` |
+| `display.vector_form` | how the value of a vector of two or three elements is written: as a 'column', or along the unit vectors, 'ijk', {3 i + 4 j} kN, as statics and dynamics have it. A line with a matrix product keeps its columns; a cell's --unit-vectors or --no-unit-vectors says otherwise | `'column'` |
 | `display.index_start` | the first index shown for an element of an array: 0, as in the code (d[0]), or 1, as most textbooks have it. Only the display changes | `0` |
 | `display.check_tolerance` | how closely the sides of a `%%kilojoule` `lhs == rhs` statement must agree to be checked: the largest fraction of the largest term on any side they may differ by | `1e-06` |
 | `display.rubric` | how marked calculations appear in the rubric (s, n, r letters), or None to match each cell; a cell's --rubric and a line's own letters (#[3 sr]) say otherwise | none |

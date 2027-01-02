@@ -692,7 +692,7 @@ def is_matrix_line(nodes: list[ast.AST], namespace: dict[str, Any]) -> bool:
 
 
 #: whether the line being shown has a matrix in it. Its vectors are then
-#: columns, whatever ``display.vector_values`` says: a matrix times a sum
+#: columns, whatever ``display.vector_form`` says: a matrix times a sum
 #: of unit vectors isn't how a matrix equation is written
 with_matrices = contextvars.ContextVar("kilojoule_with_matrices", default=False)
 

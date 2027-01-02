@@ -87,9 +87,9 @@ GROUPS = (
         Option("display.vectors", "Vectors and matrices", (
             Choice("bold", "bold"), Choice("arrow", "with an arrow", "An arrow over a vector, and a matrix in bold"),
             Choice("plain", "plain"))),
-        Option("display.vector_values", "A vector's value", (
+        Option("display.vector_form", "A vector's value", (
             Choice("column", "a column"),
-            Choice("unit vectors", "with unit vectors", "Its components along i, j and k: (3 i + 4 j) kN"))),
+            Choice("ijk", "with unit vectors", "Its components along i, j and k: {3 i + 4 j} kN"))),
         Option("display.inverse_functions", "Inverse sine and the like", (
             Choice("power", "sin⁻¹", "With a -1, as on a calculator: sin⁻¹, cos⁻¹, tan⁻¹, sinh⁻¹"),
             Choice("arc", "arcsin", "By name: arcsin, arccos, arctan, arcsinh"))),

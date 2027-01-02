@@ -825,12 +825,12 @@ def _parameters():
             "how the symbol of a vector or a matrix is written: 'bold', 'arrow' (an arrow over a vector, a matrix "
             "in bold) or 'plain'. An element's symbol is plain in any of them",
             _attribute("kilojoule.display", "vectors")),
-        "display.vector_values": _Parameter(
-            "column", _choice("column", "unit vectors"),
-            "how the value of a vector of two or three elements is written: as a 'column', or with 'unit "
-            "vectors', (3 i + 4 j) kN, as statics and dynamics have it. A line with a matrix product keeps "
-            "its columns; a cell's --unit-vectors or --no-unit-vectors says otherwise",
-            _attribute("kilojoule.display", "vector_values")),
+        "display.vector_form": _Parameter(
+            "column", _choice("column", "ijk"),
+            "how the value of a vector of two or three elements is written: as a 'column', or along the "
+            "unit vectors, 'ijk', {3 i + 4 j} kN, as statics and dynamics have it. A line with a matrix product "
+            "keeps its columns; a cell's --unit-vectors or --no-unit-vectors says otherwise",
+            _attribute("kilojoule.display", "vector_form")),
         "display.index_start": _Parameter(
             0, _choice(0, 1),
             "the first index shown for an element of an array: 0, as in the code (d[0]), or 1, as most "
