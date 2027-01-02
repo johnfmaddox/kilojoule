@@ -742,6 +742,56 @@ def test_a_temperature_and_pressure_at_saturation_do_not_fix_the_state():
         assert float(u(water.s(T=Quantity(400, "degC", uncertainty=1), p=Quantity(25, "MPa", uncertainty=0.1)))) > 0
 
 
+def test_in_two_phases_the_one_of_temperature_and_pressure_given_fixes_the_other():
+    r134a = kj.realfluid.Properties("R134a", unit_system="kSI")
+    p, x = Quantity(200, "kPa"), Quantity(0.3344, "", exact=True)
+    curve = "vapor pressure of R134a"
+
+    def causes(value):
+        return [] if value.is_exact else [row[0] for row in value.uncertainty_budget()]
+
+    # from a pressure, the temperature is as uncertain as the vapor-pressure curve, whatever the second input is
+    T = r134a.T(p=p, x=x)
+    second = {name: getattr(r134a, name)(p=p, x=x).exact() for name in ("h", "s", "v", "u")}
+    for name, value in second.items():
+        found = r134a.T(p=p, **{name: value})
+        assert float(u(found)) == pytest.approx(float(u(T)), rel=1e-6) and causes(found) == [curve]
+        assert (found - T).is_exact  # off the same way, as two values from one curve are
+    assert curve in causes(r134a.s(p=p, h=second["h"]))  # and so is another property found from it
+    # from a temperature, the pressure is
+    T_sat = Quantity(float(T.to("K").magnitude), "K", exact=True)
+    p_x = r134a.p(T=T_sat, x=x)
+    for name in ("s", "v"):
+        found = r134a.p(T=T_sat, **{name: second[name]})
+        assert float(u(found)) == pytest.approx(float(u(p_x)), rel=1e-6) and causes(found) == [curve]
+    # the given one's own uncertainty reaches the other, by the slope of the curve
+    p_given = Quantity(200, "kPa", uncertainty=2)
+    slope = (r134a.T(p=Quantity(202, "kPa"), x=x) - r134a.T(p=Quantity(198, "kPa"), x=x)).to("delta_degC").magnitude/4
+    for found in (r134a.T(p=p_given, x=x), r134a.T(p=p_given, h=second["h"]), r134a.T(p=p_given, s=second["s"])):
+        assert float(u(found)) == pytest.approx(math.hypot(2*slope, float(u(T))), rel=1e-4)
+    T_given = Quantity(float(T.to("K").magnitude), "K", uncertainty=0.5)
+    for name in ("s", "v"):
+        assert float(u(r134a.p(T=T_given, **{name: second[name]}))) == pytest.approx(
+            float(u(r134a.p(T=T_given, x=x))), rel=1e-6)
+    # only in two phases: a liquid, a vapor, a supercritical fluid and a state on the saturation line that's
+    # found from its enthalpy have what the equation's own properties give them
+    liquid, vapor = Quantity(150, "kJ/kg", exact=True), Quantity(420, "kJ/kg", exact=True)
+    dense = r134a.h(T=Quantity(400, "K"), p=Quantity(5, "MPa")).exact()
+    on_the_line = [r134a.h(p=p, x=quality).exact() for quality in (0, 1)]
+    for h, at in ((liquid, p), (vapor, p), (dense, Quantity(5, "MPa")), (on_the_line[0], p), (on_the_line[1], p)):
+        assert curve not in causes(r134a.T(p=at, h=h)) and curve not in causes(r134a.v(p=at, h=h))
+    assert causes(r134a.p(T=Quantity(300, "K"), v=r134a.v(T=Quantity(300, "K"), p=p).exact())) == ["density of R134a"]
+    # each state of several on its own
+    several = r134a.T(p=p, h=Quantity([150, second["h"].magnitude, 420], "kJ/kg", exact=True))
+    assert list(u(several)) == pytest.approx(
+        [float(u(r134a.T(p=p, h=liquid))), float(u(T)), float(u(r134a.T(p=p, h=vapor)))], rel=1e-6)
+    # a valve's outlet is such a state: its temperature is the saturation temperature at the outlet's pressure
+    valve = kj.devices.Valve(r134a)
+    valve.inlet(p=Quantity(800, "kPa"), x=0)
+    valve.solve(p_out=p)
+    assert float(u(valve.T_out)) == pytest.approx(float(u(T)), rel=1e-6)
+
+
 @pytest.mark.parametrize("level, factor", [(0.6826895, 1/1.959964), (0.99, 2.575829/1.959964)])
 def test_a_sources_figure_is_converted_to_another_level(level, factor):
     water, air = kj.realfluid.Properties("water"), kj.idealgas.Properties("Air")

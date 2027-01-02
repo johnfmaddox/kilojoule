@@ -24,14 +24,19 @@
     arbitrary zero: theirs is taken as the heat capacity's, of the value
     measured from that zero.
 
-    Two things are particular to a saturated state. A quality typed as 0
+    Three things are particular to a saturated state. A quality typed as 0
     or 1 names saturated liquid or saturated vapor, and isn't a
     measurement, so it's exact (:func:`naming_a_state`), as a relative
-    humidity of 0 or 1 is. And a temperature
+    humidity of 0 or 1 is. A temperature
     and a pressure within their uncertainty of saturation could be either
     side of it, where the properties jump: what's found is how far the
     value may be off in the phase it's in (:func:`_in_one_phase`), with a
-    warning that the two don't fix the state.
+    warning that the two don't fix the state. And where liquid and vapor
+    are both present, the one of temperature and pressure that a lookup is
+    given fixes the other along the fluid's vapor-pressure curve, whatever
+    the second input is (a quality, or an enthalpy as in
+    ``T(p=p_2, h=h_1)``): a pressure found from a temperature has that
+    curve's uncertainty, and so has every value found from a pressure.
 
     A value found backwards, from a property the equation calculates
     (``T(p=p_2, s=s_1)``, ``h(p=p_2, s=s_1)``), has the uncertainty of
@@ -413,7 +418,8 @@ _states = {}
 
 def _fluid_state(obj, kwargs) -> dict:
     """The state a real fluid's lookup is at: T in K, p in MPa and the
-    phase, each ``None`` where it can't be found"""
+    phase, each ``None`` where it can't be found, and the quality of one
+    found to be liquid and vapor together"""
     try:
         key = (id(obj), obj._coolprop, tuple(sorted((k, float(v._magnitude), str(v._units)) for k, v in kwargs.items())))
     except Exception:
@@ -436,7 +442,8 @@ def _fluid_state(obj, kwargs) -> dict:
             phase = phase if isinstance(phase, str) else str(np.ravel(getattr(phase, "_magnitude", phase))[0])
             if phase == "twophase":  # a mixture of the two: the one there's more of
                 x = obj._lookup("x", **kwargs)
-                phase = "gas" if float(np.mean(getattr(x, "_magnitude", x))) >= 0.5 else "liquid"
+                state["quality"] = float(np.mean(getattr(x, "_magnitude", x)))
+                phase = "gas" if state["quality"] >= 0.5 else "liquid"
             state["phase"], state["also"] = _PHASES.get(phase, (None, None))
     except Exception as error:
         logger.debug("the state of a lookup couldn't be found: %s", error)
@@ -725,19 +732,49 @@ def _source_spread(obj, name, call, args, kwargs, result):
                 add(group, again(key, new), found)
             except Exception as error:
                 logger.debug("%s of %s with %s shifted failed: %s", name, subject, key, error, exc_info=True)
-        if fluid and "x" in given and name not in ("quality", "phase"):
-            found = stated(obj, "vapor_pressure", state_of("pressure"))
+        if fluid and name not in ("quality", "phase"):
+            # where liquid and vapor are both present, the one of T and p that's given fixes the other
+            # along the vapor-pressure curve: what's found from it is off as that curve is
+            fixing, fixed = ("T", "p") if name == "pressure" else ("p", "T")
+            inside = fixing in given and ("x" in given or fixed not in given and _two_phase(
+                obj, given, found_state[0] if found_state else None))
+            found = stated(obj, "vapor_pressure", state_of("pressure")) if np.any(inside) else None
             if found is not None and not found.absolute and found.size:
                 try:
-                    if "T" in given and name == "pressure":
-                        add("vapor pressure", found.size * value, found)
-                    elif "p" in given and _core.is_quantity(given["p"]) and name != "pressure":
+                    if fixing == "T":
+                        add("vapor pressure", np.where(inside, found.size * value, 0.0)[()], found)
+                    elif _core.is_quantity(given["p"]):
                         with _core.untracked():
                             new = _core.without(given["p"]) * (1.0 - found.size)
-                        add("vapor pressure", again("p", new), found)
+                        add("vapor pressure", np.where(inside, again("p", new), 0.0)[()], found)
                 except Exception as error:
                     logger.debug("%s of %s along saturation failed: %s", name, subject, error)
     return Spread(shared) if shared else None
+
+
+#: a quality this close to 0 or 1 is saturated liquid or saturated vapor
+_ON_THE_LINE = 1e-9
+
+
+def _two_phase(obj, given, state=None):
+    """Whether the state a real fluid's lookup finds is liquid and vapor
+    together, with a quality between 0 and 1: one answer for each state
+    of several
+
+    `state` is that state where it's been worked out (:func:`_fluid_state`),
+    which says without another lookup."""
+    try:
+        if state is not None and state.get("phase") is not None:
+            x = state.get("quality", -1.0)
+        else:
+            with _core.untracked(), _core.quietly():  # asked only for an uncertainty: it reports nothing of its own
+                x = obj._lookup("Q", **given)
+        x = np.asarray(getattr(x, "_magnitude", x), dtype=float)
+        # saturated liquid or vapor found from its own enthalpy, say, is 0 or 1 to within rounding: neither
+        return ((x > _ON_THE_LINE) & (x < 1.0 - _ON_THE_LINE))[()]
+    except Exception as error:
+        logger.debug("the quality of a lookup's state couldn't be found: %s", error)
+        return False
 
 
 #: a lookup's input -> the properties that are that input, whose value has no uncertainty from it

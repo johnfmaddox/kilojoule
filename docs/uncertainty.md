@@ -874,6 +874,7 @@ What goes into a property's uncertainty:
 >
 > - A quality typed as `0.0` or `1.0` is exact: it names saturated liquid or saturated vapor, and isn't a measurement. A relative humidity of `0.0` or `1.0` is exact the same way: dry air, or saturated air. Any other is uncertain as it's typed, and so is one given an `uncertainty=`.
 > - Near saturation a temperature and a pressure depend on each other, so the two don't fix the state. If a lookup's temperature and pressure are within their uncertainty of saturation, kiloJoule warns that the state could be liquid or vapor, and gives the uncertainty of the phase that the two values are in. For a saturated state, give one of them and the quality.
+> - Where liquid and vapor are both present, a temperature and a pressure fix each other along the vapor-pressure curve. Whichever of the two a lookup is given, the other has the uncertainty that comes through it: the given value's own, and that of the fluid's vapor-pressure equation. This holds whether the second input is the quality, an enthalpy, an entropy or a specific volume.
 
 [Uncertainty data](uncertainty-data.md) lists every figure: for each source, where it was read (the source itself, its abstract, or another publication quoting it), and each figure with the property, phase and range it's stated for, then kiloJoule's own estimates. The figures were collected in one pass and spot-checked, so check one against its source before a result depends on it. They're in the package, in `kilojoule/_uncertainty/data/reported.json`.
 
