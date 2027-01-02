@@ -130,7 +130,7 @@ MATERIALS = {
 # the same tokens for the display.no_color setting: an arrow is told by its
 # shape, a material by its pattern, and hot from cold by the darker gray
 _NO_COLOR = {
-    "ROLE": {"heat": "#4d4d4d", "flow": INK, "radiation": INK},
+    "ROLE": {"heat": "#4d4d4d", "flow": INK, "radiation": INK, "velocity": INK, "acceleration": "#4d4d4d"},
     "FLUID": {"water": "#e4e4e4", "air": "none", "neutral": "#f2f2f2", "hot": "#d6d6d6", "cold": "#f0f0f0"},
     "SERIES": ["#000000", "#8c8c8c", "#4d4d4d", "#b3b3b3"] * 2,
     "MATERIALS": {"metal": "#e6e6e6", "masonry": "#e5e5e5", "board": "#f0f0f0", "wood": "#eaeaea",
