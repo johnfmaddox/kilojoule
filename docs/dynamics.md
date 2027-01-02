@@ -472,8 +472,8 @@ The velocity has one arrowhead and the acceleration two. The velocity is along t
 
 ```python
 %%kilojoule
-v_t = hook.v
-a_t_ = hook.a
+v_hook = hook.v
+a_hook = hook.a
 speed = hook.speed
 ```
 
@@ -482,13 +482,13 @@ speed = hook.speed
 >
 > $$
 > \begin{aligned}
->   v_{t} &=  \underset{ hook }{ v }  = \left( 2.0\thinspace\mathbf{i} + 2 t\thinspace\mathbf{j} \right)\ \frac{\mathrm{m}}{\mathrm{s}} 
+>   \boldsymbol{v}_{\mathrm{hook}} &=  \underset{ hook }{ v }  = \left\lbrace 2.0\thinspace\mathbf{i} + 2 t\thinspace\mathbf{j} \right\rbrace\ \frac{\mathrm{m}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   a_{t,} &=  \underset{ hook }{ a }  = 2.0\thinspace\mathbf{j}\ \frac{\mathrm{m}}{\mathrm{s}^{2}} 
+>   \boldsymbol{a}_{\mathrm{hook}} &=  \underset{ hook }{ a }  = 2.0\thinspace\mathbf{j}\ \frac{\mathrm{m}}{\mathrm{s}^{2}} 
 > \end{aligned}
 > $$
 >
@@ -624,7 +624,7 @@ v_rel = truck.relative_to(car).v
 >
 > $$
 > \begin{aligned}
->   \mathrm{car} &=  \mathrm{ \underset{ dynamics }{ Path } }\left( \left( 3\ \frac{\mathrm{m}}{\mathrm{s}}  \cdot  t\thinspace\mathbf{i} + 0\ \mathrm{m}\thinspace\mathbf{j} \right), \mathrm{ time } = t \right) \\
+>   \mathrm{car} &=  \mathrm{ \underset{ dynamics }{ Path } }\left( \left\lbrace 3\ \frac{\mathrm{m}}{\mathrm{s}}  \cdot  t\thinspace\mathbf{i} + 0\ \mathrm{m}\thinspace\mathbf{j} \right\rbrace , \mathrm{ time } = t \right) \\
 >     &= \mathrm{ \underset{ dynamics }{ Path } }\left( 3 t\thinspace\mathbf{i}\ \mathrm{m}, \mathrm{ time } = t \right) \\
 >     &=  Path(2 components, a function of t) 
 > \end{aligned}
@@ -632,15 +632,15 @@ v_rel = truck.relative_to(car).v
 >
 > $$
 > \begin{aligned}
->   \mathrm{truck} &=  \mathrm{ \underset{ dynamics }{ Path } }\left( \left( 1\ \mathrm{m}\thinspace\mathbf{i} + 2\ \frac{\mathrm{m}}{\mathrm{s}}  \cdot  t\thinspace\mathbf{j} \right), \mathrm{ time } = t \right) \\
->     &= \mathrm{ \underset{ dynamics }{ Path } }\left( \left( 1\thinspace\mathbf{i} + 2 t\thinspace\mathbf{j} \right)\ \mathrm{m}, \mathrm{ time } = t \right) \\
+>   \mathrm{truck} &=  \mathrm{ \underset{ dynamics }{ Path } }\left( \left\lbrace 1\ \mathrm{m}\thinspace\mathbf{i} + 2\ \frac{\mathrm{m}}{\mathrm{s}}  \cdot  t\thinspace\mathbf{j} \right\rbrace , \mathrm{ time } = t \right) \\
+>     &= \mathrm{ \underset{ dynamics }{ Path } }\left( \left\lbrace 1\thinspace\mathbf{i} + 2 t\thinspace\mathbf{j} \right\rbrace\ \mathrm{m}, \mathrm{ time } = t \right) \\
 >     &=  Path(2 components, a function of t) 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   v_{\mathrm{rel}} &=  \underset{ truck.\verb!relative_to!(car) }{ v }  = \left( -3.0\thinspace\mathbf{i} + 2.0\thinspace\mathbf{j} \right)\ \frac{\mathrm{m}}{\mathrm{s}} 
+>   \boldsymbol{v}_{\mathrm{rel}} &=  \underset{ truck.\verb!relative_to!(car) }{ v }  = \left\lbrace -3.0\thinspace\mathbf{i} + 2.0\thinspace\mathbf{j} \right\rbrace\ \frac{\mathrm{m}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 <!-- kj:end -->
@@ -984,13 +984,13 @@ speed = then.speed
 >
 > $$
 > \begin{aligned}
->   r_{1} &=  \underset{ then }{ position }  = \left( \left( 20{\color{gray}{.78}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.98}}} \right)\thinspace\mathbf{i} + \left( 4{\color{gray}{.94}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}} \right)\thinspace\mathbf{j} \right)\ \mathrm{m} 
+>   \boldsymbol{r}_{1} &=  \underset{ then }{ position }  = \left\lbrace\left( 20{\color{gray}{.78}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.98}}} \right)\thinspace\mathbf{i} + \left( 4{\color{gray}{.94}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.10}}} \right)\thinspace\mathbf{j} \right\rbrace\ \mathrm{m} 
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   v_{1} &=  \underset{ then }{ velocity }  = \left( 17.321\thinspace\mathbf{i} - \left( 1{\color{gray}{.77}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.55}}} \right)\thinspace\mathbf{j} \right)\ \frac{\mathrm{m}}{\mathrm{s}} 
+>   \boldsymbol{v}_{1} &=  \underset{ then }{ velocity }  = \left\lbrace 17.321\thinspace\mathbf{i} - \left( 1{\color{gray}{.77}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.55}}} \right)\thinspace\mathbf{j} \right\rbrace\ \frac{\mathrm{m}}{\mathrm{s}} 
 > \end{aligned}
 > $$
 >
