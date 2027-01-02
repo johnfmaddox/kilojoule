@@ -499,6 +499,50 @@ def test_check_lists_each_condition():
     assert formulas.dittus_boelter.check(Re_D=5e4, Pr=0.7, L=Quantity(2, "m"), D=Quantity(2, "cm"))
 
 
+#: film boiling on a cylinder holds below a radius that the formula works out from these
+SMALL_CYLINDER = dict(Nubar_Bromley=20, rho_l=Quantity(957.9, "kg/m^3"), rho_v=Quantity(0.4902, "kg/m^3"),
+                      sigma=Quantity(0.0589, "N/m"))
+
+
+def test_a_range_can_test_what_the_formula_works_out():
+    f = formulas.heat_transfer.film_boiling_small_cylinder
+    with pytest.warns(FormulaRangeWarning, match=r"R_p < 1\.86\): R_p = 1[89]\d\d") as caught:
+        f(D=Quantity(10, "m"), **SMALL_CYLINDER)
+    assert len(caught) == 1
+    with pytest.warns(FormulaRangeWarning, match=r"R_p < 1\.86") as caught:
+        f(D=Quantity([1, 2, 10000], "mm"), **SMALL_CYLINDER)
+    assert len(caught) == 1
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        f(D=Quantity(1, "mm"), **SMALL_CYLINDER)
+    assert f.check(D=Quantity(1, "mm"), **SMALL_CYLINDER)
+    assert [c.text for c in f.check(D=Quantity(10, "m"), **SMALL_CYLINDER).failed] == ["R_p < 1.86"]
+    assert [c.text for c in f.check(D=Quantity(10, "m")).unchecked] == ["R_p < 1.86"]   # the densities aren't given
+
+
+def test_a_range_can_test_what_one_case_works_out():
+    f = formulas.heat_transfer.schmidt_fin_efficiency
+    fin = dict(m=Quantity(50, "1/m"), r=Quantity(1, "cm"), fin="annular")
+    with pytest.warns(FormulaRangeWarning, match=r"R_r > 1\): R_r = 0\.5"):
+        f(r_2=Quantity(5, "mm"), **fin)
+    with pytest.warns(FormulaRangeWarning, match=r"R_r > 1\)"):
+        f(r_2=Quantity([5, 20], "mm"), **fin)
+    assert f.check(r_2=Quantity(2, "cm"), **fin).results[0][1] is True
+    assert f.check(m=Quantity(50, "1/m"), r=Quantity(1, "cm")).results[0][1] is None   # which fin, and how large?
+
+
+def test_each_range_on_something_worked_out_is_tested():
+    untested = []
+    for f in formulas.search():
+        wanted = [c.text for c in f.range if c.names & set(f.all_intermediates)]
+        if wanted and f.examples:
+            given = [{n: Quantity(v) if isinstance(v, str) and n not in f.options else v for n, v in each["given"].items()}
+                     for each in f.examples]
+            met = {c.text for values in given for c, ok in f.check(**values).results if ok}
+            untested += [(f.id, text) for text in wanted if text not in met]
+    assert untested == []
+
+
 # -------------------------------------------------------------- rearranging
 
 
@@ -1511,6 +1555,14 @@ def test_where_a_value_without_a_stated_range_stays_marked():
     found = formulas.search("convection").where(T_s=Quantity(80, "degC"))
     assert "heat_transfer.newton_cooling" in found.ids
     assert "not stated" in found.markdown()
+
+
+def test_where_a_value_reaches_the_range_of_what_it_gives():
+    found = formulas.search("film boiling small cylinder").where(**SMALL_CYLINDER, D=Quantity(10, "m"))
+    left_out = {f.id: why for f, why in found.left_out}
+    assert "outside its range" in left_out["film_boiling_small_cylinder"]
+    found = formulas.search("film boiling small cylinder").where(D=Quantity(10, "m"))
+    assert "not checked: $R' < 1.86$" in found.markdown()   # the radius needs the densities too
 
 
 def test_where_a_value_in_other_units_leaves_the_formula_out():

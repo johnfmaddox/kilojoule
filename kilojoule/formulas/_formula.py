@@ -1811,7 +1811,7 @@ class Formula:
             missing = self._missing(found[0], values.keys() | {target, of})
             raise TypeError(f"{self.name}: {target} as a function of {of} needs {', '.join(missing)} too")
         _sources.record_formula(self)
-        self._warn_range(values)
+        self._warn_range(values, options)
         units = _quantity(1, self.symbols[target].units).units
         shown = _shown_units(units, given)
         of_units = self.symbols[of].units
@@ -2094,8 +2094,8 @@ class Formula:
                 shown = ", ".join(f"{n} = {_format_value(one[n])}" for n in arrays)
                 raise type(error)(f"{error} (element {where}: {shown})") from None
         value = _quantity(np.array(found, dtype=float).reshape(shape), self.symbols[target].units)
-        values, _ = self._split(given, target)
-        self._warn_range({**values, target: value})
+        values, options = self._split(given, target)
+        self._warn_range({**values, target: value}, options)
         return value
 
     def _evaluate(self, target, bounds, given, warn=True):
@@ -2145,7 +2145,7 @@ class Formula:
             raise ValueError(f"{self.name}: no value of {target} satisfies the equation"
                              + (" in any of its cases" if self.cases else ""))
         if len(results) > 1:
-            in_range = [r for r in results if not self._failures({**values, target: r[0]})]
+            in_range = [r for r in results if not self._failures({**values, target: r[0]}, case=r[1])]
             if len(in_range) == 1:
                 results = in_range
             else:
@@ -2154,7 +2154,7 @@ class Formula:
         value, case = results[0]
         self._record_libraries(target, case)
         if warn:
-            self._warn_range({**values, target: value})
+            self._warn_range({**values, target: value}, case=case)
         return value
 
     def _record_libraries(self, target, case):
@@ -2192,7 +2192,7 @@ class Formula:
             raise TypeError(f"{self.name}: checking it needs {', '.join(missing)} too")
         lhs, rhs = (self._side(i, values, case) for i in (0, 1))
         _libraries.note_functions(self._functions_of(case))
-        self._warn_range(values)
+        self._warn_range(values, case=case)
         return Balance(self, lhs, rhs)
 
     def check(self, **given: Any) -> RangeCheck:
@@ -2208,8 +2208,8 @@ class Formula:
         :returns: each condition of the range, with whether it's met, isn't
             met, or wasn't checked because a value it needs wasn't given
         """
-        values, _ = self._split(given)
-        magnitudes = self._magnitudes(values)
+        values, options = self._split(given)
+        magnitudes = self._magnitudes(self._range_values(values, options))
         return RangeCheck(self, [(c, c.holds(magnitudes)) for c in self.range])
 
     def _need_equation(self):
@@ -2323,13 +2323,43 @@ class Formula:
 
     # ---------------------------------------------------------------- range
 
-    def _failures(self, values):
-        magnitudes = self._magnitudes({n: v for n, v in values.items() if n in self.symbols})
+    def _range_values(self, values, options=None, case=None):
+        """`values` with the intermediates that the range tests, and that
+        they give, added: the formula's own, and those of `case`, or of the
+        only case that applies to them and `options`"""
+        values = {n: v for n, v in values.items() if n in self.symbols}
+        tested = set().union(*(c.names for c in self.range)) - values.keys()
+        if not tested.intersection(self.all_intermediates):
+            return values
+        if case is None and not tested.intersection(self.all_intermediates) <= self.intermediates.keys():
+            try:
+                found = self._candidates(values, options or {})
+            except (TypeError, ValueError):
+                found = []  # an option that the cases need isn't given, or none applies
+            case = found[0] if len(found) == 1 else None
+        try:
+            namespace = self._namespace(values, case)
+        except (ArithmeticError, TypeError, ValueError):
+            return values  # no value for them, such as a division by zero
+        worked = {n: namespace[n] for n in self._intermediates_of(case) if n in tested and n in namespace}
+        return values | {n: v for n, v in worked.items() if not np.iscomplexobj(v.magnitude)}
+
+    def _range_about(self, name):
+        """The conditions of its range that test `name`, or an intermediate
+        whose value depends on it"""
+        depending = {name}
+        for case in self.cases or [None]:
+            depending |= {n for n, uses in self._depends_on(case).items() if name in uses}
+        return [c for c in self.range if c.names & depending]
+
+    def _failures(self, values, options=None, case=None):
+        magnitudes = self._magnitudes(self._range_values(values, options, case))
         return [c for c in self.range if c.holds(magnitudes) is False]
 
-    def _warn_range(self, values):
+    def _warn_range(self, values, options=None, case=None):
         if _uncertainty.perturbing():
             return  # a value raised or lowered by its uncertainty, to find the result's: not the notebook's own
+        values = self._range_values(values, options, case)
         failures = self._failures(values)
         if not failures:
             return

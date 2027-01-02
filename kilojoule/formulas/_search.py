@@ -229,14 +229,13 @@ class FormulaList:
                     why = str(error).removeprefix(f"{formula.name}: ")
                     break
             if why is None:
-                magnitudes = formula._magnitudes(formula.with_defaults(values))
-                failed = [c for c in formula.range if c.holds(magnitudes) is False]
+                failed = formula._failures(formula.with_defaults(values))
                 if failed:
                     why = "outside its range: " + "; ".join(f"${c.latex(formula._latex_names())}$" for c in failed)
             status = []
             if why is None and formula.cases:
                 # the cases the values allow; an option isn't given here
-                magnitudes = formula._magnitudes(formula.with_defaults(values))
+                magnitudes = formula._condition_magnitudes(formula.with_defaults(values))
                 possible = [c for c in formula.cases
                             if c.condition is None or c.condition.holds(magnitudes) is not False]
                 if not possible:
@@ -248,12 +247,12 @@ class FormulaList:
                 dropped.append((formula, why))
                 continue
             for name in values:
-                about = [c for c in formula.range if name in c.names]
+                about = formula._range_about(name)
                 if not about:
                     status.append(f"range of {_latex(formula, name)} not stated")
                 else:
-                    unchecked = [c for c in about
-                                 if c.holds(formula._magnitudes(formula.with_defaults(values))) is None]
+                    magnitudes = formula._magnitudes(formula._range_values(formula.with_defaults(values)))
+                    unchecked = [c for c in about if c.holds(magnitudes) is None]
                     if unchecked:
                         status.append("not checked: " + "; ".join(
                             f"${c.latex(formula._latex_names())}$" for c in unchecked))
