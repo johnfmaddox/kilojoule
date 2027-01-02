@@ -66,7 +66,9 @@ def test_a_part_goes_in_a_figure_that_is_started(part):
 def test_a_part_keeps_the_names_of_the_symbols(part):
     """A part's cell goes in a notebook whose first lines are ``from
     kilojoule.symbols import *``, where ``x``, ``y``, ``T`` and the rest
-    are the tables' columns: assigning one would break the cells after it"""
+    are the tables' columns: assigning one would break the cells after it.
+    ``d`` may be assigned: alone it's a notebook's own name, and ``d(...)``
+    is the derivative in a ``%%kilojoule`` cell all the same"""
     from kilojoule import symbols
 
     assigned = set()
@@ -77,7 +79,7 @@ def test_a_part_keeps_the_names_of_the_symbols(part):
             assigned.add(node.name)
         elif isinstance(node, ast.alias):
             assigned.add((node.asname or node.name).split(".")[0])
-    assert sorted(assigned & set(symbols.__all__)) == []
+    assert sorted(assigned & set(symbols.__all__) - {"d"}) == []
 
 
 def test_no_picture_is_left_over():

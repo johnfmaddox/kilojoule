@@ -188,6 +188,29 @@ def test_d_is_given_back_after_a_cell_that_reads_it(notebook):
     assert names["d"] is kj.d
 
 
+def test_d_can_be_a_courses_name_for_the_density(notebook):
+    from kilojoule import symbols
+
+    names = notebook("heat transfer")
+    kj.setup("heat transfer", nomenclature={"density": {"symbol": "rho", "aliases": ["d"]}}, quiet=True)
+    kj._setup.bind_names(names)
+    assert names["d"] is symbols.d is kj.density and kj.d is not kj.density
+    run(names, "d[1] = Quantity(3, 'kg/m^3')\nh_1 = Quantity(3, 'm/s^2')*t**2\nV_1 = d(h_1)/d(t)")
+    close(kj.density[1], "kg/m^3", 3)
+    close(names["V_1"]/names["t"], "m/s^2", 6)
+    kj.setup("heat transfer", quiet=True)
+    kj._setup.bind_names(names)
+    assert names["d"] is symbols.d is kj.d and "d" in symbols.__all__
+
+
+def test_d_is_the_derivative_after_a_figure_named_d(notebook):
+    schemdraw = pytest.importorskip("schemdraw")
+    names = notebook("heat transfer")
+    names["d"] = schemdraw.Drawing(show=False)
+    run(names, "h_1 = Quantity(3, 'm/s^2')*t**2\nV_1 = d(h_1)/d(t)")
+    close(names["V_1"]/names["t"], "m/s^2", 6)
+
+
 def test_a_function_of_the_notebooks_named_d_is_called(notebook):
     names = notebook("heat transfer")
     run(names, "def d(a):\n    return 2*a\nq_2 = d(3)")

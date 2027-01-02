@@ -153,7 +153,7 @@ def test_an_alias_names_the_column_the_property_and_the_keyword(capsys):
     assert "nomenclature: p, P, pres = pressure, rho, d, dens = density, k, lam = thermal_conductivity" in line
     assert "; P in the notebook keeps its own value" in line
     assert ns["pres"] is ns["p"] is ns["pressure"] is kilojoule.pres is kilojoule.P
-    assert ns["dens"] is ns["density"] and ns["lam"] is kilojoule.k and ns["P"] == 5.0
+    assert ns["dens"] is ns["d"] is ns["density"] and ns["lam"] is kilojoule.k and ns["P"] == 5.0
     assert kilojoule.Delta_pres is kilojoule.Delta_p and kilojoule.Delta_dens is kilojoule.Delta_density
     assert callable(kilojoule.d) and kilojoule.d is not kilojoule.density  # kj.d stays kiloJoule's own
     assert kilojoule.states.dict["pres"] is kilojoule.p

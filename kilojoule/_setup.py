@@ -598,7 +598,10 @@ def bind_names(namespace: dict[str, Any] | None = None) -> tuple[list, list]:
     A name that is something else of kiloJoule's (``kj.d``, the math
     ``e``) is left alone. In `namespace`, the notebook's, a name is bound
     only where it has none yet or is one of the tables' columns, so a
-    value the notebook gave a name is never replaced.
+    value the notebook gave a name is never replaced. The derivative
+    ``d`` that :mod:`kilojoule.symbols` gives makes way for a column the
+    nomenclature names ``d``: ``d(...)`` is the derivative in a
+    ``%%kilojoule`` cell all the same.
 
     :param namespace: the notebook's names (Default value = None: none)
     :returns: ``(bound, kept)``: the names bound in `namespace` that
@@ -620,6 +623,8 @@ def bind_names(namespace: dict[str, Any] | None = None) -> tuple[list, list]:
     def ours(value):
         return isinstance(value, Column) and id(value) in columns
 
+    derivative = getattr(kilojoule, "d", None)
+
     from . import organization
 
     # left_out: under a preset that keeps to its own names, the names of the columns it doesn't show
@@ -639,18 +644,22 @@ def bind_names(namespace: dict[str, Any] | None = None) -> tuple[list, list]:
         if module is None:
             continue
         for name in list(_added - set(bindings)):
-            if ours(vars(module).get(name)):
-                delattr(module, name)
-                if module is symbols and name in symbols.__all__:
-                    symbols.__all__.remove(name)
+            if not ours(vars(module).get(name)):
+                continue
+            if module is symbols and name == "d":
+                symbols.d = derivative
+                continue
+            delattr(module, name)
+            if module is symbols and name in symbols.__all__:
+                symbols.__all__.remove(name)
         for name, column in bindings.items():
             if module is symbols and name in UNEXPORTED_COLUMNS:
                 continue
             existing = vars(module).get(name)
-            if existing is not None and not ours(existing):
-                continue
-            if existing is None:
+            if existing is None or (module is symbols and existing is derivative):
                 _added.add(name)
+            elif not ours(existing):
+                continue
             setattr(module, name, column)
             if module is symbols and name not in symbols.__all__:
                 symbols.__all__.append(name)
@@ -665,13 +674,15 @@ def bind_names(namespace: dict[str, Any] | None = None) -> tuple[list, list]:
         for name in _preset_only_names() - set(bindings):
             if ours(namespace.get(name)):
                 del namespace[name]
+        if "d" not in bindings and ours(namespace.get("d")):
+            namespace["d"] = derivative
         for name, column in bindings.items():
             if name in UNEXPORTED_COLUMNS or name in left_out:
                 continue
             existing = namespace.get(name)
             if existing is column:
                 continue
-            if existing is None or ours(existing):
+            if existing is None or existing is derivative or ours(existing):
                 namespace[name] = column
                 bound.append(name)
             else:
