@@ -306,7 +306,7 @@ def test_the_report_has_the_functions_and_a_note_in_place_of_the_steps():
     assert r"x_{1}\left( t \right) &= \left( 350.0 - 50.0 e^{- 1.0 t} \right)\ \mathrm{K}" in output
     # the equation's line stays as it's written, as a differential equation's does, its solution in the report
     assert "**Checked** lines 8 and 9 " in output
-    assert r"\frac{ \mathrm{d} X }{ \mathrm{d} t } &=  A \, X" in output
+    assert r"\frac{ \mathrm{d} \boldsymbol{X} }{ \mathrm{d} t } &=  \boldsymbol{A} \, \boldsymbol{X}" in output
 
 
 def test_the_equation_written_out_still_has_its_steps():

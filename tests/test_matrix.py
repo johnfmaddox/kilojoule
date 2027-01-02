@@ -398,3 +398,11 @@ def test_a_matrix_in_a_score_sheet():
         == "dᵀ K = (3.0 0.0) kN"
     assert latex_to_text(r"\left\lVert F \right\rVert") == "‖F‖"
     assert latex_to_text(r"\begin{pmatrix}2 & -1\\ -1 & 2\end{pmatrix}") == "(2 -1; -1 2)"
+
+
+@pytest.mark.parametrize("vectors, symbol", [("bold", r"\boldsymbol{d}"), ("arrow", r"\vec{d}"), ("plain", "d")])
+def test_a_solved_vector_loses_the_mark_of_an_unknown_however_its_symbol_is_shown(vectors, symbol):
+    with params.context({"display.vectors": vectors}):
+        output = _calc("d = Unknown('mm', size=2)\nK @ d == F").cell_output
+    assert "**Solved**" in output and symbol in output
+    assert UNKNOWN + symbol + "}" not in output

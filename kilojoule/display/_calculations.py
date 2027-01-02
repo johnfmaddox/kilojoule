@@ -852,8 +852,15 @@ class Calculations:
         found = {}
         for name in dict.fromkeys((*registry.solved, *registry.given, *names)):
             if _solver.found(name, registry, self.namespace):
-                role = _unknowns.known_role(self.namespace, _solver.current(name, self.namespace))
-                found["".join(_solver.name_latex(name).split())] = role
+                value = _solver.current(name, self.namespace)
+                role, latex = _unknowns.known_role(self.namespace, value), _solver.name_latex(name)
+                # a vector's or a matrix's in bold or with an arrow, as its lines may show it
+                token = _matrix.layout.set("columns")
+                try:
+                    symbols = latex, matrix_symbol(latex, value)
+                finally:
+                    _matrix.layout.reset(token)
+                found.update(("".join(symbol.split()), role) for symbol in symbols)
 
         def restyled(symbol):
             role = found.get("".join(symbol.split()))
