@@ -138,6 +138,7 @@ _SHARED_NAMES = [
     "compile_latex",
     "_TABLE_CAPTION_FALLBACK",
     "_GREEK_IN_TEXT",
+    "_BOLD_IN_MATH",
     "_micro_signs",
 ]
 

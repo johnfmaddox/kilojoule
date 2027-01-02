@@ -10,6 +10,7 @@ tested without one).
 
 import base64
 import json
+import re
 import shutil
 import subprocess
 
@@ -1071,6 +1072,33 @@ def test_greek_letters_in_units_are_in_the_pdfs_fonts(tmp_path, engine):
     log = (tmp_path / "doc.log").read_text(encoding="utf-8", errors="replace")
     assert run.returncode == 0, log[-2000:]
     assert "Missing character" not in log
+
+
+@pytest.mark.parametrize("fonts_first", [True, False])
+@pytest.mark.parametrize("engine", ["xelatex", "lualatex"])
+def test_a_bold_symbol_prints_in_bold(tmp_path, engine, fonts_first):
+    # the math font has no bold version: \boldsymbol{V} printed a plain V, with nothing in the log
+    if shutil.which(engine) is None:
+        pytest.skip(f"{engine} isn't installed")
+    fonts = [r"\usepackage{fontspec}\usepackage{unicode-math}"]
+    tex = _write_tex(tmp_path, "\n".join([
+        r"\documentclass{article}", r"\pagestyle{empty}",
+        *(fonts if fonts_first else []),
+        r"\usepackage{amsmath} % Equations",
+        *([] if fonts_first else fonts),
+        r"\begin{document}",
+        r"\newcommand{\widths}[1]{\setbox0\hbox{$#1$}\setbox1\hbox{$\boldsymbol{#1}$}\typeout{KJ \the\wd0 \the\wd1}}",
+        r"\widths{V}\widths{\sigma}\widths{12.3}\widths{\dot{F}}\widths{\mathrm{kg}}",
+        r"$V_x \boldsymbol{V}_{P} \boldsymbol{\sigma} \boldsymbol{T_{s}}_{P}$",
+        r"\end{document}",
+    ]))
+    pdfx.patch_cancel_package(tex)
+    run = subprocess.run([engine, "-interaction=nonstopmode", tex.name], cwd=tmp_path, capture_output=True)
+    log = (tmp_path / "doc.log").read_text(encoding="utf-8", errors="replace")
+    assert run.returncode == 0, log[-2000:]
+    assert "Missing character" not in log
+    widths = re.findall(r"KJ ([\d.]+)pt([\d.]+)pt", log)
+    assert len(widths) == 5 and all(float(bold) > float(plain) for plain, bold in widths), widths
 
 
 def test_shorten_long_matrices_keeps_the_ends_of_a_long_row_or_column(tmp_path):

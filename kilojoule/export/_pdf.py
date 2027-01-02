@@ -1311,6 +1311,21 @@ _GREEK_IN_TEXT = (
     r"\fi}\fi\makeatother"
 )
 
+#: ``\boldsymbol`` in bold. It asks for the math font's bold version, and
+#: Latin Modern Math, which xelatex and lualatex print with, has none: a
+#: vector's symbol printed like any other, with no warning. The bold letters,
+#: Greek letters and digits are characters of their own in that font, and
+#: ``\symbf`` takes those. The old command around it keeps what it did do:
+#: units (``\mathrm``) in bold, from the text font. ``bold-style=ISO`` slants
+#: the letters, as in the notebook. pdflatex has a bold math font.
+_BOLD_IN_MATH = (
+    r"\makeatletter\ifdefined\AddToHook"
+    r"\@ifpackageloaded{unicode-math}{\unimathsetup{bold-style=ISO}}{\PassOptionsToPackage{bold-style=ISO}{unicode-math}}"
+    r"\protected\def\kj@symbf#1{\kj@boldsymbol{\symbf{#1}}}"
+    r"\AddToHook{begindocument/end}{\ifdefined\symbf\let\kj@boldsymbol\boldsymbol\let\boldsymbol\kj@symbf\fi}"
+    r"\fi\makeatother"
+)
+
 
 def _micro_signs(latex):
     """`latex` with the Greek letter μ (U+03BC), which kiloJoule's units have
@@ -1391,6 +1406,7 @@ def measure_latex_widths(snippets: list[str], engine: str, margin: str = "0.75in
         r"  \usepackage{unicode-math}",
         r"\fi",
         _GREEK_IN_TEXT,
+        _BOLD_IN_MATH,
         r"\newlength{\kjmeasuredlen}",
         r"\begin{document}",
         r"\typeout{KJ-TEXTWIDTH=\the\textwidth}",
@@ -2524,8 +2540,8 @@ def patch_cancel_package(tex_path: Path) -> None:
     also lets a ``pmatrix`` row hold an array's values past amsmath's 10,
     and defines the ``none`` counter that pandoc 3's uncaptioned tables
     name (``\\def\\LTcaptype{none}``), which pandoc's own template defines
-    but nbconvert's doesn't. Greek letters in units print too: see
-    ``_GREEK_IN_TEXT`` and :func:`_micro_signs`."""
+    but nbconvert's doesn't. Greek letters in units print too, and bold symbols in
+    bold: see ``_GREEK_IN_TEXT``, :func:`_micro_signs` and ``_BOLD_IN_MATH``."""
     content = tex_path.read_text(encoding="utf-8")
     anchor = r"\usepackage{amsmath} % Equations"
     if anchor not in content:
@@ -2546,6 +2562,7 @@ def patch_cancel_package(tex_path: Path) -> None:
         + "\n    " + r"\setcounter{MaxMatrixCols}{20} % an array's values in one pmatrix row (amsmath's limit is 10)"
         + "\n    " + r"\makeatletter\@ifundefined{c@none}{\newcounter{none}}{}\makeatother % pandoc 3's uncaptioned tables"
         + "\n    " + _GREEK_IN_TEXT + " % Greek letters in units"
+        + "\n    " + _BOLD_IN_MATH + " % bold symbols"
     )
     content = _micro_signs(content.replace(anchor, replacement, 1))
     tex_path.write_text(content, encoding="utf-8")
