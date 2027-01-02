@@ -280,13 +280,13 @@ turbine
 >
 > $$
 > \begin{aligned}
->   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 223{\color{gray}{2.0}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}, p = 10\ \mathrm{kPa} \right) = 45.806\ \mathrm{{}^{\circ}C}
+>   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 223{\color{gray}{2.0}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}, p = 10\ \mathrm{kPa} \right) = \left(45.80{\color{gray}{63}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0049}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
 > $$
 > \begin{aligned}
->   x_{e} &=  \underset{ \mathrm{fluid} }{ x }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ x }\left( h = 223{\color{gray}{2.0}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}, p = 10\ \mathrm{kPa} \right) = 0.85291
+>   x_{e} &=  \underset{ \mathrm{fluid} }{ x }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ x }\left( h = 223{\color{gray}{2.0}}\ \frac{\mathrm{kJ}}{\mathrm{kg}_{\mathrm{w}}}, p = 10\ \mathrm{kPa} \right) = 0.8529{\color{gray}{09}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.000011}}}
 > \end{aligned}
 > $$
 >
@@ -868,7 +868,7 @@ valve
 >
 > $$
 > \begin{aligned}
->   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}, p = 200\ \mathrm{kPa} \right) = -10.076\ \mathrm{{}^{\circ}C}
+>   T_{e} &=  \underset{ \mathrm{fluid} }{ T }\left( h = h_{e}, p = p_{e} \right)  = \underset{ \mathrm{fluid} }{ T }\left( h = 25{\color{gray}{5.5}}\ \frac{\mathrm{kJ}}{\mathrm{kg}}, p = 200\ \mathrm{kPa} \right) = \left(-10.07{\color{gray}{63}}\thinspace {\color{gray}{{\scriptstyle \pm\thinspace 0.0051}}}\right)\ \mathrm{{}^{\circ}C}
 > \end{aligned}
 > $$
 >
