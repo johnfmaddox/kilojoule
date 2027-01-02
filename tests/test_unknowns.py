@@ -3,6 +3,8 @@ name is an unknown, a line that uses one makes its target an unknown,
 and the cell ends with a list of them. A table entry works the same
 way, and the table isn't changed."""
 
+import re
+
 import pytest
 
 import kilojoule
@@ -167,6 +169,29 @@ def test_a_declared_unknown():
     assert entries["y"].depends == ("T_s",)
     output = calc.cell_output
     assert "&=  {?}" in output and "\\text{unknown}" not in output and "is declared unknown on line 2" in output
+
+
+def test_an_unknown_given_its_name_is_declared_as_one_without():
+    namespace = _namespace(A=Quantity(6, "m^2"))
+    calc = _calc('L = Unknown("m", name="L")\ny = 2*L\nw = Unknown("m", name="width")\nA == L*w\nw == y/4\n',
+                 namespace, solve=True)
+    assert "L &=  {?}" in calc.cell_output and "w &=  {?}" in calc.cell_output
+    assert namespace["L"].to("m").magnitude == pytest.approx(12**0.5)
+    assert namespace["w"].to("m").magnitude == pytest.approx(3**0.5)  # under the name it's assigned to
+    assert namespace["y"].to("m").magnitude == pytest.approx(2*12**0.5) and "width" not in namespace
+
+
+def test_only_the_unknown_itself_is_a_declaration():
+    for L in (Unknown("m"), Unknown("m", name="L"), Unknown(name="L")):
+        assert unknowns.is_declaration(L)
+        assert not unknowns.is_declaration(2*L) and not unknowns.is_declaration(L/2)
+    assert not unknowns.is_declaration(Unknown("m", name="L").to("cm"))
+    namespace = _namespace()
+    _calc('L = Unknown("m", name="L")\ny = L\nz = L.to("cm")\n', namespace)
+    entries = unknowns.registry(namespace).entries
+    assert entries["L"].kind == "declared"
+    assert (entries["y"].kind, entries["y"].depends) == ("depends", ("L",))
+    assert (entries["z"].kind, entries["z"].depends) == ("depends", ("L",))
 
 
 def test_unknown_works_in_plain_python():
@@ -590,12 +615,25 @@ def test_a_plain_cell_still_raises_NameError():
 
 def test_an_unknown_prints_outside_showcalc():
     u = Unknown("K")
-    assert str(u) == "_unknown K"  # the default .5g~P is a number format
-    assert str(2 * u) == "2*_unknown K"
+    name = str(u.magnitude)
+    assert re.fullmatch(r"_unknown\d+", name)
+    assert str(u) == f"{name} K"  # the default .5g~P is a number format
+    assert str(2 * u) == f"2*{name} K"
     assert f"{u - Quantity(300, 'K'):~L}" == r"unknown - 300\ \mathrm{K}"
     assert u._repr_latex_() == r"$unknown\ \mathrm{K}$"
     assert str(Quantity(1.23456789, "kJ/kg", exact=True)) == "1.2346 kJ/kg"  # a number still has the default format
     assert str(Quantity(1.23456789, "kJ/kg")) == "(1.234567890 ± 0.000000006) kJ/kg"  # one typed, to its last digit
+
+
+def test_two_unknowns_with_no_name_print_with_different_ones():
+    x, y = Unknown("m"), Unknown("m")
+    first, second = str(x.magnitude), str(y.magnitude)
+    assert first != second and first.startswith("_unknown") and second.startswith("_unknown")
+    assert str((x*y).magnitude) in (f"{first}*{second}", f"{second}*{first}")
+    assert str(x.magnitude) == first  # the same one each time
+    namespace = _namespace(pair=(x, y))
+    output = _calc("c = pair[0] + 2*pair[1]\n", namespace).cell_output
+    assert first[1:] not in output and second[1:] not in output  # a cell shows what it did
 
 
 # ------------------------------------------------------- placeholders

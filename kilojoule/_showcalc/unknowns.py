@@ -111,10 +111,12 @@ def _sympy():
 
 
 _CLASSES = None
+#: an unnamed unknown's ``dummy_index`` -> the number it prints with
+_PRINTED = {}
 
 
 def _classes():
-    """``(UnknownSymbol, UnknownDummy, UnknownElement)``: sympy's ``Symbol`` and ``Dummy``
+    """``(UnknownSymbol, UnknownDummy, UnknownElement, UnknownNamed)``: sympy's ``Symbol`` and ``Dummy``
     as kiloJoule's unknowns, so a notebook's own sympy symbols
     (``x, y = symbols('x y')``) are never taken for one. Made when first
     needed, so sympy loads only when there is an unknown."""
@@ -128,11 +130,24 @@ def _classes():
         class UnknownDummy(sympy.Dummy):
             """``Unknown(...)`` before it's assigned to a name"""
 
+            def _sympystr(self, printer):
+                from .. import display
+
+                if display._in_calculations.get():
+                    return f"_{self.name}"  # a %%kilojoule cell names its unknowns, and shows the rest as sympy does
+                # numbered in the order they're first printed, so that two in one expression can be told apart
+                return f"_{self.name}{_PRINTED.setdefault(self.dummy_index, len(_PRINTED) + 1)}"
+
         class UnknownElement(UnknownSymbol):
             """An element of an unknown vector or matrix, ``d[1]``, with its
             name and its index"""
 
-        _CLASSES = (UnknownSymbol, UnknownDummy, UnknownElement)
+        class UnknownNamed(UnknownSymbol):
+            """``Unknown(..., name=...)`` before it's assigned to a name: a
+            class of its own, so that it's a declaration as an unnamed one
+            is, and the unknown of that name in a cell never is"""
+
+        _CLASSES = (UnknownSymbol, UnknownDummy, UnknownElement, UnknownNamed)
     return _CLASSES
 
 
@@ -281,8 +296,12 @@ def Unknown(units: str | None = None, *, name: str | None = None, guess: Quantit
     :param units: its units, such as ``"kJ/kg"``. A temperature in
         ``"degC"`` or ``"degF"`` is an absolute temperature shown in that
         unit, as a table's are. ``None`` is a symbol with no units
-    :param name: the symbol's name (default, in a ``%%kilojoule`` cell:
-        the name it's assigned to)
+    :param name: the name its symbol has until it's assigned to one
+        (default: none, and it prints as ``_unknown1``, ``_unknown2`` and
+        so on). Assigned to a name, as in ``L = Unknown("m", name="L")``,
+        it's the unknown of that name, in a ``%%kilojoule`` cell and for
+        ``kj.solve()``: the name it's assigned to is the one used, also
+        when `name` is another
     :param guess: where to start looking: a quantity, or a number in
         `units`
     :param bounds: the range it must be in, ``(low, high)``: each a
@@ -319,9 +338,9 @@ def Unknown(units: str | None = None, *, name: str | None = None, guess: Quantit
         from . import calculus
 
         return calculus.unknown_function(units, name, of, declaration)
-    symbol_class, dummy_class, _ = _classes()
+    _, dummy_class, _, named_class = _classes()
     assumptions = _complex.assumptions(complex)
-    symbol = symbol_class(name, **assumptions) if name else dummy_class("unknown", **assumptions)
+    symbol = named_class(name, **assumptions) if name else dummy_class("unknown", **assumptions)
     # sympy keeps one symbol per name, so a named one takes the latest
     # declaration, or none
     symbol.kilojoule_declaration = declaration
@@ -1885,7 +1904,7 @@ class Session:
             # T_s = Unknown("K"): a declaration
             from . import calculus
 
-            declared = declaration(value)  # before naming: Unknown(name=...) is the same symbol
+            declared = declaration(value)  # before naming: a function given its own name is the same one
             if calculus.is_function(value):
                 # T = Unknown("degC", of=t): its function keeps the declaration
                 named = calculus.named_function(name, value)
@@ -2649,13 +2668,14 @@ def placeholder_latex(value: Quantity | sympy.Basic) -> str:
 
 
 def _is_dummy(value) -> bool:
-    """Whether `value` is ``Unknown(...)``'s unnamed symbol, alone or with
-    units, or its unnamed function"""
+    """Whether `value` is the symbol ``Unknown(...)`` gave, alone or with
+    units, or its function, before it's assigned to a name"""
     from . import calculus
 
     if _holds_objects(_magnitude(value)):
         return any(isinstance(_magnitude(item), _classes()[1]) for _, item in _matrix.elements(_magnitude(value)))
-    return isinstance(_magnitude(value), _classes()[1]) or calculus.is_unnamed_function(value)
+    _, unnamed, _, named = _classes()
+    return isinstance(_magnitude(value), (unnamed, named)) or calculus.is_unnamed_function(value)
 
 
 def _units_note(entry) -> str:

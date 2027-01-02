@@ -115,6 +115,19 @@ def test_a_differential_equation_for_a_function_given_its_name(script):
     assert names["after"].to("K").magnitude == pytest.approx(65*math.exp(-0.5))
 
 
+def test_an_unknown_given_its_name_is_solved_as_one_without(script):
+    with pytest.warns(UserWarning, match="L and w not found: equation 1 leaves L and w unknown"):
+        names = script("L = Unknown('m', name='L')\nw = Unknown('m', name='width')\nA = 6*m*m\n"
+                       "first = kj.solve('A = L*w')")
+    assert unknowns.is_unknown(names["L"]) and unknowns.is_unknown(names["w"])  # one equation, two unknowns
+    names = script("second = kj.solve('L = 3*w/2')")  # a later call completes it
+    assert (_m(names["L"]), _m(names["w"])) == (pytest.approx(3), pytest.approx(2))
+    assert set(names["second"]) == {"L", "w"}  # under the names they're assigned to
+    names = script("y = 2*Unknown('m', name='y')")
+    with pytest.raises(TypeError, match="y was worked out from an unknown in plain Python"):
+        script("kj.solve('y = 4*m')")
+
+
 def test_in_a_loop_each_pass_solves_again(script):
     names = script("x, y = Unknown('m'), Unknown('m')\nres = []\nfor L in (5*m, 7*m):\n"
                    "    res.append(kj.solve('x + y = L', 'x - y = 1*m')['x'])")
