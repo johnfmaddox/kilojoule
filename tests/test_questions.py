@@ -356,7 +356,7 @@ def test_points_that_dont_fit(tmp_path):
 
 
 def test_the_report_counts_one_of_a_thing_in_the_singular():
-    quiz = "# Quiz\n\n## 1. A [1 point] <!--[short]-->\nWhy?\n> [!answer]\n> - [1] area {{surface area}}\n"
+    quiz = "# Quiz\n\n## 1. A [short, 1 point]\nWhy?\n> [!answer]\n> - [1] area {{surface area}}\n"
     one_student = kq.score(quiz, {"101": {"1": "more surface area"}}).report().splitlines()
     assert (one_student[0], one_student[-1]) == ("Quiz: 1 student, 1 point", "1 answer to look at")
     two = kq.score(quiz, {"101": {"1": "more surface area"}, "102": {"1": "it's thin"}}).report().splitlines()
