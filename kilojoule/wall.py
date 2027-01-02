@@ -536,7 +536,7 @@ class PipeProfile:
             profile = kj.wall.PipeProfile(V=Quantity(2, "m/s"), D=Quantity(10, "cm"), rho=rho, mu=mu)
             print(profile.table())
             # PipeProfile(V=2 m/s, D=10 cm, n=7)
-            # Reynolds number = 1.996e+05
+            # Reynolds number = 1.996×10⁵
             # friction velocity = 0.091522 m/s
             # Darcy friction factor = 0.016753
             # velocity on the axis, law of the wall = 2.339 m/s

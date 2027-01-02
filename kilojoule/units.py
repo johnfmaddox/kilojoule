@@ -1099,6 +1099,13 @@ class SubstanceQuantity(TemperatureQuantity):
            **ctx_kwargs: Any) -> Quantity:
         return _as_matrix(super().to(other, *contexts, **ctx_kwargs), self)
 
+    def __str__(self) -> str:
+        formatter = getattr(self._REGISTRY, "formatter", None)
+        if formatter is None or formatter.default_format != DEFAULT_FORMAT:
+            return super().__str__()  # an older pint, or a format the registry was given: pint writes it
+        # rounded as a calculation shows it, a five up: 318.15 to four figures is 318.2, not the 318.1 of the float
+        return formatter.format_quantity(_digits.quantity_half_up(self, _TEXT_FIGURES))
+
     def _iadd_sub(self, other, op):
         if isinstance(other, (_Canceled, _MixedArray, _index.Indexed)):
             return NotImplemented
@@ -1362,7 +1369,9 @@ try:
     ureg = _Registry(cache_folder=":auto:")
 except Exception:  # e.g. no writable cache folder
     ureg = _Registry()
-DEFAULT_FORMAT = r".5g~P"  # explicit 'g' so integer magnitudes format too
+#: the significant figures of a quantity as text
+_TEXT_FIGURES = 5
+DEFAULT_FORMAT = f".{_TEXT_FIGURES}g~P"  # explicit 'g' so integer magnitudes format too
 if hasattr(ureg, "formatter"):  # pint >= 0.24
     ureg.formatter.default_format = DEFAULT_FORMAT
 else:  # older pint

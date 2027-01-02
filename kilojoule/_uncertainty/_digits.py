@@ -36,9 +36,19 @@ if TYPE_CHECKING:
 #: the most significant figures a value is shown with
 MAX_FIGURES = 15
 
+#: the types of a number that is written with so many significant figures
+_REAL = (float, int, np.floating, np.integer)
+
 #: the significant digits of a calculated number that count when it's rounded. Those after them are left over from the
 #: calculation: a conversion of units leaves 318.15 as 318.15000000000003, and a numeric solution as 318.1499999997
 _COUNTED = 11
+_COUNTED_FORMAT = f"%.{_COUNTED - 1}e"
+
+#: the digits of a power of ten, raised
+_SUPERSCRIPTS = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+#: the most numbers of an array that are each checked for a five (:func:`_fives`)
+_FEW = 20
 
 
 class Parts(NamedTuple):
@@ -108,7 +118,8 @@ def half_up(value: Any, figures: int | None = None, place: int | None = None) ->
         place = number.adjusted() - figures + 1
     if number.as_tuple().exponent >= place:
         return value  # it has no digits past there
-    return float(_decimal(value, place))
+    rounded = float(_decimal(value, place))
+    return rounded if math.isfinite(rounded) else value  # the largest float rounds up to more than a float holds
 
 
 def as_text(value: float | complex, figures: int) -> str:
@@ -117,21 +128,95 @@ def as_text(value: float | complex, figures: int) -> str:
     return f"{half_up(value, figures):.{figures}g}"
 
 
+def as_printed(value: float, figures: int) -> str:
+    """:func:`as_text` with a power of ten as a quantity is printed with
+    one: ``1.2×10⁻⁷``"""
+    number, exponent, power = as_text(value, figures).partition("e")
+    return f"{number}×10{str(int(power)).translate(_SUPERSCRIPTS)}" if exponent else number
+
+
 def to_places(value: float, places: int) -> str:
     """A number to so many decimal `places`, a five rounded up, as
     Python's ``f`` format writes it: ``318.20``"""
     return f"{half_up(value, place=-places):.{places}f}"
 
 
+def _at_a_five(value: Any, figures: int) -> bool:
+    """Whether :func:`half_up` could round a number to so many significant
+    `figures` differently than Python's own format does: the digits after
+    them are a five and nothing more, give or take what a calculation
+    leaves over. Checking first saves the decimal arithmetic for the few
+    numbers that need it."""
+    if not isinstance(value, _REAL):
+        return False
+    rest = _COUNTED - figures
+    if rest < 2:
+        return True
+    # the digits after them, of those that count: d.dddd500000e+02. One more or less in the last of them is taken too,
+    # since the number is tidied from its shortest text, which can end one off from this
+    tail = (_COUNTED_FORMAT % abs(value))[_COUNTED + 1 - rest:_COUNTED + 1]
+    return tail[:1] in ("4", "5") and tail in ("4" + "9"*(rest - 1), "5" + "0"*(rest - 1), "5" + "0"*(rest - 2) + "1")
+
+
+def _fives(numbers: np.ndarray, figures: int) -> list:
+    """Where the numbers of an array are at a five (:func:`_at_a_five`):
+    their places in it, counted as in ``numbers.flat``"""
+    values = numbers.ravel().tolist()
+    if len(values) <= _FEW or figures > _COUNTED - 2:
+        near = range(len(values))
+    else:
+        # many numbers are looked over by arithmetic first, which is quick and takes any that is a hundred times as far
+        # from a five as the check allows; the power of ten of a number too small for a float is not exact enough, so
+        # that one is taken
+        size = np.abs(np.asarray(values))
+        with np.errstate(all="ignore"):
+            digits = size/10.0**(np.floor(np.log10(size)) - figures + 1)
+            near = np.abs(digits % 1.0 - 0.5) < 10.0**(figures + 2 - _COUNTED)
+        near = np.flatnonzero(near | ((size < 1e-300) & (size > 0))).tolist()
+    return [at for at in near if _at_a_five(values[at], figures)]
+
+
+def _written(array: np.ndarray) -> Any:
+    """The index of the numbers numpy writes of an array: all of them, or
+    those at the two ends of each axis of a long one"""
+    options = np.get_printoptions()
+    edge = options["edgeitems"]
+    if array.size <= options["threshold"]:
+        return ...
+    return np.ix_(*(np.r_[:edge, size - edge:size] if size > 2*edge else np.arange(size) for size in array.shape))
+
+
+def quantity_half_up(quantity: Quantity, figures: int) -> Quantity:
+    """A quantity, or an array of them, to write with so many significant
+    `figures`: a copy with the numbers rounded by :func:`half_up` where
+    that differs from what Python's own format gives, and the quantity
+    itself where none does"""
+    magnitude = quantity._magnitude
+    if isinstance(magnitude, np.ndarray):
+        if magnitude.dtype.kind != "f":
+            return quantity
+        written = _written(magnitude)
+        numbers = np.array(magnitude[written])
+        fives = _fives(numbers, figures)
+        if not fives:
+            return quantity
+        for at in fives:
+            numbers.flat[at] = half_up(numbers.flat[at], figures)
+        shown = copy.copy(quantity)
+        shown._magnitude = magnitude.copy()
+        shown._magnitude[written] = numbers
+        return shown
+    if not _at_a_five(magnitude, figures):
+        return quantity
+    shown = copy.copy(quantity)
+    shown._magnitude = half_up(float(magnitude), figures)  # a whole number too: 101325 to five figures is 1.0133e+05
+    return shown
+
+
 def quantity_text(quantity: Quantity, figures: int) -> str:
     """:func:`as_text` for a quantity, or an array of them, with its
     units: ``318.2 K``"""
-    shown, magnitude = copy.copy(quantity), quantity._magnitude
-    if isinstance(magnitude, np.ndarray) and magnitude.dtype.kind == "f":
-        shown._magnitude = np.array([half_up(x, figures) for x in magnitude.flat]).reshape(magnitude.shape)
-    else:
-        shown._magnitude = half_up(magnitude, figures)
-    return f"{shown:.{figures}g~P}"
+    return f"{quantity_half_up(quantity, figures):.{figures}g~P}"
 
 
 def sympy_float(number: Any, figures: int) -> Any:

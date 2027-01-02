@@ -22,6 +22,7 @@ import numpy as np
 from . import _uncertainty as _package
 from ._uncertainty import _core as _uncertainty
 from .units import Quantity
+from ._uncertainty import _digits
 
 
 def used(*names: str) -> list:
@@ -145,10 +146,10 @@ def said(value: Any, units: str | None = None) -> str:
     """A quantity as short text, in `units` if given: what names a tool,
     where an uncertainty would be in the way"""
     if not hasattr(value, "units"):
-        return f"{float(value):.5g}"
+        return _digits.as_printed(float(value), 5)
     value = value.to(units) if units else value
     try:
-        number = f"{float(value.magnitude):.5g}"
+        number = _digits.as_printed(float(value.magnitude), 5)
     except (TypeError, ValueError):
         number = str(value.magnitude)
     return f"{number} {value.units:~P}".strip()

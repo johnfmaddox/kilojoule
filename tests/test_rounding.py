@@ -1,14 +1,15 @@
 """Tests for how a number is rounded where it's shown: by the digits it's
 written with, a five up, the same everywhere."""
 
+import numpy as np
 import pytest
 import sympy
 
 import kilojoule as kj
-from kilojoule import Quantity, homework, params, radiation
+from kilojoule import Quantity, _tools, homework, params, radiation
 from kilojoule._showcalc import conversions, optimizer_views, unknowns
 from kilojoule._uncertainty._digits import (
-    as_text, figures_of, half_up, quantity_text, rounded, sympy_float, to_places)
+    _at_a_five, _fives, as_printed, as_text, figures_of, half_up, quantity_text, rounded, sympy_float, to_places)
 from kilojoule.assignments import _key
 from kilojoule.display import Calculations, numeric_to_string
 from kilojoule.display._latex import complex_latex
@@ -150,6 +151,73 @@ def test_the_helpers():
     T = Quantity(318.15, "K")
     quantity_text(T, 4)
     assert T.magnitude == 318.15  # it's shown rounded, not changed
+
+
+@pytest.mark.parametrize("value, units, printed, shown", [
+    (5576250.0, "mm**4", "5.5763×10⁶ mm⁴", r"5.5763\times 10^{6}"),  # a five and nothing after it
+    (-1968749.9999999998, "mm**4", "-1.9688×10⁶ mm⁴", r"-1.9688\times 10^{6}"),  # one a calculation left just short
+    (9.80665, "m/s**2", "9.8067 m/s²", "9.8067"), (123.445, "K", "123.45 K", "123.45"),
+    (0.999995, "", "1", "1.0"), (1.23455e-20, "m", "1.2346×10⁻²⁰ m", r"1.2346\times 10^{-20}"),
+    (1.000049999, "m", "1 m", "1.0"), (2.5, "m", "2.5 m", "2.5"), (0.0, "m", "0 m", "0.0"),  # these have no five to round
+    (float("nan"), "m", "nan m", "nan"), (1.7976931348623157e308, "m", "1.7977×10³⁰⁸ m", r"1.7977\times 10^{308}"),
+])
+def test_a_quantity_prints_with_the_digits_a_calculation_shows(value, units, printed, shown):
+    quantity = Quantity(value, units, exact=True)
+    assert str(quantity) == f"{quantity}" == printed
+    assert numeric_to_string(quantity).strip().startswith(shown)
+    assert quantity.magnitude == value or value != value  # it's printed rounded, not changed
+
+
+def test_a_whole_number_prints_with_a_five_rounded_up_too():
+    assert str(Quantity(101325, "Pa")) == "1.0133×10⁵ Pa" and str(Quantity(12345, "Pa")) == "12345 Pa"
+
+
+def test_a_format_that_is_asked_for_is_pythons_own():
+    quantity = Quantity(5576250.0, "mm**4", exact=True)
+    assert f"{quantity:.5g~P}" == "5.5762×10⁶ mm⁴" and f"{Quantity(0.125, 'm', exact=True):.2f~P}" == "0.12 m"
+    assert "5576250.0" in repr(quantity)
+
+
+def test_a_default_format_the_registry_was_given_is_pints(monkeypatch):
+    monkeypatch.setattr(kj.units.ureg.formatter, "default_format", ".3g~P")
+    assert str(Quantity(1.23456, "m", exact=True)) == "1.23 m" and str(Quantity(2.125, "m", exact=True)) == "2.12 m"
+
+
+def test_an_array_prints_with_each_five_rounded_up():
+    numbers = np.array([0.5, 9.80665, 5576250.0, -1968749.9999999998])
+    assert str(Quantity(numbers, "kPa", exact=True)) == "[0.5 9.8067 5.5763e+06 -1.9688e+06] kPa"
+    assert str(Quantity(numbers[:3], "kPa", uncertainty="1 %")) == "[0.5 9.8067 5.5763e+06] kPa"
+    assert str(Quantity(np.array([[123.445, 2.0], [1, 3]]), "", exact=True)) == "[[123.45 2] [1 3]]"
+    assert "101325" in str(Quantity(np.array([101325, 2]), "Pa"))  # whole numbers are written out
+    long = Quantity(np.linspace(1.00015, 2.00005, 1500), "m", exact=True)  # numpy writes the ends of a long one
+    assert str(long) == "[1.0002 1.0008 1.0015 ... 1.9987 1.9994 2.0001] m" and long.magnitude[-1] == 2.00005
+    grid = Quantity(np.full((40, 60), 2.00005), "m", exact=True)
+    assert str(grid).count("2.0001") == 6*6 and "2 " not in str(grid)
+
+
+def test_a_long_array_is_looked_over_as_a_short_one_is():
+    numbers = np.array([5576250.0, 123.445, 1.5, 0.0, float("nan"), float("inf"), 5e-324, 1.23455e-310, 1e5, 99999.5,
+                        -1968749.9999999998, 1.000049999, 318.15] + [1.0 + 0.001*n for n in range(200)])
+    for figures in (2, 4, 5, 6, 10):
+        assert _fives(numbers, figures) == [at for at, x in enumerate(numbers.tolist()) if _at_a_five(x, figures)]
+    assert _fives(numbers, 5)[:5] == [0, 1, 7, 9, 10] and 12 in _fives(numbers, 4)
+
+
+def test_the_largest_number_stays_a_number():
+    assert half_up(1.7976931348623157e308, 5) == 1.7976931348623157e308
+    assert as_text(1.7976931348623157e308, 5) == "1.7977e+308"
+
+
+def test_a_tools_text_agrees_with_what_is_printed():
+    for value, units in ((5576250.0, "mm**4"), (-1968749.9999999998, "mm**4"), (9.80665, "m/s**2"), (101325, "Pa"),
+                         (1.23455e-20, "m"), (2.5, ""), (12345.5, "kPa"), (0.0, "m"), (float("inf"), "m")):
+        quantity = Quantity(value, units, exact=True)
+        assert _tools.said(quantity) == _tools.shown(quantity) == str(quantity)
+    assert _tools.said(5576250.0) == "5.5763×10⁶" and _tools.said(1.23455e-7) == "1.2346×10⁻⁷"
+    assert _tools.said(Quantity(123455, "Pa"), "kPa") == "123.46 kPa" and _tools.said(3) == "3"
+    assert as_printed(1e5, 5) == "1×10⁵" and as_printed(-2.5e-10, 5) == "-2.5×10⁻¹⁰" and as_printed(2.5, 5) == "2.5"
+    # the number alone, where the value has an uncertainty
+    assert _tools.said(Quantity(5576250.0, "mm**4", uncertainty="2 %")) == "5.5763×10⁶ mm⁴"
 
 
 def test_a_conversion_factor():

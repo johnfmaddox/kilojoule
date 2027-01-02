@@ -56,6 +56,12 @@ def test_a_rectangle():
     assert "Section(rectangle: A = 7200 mm" in repr(s) and "I_x" in s.table() and "<table>" in s._repr_html_()
 
 
+def test_a_table_and_a_printed_property_show_the_same_digits():
+    s = sections.angle(b=mm(100), h=mm(150), t=mm(10))  # I_x is 5576250 mm⁴, a five after five figures
+    assert str(s.I_x) == "5.5763×10⁶ mm⁴" and str(s.I_xy) == "-1.9688×10⁶ mm⁴"
+    assert f"I_x = {s.I_x}" in s.table() and f"I_x = {s.I_x})" in repr(s)
+
+
 def test_round_shapes_are_exact():
     c = sections.circle(mm(40))
     assert SI(c.A, "mm^2") == pytest.approx(math.pi*400) and SI(c.I_x, "mm^4") == pytest.approx(math.pi*40**4/64)
