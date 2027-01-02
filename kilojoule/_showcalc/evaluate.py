@@ -15,6 +15,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .. import _once
 from .._uncertainty import _infer
 from . import formulas
 
@@ -67,12 +68,14 @@ class Evaluator:
         self._outcomes = {}
 
     def _eval(self, code):
+        _once.again()
         if self.lenient is None:
             return eval(code, self.namespace)
         return self.lenient.run(lambda local: eval(code, self.namespace, local), code)
 
     def _exec(self, source, first):
         code = _infer.compiled(source, first=first)  # named so that a typed number's digits can be read
+        _once.again()
         if self.lenient is None:
             exec(code, self.namespace)
         else:

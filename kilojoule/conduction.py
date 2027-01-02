@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import styles
+from . import _once, styles
 from ._tools import said
 from ._uncertainty import _digits
 from .references import _sources
@@ -238,6 +238,7 @@ class Grid:
         chosen = getattr(chosen, "magnitude", chosen)
         return np.broadcast_to(np.asarray(chosen, bool), shape).copy()
 
+    @_once.builds
     def remove(self, where: Callable) -> Grid:
         """Take elements away, for a flue or a notch: their edges become
         surfaces
@@ -263,6 +264,7 @@ class Grid:
         self._T = None
         return self
 
+    @_once.builds
     def material(self, where: Callable, k: Quantity | None = None, rho: Quantity | None = None,
                  c_p: Quantity | None = None) -> Grid:
         """Give some elements other properties, for a second material
@@ -295,6 +297,7 @@ class Grid:
         self._T = None
         return self
 
+    @_once.builds
     def generation(self, q_dot: Quantity, where: Callable | None = None) -> Grid:
         """Generate heat in some elements
 
@@ -412,6 +415,7 @@ class Grid:
             self._temperature_units = display_units(value) or str(value.units)
         return _kelvin(value, what)
 
+    @_once.builds
     def fix(self, T: Quantity, where: str | Sequence[str] | Callable) -> Boundary:
         """Hold some nodes at a temperature
 
@@ -440,6 +444,7 @@ class Grid:
         self._T = None
         return boundary
 
+    @_once.builds
     def convection(self, h: Quantity, T_inf: Quantity, where: str | Sequence[str] | Callable) -> Boundary:
         """Put convection to a fluid on some surfaces
 
@@ -466,6 +471,7 @@ class Grid:
         self._T = None
         return boundary
 
+    @_once.builds
     def heat_flux(self, q: Quantity, where: str | Sequence[str] | Callable) -> Boundary:
         """Put a heat flux into the material on some surfaces
 

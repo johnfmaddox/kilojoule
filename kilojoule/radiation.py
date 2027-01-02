@@ -49,6 +49,7 @@ import logging
 
 import numpy as np
 
+from . import _once
 from ._uncertainty import _digits
 from .formulas import _view_factors
 from .references import _sources
@@ -150,6 +151,7 @@ class Enclosure:
 
     # ------------------------------------------------------------ building
 
+    @_once.builds
     def surface(self, name: str, A: Quantity | float, epsilon: float | None = None, T: Quantity | float | None = None,
                 q: Quantity | float | None = None) -> Surface:
         """Add a surface, with its temperature or its net radiation rate::
@@ -189,6 +191,7 @@ class Enclosure:
         self._solution = None
         return found
 
+    @_once.builds
     def view_factor(self, i: str, j: str, F: float) -> Enclosure:
         """Set the view factor from one surface to another
 

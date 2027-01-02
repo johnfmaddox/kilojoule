@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from . import _tools
+from . import _once, _tools
 from ._lazy import scipy
 from ._uncertainty._core import untracked as _untracked
 from .units import Quantity
@@ -1129,6 +1129,7 @@ class Network:
         self._solution = None
         self._formulas = []
 
+    @_once.builds
     def reservoir(self, name: str, head: Any, at: tuple | None = None) -> Network:
         """Add a reservoir, or any place whose head is held: its water
         surface's height, or a pressure head above a datum::
@@ -1144,6 +1145,7 @@ class Network:
         self._add(name, {"head": _tools.with_units(head, "m", "a reservoir's head"), "at": at})
         return self
 
+    @_once.builds
     def junction(self, name: str, demand: Any = None, elevation: Any = None, at: tuple | None = None) -> Network:
         """Add a junction, where pipes meet::
 
@@ -1169,6 +1171,7 @@ class Network:
         self._nodes[str(name)] = node
         self._solution = None
 
+    @_once.builds
     def pipe(self, start: str, end: str, *, L: Any, D: Any, roughness: Any = None, K: Any = 0.0,
              name: str | None = None, friction: str = "Churchill") -> Network:
         """Add a pipe between two places; its flow is counted positive

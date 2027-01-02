@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from . import _mechanics, _tools
+from . import _mechanics, _once, _tools
 from ._mechanics import settled
 from .references import _sources
 from .units import Quantity
@@ -215,6 +215,7 @@ class Beam(_mechanics.Tool):
         self._supports.append((kind, x))
         return self
 
+    @_once.builds
     def pin(self, x: Any) -> Beam:
         """Put a pin under the beam: it holds the beam's height there and
         lets it turn::
@@ -229,6 +230,7 @@ class Beam(_mechanics.Tool):
         """
         return self._support("pin", x)
 
+    @_once.builds
     def roller(self, x: Any) -> Beam:
         """Put a roller under the beam. For loads across the beam it does
         what a pin does::
@@ -243,6 +245,7 @@ class Beam(_mechanics.Tool):
         """
         return self._support("roller", x)
 
+    @_once.builds
     def fixed(self, x: Any) -> Beam:
         """Build the beam in: the support holds its height and its slope::
 
@@ -257,6 +260,7 @@ class Beam(_mechanics.Tool):
         """
         return self._support("fixed", x)
 
+    @_once.builds
     def force(self, F: Any, x: Any) -> Beam:
         """Put a force on the beam::
 
@@ -272,6 +276,7 @@ class Beam(_mechanics.Tool):
         self._forces.append((_mechanics.given(F, "N", "the force"), self._place(x, "the force's position")))
         return self
 
+    @_once.builds
     def load(self, w: Any, start: Any = None, end: Any = None, *, w_end: Any = None) -> Beam:
         """Put a distributed load on the beam::
 
@@ -298,6 +303,7 @@ class Beam(_mechanics.Tool):
         self._loads.append((w, w_end, start, end))
         return self
 
+    @_once.builds
     def moment(self, M: Any, x: Any) -> Beam:
         """Put a couple on the beam::
 
@@ -585,6 +591,11 @@ class Beam(_mechanics.Tool):
 
         _sources.record_software("Matplotlib", "plots")
         return _beams_plot.diagrams(self, ax)
+
+    def _kj_steps_(self, stages: Any) -> str:
+        held = len(self._supports) > 1 or any(support[0] == "fixed" for support in self._supports)
+        loaded = self._forces or self._loads or self._couples
+        return super()._kj_steps_(stages) if held and loaded else ""          # it's still being built
 
     def steps(self) -> Steps:
         """How the results are reached, as the lines of a ``%%kilojoule``

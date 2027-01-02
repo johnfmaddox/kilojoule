@@ -22,7 +22,7 @@ from .._showcalc import cancels as _cancels
 from .._showcalc import conversions as _conversions
 from .._showcalc import equations as _equations
 from .._showcalc import formulas as _formulas
-from .. import _optimize, _warnings
+from .. import _once, _optimize, _warnings
 from .._showcalc import indices as _indices
 from .._showcalc import nabla as _nabla
 from .._showcalc import labels as _labels
@@ -135,6 +135,11 @@ def _reads(node):
     """The part of statement `node` that reads values: an assignment's or
     an expression's value, else the statement"""
     return node.value if isinstance(node, (ast.Assign, ast.Expr)) else node
+
+
+def _calls(node) -> bool:
+    """Whether evaluating expression `node` calls a function"""
+    return any(isinstance(child, ast.Call) for child in ast.walk(node))
 
 
 class Calculations:
@@ -1713,7 +1718,7 @@ class Calculations:
     def _makes_equation(self, value) -> bool:
         """Whether expression `value` is a call of :class:`Equation`
         (``Equation(...)``, ``kj.Equation(...)``)"""
-        if not (isinstance(value, ast.Call) and isinstance(value.func, (ast.Name, ast.Attribute))):
+        if not (isinstance(value, ast.Call) and isinstance(value.func, (ast.Name, ast.Attribute))) or _calls(value.func):
             return False
         try:
             return eval(compile(ast.Expression(value.func), _infer.cell_filename(), "eval"), self.namespace) is Equation
@@ -1797,6 +1802,7 @@ class Calculations:
         self._unknown_targets(node, {name})
         lenient.skip(lenient.supplied)
 
+    @_once.line()
     def _format_statement(self, node, source_code, options=None):
         """Run an assignment or expression statement and format it
 
@@ -1944,6 +1950,7 @@ class Calculations:
                     raise outcome.error
                 result = outcome.value
             else:
+                _once.again()
                 try:
                     result = eval(_infer.compiled(source_code, "eval", node.lineno), self.namespace)
                 except Exception as e:
@@ -2227,6 +2234,8 @@ class Calculations:
                 pass
             case _:
                 return None
+        if _calls(call.func):
+            return None  # beam.load(w).force(F, x): reading its function would run load()
         outcome = Evaluator(self.namespace).outcome(call.func)
         return call if outcome.ok and _optimize.is_optimization(outcome.value) else None
 
